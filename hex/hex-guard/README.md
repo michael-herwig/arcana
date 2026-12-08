@@ -1,0 +1,64 @@
+# hex-guard
+
+A grim `hook` artifact: every entry in `hook.toml` runs `hex guard` from the
+ocx package `ocx.sh/arcana/hex` with the grim hook envelope on stdin. It prints
+one JSON answer or nothing. It needs `ocx` and git on `PATH`. It reads git refs
+and files, writes nothing and runs no project command.
+
+## What it checks
+
+- **Finalize lock (Bash).** While an armed `backup/<branch>-pre-finalize` ref
+  exists, deny git commands that change that branch: commit, merge, rebase,
+  reset, cherry-pick, revert, am, pull, a push of it, forced branch changes,
+  `update-ref` on it or on the armed ref, `checkout -B` and `switch -C`.
+  `--abort` stays allowed. The reason names the armed ref, says to re-enter
+  /hex-finalize, and gives the one rename that releases the lock.
+- **Default branch and merges (Bash).** Pushing the default branch and the
+  forge merge commands (`gh pr merge`, `glab mr merge`, merge API calls) get
+  `ask` on Claude and Copilot and `deny` everywhere else. Codex ignores `ask`,
+  so the guard denies there. A local `git merge` is not part of this rule.
+- **Discussion lock (Edit, Write, MultiEdit, NotebookEdit).** While a
+  discussion is `State: active` and uncommitted, deny edits inside the project
+  outside the discussions, research and retro-inbox homes.
+- **Goal loop.** With a `goal-session.json` for the same session, deny edits to
+  its protected paths, and deny a Stop while the goal is `running` (unless the
+  client reports `stop_hook_active`).
+
+## Behaviour
+
+- Outside a hex project (no `.agents/memory/hex.md` above the working
+  directory), and on any error before that test passes, it prints nothing.
+- After the test, an error while judging a tool call prints a deny whose reason
+  starts with `hex-guard failed:`. An error while judging Stop never blocks Stop.
+- It never prints `allow`: no opinion means the client's own approval flow runs.
+- Decisions have a 5 second budget; each git call gets at most 2 seconds.
+  Oversized state (discussions home, `goal-session.json`, a very long command)
+  is bounded as `hex guard --help` describes.
+
+## Limits
+
+Matching command text is evadable: `sh -c '...'`, wrappers, aliases, scripts
+and `git --git-dir` are not seen. The spine's own checks are the floor; this
+hook is hardening on top of them, never the only enforcement.
+
+## goal-session.json (v1)
+
+Lives at `<git common dir>/hex/goal-session.json`. `hex goal start` writes
+it; the guard only reads it.
+
+```json
+{"v": 1, "session_id": "...", "goal_file": ".agents/goals/g.md",
+ "state": "running", "protected": ["tests/", "ci.yml"]}
+```
+
+- `v`: format version, the number `1`. Any other value is ignored.
+- `session_id`: the client session the goal belongs to. A different session is
+  ignored.
+- `goal_file`: repository-relative path of the goal file, named in reasons.
+- `state`: `running`, `paused` or `done`. Only `running` blocks Stop.
+- `protected`: repository-relative paths, relative to the worktree that holds
+  the target. An entry matches that exact path, or everything under it when it
+  ends in `/`. They are protected in every state.
+
+A file that is not valid JSON, not an object, over 64 KiB, or a v1 file with a
+wrong field type is an error.

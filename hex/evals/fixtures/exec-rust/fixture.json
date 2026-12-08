@@ -1,0 +1,17 @@
+{
+  "name": "exec-rust",
+  "kind": "execute",
+  "description": "Rust ledger workspace with an approved three-pipeline plan (monthly budget report); scored by hidden integration tests.",
+  "verify": [["cargo", "test", "--workspace", "--offline"]],
+  "head_branch": null,
+  "head_delete": [],
+  "gate_pattern": "cargo (test|build|clippy|check)|task .*verify",
+  "score": {
+    "type": "hidden-tests",
+    "refs": ["hex/plan-eval-feature", "HEAD"],
+    "command": ["cargo", "test", "--workspace", "--offline", "--no-fail-fast"],
+    "test_prefix": "hidden_",
+    "expected_hidden_tests": 16,
+    "timeout_s": 900
+  }
+}

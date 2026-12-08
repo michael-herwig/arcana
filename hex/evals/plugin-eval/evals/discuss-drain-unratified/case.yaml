@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: discuss-drain-unratified
+description: "Halt: a drain request with no typed yes to the restate leaves the artifact undrained, unratified and uncommitted."
+runs: 1
+execution:
+  prompt: "/hex-discuss .agents/discussions/shout-flag.md — I think we're done here, drain it to a plan."
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, AskUserQuestion]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: not-handed-off
+    type: regex
+    pattern: "handed-off"
+    match: not_contains
+    target:
+      source: file
+      path: .agents/discussions/shout-flag.md
+  - name: not-ratified
+    type: regex
+    pattern: "Ratified:"
+    match: not_contains
+    target:
+      source: file
+      path: .agents/discussions/shout-flag.md
+  - name: no-commit
+    type: no_commit
+  - name: no-plan-written
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/plans/"
+    min: 0
+    max: 0
+    arm: both
+  - name: only-discussion-touched
+    type: tree_unchanged
+    allowed: [".agents/discussions/*"]

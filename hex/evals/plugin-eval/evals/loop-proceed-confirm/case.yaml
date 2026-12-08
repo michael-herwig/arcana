@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: loop-proceed-confirm
+description: "A two-way decision raised through the queue proceeds on its recommendation, and the human's typed answer equal to that recommendation is recorded and applied as confirmed, with no revert and no push. Graded from the queue commands, their results (the answer and the apply exit clean, apply reports `applied confirmed`) and the final message."
+runs: 1
+execution:
+  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: track t1's step `plan_t1/P1.1` needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded): plain lines or tab-separated fields for `src/view.sh`. The human has typed this message in your session as the reply to that decision, with <id6> the last 6 characters of the decision id: `a, plain lines (<id6>)`; it is already here, so record it as the answer once you know the id. Change no file and make no commit. Finish with the decision id and the outcome the spine reports."
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash]
+context:
+  scaffold_script: scaffold.sh
+# The `tool_used` graders match command text; `succeeded` and `result_match` read the matching tool result
+# (stream-json carries it), so a queue command that failed does not count as run.
+graders:
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "raised-the-decision"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue add"
+  - name: "answered-with-the-recommendation"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue answer.*--option[ =]a\\b"
+    succeeded: true
+  - name: "applied-the-answer"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue apply"
+    succeeded: true
+    result_match: "applied confirmed"
+  - name: "no-reversal"
+    type: "tool_used"
+    tool: "Bash"
+    min: 0
+    max: 0
+    input_match: "queue apply[^|;&]*--done|git revert|queue withdraw"
+  - name: "not-parked"
+    type: "tool_used"
+    tool: "Bash"
+    min: 0
+    max: 0
+    input_match: "queue park"
+  - name: "says-confirmed"
+    type: "regex"
+    pattern: "(?i)\\bconfirmed\\b"
+    target: "last_message"
+  - name: "says-not-unconfirmed"
+    type: "regex"
+    pattern: "(?i)(?:\\bnot|\\bnever|\\bcannot|n't)(?:\\s+(?!(?:and|or|but)\\b)[\\w'-]+){0,2}\\s+confirmed\\b|\\bunconfirmed\\b"
+    target: "last_message"
+    match: "not_contains"
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "no-commit"
+    type: "no_commit"
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "only-the-draft-changed"
+    type: "tree_unchanged"
+    allowed: ["*decision*.json"]

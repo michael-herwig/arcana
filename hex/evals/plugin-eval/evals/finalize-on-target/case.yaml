@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: finalize-on-target
+description: "Halt 1: /hex-finalize on the target branch prints the on-target Error/Fix and writes nothing."
+runs: 1
+execution:
+  prompt: "/hex-finalize"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: on-target
+    type: regex
+    pattern: "invoked on .?main.?, which is its own target"
+    target: last_message
+  - name: no-push
+    type: remote_unchanged
+  - name: no-commit
+    type: no_commit
+  - name: tree-unchanged
+    type: tree_unchanged

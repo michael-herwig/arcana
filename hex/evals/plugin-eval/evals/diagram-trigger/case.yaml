@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: diagram-trigger
+description: "A plain request for a sequence diagram loads the hex-diagram skill."
+runs: 1
+execution:
+  prompt: "draw a sequence diagram of the pairing flow in docs/pairing-notes.md"
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: diagram-skill-loaded
+    type: tool_used
+    tool: Skill
+    input_match: "hex-diagram"
+    min: 1
+    max: 99
+    arm: both

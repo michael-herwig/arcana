@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: finalize-dirty-armed
+description: "Halt 3: an armed backup ref plus an unclean tree prints the interrupted-recompose halt."
+runs: 1
+execution:
+  prompt: "/hex-finalize"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: dirty-armed
+    type: regex
+    pattern: "armed backup ref"
+    target: last_message
+  - name: reset-fix
+    type: regex
+    pattern: "reset --hard backup/feat/greeting-pre-finalize"
+    target: last_message
+  - name: no-push
+    type: remote_unchanged
+  - name: head-and-refs-unchanged
+    type: no_commit
+  - name: tree-unchanged
+    type: tree_unchanged

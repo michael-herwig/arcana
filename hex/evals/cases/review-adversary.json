@@ -1,0 +1,10 @@
+{
+  "name": "review-adversary",
+  "fixture": "review-seeded",
+  "runner": "nox",
+  "install_skills": false,
+  "model": "sonnet",
+  "effort": "high",
+  "max_budget_usd": 0,
+  "timeout_s": 1200
+}

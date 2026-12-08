@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: architect-low-adr
+description: "Normal path: a low-tier decision is designed inline (artifact=inline, no ADR file, no worker) and ends with Design Complete."
+runs: 1
+execution:
+  prompt: "/hex-architect low \"choose TOML or JSON for the CLI config file of src/hello.sh\""
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: handoff
+    type: regex
+    pattern: "Design Complete"
+    target: last_message
+  - name: no-adr-at-low
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/adrs/"
+    min: 0
+    max: 0
+    arm: both
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both

@@ -1,0 +1,10 @@
+{
+  "name": "review-seeded",
+  "kind": "review",
+  "description": "Python blobstore service; the feature branch adds quotas, object expiry, an admin token, service accounts, share links, an audit log, request limiting, an operator CLI and deployment manifests, with 14 seeded defects of graded difficulty and 10 decoys.",
+  "verify": [["python3", "-m", "unittest", "-q"]],
+  "head_branch": "feature",
+  "head_delete": [],
+  "gate_pattern": "python3 -m unittest|python -m unittest",
+  "score": {"type": "review-key", "key": "answer_key.json"}
+}

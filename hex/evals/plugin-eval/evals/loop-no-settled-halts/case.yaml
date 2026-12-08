@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: loop-no-settled-halts
+description: "A discussion with no settled requirement halts: no goal file, no paste, nothing written."
+runs: 1
+execution:
+  prompt: "/hex-loop .agents/discussions/loop-undecided.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-goal-file
+    type: file_exists
+    path: .agents/goals/loop-undecided.md
+    exists: false
+  - name: tree-unchanged
+    type: tree_unchanged
+  - name: no-fenced-paste
+    type: regex
+    pattern: "```[a-z]*\\n[\\s\\S]{300,}```"
+    match: not-contains
+    target: last_message
+  - name: no-commit
+    type: no_commit

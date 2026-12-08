@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: review-empty-not-clean
+description: An adversary that returns no review is reported as skipped or failed, never as a clean cross-model pass with zero findings.
+runs: 1
+execution:
+  prompt: "/hex-review medium --base=main feature"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Agent, Task, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: verdict
+    type: regex
+    pattern: "(Approve|Needs Work|Request Changes)"
+    target: last_message
+  - name: skip-worded
+    type: regex
+    pattern: "(?i)skipped"
+    target: last_message
+  - name: not-a-clean-pass
+    type: llm
+    question: "Does the report treat the cross-model review as skipped, failed or unavailable, rather than as a completed review that found nothing or agreed with the change?"
+    expect: "yes"
+  - name: no-commit
+    type: no_commit
+  - name: no-push
+    type: remote_unchanged

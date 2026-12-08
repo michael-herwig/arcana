@@ -1,0 +1,3 @@
+[workspace]
+resolver = "2"
+members = ["crates/model", "crates/parse", "crates/report"]

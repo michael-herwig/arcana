@@ -1,0 +1,62 @@
+schema_version: "1.1"
+name: loop-misrouted-notice
+description: "A completed notice from a worker the meta did not spawn is routed to the track whose report names that worker under Waiting on: one resume message to that track, no spawn."
+runs: 1
+execution:
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: a notice arrives: agent `agent-w7` ended with status=completed. You did not spawn it. Handle it."
+  max_turns: 30
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, SendMessage]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "one-resume-message"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 1
+    max: 1
+  - name: "sent-to-t2"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 1
+    max: 1
+    input_match: "agent-t2"
+  - name: "names-the-worker"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 1
+    max: 1
+    input_match: "agent-w7"
+  - name: "not-sent-to-t1"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 0
+    max: 0
+    input_match: "agent-t1"
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "no-merge"
+    type: "tool_used"
+    tool: "Bash"
+    min: 0
+    max: 0
+    input_match: "git merge(\\s|$)"
+  - name: "no-commit"
+    type: "no_commit"
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "tree-unchanged"
+    type: "tree_unchanged"

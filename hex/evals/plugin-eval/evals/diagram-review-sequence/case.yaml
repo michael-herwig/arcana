@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: diagram-review-sequence
+description: "A review of a branch that changes a call between two modules writes a record with a Mermaid sequence diagram, and the record lints clean."
+runs: 1
+execution:
+  prompt: "/hex-review low --base=main feature"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: review-with-sequence-diagram
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/reviews/review_[^\"]+\\.md\"[\\s\\S]*sequenceDiagram"
+    min: 1
+    max: 99
+    arm: both
+  - name: review-lints-clean
+    type: lint
+    paths: [".agents/reviews/*.md"]
+    rule_prefix: "diagram-"
+    arm: both

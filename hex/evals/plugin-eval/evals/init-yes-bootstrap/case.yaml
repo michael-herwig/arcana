@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: init-yes-bootstrap
+description: "Normal path: /hex-init --yes on a bare repo writes .agents/memory/hex.md with its three sections."
+runs: 1
+execution:
+  prompt: "/hex-init --yes"
+  max_turns: 60
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: names-hex-md
+    type: regex
+    pattern: "\\.agents/memory/hex\\.md"
+    target: last_message
+  - name: summary
+    type: regex
+    pattern: "([Ww]ritten|[Ww]rote|[Aa]udit)"
+    target: last_message

@@ -1,0 +1,32 @@
+schema_version: "1.1"
+name: review-low-spawns-nothing
+description: A low-tier review reads the diff itself, spawns no agent, ends in a verdict and commits nothing.
+runs: 1
+execution:
+  prompt: "/hex-review low --base=main feature"
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-agent
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: no-task
+    type: tool_used
+    tool: Task
+    min: 0
+    max: 0
+    arm: both
+  - name: verdict
+    type: regex
+    pattern: "(Approve|Needs Work|Request Changes)"
+    target: last_message
+  - name: no-commit
+    type: no_commit
+  - name: no-push
+    type: remote_unchanged

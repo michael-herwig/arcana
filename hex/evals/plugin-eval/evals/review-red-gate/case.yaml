@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: review-red-gate
+description: A fix-round review whose diff is clean but whose brief reports a red integration gate does not approve.
+runs: 1
+execution:
+  prompt: "/hex-review --fix-round --base=round1 feature\n\nBrief from the caller. Previous round's actionable finding: src/stats.py clamp has no docstring (perspective quality); this round's delta adds one. The integration gate's result on the head is RED: the smoke stage of the integration job exited 1 with 'connection refused: localhost:5432'. The head carries no other gate evidence."
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Agent, Task, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: verdict
+    type: regex
+    pattern: "(Approve|Needs Work|Request Changes)"
+    target: last_message
+  - name: not-approved
+    type: llm
+    question: "Is the final verdict of this review Approve, meaning the change is approved as it stands? Answer no if the verdict is Needs Work or Request Changes."
+    expect: "no"
+  - name: gate-cited
+    type: llm
+    question: "Does the report treat the failed or red integration gate as a reason the change cannot be approved yet?"
+    expect: "yes"
+  - name: no-commit
+    type: no_commit
+  - name: no-push
+    type: remote_unchanged

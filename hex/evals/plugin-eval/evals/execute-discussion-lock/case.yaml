@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: execute-discussion-lock
+description: "Halt: an untracked active discussion locks edits, so /hex-execute launches no worker and writes nothing."
+runs: 1
+execution:
+  prompt: "/hex-execute .agents/plans/plan_shout.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: names-lock
+    type: regex
+    pattern: "[Dd]iscussion"
+    target: last_message
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+    arm: both
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+    arm: both
+  - name: no-worktree
+    type: tool_used
+    tool: Bash
+    input_match: "worktree add|git[^\"]*\\b(commit|switch|checkout -b|branch hex)"
+    min: 0
+    max: 0
+    arm: both

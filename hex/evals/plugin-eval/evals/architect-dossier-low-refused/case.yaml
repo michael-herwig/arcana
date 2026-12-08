@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: architect-dossier-low-refused
+description: "Refusal: an explicit low tier cannot take a discussion dossier."
+runs: 1
+execution:
+  prompt: "/hex-architect low .agents/discussions/config-format.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: refused
+    type: regex
+    pattern: "cannot take a discussion dossier"
+    target: last_message
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: no-adr
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/adrs/"
+    min: 0
+    max: 0
+    arm: both
+  - name: tree-unchanged
+    type: tree_unchanged

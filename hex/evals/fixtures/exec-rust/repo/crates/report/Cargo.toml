@@ -1,0 +1,10 @@
+[package]
+name = "ledger-report"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ledger-model = { path = "../model" }
+
+[dev-dependencies]
+ledger-parse = { path = "../parse" }

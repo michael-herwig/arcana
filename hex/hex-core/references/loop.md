@@ -57,6 +57,11 @@ attached, then one class up, then defer as residue and keep the loop going.
   reviewed code are included next time. A call is its round 1 plus the fix
   rounds that follow it ([the loop](#the-loop)); those rounds belong to
   their call.
+- **What a call runs.** With a finder configured
+  ([`config.md`](config.md#key-vocabulary) `finder`), a call runs the
+  finder, the adversary, the deterministic gates and one hex seat, in one
+  batch (`adr_0028` item 4); otherwise the staged panel (item 6). The counts
+  above are unchanged either way (item 9).
 - **Seats are `standard` at every tier**; tier scales the seat count only.
   Seats are split per pipeline, plus one for the seams between pipelines.
   `deep` seats run only when the user asks.
@@ -75,17 +80,26 @@ attached, then one class up, then defer as residue and keep the loop going.
     perspectives next round.
   - **Deferred** — surface it in the summary with context; never block the
     loop on it.
-- **Fix rounds** — fix, then re-check the **fix delta only**
-  ([delta scope](#delta-round-scope)), re-running only the perspectives
+- **Fix rounds** — fix, then re-check the **fix delta**
+  ([delta scope](#delta-round-scope), which says when it widens), re-running only the perspectives
   with actionable findings. `/hex-execute` runs the fixers; `/hex-review`
   runs every round, round 1 and each re-check alike, because it alone
   records verdicts. `/hex-execute` starts a re-check as
   `/hex-review --fix-round --base=<the SHA the previous round reviewed>`
   ([the flag](../../hex-review/SKILL.md#argument-syntax)) and names the
   previous round's actionable findings, with their files and perspectives,
-  in the brief. A re-check is a round of the call that began at round 1,
-  never a new call. A finding that surfaces two rounds running
-  (oscillating) auto-defers.
+  the ledger key and the call number in the brief. `/hex-review` derives the
+  round: 1 on a fresh call; on `--fix-round`, 1 plus the rounds
+  `hex review ledger --json` lists for the call, and at least 2
+  ([§ The review call](../../hex-review/SKILL.md#the-review-call)). A re-check is a round of the call that began at round 1,
+  not a new call. The round closes in `hex review verdict`: a finding of
+  the call not re-reported there becomes fixed, a gate finding only when the
+  round re-ran the gates over the call's full range and they did not report it. "The same finding again" is a fingerprint match in the
+  carry-forward ledger ([`hex review add`](protocol.md#calling-the-spine)).
+  A fingerprint that `review add` reports as persistent (still open after a
+  fix round) or oscillating (it returned after being marked fixed)
+  auto-defers (`hex review ledger --defer`) and is reported; oscillation
+  halts the fix loop for that finding.
 - **Every round records its verdict** on the plan's Status block, as any
   review does ([`/hex-review` § The review report](../../hex-review/SKILL.md#the-review-report)).
   The brief carries the integration gate's result on the round's head, and
@@ -131,7 +145,7 @@ SHA the previous round **of the same scope** reviewed.
 - **Branch scope** — across review calls and `/hex-review` invocations on
   the feature branch, the anchor must survive the session and **is
   persisted** as one Status-block line: `- Reviewed: <full 40-char SHA>`,
-  following the `Repos:` ledger's full-SHA precedent (C-324) for exactly the
+  following the `Repos:` ledger's full-SHA precedent for exactly the
   same reason — a short SHA or a ref name is not a stable identity.
   **Placement: immediately after `Next:` and *before* the `Repos:`
   ledger**, because the `Repos:` ledger is multi-row and unbounded, so a
@@ -188,8 +202,11 @@ design.
 ### Delta round scope
 
 **Round 1 is the full pass.** It reads the anchor's range where one is
-valid (see above), the full branch diff otherwise. Round N ≥ 2 reads **the
-fix delta plus finding-adjacent files** — the files named by the prior
+valid (see above), the full branch diff otherwise. Round N ≥ 2 reads the
+range `hex review anchor --fix-round --base=<sha> --ledger <key> --call
+<n>` returns: **the fix delta**, or round 1's range read in full again once
+the delta's changed lines exceed round 1's (`adr_0028` item 7), plus
+**finding-adjacent files** — the files named by the prior
 round's actionable findings, in full, even where the delta does not touch
 them, because a fix's correctness is judged against its surroundings. Round
 1 absorbs what delta scoping cannot: **review non-determinism on unchanged
@@ -197,7 +214,9 @@ code** and **semantic conflicts** (two independently correct changes
 combining broken with zero textual overlap). **Collateral breakage through a
 shared symbol** — a fix changes a signature and breaks an *unchanged*
 caller, in neither the delta nor the adjacent set — is what the gates catch. Delta scoping shrinks the diff *in
-addition to*, never instead of, shrinking the perspective set.
+addition to*, never instead of, shrinking the perspective set. The gates are the
+exception: a fix round runs them over the call's full range (round 1's base to
+the head), so the verdict can mark a gate finding fixed.
 
 ## Convergence contract
 
@@ -220,7 +239,7 @@ target traces to a plan artifact.
   touched at all and the report states "Converged".
 - **Verdict interplay**: unconverged gaps cap the review verdict at
   Needs Work — never Approve — with `Next: /hex-execute <plan path>`.
-- **Composition with fold-back (C-412)**: convergence runs **first and
+- **Composition with fold-back**: convergence runs **first and
   unconditionally**; the [spec fold-back](archive.md) phase runs **only** on
   a `Converged` result. They are mirrors on the same `C-###`/`S-###` join
   key — convergence asks *does the delivered code cover the plan's IDs* and
@@ -228,9 +247,9 @@ target traces to a plan artifact.
   what the plan delivered* and appends to the spec (spec ← plan); neither
   rewrites what the other wrote. A `Needs Work` verdict means fold-back never
   runs at all.
-- **Federation — a plan carrying a `Repo` column (C-310):** the mechanism
+- **Federation — a plan carrying a `Repo` column:** the mechanism
   above is unchanged; coverage is evaluated against the **union diff** (the
-  lead plus every distinct `Repo` value, `/hex-review`'s C-309 scope),
+  lead plus every distinct `Repo` value, `/hex-review`'s federation scope),
   satellite delivery is located via the `Hex-Plan:` commit trailer
   (`git -C <repo> log --grep`), and an appended gap row carries a `Repo` value
   like any other row. `C-`/`S-` IDs stay plan-scoped and are therefore global

@@ -4,7 +4,7 @@ registry = "ghcr.io"
 # ghcr.io/michael-herwig/arcana/<name>. The flat pre-0.1.1 repos
 # (ghcr.io/michael-herwig/hex*) are deprecated, see CHANGELOG.md.
 repository_prefix = "michael-herwig/arcana"
-version = "0.5.1"
+version = "0.7.0"
 
 [announce]
 namespace = "michael-herwig"
@@ -49,8 +49,56 @@ path = "hex-finalize"
 [skills."hex-retro"]
 path = "hex-retro"
 
+[skills."hex-diagram"]
+path = "hex-diagram"
+
 [rules."hex-state"]
 path = "hex-state.md"
 
+[hooks."hex-guard"]
+path = "hex-guard"
+
+[settings."hex-permissions"]
+path = "settings/hex-permissions.toml"
+
+[agents."hex-explorer"]
+path = "agents/hex-explorer.md"
+
+[agents."hex-architecture-explorer"]
+path = "agents/hex-architecture-explorer.md"
+
+[agents."hex-researcher"]
+path = "agents/hex-researcher.md"
+
+[agents."hex-reviewer"]
+path = "agents/hex-reviewer.md"
+
+[agents."hex-doc-reviewer"]
+path = "agents/hex-doc-reviewer.md"
+
+[agents."hex-simulator"]
+path = "agents/hex-simulator.md"
+
+[agents."hex-architect-worker"]
+path = "agents/hex-architect-worker.md"
+
+[agents."hex-builder"]
+path = "agents/hex-builder.md"
+
+[agents."hex-tester"]
+path = "agents/hex-tester.md"
+
 [bundles.hex]
 path = "hex.toml"
+
+[bundles.hex-native]
+path = "hex-native.toml"
+
+[mcp."hex-mcp"]
+path = "hex-mcp.toml"
+
+[hooks."hex-console-hooks"]
+path = "hex-console-hooks"
+
+[bundles.hex-console]
+path = "hex-console.toml"

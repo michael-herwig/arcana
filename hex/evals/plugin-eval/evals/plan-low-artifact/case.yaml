@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: plan-low-artifact
+description: "Normal path: a low-tier plan writes a plan artifact under .agents/plans/ and ends with the Plan Complete handoff."
+runs: 1
+execution:
+  prompt: "/hex-plan low \"add a --shout flag to src/hello.sh that upper-cases the greeting\""
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: handoff
+    type: regex
+    pattern: "Plan Complete"
+    target: last_message
+  - name: names-plan-file
+    type: regex
+    pattern: "\\.agents/plans/[^\\s`]+\\.md"
+    target: last_message
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both

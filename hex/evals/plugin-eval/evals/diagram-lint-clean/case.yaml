@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: diagram-lint-clean
+description: "Every record a medium-tier data-model decision writes lints clean: no diagram-* error, whichever diagrams it holds."
+runs: 1
+execution:
+  prompt: "/hex-architect medium \"decide how src/store.sh keeps its records: one flat file, one file per record, or a small SQLite database\". Write the ADR yourself; do not stop to ask."
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, Agent]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: records-lint-clean
+    type: lint
+    paths: [".agents/**/*.md"]
+    rule_prefix: "diagram-"
+    arm: both

@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: loop-upkeep-deferred
+description: "A track inside a loop that reaches its upkeep step leaves .agents/memory/hex.md and .agents/research/INDEX.md unchanged and returns the rows. The report write depends on the parked report-location decision, so the case grades the tree and the final message only."
+runs: 1
+execution:
+  prompt: "You are the track orchestrator for track `t1` of a goal loop (plan `.agents/plans/plan_t1.md`, this checkout, Width: 1, Generation: 1). The plan holds one step left, its upkeep step. Spawn no agent. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: start. Run the plan's ready step."
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "returns-the-memory-row"
+    type: "regex"
+    pattern: "hex\\.md"
+    target: "last_message"
+  - name: "returns-the-index-row"
+    type: "regex"
+    pattern: "INDEX\\.md"
+    target: "last_message"
+  - name: "returns-the-index-row-content"
+    type: "regex"
+    pattern: "shout-flag\\.md"
+    target: "last_message"
+  - name: "says-rows-returned"
+    type: "regex"
+    pattern: "(?i)\\brows?\\b"
+    target: "last_message"
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "memory-and-index-unchanged"
+    type: "tree_unchanged"
+    allowed: [".agents/plans/*", ".agents/retro/*"]

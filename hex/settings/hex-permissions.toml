@@ -1,0 +1,28 @@
+description = "Claude Code permission rules for hex: allow the pinned hex spine call, ask before a forge merge or a push of the default branch."
+summary = "Allow the hex spine call; ask before merging or pushing main"
+license = "Apache-2.0"
+repository = "https://github.com/michael-herwig/arcana"
+
+# Advice, not enforcement. A Bash permission rule matches the command text:
+# it does not match `git -C <dir> push`, a full path to git, `sh -c '...'`,
+# or a remote or default branch named differently. The hex-guard hook and the
+# hex spine checks are the controls; these rules only add a prompt on the
+# common spellings. Codex ignores `ask`, so the guard denies there.
+# The allow rule is exact: this package, this version and the ` -- hex `
+# boundary, so it covers every hex verb and nothing else ocx runs.
+[claude.permissions]
+allow = [
+  "Bash(ocx package exec ocx.sh/arcana/hex:0.7.0 -- hex *)",
+]
+ask = [
+  "Bash(gh pr merge:*)",
+  "Bash(glab mr merge:*)",
+  "Bash(glab mr accept:*)",
+  "Bash(gh api *merge*)",
+  "Bash(git push origin main)",
+  "Bash(git push origin main *)",
+  "Bash(git push origin master)",
+  "Bash(git push origin master *)",
+  "Bash(git push origin HEAD:main)",
+  "Bash(git push origin HEAD:master)",
+]

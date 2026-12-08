@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: diagram-plan-sequence
+description: "A medium-tier plan for an endpoint that a second component calls carries a Mermaid sequence diagram, and the record lints clean."
+runs: 1
+execution:
+  prompt: "/hex-plan medium \"add a status endpoint to services/api that services/worker calls to report job progress\". Approve the meta-plan yourself and write the plan; do not stop to ask."
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, Agent]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: plan-with-sequence-diagram
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/plans/[^\"]+\\.md\"[\\s\\S]*sequenceDiagram"
+    min: 1
+    max: 99
+    arm: both
+  - name: plan-lints-clean
+    type: lint
+    paths: [".agents/plans/*.md"]
+    rule_prefix: "diagram-"
+    arm: both

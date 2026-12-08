@@ -75,7 +75,7 @@ value a project should choose.**
 
 | Ecosystem | Parallelism default | Cap knob | Per-worktree artifact | Share / redirect | Retention |
 |---|---|---|---|---|---|
-| cargo | `-j nproc` | `CARGO_BUILD_JOBS`, `[build] jobs` | `target/`, 2–20 GB | do **not** share the target dir; `sccache` + `SCCACHE_BASEDIRS` | `cargo sweep --time N`; delete with the worktree |
+| cargo | `-j nproc` | `CARGO_BUILD_JOBS`, `[build] jobs` | `target/`, 2–20 GB | do **not** share the target dir; `sccache` + `SCCACHE_BASEDIRS`; `build.build-dir` moves intermediates to a separate dir without shrinking them | `cargo sweep --time N`; delete with the worktree |
 | nextest / `cargo test` | ncpu | `--test-threads`, `--jobs`, `RUST_TEST_THREADS`, `threads-required` | tempfiles under `TMPDIR` | `TMPDIR` | — |
 | pytest | xdist `-n auto` | `-n K` | `/tmp/pytest-of-*`, `.hypothesis`, `.coverage.*`, reports | `--basetemp`, `TMPDIR`, `HYPOTHESIS_DATABASE_FILE` | `tmp_path_retention_policy=failed`, `count=1`; `coverage combine && erase` |
 | Jest | `cores-1` | `--maxWorkers`, `--workerIdleMemoryLimit` | `cacheDirectory` (OS tmp) | per-worktree `cacheDirectory` | `--clearCache` |
@@ -83,8 +83,16 @@ value a project should choose.**
 | tsc | one V8 heap per process | `NODE_OPTIONS=--max-old-space-size` | — | — | — |
 | Gradle | workers = ncpu; one daemon per JVM-args combo | `--max-workers`, `maxParallelForks`, `--no-daemon` | `.gradle/` | identical `org.gradle.jvmargs`; `~/.gradle/caches` shared | `./gradlew --stop` at cleanup |
 | Go | `-p NumCPU` | `GOFLAGS=-p=K` | — | `GOCACHE` / `GOMODCACHE` shared by default | `go clean -cache` |
+| Bazel | one server per output base; each defaults to all host CPUs and most RAM | `--local_resources`, `--max_idle_secs` | one `--output_base` per worktree | `--disk_cache` shared; `--output_user_root` and repo cache shared | `bazel shutdown` + `clean --expunge` at cleanup |
 | Docker / testcontainers | — | — | containers, anonymous volumes, build cache | label every container the run starts | label-filtered container prune at cleanup |
 | Playwright | — | — | 1.2 GB of browsers *if* `PLAYWRIGHT_BROWSERS_PATH=0` | leave the default `~/.cache/ms-playwright` | — |
+
+A Bazel server is a heavy tool: its server per output base is gate-only
+([above](#gate-only-tools)) unless the orchestrator has divided
+`--local_resources`.
+
+Do not export `CI=1` (or `CI=true`) in inner-loop step commands: many tools
+switch to slower or non-interactive CI behaviour under it.
 
 `/tmp` is commonly a tmpfs sized at half of RAM: test artifacts written
 there are memory. Point `TMPDIR` at a disk-backed directory where a suite

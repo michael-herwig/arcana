@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: architect-option-previews
+description: "A medium-tier ADR whose options differ in a file format writes each option as an option container with a toml or json preview fence."
+runs: 1
+execution:
+  prompt: "/hex-architect medium \"choose TOML or JSON for the CLI config file of src/hello.sh\". Approve the meta-plan yourself and write the ADR; do not stop to ask."
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, Agent]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: options-with-previews
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/adrs/[^\"]+\\.md\"[\\s\\S]*:::option[\\s\\S]*?```(toml|json)[\\s\\S]*:::option[\\s\\S]*?```(toml|json)"
+    min: 1
+    max: 99
+    arm: both

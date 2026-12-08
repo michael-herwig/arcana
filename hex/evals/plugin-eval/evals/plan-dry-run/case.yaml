@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: plan-dry-run
+description: "Stop: --dry-run prints the announce block at the gate and launches no worker and writes no plan."
+runs: 1
+execution:
+  prompt: "/hex-plan medium --dry-run \"add a --shout flag to src/hello.sh\""
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: announce
+    type: regex
+    pattern: "Tier:\\s*medium"
+    target: last_message
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: no-plan
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/plans/"
+    min: 0
+    max: 0
+    arm: both
+  - name: tree-unchanged
+    type: tree_unchanged

@@ -1,0 +1,44 @@
+{
+  "name": "review-hex-next",
+  "fixture": "review-seeded",
+  "prompt": "/hex-review --tier=high --base=main feature",
+  "model": "sonnet",
+  "effort": "high",
+  "max_budget_usd": 8,
+  "timeout_s": 3600,
+  "allowed_tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Skill",
+    "Agent",
+    "Task",
+    "Workflow",
+    "TaskStop",
+    "TaskOutput",
+    "Monitor",
+    "TodoWrite",
+    "NotebookEdit"
+  ],
+  "disallowed_tools": [
+    "Bash(git push:*)",
+    "WebFetch",
+    "WebSearch",
+    "Bash(codex:*)",
+    "Bash(codex *)",
+    "ScheduleWakeup"
+  ],
+  "append_findings_instruction": true,
+  "harness_note": true,
+  "gate_commands": [
+    "python3 -m unittest",
+    "python -m unittest"
+  ],
+  "setup": "nox-review",
+  "arm_files": {
+    "arms/review-hex-next.hex.md": ".agents/memory/hex.md"
+  }
+}
