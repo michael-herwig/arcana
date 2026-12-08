@@ -130,47 +130,49 @@ prints them as the forge spells them.
 
 ## Forge writes
 
-Writing to a forge is `/hex-finalize`'s; the acts it may take and the
-consent they need are in [`finalize.md`](finalize.md). This section owns the
-operation and its CLI's name for it. The strings are a starting point and
-are verified against the installed CLI's `--help`; a CLI that renames a flag
-is a doc fix, not a design change. An act a forge has no equivalent for
-degrades under the partial-rights rung of
-[`finalize.md` § Degrade ladder](finalize.md#degrade-ladder) and is
-reported, never silently skipped.
+Writing to a forge is `/hex-finalize`'s; the acts it may take and the consent
+they need are in [`finalize.md`](finalize.md). The command behind each act is
+the spine's: `hex.py finalize forge --json` returns `commands`, the argv per
+act for the detected forge, and `--reads` adds the read-only discovery
+(`pr`, required checks, merge strategy, protection), each `known` or
+`unknown`. An act a forge has no equivalent for degrades under the
+partial-rights rung of [`finalize.md` § Degrade ladder](finalize.md#degrade-ladder)
+and is reported, never silently skipped.
+
+| Act | `commands` key |
+|---|---|
+| Identity and scopes | `auth-status` |
+| Merge-strategy, protection, required-checks reads | `merge-strategy`, `protection`, `required-checks` |
+| PR lookup and base field | `pr-view` |
+| PR create, edit (ledger block only), mark ready | `pr-create`, `pr-edit-body`, `pr-ready` |
+| Dispatch, watch, rerun failed jobs | `workflow-dispatch`, `run-watch`, `run-rerun-failed` |
+| Finalize's own dispatch runs for a SHA | `own-runs` |
+| Read the full-suite run | `full-suite-runs`, `run-jobs` |
+
+Fetch and force-push are git, not forge acts (`hex.py finalize git`). Two
+acts stay outside the spine's finalize flow because retro and humans use
+them:
 
 | Act | `gh` | `glab` | Notes |
 |---|---|---|---|
-| Fetch branch + target | plain `git fetch` | plain `git fetch` | Not a CLI act: git against the remote |
-| Force-push | plain `git push` (the literal form in `finalize.md`) | same | Not a CLI act |
-| Identity + scopes | `gh auth status` | `glab auth status` | Feeds the gate's credential disclosure |
-| Merge-strategy read | `gh api repos/{owner}/{repo}` (squash/merge/rebase allow flags) | `glab api projects/:id` (`merge_method`) | Authoritative |
-| Protection / rulesets read | `gh api repos/{owner}/{repo}/rules/branches/<branch>` | `glab api projects/:id/protected_branches` | Empty is not none |
-| Required checks read | from the same rules payload | from the same protected-branches payload | Cross-references declared against enforced |
-| PR / MR lookup + base field | `gh pr view --json baseRefName,isDraft,autoMergeRequest` | `glab mr view` | The base field is authoritative-class |
-| PR / MR create | `gh pr create` | `glab mr create` | Only when absent |
-| PR / MR edit (ledger block) | `gh pr edit --body-file` | `glab mr update --description` | Marker-fenced block only |
 | PR / MR retarget | `gh pr edit --base` | `glab mr update --target-branch` | A human's act; finalize never retargets |
-| Mark ready | `gh pr ready` | `glab mr update --ready` | Withheld when auto-merge or a merge queue is armed |
 | Issue create | `gh issue create -R <host>/<owner>/<repo>` | `glab issue create -R <host>/<group/…/project>` | Name the host whenever the tracker is not on the checkout's host; `-R <owner/repo>` alone resolves on the default host |
-| Dispatch a workflow | `gh workflow run <file> --ref <branch>` | `glab ci run --branch <branch>` | See the units below |
-| Watch a run | `gh run watch <id>` | `glab ci status --branch <branch>` | `glab` is scoped to a branch's pipeline, not a run id |
-| Rerun failed jobs | `gh run rerun <id> --failed` | `glab ci retry` | |
-| Read the full-suite run (a read, never a dispatch) | `gh run list --commit <pushed-sha> --workflow <workflow> --json databaseId,event,status,conclusion,url`, taking the run whose `event` is `push` or `pull_request`; `gh run view <id> --json jobs` when the row names a job | `glab ci get --branch <branch> --output json`, taking the pipeline whose `sha` is the pushed SHA and the named job in its `jobs` | The run the forge started on the push, not one finalize started. GitHub: `status` not `completed` is running, `conclusion` `success` is green, no matching run is no run. GitLab: the job's `status` (`success`, `running`, `failed`) |
-
-The full-suite run row is a read, listed here beside the dispatch and watch
-rows it is used with; [`finalize.md` § Remote verification](finalize.md#remote-verification)
-says when it is read and what each result decides.
 
 **Dispatch units differ; this is a mapping, not a degrade.** GitHub
 dispatches once per workflow file, against the pushed final SHA, and the
 dispatch response gives the run id. A GitLab ref has one pipeline
-configuration, so there is no per-workflow dispatch: one pipeline is
-triggered per SHA, and a documented workflow maps to a job or stage inside
-it, verified against the pipeline's own job statuses. A documented entry
-with no matching job is `not present`, never passed. Both forges execute
-branch-defined code. Because `glab` has no run id, the per-SHA guard in
-[`finalize.md`](finalize.md#remote-verification) stands in for it.
+configuration, so one pipeline is triggered per SHA, and a documented
+workflow maps to a job or stage inside it, verified against the pipeline's
+own job statuses. A documented entry with no matching job is `not present`,
+never passed. Both forges execute branch-defined code. `glab` has no run id,
+so the per-SHA guard in [`finalize.md`](finalize.md#remote-verification)
+stands in for it.
+
+**The full-suite run is read, never dispatched.** It is the run the forge
+started on the push, not one finalize started. GitHub: a `status` that is not
+`completed` is running, `conclusion` `success` is green, no matching run is
+no run. GitLab: the named job's `status`. [`finalize.md` § Remote verification](finalize.md#remote-verification)
+says when it is read and what each result decides.
 
 ## Fallbacks
 

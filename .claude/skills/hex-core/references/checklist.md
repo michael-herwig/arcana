@@ -5,7 +5,7 @@ A topic file of the hex swarm protocol; the spine is
 
 ## The shipped checklist
 
-**The single home for review criteria** (`adr_0016` C-989). Every review
+**The single home for review criteria** (`adr_0016`). Every review
 brief that carries a checklist inlines sections from this file; a reviewer
 never opens it — the load map gives a `reviewer` spawn `severity.md` and
 nothing else ([`protocol.md`](protocol.md)'s load map),
@@ -25,6 +25,7 @@ Which sections a brief carries is decided once, here, by seat:
 |---|---|
 | inline (a tier-`low` orchestrator reviewing its own edit) | `spec` + `quality`, answered by the orchestrator itself before it commits |
 | a `/hex-review` panel seat | the section of its own focus; `user-feedback` when that seat fires |
+| the hex seat (`conformance`, finder path) | the `spec` section, plus the project's own rules below |
 
 Two rules sit on top of the table:
 

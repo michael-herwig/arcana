@@ -34,7 +34,7 @@ picks up a different active plan and different verification than the
 one the change actually belongs to. That split brain is converted into a
 **halt**, and this section is its single definition site.
 
-**Back-pointer grammar (C-308).** `/hex-execute` writes one bullet under
+**Back-pointer grammar.** `/hex-execute` writes one bullet under
 `## Pointers` in each satellite's own `hex.md`, lazily at first satellite
 worktree creation for a plan (creating the file holding only this bullet
 if the satellite had none):
@@ -46,7 +46,7 @@ if the satellite had none):
 ```
 
 The trailing **plan-slug list is part of the grammar, not decoration**:
-it is what makes removal (C-313) decidable and what tells a human reading
+it is what makes removal (the **Removal lifecycle** below) decidable and what tells a human reading
 the satellite why it is locked. A slug is appended on first worktree
 creation for that plan; the list never holds duplicates. The bullet is
 written into the satellite's **main checkout working tree** and left
@@ -54,7 +54,7 @@ uncommitted — memory resolution reads the filesystem, not git, so the
 guard is live the instant the file is written and never waits on a branch
 landing.
 
-**The refusal (C-308).** Every orchestrator, in its resolve-memory step,
+**The refusal.** Every orchestrator, in its resolve-memory step,
 **halts** if the resolved `hex.md` carries a `Federation lead:` bullet,
 and prints:
 
@@ -63,7 +63,7 @@ Error: this repo is a federation satellite (key `mirror`) for active
        plan(s) `acme-lib-v050`; its swarm memory is not the plan's memory.
 Fix:   cd ../acme && claude --add-dir <this repo> …   # then re-run
        (or, if that plan is finished, delete the `Federation lead:`
-        bullet from this repo's hex.md — see C-313)
+        bullet from this repo's hex.md — see Removal lifecycle below)
 ```
 
 **This file is the single definition site for that text.** The four
@@ -79,14 +79,14 @@ accumulate a second, competing active plan, and telling "related" from
 brain in the first place. **`/hex-finalize` is inside the halt too** —
 the first non-orchestrator to be — on its own ground: it resolves no
 plan, but it rewrites and force-pushes a branch that may be a row in a
-lead's `Repos:` ledger, so the plan-state test is not what governs it
-(C-824). A hex skill that is not an orchestrator — one that resolves no
+lead's `Repos:` ledger, so the plan-state test is not what governs it.
+A hex skill that is not an orchestrator — one that resolves no
 plan, writes no plan or federation state, **and performs no act on a git
 remote or forge** (the act set `finalize.md` enumerates) — sits
 **outside** the halt rather than exempt from it; today those are
 `hex-discuss`, whose memory writes are limited to the post-gate
-discussion hand-off record and index rows (C-708), and `hex-retro`,
-whose only memory writes are its candidate lines (C-1444). Those
+discussion hand-off record and index rows, and `hex-retro`,
+whose only memory writes are its candidate lines. Those
 writes land in whatever memory file the ordinary upward search resolves —
 in a satellite, that repo's own — and are **advisory**: no federated run
 reads a satellite's `hex.md` (§ Destination of knowledge › "One `hex.md`,
@@ -101,7 +101,7 @@ satellite with *no* memory file is the benign case: upward search finds
 nothing, the run falls back to shipped defaults with no active-plan
 pointer, so it stops and asks for a target. Visible, not silent.
 
-**`/hex-finalize` prints its own `Fix:` (C-824).** The `Fix:` block above
+**`/hex-finalize` prints its own `Fix:`.** The `Fix:` block above
 tells the reader to relaunch from the lead, and for finalize that is a
 wrong-repo action — re-running it there finalizes *the lead's* branch, not
 this one. Its halt prints instead:
@@ -119,11 +119,11 @@ Fix:   finalize this branch by hand — the recomposition and the push are
 **Two residual limits, stated rather than implied.** The halt keys on the
 `Federation lead:` bullet, which a virgin satellite does not carry and which
 the second escape hatch permits deleting, so for finalize it is a heuristic,
-not a guarantee. And C-323's structural invariant reads the *plan*, which is
+not a guarantee. And the structural invariant (**Fail-closed by construction**, below) reads the *plan*, which is
 already terminal and pointer-cleared by the time finalize runs, so it is
 unavailable here as a second check.
 
-**Removal lifecycle (C-313).** The bullet is a **lock on running hex
+**Removal lifecycle.** The bullet is a **lock on running hex
 locally in a satellite**, so it expires with the plan that justified it:
 
 - **Remove:** `/hex-execute`'s upkeep step removes a plan's slug from
@@ -132,7 +132,7 @@ locally in a satellite**, so it expires with the plan that justified it:
   landed, so the lock outlives the broken-integration window rather than
   expiring inside it. The delete-when-empty / delete-file-if-sole cascade
   that follows is defined in full in
-  [`protocol.md` § Upkeep step](protocol.md#upkeep-step) (C-313).
+  [`protocol.md` § Upkeep step](protocol.md#upkeep-step).
 - **Also removed** when a plan is abandoned: `/hex-init` in a satellite
   offers removal for any slug whose lead-side plan no longer exists, or
   exists with State `done`, resolving the lead by the bullet's own path —
@@ -147,7 +147,7 @@ locally in a satellite**, so it expires with the plan that justified it:
   leads is a design smell, so a second `Federation lead:` bullet naming a
   different lead **halts** at the pre-flight.
 
-**Fail-closed by construction (C-323).** The back-pointer cannot be the
+**Fail-closed by construction.** The back-pointer cannot be the
 guarantee, because it is written by the very execution it guards — a
 **virgin** satellite (a fresh clone, a second machine, the first run ever
 launched there) carries none. The load-bearing invariant is structural
@@ -166,12 +166,12 @@ Fix:   cd <lead> && claude --add-dir <satellite> …   # run from the lead
 ```
 
 Every `Repo` value must additionally resolve to a declared key, or halt
-with the same pair — no key, no path, no write. C-308's bullet is
+with the same pair — no key, no path, no write. The back-pointer bullet is
 retained as the **earlier, better-worded** refusal (it fires at memory
 resolution, before a target is resolved, and it names the lead so the
-human gets a `cd` line instead of a puzzle) and as C-313's
+human gets a `cd` line instead of a puzzle) and as the removal lifecycle's
 garbage-collectable lock marker; it is a convenience and a diagnostic,
-not the guard. Where the two disagree, C-323 is the invariant.
+not the guard. Where the two disagree, the `Federation:` pointer rule is the invariant.
 
 **Vacuous when absent.** No `Federation:` bullet and no `Repo` column
 trips none of this: a single-repo project resolves memory exactly as
@@ -363,7 +363,7 @@ because a second copy drifts:
   `hex.md`. `hex.md` holds pointers, not prose (§ Editing rules — "keep it
   small"), and a discussion is prose by nature; `hex.md › Memory` records
   only the discussion hand-off record, the artifact-index row, and the
-  promotion candidate a drain leaves behind (C-711). That candidate is
+  promotion candidate a drain leaves behind. That candidate is
   proposed into **project context** by the next `/hex-init` **re-audit**,
   with consent ([§ Staleness](#staleness)) — the route for *project*
   knowledge. Destination is what separates it from
@@ -376,7 +376,7 @@ not swarm knowledge: it lives in the README / product doc / provisioned
 product file, and `hex.md › Pointers` merely records where. Researchers
 and reviewers follow the pointer.
 
-**One `hex.md`, the lead's (C-318).** When a change spans repos, a
+**One `hex.md`, the lead's.** When a change spans repos, a
 federated run resolves **exactly one** memory file — the **lead's** — and
 the satellite halt ([§ Location and resolution](#location-and-resolution) ›
 Federation satellites) guarantees no run ever resolves a satellite's. So
