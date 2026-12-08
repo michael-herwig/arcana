@@ -30,6 +30,12 @@ Options:
       --disable <FEATURE>
           Disable a feature (repeatable). Equivalent to `-c features.<name>=false`
 
+      --remote <ADDR>
+          Connect to an existing app server
+
+      --remote-auth-token-env <ENV_VAR>
+          Environment variable containing the remote WebSocket bearer token
+
       --strict-config
           Error out when config.toml contains fields that are not recognized by this version of
           Codex
@@ -69,14 +75,27 @@ Options:
   -C, --cd <DIR>
           Tell the agent to use the specified directory as its working root
 
+      --worktree
+          Run the session in a new managed Git worktree
+
       --add-dir <DIR>
           Additional directories that should be writable alongside the primary workspace
 
       --thread-source <SOURCE>
           Source classification for newly created or forked threads
 
+      --cyber-access-program <PROGRAM>
+          Request an experimental Cyber access program for this turn (OpenAI provider only). Omit to
+          use server defaults. Not supported with review; fork requires a prompt
+          
+          [possible values: standard, daybreak_blue, daybreak_red]
+
       --skip-git-repo-check
           Allow running Codex outside a Git repository
+
+      --trust
+          Save trust for this project and future chats, including MCP commands outside the sandbox.
+          Persists even with --ephemeral. Does not override an explicitly untrusted project
 
       --ephemeral
           Run without persisting session files to disk

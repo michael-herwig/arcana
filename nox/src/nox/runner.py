@@ -54,7 +54,6 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import IO, Final, Protocol
 
-from nox.capability import Launcher
 from nox.liveness import Heartbeat, Liveness, TimeoutPolicy
 from nox.outcome import FailureReason
 from nox.workspace import IsolationError
@@ -822,7 +821,6 @@ __all__ = [
     "Clock",
     "Invocation",
     "Kill",
-    "Launcher",
     "OnLine",
     "Process",
     "Runner",

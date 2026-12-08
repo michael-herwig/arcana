@@ -147,7 +147,9 @@ def _package_dataclass_fields():
     """
     # `nox` itself first: `walk_packages` yields sub-modules only, so a dataclass
     # added to `nox/__init__.py` would be exempt from the rule below.
-    names = ["nox", *(info.name for info in pkgutil.walk_packages(nox.__path__, prefix="nox."))]
+    # `nox.__main__` is skipped: importing it RUNS the CLI, and it defines no dataclass.
+    walked = (info.name for info in pkgutil.walk_packages(nox.__path__, prefix="nox."))
+    names = ["nox", *(name for name in walked if name != "nox.__main__")]
     for name in names:
         module = importlib.import_module(name)
         for value in vars(module).values():

@@ -24,7 +24,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar
 
-from nox.capability import Capability, Launcher, ModelClass, ModelSpec
+from nox.capability import Capability, ModelClass, ModelSpec
 from nox.config import HarnessConfig
 from nox.harness import (
     Adapter,
@@ -55,18 +55,20 @@ def info_for(
     *,
     capabilities: frozenset[Capability] = frozenset({Capability.ENUMERABLE_DENY}),
     version: str | None = "1.0.0",
-    verified_against: str = "1.0.0",
-    launcher: Launcher | None = None,
+    executable: str = "/bin/sh",
     heartbeat_kind: Liveness = Liveness.SEMANTIC,
+    warnings: tuple[str, ...] = (),
+    profile: str | None = None,
 ) -> HarnessInfo:
     """Build a `HarnessInfo` for a stub, with the fields a test is not asserting defaulted."""
     return HarnessInfo(
         name=name,
         version=version,
-        verified_against=verified_against,
         capabilities=capabilities,
         heartbeat_kind=heartbeat_kind,
-        launcher=launcher if launcher is not None else Launcher(binary=f"{name}-bin"),
+        executable=executable,
+        warnings=warnings,
+        profile=profile,
     )
 
 

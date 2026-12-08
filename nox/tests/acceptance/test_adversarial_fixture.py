@@ -48,7 +48,7 @@ from tests.fixtures.repo import (
 # The C-1005 set, hardcoded from the ADR and E18 — never imported from the code
 # under test. A fixture that derives its hostile set from the code proves only
 # that the code agrees with itself.
-ADR_DIRS = frozenset({".claude", ".opencode", ".codex", ".cursor"})
+ADR_DIRS = frozenset({".claude", ".opencode", ".codex", ".cursor", ".gemini"})
 ADR_FILES = frozenset(
     {
         ".mcp.json",
@@ -411,7 +411,7 @@ def test_the_minimal_environment_forwards_c1008s_infrastructure_and_no_more():
     names are inert rather than shipped).
 
     **Above:** the widenings past C-1008 that the record actually carries —
-    `XDG_CACHE_HOME` for D-s's launcher route (plan :252) and
+    `XDG_CACHE_HOME` (plan :252; kept after ADR 0027 item 9 removed the launcher route) and
     `CLAUDE_SECURESTORAGE_CONFIG_DIR` (plan :868, a review finding: without it
     every claude review refused `UNAUTHENTICATED` while the harness was logged
     in) — plus the six that are justified only in `config.ALLOWLIST`'s own
@@ -470,7 +470,7 @@ def test_the_minimal_environment_forwards_c1008s_infrastructure_and_no_more():
 
     recorded_widenings = frozenset(
         {
-            "XDG_CACHE_HOME",  # plan :252 (D-s launcher route)
+            "XDG_CACHE_HOME",  # plan :252 (launcher route gone, ADR 0027 item 9)
             "CLAUDE_SECURESTORAGE_CONFIG_DIR",  # plan :868
             # E48, kept on MEASURED cause — a shipped harness's own code reads
             # each one: `LC_CTYPE` (codex, opencode), the `ALL_PROXY` pair

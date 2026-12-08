@@ -24,7 +24,7 @@ is relative to `nox/`, never to the root):
 | `task nox:verify` | Full gate — format check, lint, types, tests, coverage |
 | `task nox:check` | The gate minus the coverage threshold — what EVERY matrix leg runs (Linux and macOS, 3.11–3.14); the Linux legs then add `task nox:cov:report` |
 | `task nox:test -- <paths>` | Selective pytest under coverage |
-| `task nox:test:contract` | Real-binary tier; owner's machine only |
+| `task nox:test:contract` | Real-binary tier; run by hand when nox itself changed, never by the release gate (`NOX_RELEASE=1` for the strict all-harnesses run) |
 | `task nox:format` | Apply the ruff formatter |
 
 ## Invariants

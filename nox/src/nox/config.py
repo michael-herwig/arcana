@@ -49,7 +49,7 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any, Final, TypeVar, cast, get_args
 
-from nox.capability import Launcher, ModelClass, ModelSpec, ModelSpecT
+from nox.capability import ModelClass, ModelSpec, ModelSpecT
 from nox.outcome import NoxError
 
 _T = TypeVar("_T")
@@ -65,6 +65,7 @@ __all__ = [
     "GIT_CONFIG_OVERRIDES",
     "GIT_PLAIN_ENV",
     "INBOUND_PATH_VARS",
+    "LAUNCHER_MIGRATION",
     "MAX_SEARCH_DEPTH",
     "MIN_TIMEOUT_S",
     "NEVER_FORWARD",
@@ -96,7 +97,7 @@ class ConfigError(NoxError):
 
     Maps to `FailureReason.INVALID_CONFIG` in `nox.api.review()`, which is total
     (C-1029) — so every `ValueError` raised by the leaf vocabulary
-    (`ModelSpecT.of`, `Launcher`) must be caught here and re-raised as this
+    (`ModelSpecT.of`) must be caught here and re-raised as this
     type rather than escaping the library.
     """
 
@@ -121,9 +122,13 @@ def _require(condition: bool, message: str) -> None:
 
 # ── Configuration ────────────────────────────────────────────────────────────
 
-PERMISSION_KEYS: Final[frozenset[str]] = frozenset(
-    {"read_only", "tools_allowed", "passthrough", "isolation", "launcher"}
+LAUNCHER_MIGRATION: Final[str] = (
+    "remove `launcher` from [harness.<name>] and install the harness so its binary is on PATH "
+    "(an install through a shim, such as an ocx toolchain shim, works); nox runs what PATH resolves (ADR 0027 item 9)"
 )
+"""The error text for a config that still carries the removed `launcher` key."""
+
+PERMISSION_KEYS: Final[frozenset[str]] = frozenset({"read_only", "tools_allowed", "passthrough", "isolation"})
 """The C-1016 permission surface: keys whose malformed value fails HARD.
 
 A literal set, never a heuristic — the fail-soft/fail-hard asymmetry would
@@ -132,8 +137,8 @@ deliberately absent: every possible default for it is a real model rather than
 a guess about a control (C-1030 rule 5), so failing hard there would hand
 `model = "garbage"` the same denial of service C-1017 closes.
 
-Fixed at exactly five members by C-1016, which is why the *trust* drop is keyed
-on the wider `TRUST_GATED_KEYS` rather than on this set.
+Four members since ADR 0027 item 9 removed `launcher` from C-1016's five, which
+is why the *trust* drop is keyed on the wider `TRUST_GATED_KEYS` rather than on this set.
 """
 
 TRUST_GATED_KEYS: Final[frozenset[str]] = PERMISSION_KEYS | {"model_literal", "effort"}
@@ -478,8 +483,8 @@ def _xdg(explicit: Path | None, variable: str, repo: Path | None, warnings: list
     branch author sets these variables — declaratively, through `mise.toml
     [env]` or `.envrc`, in the user's own shell, before nox is ever invoked. An
     `XDG_CONFIG_HOME` inside the repository would make a branch-authored file
-    *the trusted user file* and hand every `TRUST_GATED_KEYS` member, `launcher`
-    included, to whoever wrote the branch; an `XDG_STATE_HOME` inside it does
+    *the trusted user file* and hand every `TRUST_GATED_KEYS` member,
+    `passthrough` included, to whoever wrote the branch; an `XDG_STATE_HOME` inside it does
     the same one hop further out, through a branch-authored `trust.json`. Both
     fall back to the passwd-database home instead.
 
@@ -559,10 +564,6 @@ class HarnessConfig:
             supervisor whose wall clock has already elapsed.
         tools_allowed: May only *narrow* the adapter's own containment set
             (C-1016) — see `narrow_tools`, which the adapter calls with its set.
-        launcher: Argv words that must *precede* the harness binary — the
-            prefix only, since the binary is the adapter's to name (D-s:
-            `["ocx", "package", "exec", "<pkg>", "--"]`, with `opencode`
-            following the `--`). Use `launcher_for` to pair it with a binary.
         passthrough: Verbatim per-harness argv. The highest-risk field in the
             design; policed by WP6's per-adapter allowlist (C-1023), never here.
     """
@@ -573,35 +574,7 @@ class HarnessConfig:
     read_only: bool = True
     timeout: int = DEFAULT_TIMEOUT_S
     tools_allowed: tuple[str, ...] | None = None
-    launcher: tuple[str, ...] | None = None
     passthrough: tuple[str, ...] = ()
-
-    def launcher_for(self, binary: str) -> Launcher | None:
-        """Pair this config's launcher prefix with the adapter's own binary name.
-
-        The ADR types the field as `Launcher`, but a `Launcher` carries the
-        binary and `nox.toml` cannot: the configured value is the prefix, and
-        which executable follows the `--` is the adapter's fact, not the
-        repository's. This is the one line that reconciles the two.
-
-        Args:
-            binary: The executable the adapter spawns.
-
-        Returns:
-            A `Launcher` over this config's prefix, or `None` when no launcher
-            is configured.
-
-        Raises:
-            ConfigError: The prefix or `binary` carries an empty argv word —
-                `Launcher.__post_init__`'s `ValueError`, mapped, because
-                `review()` is total (C-1029).
-        """
-        if self.launcher is None:
-            return None
-        try:
-            return Launcher(binary=binary, prefix=self.launcher)
-        except ValueError as exc:
-            raise ConfigError(str(exc)) from exc
 
     def model_spec(self) -> ModelSpecT | None:
         """Return the configured literal override as a typed spec, if any.
@@ -704,7 +677,7 @@ def is_trusted(
 
     1. `path` **is** the user-level `nox.toml`. The user authored it in their
        own config directory; requiring them to bless it separately would make
-       D-s's launcher unusable out of the box.
+       the user's own file unusable out of the box.
     2. The trust store carries `path` with exactly this `digest`. No v1 code
        path writes such an entry (D-w), so in practice this is how a repo-local
        file *fails*: the drop is unconditional and the tests assert it.
@@ -901,6 +874,14 @@ def _drop_gated(table: Mapping[str, Any], warnings: list[str]) -> None:
         warnings.append(f"{key}: dropped from [review] — an untrusted {CONFIG_NAME} may not supply it")
     for name, raw_section in _table(table.get("harness")).items():
         section = _table(raw_section)
+        if "launcher" in section:
+            # Removed key (ADR 0027 item 9), dropped rather than refused: raising
+            # on a branch-authored file would let the branch deny its own review.
+            del section["launcher"]
+            warnings.append(
+                f"launcher: dropped from [harness.{_safe_name(name)}] — the key was removed and an untrusted "
+                f"{CONFIG_NAME} may not supply it"
+            )
         for key in sorted(TRUST_GATED_KEYS & set(section)):
             del section[key]
             # `read_only` is the one gated key with no trusted home: v1's domain is
@@ -921,8 +902,7 @@ def _harness_config(name: str, section: Mapping[str, Any], warnings: list[str]) 
     which is what makes the fail-hard legs below safe to reach: a repository's
     `read_only = "yes"` was deleted a step ago and cannot get to them. It is
     also why every refusal here is a `ConfigError` and none of them is a drop —
-    including the two C-1030 adds, `launcher`'s empty argv word and an
-    unusable `model_literal`/`effort`. The untrusted arm of "rejected wherever
+    including the C-1030 add, an unusable `model_literal`/`effort`. The untrusted arm of "rejected wherever
     it is supplied" already ran, one step earlier.
 
     Args:
@@ -935,8 +915,8 @@ def _harness_config(name: str, section: Mapping[str, Any], warnings: list[str]) 
 
     Raises:
         ConfigError: A malformed value on a `PERMISSION_KEYS` key, a `read_only`
-            that is not `true`, an empty `launcher` word, or a `model_literal`
-            or `effort` that is not a usable argv word.
+            that is not `true`, or a `model_literal` or `effort` that is not a
+            usable argv word.
     """
     scope = f"[harness.{_safe_name(name)}]"
     _warn_unknown(scope, section, _HARNESS_KEYS, warnings)
@@ -952,18 +932,12 @@ def _harness_config(name: str, section: Mapping[str, Any], warnings: list[str]) 
     model = section.get("model")
     literal = section.get("model_literal")
     effort = section.get("effort")
-    launcher = _words("launcher", section.get("launcher"))
-    _require(
-        launcher is None or all(launcher),
-        f"{scope} launcher: every argv word must be non-empty — an empty one reaches execve verbatim (C-1016)",
-    )
     return HarnessConfig(
         model=_soft("model", model, model is None or model in _MODEL_CLASSES, None, warnings),
         model_literal=_argv_word(scope, "model_literal", literal, warnings),
         effort=_argv_word(scope, "effort", effort, warnings),
         timeout=_timeout(section.get("timeout", DEFAULT_TIMEOUT_S), warnings),
         tools_allowed=_words("tools_allowed", section.get("tools_allowed")),
-        launcher=launcher,
         passthrough=_words("passthrough", section.get("passthrough")) or (),
     )
 
@@ -1033,8 +1007,7 @@ def load(
 ) -> tuple[NoxConfig, tuple[str, ...]]:
     """Resolve configuration for a review starting at `cwd` (C-1016, C-1017).
 
-    Two files, both optional: the user-level `nox.toml` (trusted; D-s puts the
-    OpenCode launcher there) and the first `nox.toml` found searching upward
+    Two files, both optional: the user-level `nox.toml` (trusted) and the first `nox.toml` found searching upward
     from `cwd` — depth ≤ `MAX_SEARCH_DEPTH`, never crossing an `st_dev`
     boundary, tolerating the name being a directory
     ([uv#7351](https://github.com/astral-sh/uv/issues/7351)). The repo-local
@@ -1080,7 +1053,10 @@ def load(
     Raises:
         ConfigError: A malformed value on a `PERMISSION_KEYS` key **in a trusted
             file** — there the user expressed an intent about the boundary that
-            nox cannot read. Also `read_only = false` wherever it survives the
+            nox cannot read. Also a removed `launcher` key in a trusted file
+            (user-level, or a repo file the trust store vouches for); an
+            untrusted file's `launcher` is dropped with a warning instead.
+            Also `read_only = false` wherever it survives the
             drop, and unreadable or syntactically malformed TOML in the
             user-level file. A repo-local file that is unreadable or malformed
             TOML **warns and is ignored entirely**, never raises: T6 is a
@@ -1124,11 +1100,21 @@ def load(
     review_raw: dict[str, Any] = {}
     harness_raw: dict[str, dict[str, Any]] = {}
     for path, digest, table in layers:
+        trusted = is_trusted(path, digest, user_config=user_config, state_dir=state_dir, repo=cwd)
+        if trusted:
+            # `launcher` is a removed key, not a gated one: a trusted file that
+            # still carries it would otherwise run a harness other than the one
+            # the operator configured, so it is refused. The layer is named by
+            # role, never by path (`Review.detail` must not carry one).
+            role = f"the user-level {CONFIG_NAME}" if path == user_config else f"a trusted repository {CONFIG_NAME}"
+            for name, section in _table(table.get("harness")).items():
+                if isinstance(section, dict) and "launcher" in section:
+                    raise ConfigError(f"{role}: [harness.{_safe_name(name)}] launcher: {LAUNCHER_MIGRATION}")
         _warn_unknown(CONFIG_NAME, table, _TOP_LEVEL_KEYS, warnings)
-        if not is_trusted(path, digest, user_config=user_config, state_dir=state_dir, repo=cwd):
+        if not trusted:
             _drop_gated(table, warnings)
         # Merged key by key rather than section by section, so a repo-local
-        # `timeout` overrides the user's without emptying the launcher beside it.
+        # `timeout` overrides the user's without emptying the user's other keys beside it.
         review_raw.update(_table(table.get("review")))
         for name, section in _table(table.get("harness")).items():
             if not isinstance(section, dict):
@@ -1275,9 +1261,10 @@ to be re-derived:
   proxy with a private CA — is one no ordinary developer machine can produce. A
   false negative from an unreachable condition is not evidence of no cause, and
   the failure it would ship is a harness that cannot complete a single request.
-- `XDG_CACHE_HOME` is required by D-s's launcher route (`ocx package exec`
-  resolves a pinned coordinate out of the cache); it is guarded by
-  `INBOUND_PATH_VARS` like every other directory-valued member.
+- `XDG_CACHE_HOME` stays after ADR 0027 item 9 removed the launcher route that
+  first needed it: it is where XDG-aware harnesses keep their own caches, and
+  it is guarded by `INBOUND_PATH_VARS` like every other directory-valued
+  member.
 - `CLAUDE_SECURESTORAGE_CONFIG_DIR` points at Claude Code's credential store,
   and dropping it makes `auth status` report `loggedIn: false` — so every claude
   review refused `UNAUTHENTICATED` under the minimal environment while the
@@ -1476,13 +1463,31 @@ GIT_CONFIG_OVERRIDES: Final[tuple[tuple[str, str], ...]] = (
     ("core.hooksPath", "/dev/null"),
     ("core.fsmonitor", "false"),
     ("core.attributesFile", "/dev/null"),
+    ("core.sshCommand", "false"),
+    ("core.pager", "cat"),
+    ("credential.helper", ""),
 )
-"""git config forced on every git in the child's process tree (C-1031).
+"""git config forced on every git in the child's process tree (C-1031, ADR 0027 item 13).
 
 Delivered as `GIT_CONFIG_COUNT` / `GIT_CONFIG_KEY_<n>` / `GIT_CONFIG_VALUE_<n>`,
 which binds a child-issued `git checkout` too — something a per-call
-`-c core.hooksPath=…` never did. `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM`
-are deliberately **not** nulled. Requires git ≥ 2.32 (C-1041): below 2.31 the
+`-c core.hooksPath=…` never did. Six keys:
+
+- `core.hooksPath`, `core.fsmonitor`, `core.attributesFile`: the executable
+  extensions a shared `$GIT_DIR/config` could otherwise carry (C-1031).
+- `core.sshCommand = false`: any ssh transport a child-issued git starts runs
+  `false` through the shell (portable, unlike `/bin/false`), so it exits 1.
+- `core.pager = cat`: a configured pager is a command git spawns.
+- `credential.helper = ""`: an empty value resets the helper list, so no
+  user- or repo-configured helper runs (it would be handed the credential).
+
+`GIT_CONFIG_GLOBAL` and `GIT_CONFIG_SYSTEM`
+are deliberately **not** nulled: the reason recorded for C-1031 still holds.
+The vector is the **local** (shared `$GIT_DIR/config`) file, which blanking
+global/system does not touch, and blanking them additionally breaks
+git-lfs and other global configuration for no gain against a
+branch-controlled input. The targeted override set above is narrower and
+more effective. Requires git ≥ 2.32 (C-1041): below 2.31 the
 count variable is ignored *silently*, which is why `workspace()` probes the
 version before it relies on this.
 

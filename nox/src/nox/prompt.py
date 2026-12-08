@@ -102,9 +102,8 @@ whole-file addition against the empty tree and is therefore the ordinary
 code-diff leg with different content — the decision C-1027 records and this
 module consumes. Defined here rather than in `outcome.py` because the prompt is
 the first module that has to branch on it, and `api.py` imports `prompt` rather
-than the reverse — the same reason `capability.py` hosts `Launcher` and
-`ModelClass` (E9b). `nox.api.ReviewRequest.scope` imports it from here and
-WP8's `__init__.py` owes it a re-export.
+than the reverse — the same reason `capability.py` hosts `ModelClass` (E9b).
+`nox.api.ReviewRequest.scope` imports it from here and WP8's `__init__.py` owes it a re-export.
 """
 
 WIRE_SCHEMA: Final[str] = """\

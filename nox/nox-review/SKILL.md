@@ -7,7 +7,7 @@ metadata:
   keywords: review,adversarial,cross-model,second-opinion,diff,plan,worktree,isolation
   repository: https://github.com/michael-herwig/arcana
   hex-adversary-scopes: "code-diff,plan-artifact"
-  hex-adversary-version: "0.5.1"
+  hex-adversary-version: "0.7.0"
 ---
 
 # nox-review — adversarial review under a second harness
@@ -90,18 +90,21 @@ entries. (Probed on grim 0.14.0; before install the same shape appears under
 ## Before the first run
 
 nox forwards no credential, so every harness must already be signed in through
-its own flow. Two prerequisites are easy to miss:
+its own flow. Three prerequisites are easy to miss:
 
-- **The binary has to be reachable.** Most are on `PATH`. `opencode` commonly
-  is not — it ships behind a package runner — and nox then reports it `absent`
-  until a launcher is configured for it. `launcher` is trust-gated, so it must
-  live in the *user-level* `nox.toml`; a repository's own file cannot supply
-  one.
+- **The binary has to be on `PATH`.** nox runs the harness that `PATH`
+  resolves and records its path (`harness_path` in the `--json` report). Install
+  it any way that puts the binary there; an install through a shim, such as an
+  ocx toolchain shim, is fine, but nox never launches through one. There is no
+  `launcher` key: a config that still has it fails with an error naming the
+  migration. nox pins no harness version.
 
-  ```toml
-  [harness.opencode]
-  launcher = ["ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--"]
-  ```
+- **Run the probe once.** `python3 <skill-dir>/scripts/nox.pyz doctor [--json]`
+  checks every registered harness without a model call and exits `1` if
+  one is `incompatible`, `indeterminate` or `unsupported`. Run it before the first review and after updating a
+  harness. Copilot is passed `--no-auto-update`. OpenCode is supported on 1.x
+  and 2.x; the profile is chosen by probe, and 2.x runs `--standalone`, because
+  the shared background service ignores the environment deny map.
 
 - **POSIX only.** On Windows the run refuses `unsupported` before anything is
   spawned.
@@ -200,7 +203,7 @@ and triaging it is yours. Its labelled lines:
 | `containment:` | mechanism, write and network enforcement, whether a credential shape was seen, whether the capture was truncated, read-only, env-scrubbed |
 | `counts:` | `neutralized`, `omitted` and `filtered`, each as `N of M`. `neutralized` is the instruction, hook, agent-config and credential files removed by name — `.env`, `.envrc` and `.env.*` are in that set too. `omitted` is the untracked files the reviewer was not shown. `filtered` is the entries dropped by their *mode* — symlinks and submodules, each listed with its target — and never a count of instruction files. `M` above `N` means the enumeration was capped, never that the remainder was not there |
 | `detail:` | nox's own account of a non-`ok` outcome — which credential it declined to forward, which element it refused. On a failure this is the only actionable content there is; the `reason:` word alone is not enough to act on |
-| `warnings:` | every non-fatal advisory: a missing `--exclude`, a version the adapter was not verified against, a writer/reviewer pairing measured weak |
+| `warnings:` | every non-fatal advisory: a missing `--exclude`, a missing correctness flag on the harness, a writer/reviewer pairing measured weak |
 
 `detail:` and `warnings:` are printed only when there is something to say.
 
@@ -236,6 +239,7 @@ pass with nothing triaged.
 |---|---|
 | `absent` | the binary could not be found or run |
 | `unauthenticated` | it ran, and refused for want of credentials |
+| `incompatible` | the harness is installed and runs, but lacks a containment flag nox needs, failed a check that the flag is honoured, is below a known-containment-fix version floor, or matched no supported profile; nox refused before any review. Update the harness, never skip it silently |
 | `rate_limited` | the provider refused for quota or rate reasons |
 | `malformed_output` | the output could not be parsed, or exceeded the byte cap |
 | `timed_out` | a wall-clock or silence bound elapsed |
@@ -245,5 +249,5 @@ pass with nothing triaged.
 | `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, or a diff past `[review] max_prompt_bytes` |
 
 The exit code carries the same three states: `0` when the status is `ok`, `1`
-when it is `error`, `3` when it is `indeterminate`. `2` is a usage error from
+when it is `error` (`incompatible` is one), `3` when it is `indeterminate`. `2` is a usage error from
 the argument parser and never a review outcome.

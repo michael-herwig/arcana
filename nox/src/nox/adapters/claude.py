@@ -6,7 +6,9 @@ Code has no operating-system sandbox nox drives, so `sandbox_probe` returns
 adapter never makes.
 
 **Every flag below was proven against the installed 2.1.260, not read off a
-document** (E3), and re-checked against 2.1.289's `--help`. Two
+document** (E3), and re-checked against 2.1.332's `--help`. The flags nox
+needs are declared once (`FLAG_NEEDS`) and matched against the live `--help`
+on every probe (ADR 0027 items 2-3). Two
 of the findings are the reason the set is what it is:
 
 - `--restricted --tools Read,Grep,Glob` alone reported a session tool list of
@@ -64,8 +66,8 @@ import re
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Final, cast
 
-from nox.capability import Capability, Launcher, ModelClass, ModelSpec, ModelSpecT
-from nox.config import narrow_tools
+from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
+from nox.config import HarnessConfig, narrow_tools
 
 # Nothing from `nox.prompt` is imported here, ever: an adapter that can reach
 # `render` is an adapter that can guess `structured_output` and drop
@@ -73,14 +75,19 @@ from nox.config import narrow_tools
 # and `test_harness.py` scans for the shortcut.
 from nox.harness import (
     ContainmentPlan,
+    FlagNeed,
     HarnessInfo,
     HarnessUnavailable,
     Launch,
     ParsedOutput,
+    SubcommandNeeds,
+    check_floor,
     indeterminate,
     police_passthrough,
+    probe_flags,
     probe_run,
     reason_for_exit,
+    resolve_executable,
     resolve_model,
     review_prompt,
     to_severity,
@@ -92,59 +99,39 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
     from pathlib import Path
 
-    from nox.config import HarnessConfig
     from nox.runner import Runner
     from nox.workspace import Workspace
 
 # ── Shipped literals, pinned from the real binary ────────────────────────────
 
-VERIFIED_AGAINST: Final[str] = "2.1.289"
-"""The version the fixtures in `tests/contract/fixtures/claude/` were recorded from (E3).
-
-Set from a re-probe of the installed binary, never copied from a document
-(C-1020). A mismatch warns and continues.
-
-**One fixture carries an older version in its name and that is deliberate.**
-`error-429-2.1.259.jsonl` records a real rate limit, a state no re-recording can
-manufacture on demand, so E30 kept the 2.1.259 recording rather than fabricate a
-2.1.260 one — a fixture's filename names the release it was actually captured
-from, and inventing the stream would be exactly the document-sourced claim E3
-forbids. The `system`/`api_retry` event it turns on is byte-identical in shape
-at 2.1.260, re-derived from the live 401 ladder when the pin moved, so the
-recording remains a faithful sample of the dialect this adapter parses.
-
-**The 2.1.263 re-pin re-recorded the three free fixtures only** —
-`version-2.1.263.txt`, `help-2.1.263.txt` and `auth-status-2.1.263.json` — and
-kept the review streams and the 401 ladder at their 2.1.260 captures, under the
-same E30 rule: a review costs a paid turn and a 401 needs a credential taken
-away, and neither was re-summoned for a patch release whose `--help` page is
-byte-identical to 2.1.260's (the contract tier re-derives that page live on
-every release, so a flag drift cannot hide behind this paragraph).
-
-**The 2.1.281 re-pin did the same** — `version-2.1.281.txt`, `help-2.1.281.txt`
-and `auth-status-2.1.281.json` re-recorded (the last with the new
-`configDirectory` key redacted like its siblings), every paid capture kept at
-its recorded version. The help page changed in prose only (`--agents` takes a
-file under `--print`, `--bare`/`--safe-mode`/`--system-prompt-snapshot` wording,
-`--fallback-model` no longer print-only); every flag this adapter emits is
-still documented.
-
-**The 2.1.289 re-pin did the same** — `version-`, `help-` and `auth-status-` re-recorded
-as 2.1.289, paid captures kept. The help page gained `--desktop` and the
-`purge` subcommand (replacing `project`) and lost a model-name example; no flag
-this adapter emits changed.
-"""
+# Fixtures in `tests/contract/fixtures/claude/` carry the release they were
+# recorded from in their names, and nothing compares that to the running
+# binary (ADR 0027 item 1). `error-429-2.1.259.jsonl` records a real rate limit,
+# a state no re-recording can manufacture on demand, so E30 kept the 2.1.259
+# recording rather than fabricate a newer one; paid captures are kept at their
+# recorded version across a re-record of the three free ones.
 
 PROBE_TIMEOUT_S: Final[int] = 60
-"""The `supervise` wall clock for each of the probe's two short invocations.
+"""The `supervise` wall clock for each of the probe's short invocations.
 
-Both are local: `--version` prints a string, `auth status` reads the credential
-store. Generous rather than tight, because the failure this bound exists for is
+All are local: `--version` prints a string, `--help` prints the option table,
+`auth status` reads the credential store. Generous rather than tight, because the failure this bound exists for is
 a hung binary, not a slow one.
 
 It bounds one invocation once. The probe runs under `supervise` with
 `Liveness.PROCESS_ONLY`, whose `SILENCE_S` entry is `None`, so this and the kill
 ladder's `grace_s` are the only clocks a probe is held to.
+"""
+
+VERSION_FLOOR: Final[tuple[int, ...]] = (2, 1, 316)
+"""The first release carrying every known `--tools` / `--restricted` fix (ADR 0027 item 5).
+
+The only version comparison nox makes for this harness, and it exists for
+containment fixes, not drift: `--tools` was fixed in 2.1.290 and 2.1.295 and
+`--restricted` in 2.1.316. The flags themselves arrived earlier (`--restricted`
+2.1.248, `--permission-prompts` 2.1.259), so a binary below the floor can list
+every flag and still be unsafe, which is why the help match alone does not
+stand in for it. A newer fix raises this number; nothing else does.
 """
 
 READ_ONLY_TOOLS: Final[tuple[str, ...]] = ("Read", "Grep", "Glob")
@@ -159,23 +146,28 @@ legal request (`--tools ""` disables every tool) rather than "unset".
 
 MODELS: Final[Mapping[ModelClass, ModelSpec]] = MappingProxyType(
     {
-        "fast-balanced": "claude-haiku-4-5-20251001",
-        "deep-reasoning": ModelSpecT(model="claude-opus-5", effort="high"),
+        "fast-balanced": "sonnet",
+        "deep-reasoning": ModelSpecT(model="opus", effort="high"),
     }
 )
 """Capability class → Claude Code literal (C-1030).
 
-`fast-balanced` is the literal the plan's environment probe drove live.
-`deep-reasoning` pairs a frontier literal with `--effort`, Claude Code's own
-reasoning-effort knob (`low|medium|high|xhigh|max` at 2.1.260).
+Vendor aliases, not dated ids: `--model` takes "an alias for the latest model
+(e.g. 'fable', 'opus', or 'sonnet')" (2.1.332 `--help`), so each entry follows
+the vendor's current model and the table cannot go a generation stale.
+`deep-reasoning` pairs `opus` with `--effort`, Claude Code's own
+reasoning-effort knob (`low, medium, high, xhigh, max` at 2.1.332).
 
-Both literals are checked against the binary rather than assumed, and
-`tests/contract/test_claude.py` re-runs that check for every entry here so the
-claim is an artifact and not this sentence. An unrecognised name makes 2.1.260
-emit `[claude-code:unrecognized_model]` and resolve `api_error_status: 404` in
-under a second at a cost of $0 — the resolution is the API's, not a local
-registry's, so the negative is free and the positive costs the one bounded turn
-that contract test spends per literal.
+`tests/contract/test_claude.py` re-runs a registry check for every entry here
+so the claim is an artifact and not this sentence. An unrecognised name makes
+Claude Code emit `[claude-code:unrecognized_model]` and resolve
+`api_error_status: 404` in under a second at a cost of $0 — the resolution is
+the API's, not a local registry's, so the negative is free and the positive
+costs the one bounded turn that contract test spends per literal.
+
+Claude as the REVIEWER is not on the `harness.ASYMMETRY_NEGATIVE` path (its one
+pair is writer `claude-opus`, reviewer `gpt-5`), so these aliases need no
+family prefix there.
 """
 
 CONFIG_READS: Final[tuple[str, ...]] = (
@@ -284,8 +276,12 @@ English. One extra file and a guard test is smaller than that, and the guard is
 what the carry-forward row asked for.
 """
 
-_VERSION_RE: Final[re.Pattern[str]] = re.compile(r"\b(\d+\.\d+\.\d+)\b")
-"""Reads the dotted version out of `2.1.260 (Claude Code)`."""
+_VERSION_RE: Final[re.Pattern[str]] = re.compile(r"(\d+\.\d+\.\d+) \(Claude Code\)")
+"""Reads the dotted version out of `2.1.260 (Claude Code)`, matched against a whole line.
+
+Anchored on Claude Code's own banner so a runtime notice printed first
+(`Node.js 22.3.0 ...`) cannot stand in for the version and clear a floor.
+"""
 
 _RESULT_TYPE: Final[str] = "result"
 """`type` of the terminal event `parse` resolves on."""
@@ -342,19 +338,61 @@ def containment_argv(cfg: HarnessConfig) -> tuple[str, ...]:
     )
 
 
+CORRECTNESS_FLAGS: Final[tuple[str, ...]] = (
+    "--print",
+    "--output-format",
+    "--verbose",
+    "--json-schema",
+    "--no-session-persistence",
+    "--model",
+    "--effort",
+)
+"""The flags `prepare` emits for the review itself, outside `containment_argv`.
+
+Their absence warns rather than refuses (ADR 0027 item 3): without them the
+review fails or reads differently, but none of them narrows what the session
+can do. `--no-session-persistence` is hygiene (see `prepare`), `--model` and
+`--effort` are emitted only when a class is configured. `tests/unit` asserts
+every long option `prepare` emits is in this tuple or in `containment_argv`.
+"""
+
+_LONG_OPTION: Final[re.Pattern[str]] = re.compile(r"^--[a-z][a-z0-9-]*$")
+"""A long option, as opposed to a value, the tool list or the `--` terminator."""
+
+FLAG_NEEDS: Final[tuple[SubcommandNeeds, ...]] = (
+    SubcommandNeeds(
+        subcommand=(),
+        needs=(
+            # Derived from `containment_argv`, the same function that builds the
+            # evidence run, so the declaration cannot drift from what is emitted.
+            *(FlagNeed(word, "containment") for word in containment_argv(HarnessConfig()) if _LONG_OPTION.match(word)),
+            *(FlagNeed(flag, "correctness") for flag in CORRECTNESS_FLAGS),
+        ),
+    ),
+)
+"""The root command `claude` is the one subcommand a review spawns (ADR 0027 item 2).
+
+`auth status` runs only in the probe and needs no flag.
+"""
+
+
 def parse_version(text: str) -> str | None:
     """Read the version out of `claude --version` output.
 
     Args:
-        text: The probe's merged output (`2.1.260 (Claude Code)`).
+        text: The probe's merged output, one line per line
+            (`2.1.260 (Claude Code)`).
 
     Returns:
-        The dotted version, or `None` when the output names none — an unknown
-        version is recorded as `None`, which silences the C-1020 mismatch
-        warning rather than inventing one (C-1035 forbids the invention).
+        The dotted version of the first line that is exactly Claude Code's
+        banner, or `None` when no line is one — recorded as
+        `None` rather than invented (C-1035), and refused by `check_floor`.
     """
-    found = _VERSION_RE.search(text)
-    return found.group(1) if found is not None else None
+    for line in text.splitlines():
+        found = _VERSION_RE.fullmatch(line.strip())
+        if found is not None:
+            return found.group(1)
+    return None
 
 
 def logged_out(text: str) -> bool:
@@ -405,7 +443,7 @@ class ClaudeAdapter:
     the argv at all (C-1023)."""
 
     BINARY: ClassVar[str] = "claude"
-    """The executable, before any launcher prefix."""
+    """The executable name, resolved off the minimal `PATH` by `probe`."""
 
     MODELS: ClassVar[Mapping[ModelClass, ModelSpec]] = MODELS
     """This harness's C-1030 table."""
@@ -416,12 +454,18 @@ class ClaudeAdapter:
     def probe(self, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str], cwd: Path) -> HarnessInfo:
         """Establish that Claude Code is present, runnable and authenticated (C-1014).
 
-        Two short local invocations through the configured launcher, both in the
-        empty directory core minted:
+        Short local invocations of the resolved executable, all in the empty
+        directory core minted, in the order ADR 0027 fixes:
 
         1. `--version`, which is what makes this more than `shutil.which` — a
            binary that exists and cannot run fails here;
-        2. `auth status`, whose `loggedIn` field is the credential preflight.
+        2. `check_floor` against `VERSION_FLOOR`;
+        3. `probe_flags` against `FLAG_NEEDS`: a missing containment flag is
+           `INCOMPATIBLE`, a missing correctness flag a `HarnessInfo.warnings`
+           entry;
+        4. `auth status`, whose `loggedIn` field is the credential preflight.
+           Containment is decided first, so `nox doctor` without credentials
+           still shows an incompatible binary.
 
         Neither invocation's output is retained: `parse_version` and
         `logged_out` consume it and nothing else sees it. `HarnessInfo` carries
@@ -433,45 +477,43 @@ class ClaudeAdapter:
         already established runnability, and `logged_out`'s fail-open answer is
         the documented one for a shape nox cannot read.
 
-        This adapter does not implement C-1009's launcher session check. That
-        check is a property of any configured launcher rather than of one
-        harness, `probe_harness` is the single sanctioned route to every
-        adapter's probe, and four `/proc` parsers would be the
-        discipline-instead-of-mechanism failure C-1025 exists to remove — so it
-        is reported as a cross-WP finding against `harness.py` rather than
-        written here. The residual is bounded: `launcher` is in
-        `config.PERMISSION_KEYS`, so a repository cannot set one and only the
-        user's own trusted config can.
-
         Args:
             runner: The process seam. The adapter never touches `subprocess`.
-            cfg: This harness's config, for its launcher prefix.
+            cfg: This harness's config. Unused: the probe reads nothing from it.
             env: The C-1008 minimal environment, built once before this call.
             cwd: A fresh empty directory nox owns.
 
         Returns:
-            What the probe established: the version, `VERIFIED_AGAINST`,
+            What the probe established: the version,
             `ENUMERABLE_DENY | ENFORCED_READ_ONLY | STRUCTURED_OUTPUT`,
-            `Liveness.SEMANTIC` and the resolved launcher.
+            `Liveness.SEMANTIC`, the resolved executable and the correctness
+            warnings.
 
         Raises:
-            HarnessUnavailable: `ABSENT` when the binary is not on the minimal
-                `PATH` or `--version` did not exit cleanly; `UNAUTHENTICATED`
+            HarnessUnavailable: `ABSENT` only when the binary is not on the
+                minimal `PATH`; `INCOMPATIBLE` when `--version` did not exit
+                cleanly or names no Claude Code version, it is below
+                `VERSION_FLOOR`, or it lacks a containment flag;
+                `UNAUTHENTICATED`
                 when `auth status` reported no credential. The detail is nox's
                 own prose and never the probe's output — WP8 appends the
                 C-1034(4) `config.auth_hint` from the names `minimal_env`
                 dropped, which this adapter is not given.
         """
-        launcher = cfg.launcher_for(self.BINARY) or Launcher(binary=self.BINARY)
-        probed, lines = probe_run(runner, launcher, env, cwd, "--version", timeout_s=PROBE_TIMEOUT_S)
-        version = "".join(lines)
+        executable = resolve_executable(self.BINARY, env)
+        probed, lines = probe_run(runner, executable, env, cwd, "--version", timeout_s=PROBE_TIMEOUT_S)
         if probed.exit_code != 0:
             # `None` — the bound elapsed with the child still running — lands
-            # here too: a `--version` that never returns is not a usable binary.
-            raise HarnessUnavailable(FailureReason.ABSENT, f"{self.BINARY}: --version did not exit cleanly")
+            # here too. The binary resolved, so this is present-but-broken, which
+            # is `INCOMPATIBLE`; `ABSENT` means only "nothing on PATH".
+            raise HarnessUnavailable(FailureReason.INCOMPATIBLE, f"{self.BINARY}: --version did not exit cleanly")
+        version = "\n".join(lines)
+        version_text = parse_version(version)
+        check_floor(self.name, version_text, VERSION_FLOOR)
+        warnings = probe_flags(runner, executable, env, cwd, self.name, FLAG_NEEDS, timeout_s=PROBE_TIMEOUT_S)
         # The exit status of the preflight is deliberately unread: `--version`
         # settled runnability, and `logged_out` is the only question left.
-        _, auth_lines = probe_run(runner, launcher, env, cwd, "auth", "status", timeout_s=PROBE_TIMEOUT_S)
+        _, auth_lines = probe_run(runner, executable, env, cwd, "auth", "status", timeout_s=PROBE_TIMEOUT_S)
         auth = "".join(auth_lines)
         if logged_out(auth):
             raise HarnessUnavailable(
@@ -480,13 +522,13 @@ class ClaudeAdapter:
             )
         return HarnessInfo(
             name=self.name,
-            version=parse_version(version),
-            verified_against=VERIFIED_AGAINST,
+            version=version_text,
             capabilities=frozenset(
                 {Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY, Capability.STRUCTURED_OUTPUT}
             ),
             heartbeat_kind=Liveness.SEMANTIC,
-            launcher=launcher,
+            executable=executable,
+            warnings=warnings,
         )
 
     def sandbox_probe(self, runner: Runner, ws: Workspace, info: HarnessInfo, env: Mapping[str, str]) -> bool:
@@ -537,7 +579,7 @@ class ClaudeAdapter:
         Args:
             cfg: This harness's config.
             info: What the probe established. Unused: the containment does not
-                vary by version within `VERIFIED_AGAINST`'s line.
+                vary by version.
 
         Returns:
             The claim.

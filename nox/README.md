@@ -77,12 +77,34 @@ larger change is refused whole and never trimmed. The key is trust-gated, so
 only the user-level `nox.toml` may move it.
 
 Every harness authenticates from its own store, so sign each one in through its
-own flow first. One is not simply on `PATH`: OpenCode usually ships behind a
-package runner, and nox reports it `absent` until the *user-level* `nox.toml`
-(`~/.config/nox/nox.toml`) names a launcher for it — the key is trust-gated, so
-a repository's own file cannot supply one.
+own flow first. nox runs the harness binary that `PATH` resolves and records its
+resolved path (`harness_path` in the `--json` report). Install a harness any way
+that puts its binary on `PATH`; an install through a shim, such as an ocx
+toolchain shim, is fine. nox never launches through one: there is no launcher
+key. A trusted config that still carries `launcher` fails with an error naming
+the migration (remove the key and put the binary on `PATH`); an untrusted one,
+such as a file a branch carries, has the key dropped with a warning.
 
-```toml
-[harness.opencode]
-launcher = ["ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--"]
+nox pins no harness version. Before a run it checks each harness's `--help` for
+the containment flags it needs, and refuses `incompatible` when one is missing,
+when a check that the flag is honoured fails, or when the version is below a
+known containment fix. Run the probe before the first review:
+
 ```
+python3 <skill-dir>/scripts/nox.pyz doctor [--json]   # installed skill
+python -P -m nox doctor                               # from the nox/ tree
+task nox:doctor                                       # from the repository root
+```
+
+`doctor` probes every registered harness without a model call and exits `1` if one
+is `incompatible`, `indeterminate` or `unsupported`; `ok`, `absent` and
+`unauthenticated` exit `0`. `-P` keeps the working directory off `sys.path`, so a
+checked-out branch cannot shadow the installed `nox`. Copilot is launched with `--no-auto-update`.
+OpenCode is supported on both live lines, 1.x and 2.x; the profile is chosen by
+probe, and 2.x runs `--standalone` because the shared background service
+ignores the environment deny map.
+
+The version floors exist only for known containment fixes: Claude Code
+2.1.316, Codex 0.169.0, Copilot 1.0.43, OpenCode 1.x 1.18.22 (none for 2.x).
+A harness below its floor, or one whose version cannot be read, refuses
+`incompatible`.

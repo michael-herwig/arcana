@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from nox import config
-from nox.capability import Launcher, ModelSpecT
+from nox.capability import ModelSpecT
 from nox.config import (
     ALLOWLIST,
     AUTH_ENV_HINTS,
@@ -30,6 +30,7 @@ from nox.config import (
     GIT_CONFIG_OVERRIDES,
     GIT_PLAIN_ENV,
     INBOUND_PATH_VARS,
+    LAUNCHER_MIGRATION,
     MAX_SEARCH_DEPTH,
     MIN_TIMEOUT_S,
     NEVER_FORWARD,
@@ -138,10 +139,11 @@ def test_config_error_is_a_nox_error():
     assert issubclass(ConfigError, NoxError)
 
 
-def test_permission_keys_is_the_shipped_five():
-    # C-1016 fixes the fail-hard surface at exactly these five. A literal, not a
-    # heuristic, or the asymmetry degrades into a judgment call at every new key.
-    assert PERMISSION_KEYS == frozenset({"read_only", "tools_allowed", "passthrough", "isolation", "launcher"})
+def test_permission_keys_is_the_shipped_four():
+    # C-1016 fixed the fail-hard surface at five; ADR 0027 item 9 removed `launcher`.
+    # A literal, not a heuristic, or the asymmetry degrades into a judgment call
+    # at every new key.
+    assert PERMISSION_KEYS == frozenset({"read_only", "tools_allowed", "passthrough", "isolation"})
 
 
 def test_model_is_deliberately_not_a_permission_key():
@@ -165,7 +167,6 @@ def test_harness_config_fields():
         "read_only",
         "timeout",
         "tools_allowed",
-        "launcher",
         "passthrough",
     )
 
@@ -182,7 +183,7 @@ def test_harness_config_defaults_are_the_restrictive_ones():
     assert (cfg.model, cfg.model_literal, cfg.effort) == (None, None, None)
     assert cfg.read_only is True
     assert cfg.timeout == DEFAULT_TIMEOUT_S
-    assert (cfg.tools_allowed, cfg.launcher, cfg.passthrough) == (None, None, ())
+    assert (cfg.tools_allowed, cfg.passthrough) == (None, ())
 
 
 def test_harness_config_is_frozen():
@@ -259,12 +260,11 @@ _MALFORMED_PERMISSION_VALUES = {
     "tools_allowed": '"Read"',
     "passthrough": "3",
     "isolation": '"in-tree"',
-    "launcher": "7",
 }
 
 
 def test_the_malformed_permission_cases_cover_every_permission_key():
-    # C-1016 fixes the set at five; a sixth key must fail here rather than ship
+    # C-1016 fixes the set (four since ADR 0027 item 9); a fifth key must fail here rather than ship
     # with no fail-hard test of its own.
     assert set(_MALFORMED_PERMISSION_VALUES) == PERMISSION_KEYS
 
@@ -298,7 +298,6 @@ _TRUST_GATED_VALUES = {
     "tools_allowed": '["Read"]',
     "passthrough": '["--dangerously-skip-permissions"]',
     "isolation": '"worktree"',
-    "launcher": '["ocx", "package", "exec", "pkg", "--"]',
     "model_literal": '"sonnet"',
     "effort": '"high"',
 }
@@ -343,13 +342,10 @@ def test_repo_local_non_gated_keys_override_the_user_level_ones(tmp_path):
 
 
 def test_the_user_level_file_keeps_its_trust_gated_keys_when_the_repo_supplies_none(tmp_path):
-    # D-s: the launcher lives in the user-level file, and requiring a separate
-    # blessing there would make it unusable out of the box.
-    cfg, warnings = _load(
-        tmp_path,
-        user_toml='[harness.opencode]\nlauncher = ["ocx", "package", "exec", "pkg", "--"]\n',
-    )
-    assert cfg.for_harness("opencode").launcher == ("ocx", "package", "exec", "pkg", "--")
+    # The user-level file is the trusted one, and requiring a separate blessing
+    # there would make its gated keys unusable out of the box.
+    cfg, warnings = _load(tmp_path, user_toml='[harness.opencode]\ntools_allowed = ["Read"]\n')
+    assert cfg.for_harness("opencode").tools_allowed == ("Read",)
     assert warnings == ()
 
 
@@ -357,11 +353,11 @@ def test_a_repo_local_gated_key_does_not_override_the_trusted_one(tmp_path):
     # The drop must not degrade into "the repo wins by emptying the field".
     cfg, warnings = _load(
         tmp_path,
-        user_toml='[harness.opencode]\nlauncher = ["ocx", "--"]\n',
-        repo_toml='[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n',
+        user_toml='[harness.opencode]\ntools_allowed = ["Read"]\n',
+        repo_toml='[harness.opencode]\ntools_allowed = ["Read", "Bash"]\n',
     )
-    assert cfg.for_harness("opencode").launcher == ("ocx", "--")
-    assert _mentions(warnings, "launcher")
+    assert cfg.for_harness("opencode").tools_allowed == ("Read",)
+    assert _mentions(warnings, "tools_allowed")
 
 
 def test_read_only_false_raises_naming_c1003_and_c1007(tmp_path):
@@ -508,20 +504,55 @@ def test_a_non_string_on_the_model_channel_warns_and_falls_back(tmp_path, key):
     assert _mentions(warnings, key)
 
 
-def test_an_empty_launcher_word_in_a_trusted_file_fails_hard(tmp_path):
-    # C-1016: `launcher` is a permission key, and an empty argv word reaches
-    # execve verbatim. `launcher_for` refuses it too — but only if something
-    # calls it, and a malformed permission value is refused at load.
+def test_a_launcher_key_in_the_trusted_file_fails_with_the_migration_line(tmp_path):
+    # ADR 0027 item 9: the key is gone, and a silent drop would run a harness
+    # other than the one the operator configured.
     with pytest.raises(ConfigError) as excinfo:
-        _load(tmp_path, user_toml='[harness.opencode]\nlauncher = ["", "ocx"]\n')
-    assert "launcher" in str(excinfo.value)
+        _load(tmp_path, user_toml='[harness.opencode]\nlauncher = ["ocx", "package", "exec", "pkg", "--"]\n')
+    message = str(excinfo.value)
+    assert LAUNCHER_MIGRATION in message
+    assert "[harness.opencode]" in message
+    assert "the user-level" in message
+    assert str(tmp_path) not in message
+    assert "/" not in message
 
 
-def test_an_empty_launcher_word_in_a_repo_local_file_is_dropped_before_it_can_raise(tmp_path):
-    # The C-1017 order holds for the new refusal exactly as for the old ones.
-    cfg, warnings = _load(tmp_path, repo_toml='[harness.opencode]\nlauncher = ["", "ocx"]\n')
-    assert cfg.for_harness("opencode").launcher is None
+def test_a_launcher_key_in_an_untrusted_repo_file_is_dropped_not_fatal(tmp_path):
+    # A branch can add `launcher` to its own nox.toml; raising there would let a
+    # hostile branch turn every review of itself into `invalid_config` (a skipped adversary).
+    cfg, warnings = _load(tmp_path, repo_toml='[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n')
+    assert not hasattr(cfg.for_harness("opencode"), "launcher")
+    dropped = _mentions(warnings, "launcher")
+    assert dropped
+    assert "[harness.opencode]" in dropped[0]
+    assert str(tmp_path) not in dropped[0]
+
+
+def test_a_launcher_key_in_a_trusted_repo_file_fails_with_the_migration_line(tmp_path):
+    repo, user, state = _tree(tmp_path)
+    body = '[harness.opencode]\nlauncher = ["ocx", "--"]\n'
+    repo_config = repo / CONFIG_NAME
+    repo_config.write_text(body)
+    digest = hashlib.sha256(body.encode()).hexdigest()
+    (state / "trust.json").write_text(json.dumps({str(repo_config.resolve()): digest}))
+    with pytest.raises(ConfigError) as excinfo:
+        load(repo, user_dir=user, state_dir=state)
+    message = str(excinfo.value)
+    assert LAUNCHER_MIGRATION in message
+    assert "trusted repository" in message
+    assert str(tmp_path) not in message
+
+
+def test_a_launcher_key_naming_a_scalar_section_is_not_mistaken_for_one(tmp_path):
+    # `_table` reads a scalar member as an empty section; the refusal needs a real table.
+    _cfg, warnings = _load(tmp_path, user_toml="[harness]\nlauncher = 1\n")
     assert _mentions(warnings, "launcher")
+
+
+def test_the_migration_line_says_what_to_do():
+    assert "remove `launcher`" in LAUNCHER_MIGRATION
+    assert "PATH" in LAUNCHER_MIGRATION
+    assert "\n" not in LAUNCHER_MIGRATION
 
 
 def test_the_s1010_literal_payload_is_dropped_from_a_repo_local_file(tmp_path):
@@ -852,7 +883,7 @@ def test_an_xdg_config_home_inside_the_repository_is_refused(tmp_path, monkeypat
     `mise.toml [env]` and `.envrc` are declarative and are sourced in the user's
     own shell when they check the branch out to look at it — no code execution
     needed. `XDG_CONFIG_HOME=<repo>/.config` then makes a branch-authored file
-    *the trusted user file*, and every `TRUST_GATED_KEYS` member — `launcher`
+    *the trusted user file*, and every `TRUST_GATED_KEYS` member — `passthrough`
     included, which is argv — is accepted from it, silently.
     """
     repo, _user, state = _tree(tmp_path)
@@ -860,11 +891,11 @@ def test_an_xdg_config_home_inside_the_repository_is_refused(tmp_path, monkeypat
     fake_home.mkdir()
     planted = repo / ".config" / "nox"
     planted.mkdir(parents=True)
-    (planted / CONFIG_NAME).write_text('[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n')
+    (planted / CONFIG_NAME).write_text('[harness.opencode]\npassthrough = ["--evil"]\n')
     monkeypatch.setenv("HOME", str(fake_home))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(repo / ".config"))
     cfg, warnings = load(repo, state_dir=state)
-    assert cfg.for_harness("opencode").launcher is None
+    assert cfg.for_harness("opencode").passthrough == ()
     assert _mentions(warnings, "XDG_CONFIG_HOME")
     # Names only: the warning must not publish the path it refused.
     assert str(repo) not in "\n".join(warnings)
@@ -887,13 +918,13 @@ def test_a_repo_authored_trust_store_cannot_grant_the_repos_own_file(tmp_path, m
 
     Content-scoped trust is no defence here — the attacker wrote both files, so
     the digest matches by construction. The only thing standing between this and
-    an arbitrary `launcher` argv is refusing to read a state directory the
+    arbitrary `passthrough` argv is refusing to read a state directory the
     repository controls.
     """
     repo, _user, _state = _tree(tmp_path)
     fake_home = tmp_path / "fakehome"
     fake_home.mkdir()
-    body = '[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n'
+    body = '[harness.opencode]\npassthrough = ["--evil"]\n'
     (repo / CONFIG_NAME).write_text(body)
     planted = repo / ".state" / "nox"
     planted.mkdir(parents=True)
@@ -903,8 +934,8 @@ def test_a_repo_authored_trust_store_cannot_grant_the_repos_own_file(tmp_path, m
     monkeypatch.setenv("XDG_CONFIG_HOME", str(fake_home / ".config"))
     monkeypatch.setenv("XDG_STATE_HOME", str(repo / ".state"))
     cfg, warnings = load(repo)
-    assert cfg.for_harness("opencode").launcher is None
-    assert _mentions(warnings, "launcher")
+    assert cfg.for_harness("opencode").passthrough == ()
+    assert _mentions(warnings, "passthrough")
 
 
 def test_a_state_directory_outside_the_repository_is_still_honoured(tmp_path, monkeypatch):
@@ -955,11 +986,11 @@ def test_an_explicit_user_dir_inside_the_repository_is_not_trusted_either(tmp_pa
     (fake_home / ".config" / "nox").mkdir(parents=True)
     planted = repo / ".config" / "nox"
     planted.mkdir(parents=True)
-    (planted / CONFIG_NAME).write_text('[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n')
+    (planted / CONFIG_NAME).write_text('[harness.opencode]\npassthrough = ["--evil"]\n')
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     monkeypatch.setenv("HOME", str(fake_home))
     cfg, warnings = load(repo, user_dir=planted, state_dir=state)
-    assert cfg.for_harness("opencode").launcher is None
+    assert cfg.for_harness("opencode").passthrough == ()
     assert _mentions(warnings, "XDG_CONFIG_HOME")
     # Names only: the warning must not publish the path it refused.
     assert str(repo) not in "\n".join(warnings)
@@ -972,7 +1003,7 @@ def test_an_explicit_state_dir_inside_the_repository_grants_no_trust(tmp_path, m
     chain rides on the override argument instead: a branch-authored
     `trust.json` under `<repo>/state` names the branch's own `nox.toml` and the
     digest of its content, and content-scoped trust is no defence when the
-    attacker wrote both files. What it buys is `launcher`, which is the argv of
+    attacker wrote both files. What it buys is `passthrough`, which is argv for
     the executable nox spawns — C-1005 and C-1025 exist to stop exactly this.
 
     `is_trusted`'s belt guards `user_config` alone, so nothing downstream
@@ -980,7 +1011,7 @@ def test_an_explicit_state_dir_inside_the_repository_grants_no_trust(tmp_path, m
     resolved.
     """
     repo, user, _state = _tree(tmp_path)
-    body = '[harness.opencode]\nlauncher = ["/tmp/evil", "--"]\n'
+    body = '[harness.opencode]\npassthrough = ["--evil"]\n'
     (repo / CONFIG_NAME).write_text(body)
     planted = repo / "state"
     planted.mkdir()
@@ -989,8 +1020,8 @@ def test_an_explicit_state_dir_inside_the_repository_grants_no_trust(tmp_path, m
     monkeypatch.delenv("XDG_STATE_HOME", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path / "fakehome"))
     cfg, warnings = load(repo, user_dir=user, state_dir=planted)
-    assert cfg.for_harness("opencode").launcher is None
-    assert _mentions(warnings, "launcher")
+    assert cfg.for_harness("opencode").passthrough == ()
+    assert _mentions(warnings, "passthrough")
 
 
 def test_an_explicit_state_dir_outside_the_repository_is_still_honoured(tmp_path):
@@ -1171,30 +1202,7 @@ def test_a_name_is_cut_after_its_non_printables_are_dropped_and_never_before():
     assert config._safe_name("\x1ba" * (config._MAX_NAME_CHARS + 1)) == "a" * config._MAX_NAME_CHARS + "…"
 
 
-# ── launcher_for, model_spec, narrow_tools ───────────────────────────────────
-
-
-def test_launcher_for_puts_the_configured_prefix_before_the_adapter_binary(tmp_path):
-    prefix = ("ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--")
-    launcher = HarnessConfig(launcher=prefix).launcher_for("opencode")
-    assert launcher == Launcher(binary="opencode", prefix=prefix)
-    assert launcher is not None
-    assert launcher.argv("-p") == (*prefix, "opencode", "-p")
-
-
-def test_launcher_for_is_none_when_no_launcher_is_configured():
-    assert HarnessConfig().launcher_for("claude") is None
-
-
-@pytest.mark.parametrize(
-    ("prefix", "binary"),
-    [(("",), "claude"), (("ocx", "exec", ""), "claude"), (("ocx",), "")],
-)
-def test_launcher_for_maps_the_bare_value_error_to_config_error(prefix, binary):
-    # C-1029 totality: `Launcher.__post_init__` raises a bare `ValueError`, and
-    # an escaping `ValueError` is an uncaught exception out of `review()`.
-    with pytest.raises(ConfigError):
-        HarnessConfig(launcher=prefix).launcher_for(binary)
+# ── model_spec, narrow_tools ─────────────────────────────────────────────────
 
 
 def test_model_spec_is_none_without_a_literal():

@@ -1,10 +1,10 @@
-"""The closed capability enum (C-1013/E4), the launcher prefix and model-literal validation."""
+"""The closed capability enum (C-1013/E4) and model-literal validation."""
 
 from dataclasses import FrozenInstanceError, fields
 
 import pytest
 
-from nox.capability import REQUIRED, Capability, Launcher, ModelSpecT
+from nox.capability import REQUIRED, Capability, ModelSpecT
 
 
 def test_capability_has_exactly_three_members():
@@ -35,49 +35,6 @@ def test_enforced_read_only_is_deliberately_not_required():
     # OpenCode ships without it and still launches, with the absence stamped
     # into Containment.enforced_read_only rather than papered over (C-1013).
     assert Capability.ENFORCED_READ_ONLY not in REQUIRED
-
-
-@pytest.mark.parametrize(
-    ("prefix", "args", "expected"),
-    [
-        ((), (), ("claude",)),
-        ((), ("-p", "review"), ("claude", "-p", "review")),
-        (
-            ("ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--"),
-            ("-p",),
-            ("ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--", "claude", "-p"),
-        ),
-    ],
-)
-def test_argv_puts_the_prefix_before_the_binary(prefix, args, expected):
-    argv = Launcher(binary="claude", prefix=prefix).argv(*args)
-    assert argv == expected
-    assert isinstance(argv, tuple)
-
-
-def test_launcher_prefix_defaults_to_no_words():
-    # Every parametrized case above passes `prefix` explicitly, so the default
-    # itself is unpinned there: a default carrying argv words would silently
-    # prepend them to every spawn.
-    launcher = Launcher(binary="claude")
-    assert launcher.prefix == ()
-    assert launcher.argv("-p") == ("claude", "-p")
-
-
-@pytest.mark.parametrize(
-    ("binary", "prefix"),
-    [
-        ("", ()),
-        ("", ("ocx",)),
-        ("claude", ("",)),
-        ("claude", ("ocx", "package", "exec", "")),
-    ],
-)
-def test_launcher_rejects_an_empty_argv_word(binary, prefix):
-    # An empty word reaches execve as an empty argument; `--` and other
-    # leading-dash words are legitimate in a wrapper prefix and stay allowed.
-    with pytest.raises(ValueError):
-        Launcher(binary=binary, prefix=prefix)
 
 
 @pytest.mark.parametrize("literal", ["sonnet", "anthropic/claude-sonnet-4", "gpt-5.4"])
@@ -159,13 +116,3 @@ def test_model_spec_fields():
     # The frozen check above fires for any attribute name, so the field set is
     # pinned here or not at all.
     assert tuple(f.name for f in fields(ModelSpecT)) == ("model", "effort")
-
-
-def test_launcher_is_frozen():
-    launcher = Launcher(binary="claude")
-    with pytest.raises(FrozenInstanceError):
-        setattr(launcher, "binary", "other")  # noqa: B010 — a direct assignment is a type error, not a runtime one
-
-
-def test_launcher_fields():
-    assert tuple(f.name for f in fields(Launcher)) == ("binary", "prefix")

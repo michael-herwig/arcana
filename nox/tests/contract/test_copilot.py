@@ -42,10 +42,11 @@ from nox.adapters.copilot import (
     BINARY,
     CONTAINMENT_ARGV,
     DENIED_TOOLS,
+    FLAG_NEEDS,
     MAX_AI_CREDITS,
     PINNED_TOOLS,
     REVIEW_TOOLS,
-    VERIFIED_AGAINST,
+    VERSION_FLOOR,
     CopilotAdapter,
 )
 from nox.capability import Capability
@@ -112,7 +113,7 @@ class LiveReview(NamedTuple):
 
 def _help_text(info: HarnessInfo) -> str:
     """Run the real `--help` and return its output. Costs no AI credits."""
-    argv = [*info.launcher.prefix, info.launcher.binary, "--help"]
+    argv = [info.executable, "--no-auto-update", "--help"]
     return subprocess.run(argv, capture_output=True, text=True, check=False, timeout=60).stdout
 
 
@@ -204,14 +205,8 @@ def live(info: HarnessInfo, tmp_path_factory: pytest.TempPathFactory) -> LiveRev
 # ---------------------------------------------------------------------------
 
 
-def test_the_installed_binary_is_the_version_every_fixture_was_recorded_from(info: HarnessInfo) -> None:
-    """C-1020/E3: a fixture is a claim about a binary, and this is where the claim is re-checked.
-
-    A mismatch is a warning in production (C-1020 never refuses on version) and
-    a FAILURE here: the contract tier's whole job is to notice that the recorded
-    evidence has gone stale.
-    """
-    assert info.version == VERIFIED_AGAINST
+def test_the_probe_names_the_harness_and_its_liveness_kind(info: HarnessInfo) -> None:
+    """C-1014: what the real probe established, with no version compared to anything (ADR 0027 item 1)."""
     assert info.name == "copilot"
     assert info.heartbeat_kind is Liveness.SEMANTIC
 
@@ -222,43 +217,29 @@ def test_the_probe_declares_exactly_the_two_capabilities_this_harness_holds(info
     assert Capability.STRUCTURED_OUTPUT not in info.capabilities
 
 
-@pytest.mark.parametrize(
-    "flag",
-    [
-        "--available-tools",
-        "--deny-tool",
-        "--disable-builtin-mcps",
-        "--no-custom-instructions",
-        "--max-ai-credits",
-        "--output-format",
-        "--log-level",
-        "--no-color",
-        "--model",
-        "--reasoning-effort",
-        "-p",
-    ],
-)
-def test_every_flag_this_adapter_emits_is_still_in_the_live_help(info: HarnessInfo, flag: str) -> None:
-    """E3: the unit tier checks the RECORDED help; this checks the installed one.
+@pytest.mark.parametrize("flag", [need.flag for need in FLAG_NEEDS[0].needs])
+def test_every_flag_this_adapter_declares_is_still_in_the_live_help(info: HarnessInfo, flag: str) -> None:
+    """E3: the unit tier checks the RECORDED help; this checks the installed one (ADR 0027 items 2-3).
 
-    A flag renamed in a patch release is a launch that refuses at runtime, and
-    R15 names exactly that as this harness's residual — its containment is
-    flags, so a flag rename removes half of it.
+    Covers every declared flag, containment and correctness alike, including
+    `--no-auto-update`. A flag renamed in a patch release is a launch that
+    refuses at runtime, and R15 names exactly that as this harness's residual:
+    its containment is flags, so a flag rename removes half of it. Whole-token
+    match, the same rule `probe_flags` applies. Live-unverified when written: no
+    copilot binary was available.
     """
-    assert re.search(rf"(?m)^\s*{re.escape(flag)}\b", _help_text(info)), flag
+    assert re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", _help_text(info)), flag
 
 
-def test_the_recorded_help_is_byte_for_byte_the_installed_one(info: HarnessInfo) -> None:
-    """E3: `verified_against` is only meaningful while the fixture it was read from is current.
+def test_the_real_probe_passed_the_floor_and_raised_no_flag_warning(info: HarnessInfo) -> None:
+    """ADR 0027 items 2, 3, 5: `probe` already refused below `VERSION_FLOOR` or on a missing containment flag.
 
-    The whole text, not a flag sample: the fixture is what every unit-tier
-    assertion about a flag name is measured against, and a release that changed
-    a flag's ARGUMENT or removed an option this adapter does not yet emit is
-    exactly the drift a spot check misses.
+    Reaching here means neither happened; what is left to prove is that no
+    correctness flag went missing either, which would show as a warning.
     """
-    recorded = (FIXTURES / f"help-{VERIFIED_AGAINST}.txt").read_text(encoding="utf-8")
-    assert recorded.strip(), "an empty fixture would pass silently"
-    assert _help_text(info).strip() == recorded.strip()
+    assert info.version is not None
+    assert tuple(int(part) for part in info.version.split(".")) >= VERSION_FLOOR
+    assert info.warnings == ()
 
 
 # ---------------------------------------------------------------------------
@@ -300,6 +281,7 @@ def test_the_resolved_argv_carries_no_word_that_lifts_containment(live: LiveRevi
 def test_the_argv_the_gate_authorized_ends_in_the_containment_run(live: LiveReview) -> None:
     """C-1025 rule 2: the evidence run is the argv's tail after `authorize` resolved `argv[0]`."""
     assert live.argv[-len(CONTAINMENT_ARGV) :] == CONTAINMENT_ARGV
+    assert "--no-auto-update" in live.argv, "ADR 0027 item 11: the binary that runs is the one that was probed"
     assert "--max-ai-credits" in live.argv
     assert MAX_AI_CREDITS in live.argv
 
@@ -398,7 +380,7 @@ def test_the_recorded_tool_visibility_table_still_says_deny_alone_does_not_remov
 
 def test_the_binary_is_reachable_under_the_name_this_adapter_spawns(info: HarnessInfo) -> None:
     """C-1037(2): `BINARY` is readable without a successful probe, and it is what the absence message names."""
-    assert info.launcher.binary == BINARY
+    assert Path(info.executable).name == BINARY
 
 
 def test_a_review_that_outruns_its_wall_clock_is_killed_and_leaves_no_descendant(

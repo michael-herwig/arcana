@@ -68,6 +68,7 @@ from typing import TYPE_CHECKING, Final  # noqa: E402
 
 from nox import __version__  # noqa: E402
 from nox.api import ReviewRequest, review  # noqa: E402
+from nox.doctor import DoctorRow, doctor  # noqa: E402
 from nox.workspace import ReviewTarget  # noqa: E402
 
 if TYPE_CHECKING:
@@ -75,7 +76,10 @@ if TYPE_CHECKING:
 
     from nox.outcome import Review
 
-__all__ = ["EXIT_CODES", "PROG", "main", "render", "to_json"]
+__all__ = ["EXIT_CODES", "PROG", "doctor_json", "main", "render", "render_doctor", "to_json"]
+
+# `nox doctor` exits 1 on these: a harness that is present but unproven or unfit.
+_DOCTOR_FAILING = frozenset({"incompatible", "indeterminate", "unsupported"})
 
 PROG: Final[str] = "nox"
 """The program name in usage and error output — never `nox.pyz`, never `__main__`."""
@@ -219,7 +223,8 @@ def build_parser() -> argparse.ArgumentParser:
     because an unstated author is silent by design (C-1036).
 
     Returns:
-        The parser, with the `review` subcommand and a top-level `--version`.
+        The parser, with the `review` and `doctor` subcommands and a top-level
+        `--version`. `doctor` is outside C-1042(4)'s shape: the skill never calls it.
     """
     parser = argparse.ArgumentParser(prog=PROG, description="Adversarial review under a second AI harness.")
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -233,6 +238,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--authored-by", help="the model that wrote the change, for the asymmetry warning")
     run.add_argument("--repo", type=_stated, help="repository to work in; defaults to the current directory")
     run.add_argument("--json", action="store_true", help="emit the machine form instead of prose")
+    check = subcommands.add_parser("doctor", help="probe every registered harness; no model call")
+    check.add_argument("--repo", type=_stated, help="directory the probe environment is built against; default: cwd")
+    check.add_argument("--json", action="store_true", help="emit the machine form instead of a table")
     return parser
 
 
@@ -287,7 +295,7 @@ def render(result: Review) -> str:
     here as well or it reaches nobody. That is the rule; it is not "everything
     `--json` carries", and saying so was wrong in both directions. `raw` is
     excluded on purpose (below), and so is the run's own telemetry —
-    `harness_version`, `verified_against`, `model_class`, `heartbeat`,
+    `harness_version`, `harness_path`, `model_class`, `heartbeat`,
     `duration_s`, `cost_usd` and `containment.isolation`, which describe the run
     rather than what to do about it and which `--json` is the opt-in for.
     `Finding.line_end` is omitted with them: the located span opens at
@@ -322,7 +330,7 @@ def render(result: Review) -> str:
     `_auth_detail`'s C-1034(4) sentence — which names the credential nox declined
     to forward, and is the difference between a bug report and a one-line fix —
     reaches only `--json`. `detail` is nox's own account by contract, but neither
-    site that assembles one is handed nox's own prose, so `api._safe_detail` flattens it
+    site that assembles one is handed nox's own prose, so `api.safe_detail` flattens it
     under C-1035(1) at both — a boundary duty, kept off `outcome.Review` where it
     would also run on every hand-built test `Review`. It arrives here already one
     bounded line of printable text, which is why it needs no escaping here.
@@ -468,7 +476,7 @@ def to_json(result: Review) -> str:
         "reason": None if result.reason is None else result.reason.value,
         "harness": result.harness,
         "harness_version": result.harness_version,
-        "verified_against": result.verified_against,
+        "harness_path": result.harness_path,
         "model": result.model,
         "model_class": result.model_class,
         "heartbeat": {
@@ -499,8 +507,47 @@ def to_json(result: Review) -> str:
     return json.dumps(payload) + "\n"
 
 
+def render_doctor(rows: Sequence[DoctorRow]) -> str:
+    """The `doctor` matrix: one aligned line per harness, then its warnings and detail.
+
+    Args:
+        rows: What `doctor()` returned.
+
+    Returns:
+        `harness  status  version  profile  path`, columns padded to the widest
+        cell, `-` for an absent value, newline-terminated. Warnings and detail
+        are indented under their row; both arrive flattened to one printable line.
+    """
+    cells = [(row.harness, row.status, row.version or "-", row.profile or "-", row.path or "-") for row in rows]
+    widths = [max(len(cell[column]) for cell in cells) for column in range(4)]
+    lines: list[str] = []
+    for row, cell in zip(rows, cells, strict=True):
+        lines.append("  ".join(text.ljust(width) for text, width in zip(cell, widths, strict=False)) + f"  {cell[4]}")
+        lines += [f"{_CONTINUATION}warning: {warning}" for warning in row.warnings]
+        if row.detail:
+            lines.append(f"{_CONTINUATION}detail: {row.detail}")
+    return "\n".join(lines) + "\n"
+
+
+def doctor_json(rows: Sequence[DoctorRow]) -> str:
+    """The `doctor --json` form: `{"harnesses": [...]}`, which `nox-ci.yml` reads as `.harnesses[].status`."""
+    harnesses = [
+        {
+            "harness": row.harness,
+            "status": row.status,
+            "version": row.version,
+            "profile": row.profile,
+            "path": row.path,
+            "warnings": list(row.warnings),
+            "detail": row.detail,
+        }
+        for row in rows
+    ]
+    return json.dumps({"harnesses": harnesses}) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """Parse argv, run one review, and return the shell's exit status.
+    """Parse argv, run one review or the `doctor`, and return the shell's exit status.
 
     Args:
         argv: Arguments after the program name. `None` reads `sys.argv[1:]`.
@@ -528,6 +575,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "doctor":
+        # Exit 0 only when every row is `ok`, `absent` or `unauthenticated`: those
+        # describe this machine. `incompatible`, `indeterminate` and `unsupported`
+        # leave a present harness unproven, so a green exit would hide drift.
+        rows = doctor(start=Path(args.repo) if args.repo else None)
+        sys.stdout.write(doctor_json(rows) if args.json else render_doctor(rows))
+        return EXIT_CODES["error" if any(row.status in _DOCTOR_FAILING for row in rows) else "ok"]
     try:
         target = to_target(args.scope, args.base, args.path)
     except ValueError as exc:

@@ -227,6 +227,8 @@ def test_every_flag_the_body_names_exists_in_the_parser():
             continue
         named.update(re.findall(r"(?<![\w-])--[a-z][a-z0-9-]*", line))
     assert named
+    # Flags nox passes to a harness (ADR 0027 items 10 and 11), not nox's own.
+    named -= {"--no-auto-update", "--standalone"}
     assert named <= _parser_flags(), sorted(named - _parser_flags())
 
 
@@ -364,16 +366,17 @@ def test_the_call_log_is_documented_rather_than_denied():
 
 
 def test_the_prerequisites_a_first_run_needs_are_stated():
-    """D-s and D-j: the launcher route and the platform cut are discoverable nowhere else.
+    """D-s, D-j and ADR 0027 items 7 and 9: PATH decides, doctor probes, the platform cut is stated.
 
-    `launcher` is trust-gated, so the *user-level* file is its only home — a
-    reader told to put it in the repository's `nox.toml` watches it get dropped
-    with a warning and no launcher.
+    `launcher` is gone from the permission set, so the body may not tell a
+    reader to configure one or to launch through a package runner.
     """
-    assert "launcher" in PERMISSION_KEYS
-    launcher = _where("launcher")
-    assert "user-level" in launcher
-    assert CONFIG_NAME in launcher
+    assert "launcher" not in PERMISSION_KEYS
+    assert not re.search(r"launcher\s*=|ocx\s+(package\s+)?exec", TEXT)
+    assert "harness_path" in BODY
+    assert "nox.pyz doctor" in BODY
+    assert "--no-auto-update" in BODY
+    assert not re.search(r"verified_against|not verified against", TEXT)
     assert "POSIX" in BODY
     assert "Windows" in BODY
 
@@ -449,6 +452,9 @@ def test_a_non_ok_status_is_the_skip_and_the_whole_failure_vocabulary_is_listed(
         assert f"`{status}`" in BODY, status
     for reason in FailureReason:
         assert f"`{reason.value}`" in BODY, reason.value
+    assert FailureReason.INCOMPATIBLE.value == "incompatible"
+    row = _where("| `incompatible` |")
+    assert re.search(r"\| `incompatible` \|[^\n]*containment flag", row)
 
 
 def test_the_exit_code_contract_is_stated():

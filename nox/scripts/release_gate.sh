@@ -35,13 +35,13 @@ clean_tree_on_trunk() {
     return 1
   fi
 }
-step "[1/9] clean tree on trunk (git status --porcelain, branch main)" clean_tree_on_trunk
+step "[1/8] clean tree on trunk (git status --porcelain, branch main)" clean_tree_on_trunk
 
 # Fail-closed by design: nothing here bumps a version inside a release that is
 # about to be signed. The skill file is matched by glob — its literal name is
 # spelled once, by the published-file-set step that owns it.
 # The remedy names three files, so all three are read. `__init__.py` was named
-# and not read: its drift surfaced at step [4/9] instead — after `uv sync` and a
+# and not read: its drift surfaced at step [4/8] instead — after `uv sync` and a
 # whole `task nox:verify`, as a failing unit test rather than as a refusal.
 version_agreement() {
   local want project init skill
@@ -71,22 +71,22 @@ EOF
     return 1
   fi
 }
-step "[2/9] version agreement (NOX_RELEASE_VERSION, when set)" version_agreement
+step "[2/8] version agreement (NOX_RELEASE_VERSION, when set)" version_agreement
 
 uv_sync() { (cd nox && uv sync --locked); }
-step "[3/9] uv sync --locked (in nox/)" uv_sync
+step "[3/8] uv sync --locked (in nox/)" uv_sync
 
-step "[4/9] task nox:verify" task nox:verify
+step "[4/8] task nox:verify" task nox:verify
 
-step "[5/9] grim build nox/nox-review" grim build nox/nox-review
+step "[5/8] grim build nox/nox-review" grim build nox/nox-review
 
-contract_tier() { NOX_RELEASE=1 task nox:test:contract; }
-step "[6/9] NOX_RELEASE=1 task nox:test:contract" contract_tier
+# The contract tier is not a gate step: run it by hand when nox changes
+# (`task nox:test:contract`; add NOX_RELEASE=1 for the strict all-harnesses run).
 
-step "[7/9] task nox:build" task nox:build
+step "[6/8] task nox:build" task nox:build
 
 # `grim build` exits 0 with the asset absent, so presence is asserted here.
-step "[8/9] test -s nox/nox-review/scripts/nox.pyz" test -s nox/nox-review/scripts/nox.pyz
+step "[7/8] test -s nox/nox-review/scripts/nox.pyz" test -s nox/nox-review/scripts/nox.pyz
 
 # grim packs the whole directory and is gitignore-blind, so anything stale in it
 # ships. The published set is exactly two files.
@@ -105,6 +105,6 @@ published_file_set() {
     return 1
   fi
 }
-step "[9/9] published file set: exactly SKILL.md and scripts/nox.pyz" published_file_set
+step "[8/8] published file set: exactly SKILL.md and scripts/nox.pyz" published_file_set
 
-echo "release gate: all nine steps passed."
+echo "release gate: all eight steps passed."

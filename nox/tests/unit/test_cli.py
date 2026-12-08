@@ -66,7 +66,7 @@ def _review(**overrides) -> Review:
         "reason": None,
         "harness": "claude",
         "harness_version": "1.0.0",
-        "verified_against": "1.0.0",
+        "harness_path": "/usr/bin/claude",
         "model": "stub-model-1",
         "model_class": "deep-reasoning",
         "heartbeat": Heartbeat(kind=Liveness.SEMANTIC, last_activity_at=0.0, last_byte_at=0.0),
@@ -353,7 +353,12 @@ def test_no_parser_option_names_an_instructions_flag():
 
 @pytest.mark.parametrize(
     ("status", "verdict", "reason"),
-    [("ok", "approve", None), ("error", None, FailureReason.ABSENT), ("indeterminate", None, FailureReason.KILLED)],
+    [
+        ("ok", "approve", None),
+        ("error", None, FailureReason.ABSENT),
+        ("error", None, FailureReason.INCOMPATIBLE),
+        ("indeterminate", None, FailureReason.KILLED),
+    ],
 )
 def test_the_exit_status_mirrors_the_review_status(monkeypatch, status, verdict, reason):
     """C-1011: three states need three codes, and the shell is the only place the mapping lives."""
@@ -361,6 +366,14 @@ def test_the_exit_status_mirrors_the_review_status(monkeypatch, status, verdict,
     _capture(monkeypatch, module, _review(status=status, verdict=verdict, reason=reason))
     argv = ["review", "--scope", "code-diff", "--harness", "claude", "--exclude", "codex"]
     assert _status(module, argv) == module.EXIT_CODES[status]
+
+
+def test_an_incompatible_harness_exits_one_not_zero(monkeypatch):
+    """ADR 0027 item 3: present-but-unusable is an error, never the graceful skip an absent harness may be."""
+    module = _cli()
+    _capture(monkeypatch, module, _review(status="error", verdict=None, reason=FailureReason.INCOMPATIBLE))
+    argv = ["review", "--scope", "code-diff", "--harness", "claude", "--exclude", "codex"]
+    assert _status(module, argv) == 1
 
 
 def test_the_exit_status_reads_nothing_but_the_status(monkeypatch):
@@ -574,6 +587,15 @@ def test_to_json_round_trips_through_json_loads():
     assert parsed["findings"][0]["title"] == "a note"
 
 
+def test_to_json_publishes_the_resolved_path_and_no_pinned_version():
+    """ADR 0027 items 1 and 9: `harness_path` replaces the pinned-version field, and `None` stays `null`."""
+    module = _cli()
+    parsed = json.loads(module.to_json(_review(containment=_contained())))
+    assert parsed["harness_path"] == "/usr/bin/claude"
+    assert not [key for key in parsed if "verified" in key]
+    assert json.loads(module.to_json(_review(harness_path=None, containment=_contained())))["harness_path"] is None
+
+
 def test_to_json_publishes_every_containment_field_including_the_three_totals():
     """C-1042(7): the machine form shipped the capped lists and dropped their honest counts.
 
@@ -711,3 +733,104 @@ def test_no_prose_line_the_findings_add_can_begin_at_column_zero():
     out = module.render(_review(findings=(finding,), containment=_contained()))
     assert forged in out
     assert [line for line in out.splitlines() if line == forged] == []
+
+
+# ---------------------------------------------------------------------------
+# `nox doctor` and `python -m nox` (ADR 0027 item 7)
+# ---------------------------------------------------------------------------
+
+
+def _rows(*statuses: str):
+    from nox.doctor import DoctorRow
+
+    return tuple(
+        DoctorRow(
+            f"h{index}", status, version="1.2.3" if status == "ok" else None, path="/bin/h" if status == "ok" else None
+        )
+        for index, status in enumerate(statuses)
+    )
+
+
+def _drive(monkeypatch, rows, *argv):
+    """Run `main(["doctor", *argv])` with `doctor()` answering `rows`; return the call's `start`."""
+    module = _cli()
+    seen: list[object] = []
+
+    def fake(*, start=None):
+        seen.append(start)
+        return rows
+
+    monkeypatch.setattr(module, "doctor", fake)
+    return module.main(["doctor", *argv]), seen[0]
+
+
+@pytest.mark.parametrize("status", ["incompatible", "indeterminate", "unsupported"])
+def test_doctor_exits_one_when_a_harness_is_unproven_or_incompatible(monkeypatch, capsys, status):
+    """`indeterminate` and `unsupported` leave the matrix unproven, so a green exit would hide drift."""
+    assert _drive(monkeypatch, _rows("ok", status))[0] == 1
+    capsys.readouterr()
+
+
+def test_doctor_exits_zero_for_ok_absent_and_unauthenticated(monkeypatch, capsys):
+    """`absent` and `unauthenticated` describe this machine, not a nox/harness mismatch."""
+    assert _drive(monkeypatch, _rows("ok", "absent", "unauthenticated"))[0] == 0
+    capsys.readouterr()
+
+
+def test_doctor_repo_is_handed_through_as_the_start_directory(monkeypatch, tmp_path, capsys):
+    assert _drive(monkeypatch, _rows("ok"), "--repo", str(tmp_path))[1] == tmp_path
+    assert _drive(monkeypatch, _rows("ok"))[1] is None
+    capsys.readouterr()
+
+
+def test_doctor_json_is_the_shape_the_ci_workflow_reads(monkeypatch, capsys):
+    from nox.doctor import DoctorRow
+
+    rows = (DoctorRow("claude", "ok", version="2.1.332", path="/bin/claude", profile="1", warnings=("w",)),)
+    _drive(monkeypatch, rows, "--json")
+    assert json.loads(capsys.readouterr().out) == {
+        "harnesses": [
+            {
+                "harness": "claude",
+                "status": "ok",
+                "version": "2.1.332",
+                "profile": "1",
+                "path": "/bin/claude",
+                "warnings": ["w"],
+                "detail": None,
+            }
+        ]
+    }
+
+
+def test_doctor_text_aligns_columns_and_indents_warnings_and_detail(monkeypatch, capsys):
+    from nox.doctor import DoctorRow
+
+    rows = (
+        DoctorRow("claude", "ok", version="2.1.332", path="/bin/claude", warnings=("no --foo",)),
+        DoctorRow("copilot", "absent", detail="not on PATH"),
+    )
+    _drive(monkeypatch, rows)
+    assert capsys.readouterr().out.splitlines() == [
+        "claude   ok      2.1.332  -  /bin/claude",
+        "    warning: no --foo",
+        "copilot  absent  -        -  -",
+        "    detail: not on PATH",
+    ]
+
+
+def test_an_empty_doctor_repo_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as exit_:
+        _cli().main(["doctor", "--repo", ""])
+    assert exit_.value.code == 2
+    capsys.readouterr()
+
+
+def test_python_dash_m_nox_runs_the_cli(monkeypatch, capsys):
+    import runpy
+
+    monkeypatch.setattr(sys, "argv", ["nox", "--version"])
+    with pytest.raises(SystemExit) as exit_:
+        runpy.run_module("nox", run_name="__main__")
+    assert exit_.value.code == 0
+    assert nox.__version__ in capsys.readouterr().out

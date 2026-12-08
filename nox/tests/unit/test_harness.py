@@ -18,7 +18,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Mapping
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Final, cast
@@ -28,7 +28,11 @@ import pytest
 import nox.adapters as adapters_module
 import nox.harness as harness_module
 from nox.adapters import ADAPTERS, load
-from nox.capability import REQUIRED, Capability, Enforcement, Launcher, ModelSpecT
+from nox.adapters import claude as claude_adapter
+from nox.adapters import codex as codex_adapter
+from nox.adapters import copilot as copilot_adapter
+from nox.adapters import opencode as opencode_adapter
+from nox.capability import REQUIRED, Capability, Enforcement, ModelSpecT
 from nox.config import NEVER_FORWARD, ConfigError, HarnessConfig
 from nox.harness import (
     ASYMMETRY_CITATION,
@@ -45,23 +49,29 @@ from nox.harness import (
     SIGTERM_EXIT,
     Adapter,
     ContainmentPlan,
+    FlagNeed,
+    HarnessInfo,
     HarnessUnavailable,
     Launch,
     ParsedOutput,
     ProbeCache,
+    SubcommandNeeds,
     UnsupportedCapability,
     argv_prompt,
     asymmetry_warning,
     authorize,
     check_capabilities,
+    check_floor,
     config_read_paths,
     derive_containment,
     enforced_read_only,
+    help_lists,
     indeterminate,
     launch_argv,
     police_passthrough,
     probe_cwd,
     probe_digest,
+    probe_flags,
     probe_harness,
     probe_run,
     reason_for_exit,
@@ -70,7 +80,6 @@ from nox.harness import (
     review_prompt,
     safe_finding_file,
     to_severity,
-    version_warning,
 )
 from nox.liveness import Heartbeat, Liveness
 from nox.outcome import FailureReason, Finding, Mechanism, Severity, Status, Verdict
@@ -85,6 +94,7 @@ from tests.unit.stubs import (
     TOOL_EVIDENCE,
     AttestedStub,
     DisagreeingStub,
+    FakeProcess,
     FakeRunner,
     FifthStub,
     HarnessStub,
@@ -839,7 +849,7 @@ def _digest_kwargs(tmp_path: Path):
     return {
         "plan": _plan(argv_evidence=TOOL_EVIDENCE),
         "executable": str(exe),
-        "launcher": Launcher(binary="h-bin"),
+        "version": "1.0.0",
         "env": {"PATH": str(tmp_path / "bin"), "HOME": str(tmp_path)},
         "config_reads": (cfg_file,),
     }
@@ -855,9 +865,14 @@ def _other_executable_bytes(kwargs, tmp_path):
     return kwargs
 
 
-def _other_launcher_prefix(kwargs, tmp_path):
+def _other_version(kwargs, tmp_path):
     del tmp_path
-    return {**kwargs, "launcher": Launcher(binary="h-bin", prefix=("wrapper", "--"))}
+    return {**kwargs, "version": "1.0.1"}
+
+
+def _unknown_version(kwargs, tmp_path):
+    del tmp_path
+    return {**kwargs, "version": None}
 
 
 def _other_argv_evidence(kwargs, tmp_path):
@@ -886,7 +901,8 @@ def _other_config_read_bytes(kwargs, tmp_path):
     [
         _other_executable_path,
         _other_executable_bytes,
-        _other_launcher_prefix,
+        _other_version,
+        _unknown_version,
         _other_argv_evidence,
         _other_env_evidence,
         _other_env,
@@ -895,7 +911,8 @@ def _other_config_read_bytes(kwargs, tmp_path):
     ids=[
         "executable-path",
         "executable-bytes",
-        "launcher-prefix",
+        "version",
+        "unknown-version",
         "argv-evidence",
         "env-evidence",
         "environment",
@@ -908,6 +925,13 @@ def test_the_probe_digest_changes_when_any_factor_changes(tmp_path, mutate):
     before = probe_digest(**kwargs)
     after = probe_digest(**mutate(kwargs, tmp_path))
     assert before != after
+
+
+@pytest.mark.parametrize("version", ["", "-", "+", "none", "None"])
+def test_an_unknown_version_digests_apart_from_every_spelled_one(tmp_path, version):
+    """ADR 0027 item 6: `None` is encoded injectively, so no version string can impersonate it."""
+    kwargs = _digest_kwargs(tmp_path)
+    assert probe_digest(**{**kwargs, "version": None}) != probe_digest(**{**kwargs, "version": version})
 
 
 def test_the_probe_digest_is_stable_when_nothing_changes(tmp_path):
@@ -967,12 +991,11 @@ def test_a_probe_cache_passes_only_on_an_exact_digest():
 # ---------------------------------------------------------------------------
 
 
-def _authorized(tmp_path, adapter, *, launcher=None, launch=None, cache=None, ws=None, runner=None):
+def _authorized(tmp_path, adapter, *, executable=None, version="1.0.0", launch=None, cache=None, ws=None, runner=None):
     bindir = tmp_path / "bin"
-    _executable(bindir, adapter.BINARY)
+    exe = _executable(bindir, adapter.BINARY)
     info = adapter.probe(FakeRunner(), config(), {}, tmp_path)
-    if launcher is not None:
-        info = info_for(adapter.name, capabilities=info.capabilities, launcher=launcher)
+    info = replace(info, executable=str(exe) if executable is None else executable, version=version)
     workspace = _workspace(tmp_path, env={"PATH": str(bindir), "HOME": str(tmp_path)}) if ws is None else ws
     plan = adapter.containment_plan(config(), info)
     prepared = adapter.prepare(workspace, info, config(), None) if launch is None else launch
@@ -1058,20 +1081,9 @@ def test_argv_zero_is_an_absolute_realpath(tmp_path):
 def test_an_unresolvable_binary_is_absent(tmp_path):
     """E9a: `ABSENT` is the reason a consumer degrades to a graceful skip on."""
     adapter = HarnessStub()
-    launcher = Launcher(binary="no-such-harness-binary")
     with pytest.raises(HarnessUnavailable) as exc:
-        _authorized(tmp_path, adapter, launcher=launcher)
+        _authorized(tmp_path, adapter, executable=str(tmp_path / "no-such-harness-binary"))
     assert exc.value.reason is FailureReason.ABSENT
-
-
-def test_a_launcher_prefix_resolves_the_prefix_head_not_the_binary(tmp_path):
-    """C-1014: the prefix head is what `execve` actually runs; the wrapper resolves the rest."""
-    adapter = HarnessStub()
-    wrapper = _executable(tmp_path / "bin", "ocx")
-    launcher = Launcher(binary="not-on-path-binary", prefix=("ocx", "package", "exec", "pkg", "--"))
-    inv, _ = _authorized(tmp_path, adapter, launcher=launcher)
-    assert inv.argv[0] == str(wrapper.resolve())
-    assert "not-on-path-binary" in inv.argv[1:]
 
 
 def test_a_failing_sandbox_probe_refuses_the_launch(tmp_path):
@@ -1139,7 +1151,8 @@ def test_only_an_os_claiming_shipped_adapter_answers_its_sandbox_probe(name):
     C-1040's oracle, which is the drift this convention exists to prevent.
     """
     adapter = load(name)
-    plan = adapter.containment_plan(HarnessConfig(), None)  # type: ignore[arg-type]
+    # OpenCode reads its probed profile off `info`; the 1.x one is the shipped default shape.
+    plan = adapter.containment_plan(HarnessConfig(), info_for(name, profile="1" if name == "opencode" else None))
     if "os" in {plan.write_enforcement, plan.network_enforcement}:
         assert name == "codex", f"{name} claims an `os` axis; only codex ships a real sandbox probe"
         return
@@ -1202,12 +1215,20 @@ def test_resolve_executable_returns_an_absolute_symlink_resolved_path(tmp_path):
     assert resolved == str(real.resolve())
 
 
-def test_launch_argv_resolves_the_prefix_head_and_keeps_the_rest_verbatim(tmp_path):
-    """C-1014: the binary behind the wrapper's `--` is the wrapper's to resolve, not nox's."""
-    wrapper = _executable(tmp_path / "bin", "ocx")
-    launcher = Launcher(binary="opencode", prefix=("ocx", "package", "exec", "pkg", "--"))
-    argv = launch_argv(launcher, {"PATH": str(tmp_path / "bin")}, "run", "hello")
-    assert argv == (str(wrapper.resolve()), "package", "exec", "pkg", "--", "opencode", "run", "hello")
+def test_launch_argv_resolves_a_name_and_keeps_the_rest_verbatim(tmp_path):
+    """ADR 0027 item 9: what PATH resolves is what runs, with the arguments untouched."""
+    binary = _executable(tmp_path / "bin", "opencode")
+    argv = launch_argv("opencode", {"PATH": str(tmp_path / "bin")}, "run", "hello")
+    assert argv == (str(binary.resolve()), "run", "hello")
+
+
+def test_launch_argv_keeps_an_absolute_path_as_its_realpath(tmp_path):
+    """ADR 0027 item 9: `authorize` hands the probe's recorded realpath back, and it must survive."""
+    real = _executable(tmp_path / "real", "h-bin")
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "h-bin").symlink_to(real)
+    assert launch_argv(str(bindir / "h-bin"), {"PATH": ""}, "-p") == (str(real.resolve()), "-p")
 
 
 def test_probe_cwd_yields_a_fresh_empty_directory_and_removes_it():
@@ -1254,26 +1275,8 @@ def test_a_literal_that_is_not_a_usable_argv_word_is_refused(literal):
 
 
 # ---------------------------------------------------------------------------
-# Warnings: C-1020, C-1036
+# Warnings: C-1036
 # ---------------------------------------------------------------------------
-
-
-def test_a_version_mismatch_warns_naming_both_versions():
-    """C-1020: a silent drift must not be mistaken for a verified run."""
-    warning = version_warning(info_for("stub", version="2.1.0", verified_against="2.0.9"))
-    assert warning is not None
-    assert "2.1.0" in warning
-    assert "2.0.9" in warning
-
-
-def test_a_matching_version_warns_nothing():
-    """C-1020: the warning exists for drift, not for every run."""
-    assert version_warning(info_for("stub", version="2.0.9", verified_against="2.0.9")) is None
-
-
-def test_an_unknown_version_is_not_a_mismatch():
-    """C-1020, C-1035: an unknown version is not evidence of a mismatch, so none is invented."""
-    assert version_warning(info_for("stub", version=None, verified_against="2.0.9")) is None
 
 
 def test_the_measured_negative_pair_warns_naming_both_models_and_the_citation():
@@ -2257,7 +2260,7 @@ def test_a_probe_the_supervisor_had_to_end_never_reports_a_clean_exit(tmp_path):
     sleeper.chmod(0o755)
     probed, lines = probe_run(
         SubprocessRunner(),
-        Launcher(binary="sleeper"),
+        "sleeper",
         # The system PATH too: the script itself calls `sleep`, and the child
         # inherits exactly this environment.
         {"PATH": os.pathsep.join((str(bindir), os.defpath))},
@@ -2267,6 +2270,336 @@ def test_a_probe_the_supervisor_had_to_end_never_reports_a_clean_exit(tmp_path):
     assert probed.reason is FailureReason.TIMED_OUT
     assert probed.exit_code is None, "a timed-out probe read as a clean exit on a partial banner"
     assert lines == ("partial banner\n",)
+
+
+# `probe_flags` and `check_floor`: capability probes instead of pins — ADR 0027 items 2, 3, 5
+
+_HELP = (
+    "Usage: harness run [options]\n",
+    "  -p, --print          Print and exit\n",
+    "      --tools <list>   Restrict the tool set\n",
+    "      --format=<fmt>   Output format\n",
+)
+_NEEDS = (
+    SubcommandNeeds(
+        ("run",),
+        (FlagNeed("--tools", "containment"), FlagNeed("--format", "correctness")),
+    ),
+)
+
+
+def _flags(runner, declared=_NEEDS, harness="stubh"):
+    return probe_flags(runner, "/bin/sh", {"PATH": os.defpath}, Path("/"), harness, declared, timeout_s=5)
+
+
+def test_every_declared_flag_listed_in_help_passes_with_no_warning():
+    runner = FakeRunner(FakeProcess(lines=_HELP))
+    assert _flags(runner) == ()
+    assert runner.spawned[0].argv == (os.path.realpath("/bin/sh"), "run", "--help")
+
+
+def test_a_missing_containment_flag_is_incompatible_naming_harness_subcommand_and_flag():
+    runner = FakeRunner(FakeProcess(lines=("  -p, --print\n", "  --format <fmt>\n")))
+    with pytest.raises(HarnessUnavailable) as exc:
+        _flags(runner)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "stubh" in exc.value.detail
+    assert "run" in exc.value.detail
+    assert "--tools" in exc.value.detail
+
+
+def test_every_missing_containment_flag_is_named_across_subcommands():
+    declared = (
+        SubcommandNeeds(("run",), (FlagNeed("--alpha", "containment"), FlagNeed("--beta", "containment"))),
+        SubcommandNeeds((), (FlagNeed("--gamma", "containment"),)),
+    )
+    runner = FakeRunner(FakeProcess(lines=("--beta\n",)), FakeProcess())
+    with pytest.raises(HarnessUnavailable) as exc:
+        _flags(runner, declared)
+    assert "--alpha" in exc.value.detail
+    assert "--gamma" in exc.value.detail
+    assert "--beta" not in exc.value.detail
+    assert "stubh --help" in exc.value.detail
+
+
+def test_a_missing_correctness_flag_is_one_warning_naming_harness_subcommand_and_flag():
+    runner = FakeRunner(FakeProcess(lines=("      --tools <list>\n",)))
+    (warning,) = _flags(runner)
+    assert "stubh" in warning
+    assert "run" in warning
+    assert "--format" in warning
+    assert "may fail or behave differently" in warning
+
+
+def test_a_correctness_warning_does_not_hide_a_containment_refusal():
+    runner = FakeRunner(FakeProcess())
+    with pytest.raises(HarnessUnavailable) as exc:
+        _flags(runner)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "  --tools-list  other\n",
+        "  --no-tools  other\n",
+        "  --toolsx\n",
+        "  foo--tools\n",
+        "  --tool\n",
+        "(--tools)\n",
+        "  --print-logs   Print logs (require --tools)\n",
+        "        unless --tools names the set\n",
+        "  --other   See also --tools\n",
+        "  - --tools\n",
+        "  --other <x> and --tools\n",
+    ],
+)
+def test_a_flag_is_matched_as_a_whole_option_token_not_a_substring(text):
+    declared = (SubcommandNeeds(("run",), (FlagNeed("--tools", "containment"),)),)
+    with pytest.raises(HarnessUnavailable):
+        _flags(FakeRunner(FakeProcess(lines=(text,))), declared)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "--tools\n",
+        "-x, --tools=<l>\n",
+        "  --tools, -t   x\n",
+    ],
+)
+def test_a_flag_is_found_in_the_usual_help_spellings(text):
+    declared = (SubcommandNeeds(("run",), (FlagNeed("--tools", "containment"),)),)
+    assert _flags(FakeRunner(FakeProcess(lines=(text,))), declared) == ()
+
+
+@pytest.mark.parametrize(
+    ("text", "flag"),
+    [
+        ("  --model, -m string   Model\n", "-m"),
+        ("  --model, -m string   Model\n", "--model"),
+        ("  -w, --worktree [=name]   Start\n", "--worktree"),
+        ("  --log-level <all|trace|debug>   Level\n", "--log-level"),
+        ("  -c, --config <key=value>\n", "-c"),
+        ("      --strict-config\n", "--strict-config"),
+        ("  --a <x>, --b <y>   d\n", "--b"),
+    ],
+)
+def test_option_specs_with_value_placeholders_list_each_option(text, flag):
+    assert help_lists(text, flag)
+
+
+def test_a_flag_inside_a_value_placeholder_is_not_an_option():
+    assert not help_lists("  --a <x-y>   d\n", "-y")
+
+
+# The option-spec rule over the committed vendor help pages (ADR 0027 item 3)
+
+_FIXTURES = Path(__file__).resolve().parents[1] / "contract" / "fixtures"
+
+
+def _declared_by_page():
+    """`(label, fixture path, flag)` for every flag every adapter declares, against the page it is matched on."""
+    pages = [
+        ("claude", "claude/help-2.1.332.txt", claude_adapter.FLAG_NEEDS[0]),
+        ("codex-exec", "codex/help-0.172.0.txt", codex_adapter.FLAG_NEEDS[0]),
+        ("codex-sandbox", "codex/sandbox-help-0.172.0.txt", codex_adapter.FLAG_NEEDS[1]),
+        ("copilot", "copilot/help-1.0.91.txt", copilot_adapter.FLAG_NEEDS[0]),
+        ("opencode1-run", "opencode/run-help-1.18.22.txt", opencode_adapter.NEEDS["1"][0]),
+        ("opencode2-run", "opencode/run-help-v2-2.3.2.txt", opencode_adapter.NEEDS["2"][0]),
+    ]
+    rows = [(label, path, need.flag) for label, path, entry in pages for need in entry.needs]
+    # The root help the OpenCode profile choice reads (a different page from the run help).
+    rows.append(("opencode1-root", "opencode/help-1.18.22.txt", opencode_adapter.PURE_FLAG))
+    rows.append(("opencode2-root", "opencode/help-2.3.2.txt", opencode_adapter.STANDALONE_FLAG))
+    return rows
+
+
+_PAGE_ROWS = _declared_by_page()
+_PAGE_IDS = [f"{label}:{flag}" for label, _, flag in _PAGE_ROWS]
+
+
+def _without_option_line(text: str, flag: str) -> str:
+    """`text` minus every option line whose spec segment names `flag` (prose mentions stay)."""
+    token = re.compile(rf"(?<![\w-]){re.escape(flag)}(?![\w-])")
+    kept = []
+    for line in text.splitlines():
+        stripped = line.lstrip()
+        spec = re.split(r"\s{2,}", stripped, maxsplit=1)[0]
+        if stripped.startswith("-") and token.search(spec):
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def test_every_declared_flag_has_a_committed_page_row():
+    assert {label for label, _, _ in _PAGE_ROWS} >= {
+        "claude",
+        "codex-exec",
+        "codex-sandbox",
+        "copilot",
+        "opencode1-run",
+        "opencode2-run",
+        "opencode1-root",
+        "opencode2-root",
+    }
+    assert len(_PAGE_ROWS) >= 25
+
+
+@pytest.mark.parametrize(("label", "page", "flag"), _PAGE_ROWS, ids=_PAGE_IDS)
+def test_every_declared_flag_is_found_in_its_committed_help(label, page, flag):
+    assert help_lists((_FIXTURES / page).read_text(encoding="utf-8"), flag), (label, flag)
+
+
+@pytest.mark.parametrize(("label", "page", "flag"), _PAGE_ROWS, ids=_PAGE_IDS)
+def test_a_declared_flag_whose_option_line_is_deleted_is_no_longer_found(label, page, flag):
+    text = _without_option_line((_FIXTURES / page).read_text(encoding="utf-8"), flag)
+    assert not help_lists(text, flag), (label, flag)
+
+
+def test_prose_still_mentions_the_flags_the_deleted_page_must_not_match():
+    """The two review cases: the prose survives the deletion, and the flag is still absent."""
+    run = (_FIXTURES / "opencode/run-help-v2-2.3.2.txt").read_text(encoding="utf-8")
+    without = _without_option_line(run, "--standalone")
+    assert "require --standalone" in without
+    assert not help_lists(without, "--standalone")
+    claude = (_FIXTURES / "claude/help-2.1.332.txt").read_text(encoding="utf-8")
+    without = _without_option_line(claude, "--tools")
+    assert "--tools" in without
+    assert not help_lists(without, "--tools")
+    assert help_lists(without, "--allowedTools")
+
+
+@pytest.mark.parametrize(("label", "page", "flag"), _PAGE_ROWS, ids=_PAGE_IDS)
+def test_ansi_coloured_and_crlf_wrapped_vendor_help_still_matches(label, page, flag):
+    plain = (_FIXTURES / page).read_text(encoding="utf-8")
+    coloured = "\r\n".join(re.sub(r"(--?[A-Za-z][\w.-]*)", "\x1b[1;36m\\1\x1b[0m", line) for line in plain.splitlines())
+    assert help_lists(coloured, flag), (label, flag)
+
+
+def test_ansi_escapes_in_help_are_stripped_before_matching():
+    declared = (SubcommandNeeds(("run",), (FlagNeed("--tools", "containment"),)),)
+    colored = ("  \x1b[1m--tools\x1b[0m <list>\n", "  \x1b[32m-p\x1b[0m\n")
+    assert _flags(FakeRunner(FakeProcess(lines=colored)), declared) == ()
+
+
+def test_wrapped_help_still_matches_a_flag_on_a_continuation_line():
+    declared = (SubcommandNeeds(("run",), (FlagNeed("--tools", "containment"),)),)
+    wrapped = ("  -p, --print  Print the result and\r\n", "               exit; see\r\n", "  --tools\r\n")
+    assert _flags(FakeRunner(FakeProcess(lines=wrapped)), declared) == ()
+
+
+def test_a_help_spawn_that_exits_non_zero_is_incompatible_cannot_establish():
+    runner = FakeRunner(FakeProcess(lines=_HELP, exit_code=2))
+    with pytest.raises(HarnessUnavailable) as exc:
+        _flags(runner)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "could not be established" in exc.value.detail
+    assert "exited 2" in exc.value.detail
+
+
+def test_a_help_spawn_the_supervisor_ended_is_incompatible_even_after_listing_the_flag(tmp_path):
+    """A timed-out `--help` arrives as `exit_code=None`: a partial page proves nothing."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    sleeper = bindir / "sleeper"
+    sleeper.write_text("#!/bin/sh\nprintf -- '--tools\\n'\nsleep 60\n", encoding="utf-8")
+    sleeper.chmod(0o755)
+    declared = (SubcommandNeeds((), (FlagNeed("--tools", "containment"),)),)
+    env = {"PATH": os.pathsep.join((str(bindir), os.defpath))}
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_flags(SubprocessRunner(), "sleeper", env, tmp_path, "stubh", declared, timeout_s=1)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "timed out or did not complete" in exc.value.detail
+    assert "does not list" not in exc.value.detail
+
+
+def test_no_declared_subcommands_spawns_nothing():
+    runner = FakeRunner()
+    assert _flags(runner, ()) == ()
+    assert runner.spawned == []
+
+
+def test_flag_probe_details_carry_no_home_path_or_environment_value():
+    env = {"PATH": os.defpath, "HOME": "/home/secret-user", "TOKEN": "tok-8f2"}
+    declared = (SubcommandNeeds(("run",), (FlagNeed("--a", "containment"), FlagNeed("--b", "correctness"))),)
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_flags(FakeRunner(FakeProcess()), "/bin/sh", env, Path("/"), "stubh", declared, timeout_s=5)
+    assert "secret-user" not in exc.value.detail
+    assert "tok-8f2" not in exc.value.detail
+
+
+@pytest.mark.parametrize(
+    "version", ["2.1.316", "2.1.332", "2.2", "3", "2.1.317-beta", "2.1.316+build.5", "2.1.316 (Claude Code)"]
+)
+def test_a_version_at_or_above_the_floor_passes(version):
+    check_floor("claude", version, (2, 1, 316))
+
+
+@pytest.mark.parametrize("version", ["2.1.315", "2.0.999", "1.9", "2.1", "0.1.0", "2.1.316-beta", "2.1-rc.1"])
+def test_a_version_below_the_floor_is_incompatible_naming_the_floor(version):
+    with pytest.raises(HarnessUnavailable) as exc:
+        check_floor("claude", version, (2, 1, 316))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "2.1.316" in exc.value.detail
+    assert "claude" in exc.value.detail
+    assert "containment" in exc.value.detail
+
+
+@pytest.mark.parametrize("version", [None, "", "nightly", "v2.1.316"])
+def test_a_missing_or_unparsable_version_against_a_floor_is_incompatible(version):
+    with pytest.raises(HarnessUnavailable) as exc:
+        check_floor("claude", version, (2, 1, 316))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "2.1.316" in exc.value.detail
+
+
+@pytest.mark.parametrize("version", [None, "", "nightly", "0.0.1"])
+def test_no_floor_means_no_check_whatever_the_version(version):
+    check_floor("opencode", version, None)
+
+
+def test_a_prerelease_of_exactly_the_floor_is_incompatible_naming_the_version():
+    with pytest.raises(HarnessUnavailable) as exc:
+        check_floor("codex", "0.169.0-alpha.1", (0, 169, 0))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "0.169.0-alpha.1" in exc.value.detail
+
+
+@pytest.mark.parametrize("version", ["0.170.0-alpha.1", "0.169.1-rc.1", "0.169.0+build.7"])
+def test_a_prerelease_above_the_floor_and_a_build_suffix_pass(version):
+    check_floor("codex", version, (0, 169, 0))
+
+
+def test_a_floor_longer_than_the_version_is_compared_as_if_zero_padded():
+    check_floor("codex", "0.169", (0, 169, 0))
+
+
+def test_auto_is_refused_in_passthrough_and_in_the_final_argv(tmp_path):
+    """ADR 0027: OpenCode 2.x `--auto` approves everything not explicitly denied."""
+    assert "--auto" in DENIED_FLAGS
+    assert "--auto" in NEVER_EMITTED
+    with pytest.raises(ConfigError) as exc:
+        police_passthrough("opencode", ["--auto"], [])
+    assert "--auto is refused unconditionally" in str(exc.value)
+    with pytest.raises(ConfigError) as exc:
+        _authorized(tmp_path, HarnessStub(), launch=Launch(argv=("-p", *TOOL_EVIDENCE, "--auto")))
+    assert "--auto" in str(exc.value)
+
+
+def test_a_harnessinfo_carries_warnings_and_profile_and_rejects_a_non_tuple_of_str():
+    info = HarnessInfo(
+        name="x",
+        version=None,
+        capabilities=frozenset(),
+        heartbeat_kind=Liveness.SEMANTIC,
+        executable="/bin/sh",
+    )
+    assert (info.warnings, info.profile) == ((), None)
+    assert replace(info, warnings=("a",), profile="2").profile == "2"
+    for bad in (["a"], ("a", 1)):
+        with pytest.raises(ValueError, match="warnings must be a tuple of str"):
+            replace(info, warnings=bad)  # type: ignore[arg-type]
 
 
 # `argv_prompt`: the cap that keeps the positional-message deviation honest — C-1028
@@ -2553,7 +2886,7 @@ def test_the_argv_limit_refusal_names_the_channel_and_the_harnesses_that_do_not_
 
 # ---------------------------------------------------------------------------
 # WP13: the argv channel's other unrepresentable byte, the C-1036 family widen,
-# C-1025 rule 1's killing case, the launcher-opaque probe cache, and the
+# C-1025 rule 1's killing case, the version-keyed probe cache, and the
 # extension point being true — H2, H5, H8, CG1, H12
 # ---------------------------------------------------------------------------
 
@@ -2742,65 +3075,41 @@ def test_an_adapter_that_omits_its_evidence_flag_never_receives_an_invocation(tm
         _authorized(tmp_path, adapter)
 
 
-# CG1: a launcher hides the harness the digest is meant to key on
+# ADR 0027 item 6: the cache key carries the version string
 
 
-def test_a_probe_pass_behind_a_launcher_is_never_reused_by_a_later_launch(tmp_path):
-    """CG1, C-1025: `probe_digest` hashes the LAUNCHER's bytes, never the harness it resolves.
-
-    Under `ocx package exec pkg -- codex`, `launch_argv` resolves the prefix
-    head, so `executable` and its content hash are `ocx` — stable across every
-    in-place change to the wrapped harness. `CONFIG_READS` and the prefix words
-    move for that shape; the harness binary's own bytes do not. So a passing
-    C-1040 sandbox probe recorded under one wrapped target authorizes a launch
-    of a different one at the `os` level, which is the one level whose whole
-    price is that probe.
-
-    `api._PROBE_CACHE` is module-level *by design* — its docstring makes reuse
-    across reviews the point — so this is reachable rather than theoretical for
-    the one shipped adapter that claims `os`, `codex`, whose `launcher` is an
-    ordinary `[harness.codex]` config key.
-    """
+def test_a_probe_pass_is_reused_by_a_later_launch_of_the_same_harness(tmp_path):
+    """C-1025: every factor equal, so the second launch is a hit and `os` costs one probe per process."""
     adapter = OsStub(sandbox_passes=True)
-    _executable(tmp_path / "bin", "ocx")
-    launcher = Launcher(binary="wrapped-harness", prefix=("ocx", "package", "exec", "pkg", "--"))
     cache = ProbeCache()
 
-    _authorized(tmp_path, adapter, launcher=launcher, cache=cache)
-    _authorized(tmp_path, adapter, launcher=launcher, cache=cache)
+    _authorized(tmp_path, adapter, cache=cache)
+    _authorized(tmp_path, adapter, cache=cache)
 
-    assert adapter.sandbox_calls == 2, "the second launch reused a probe that cannot speak for its harness"
+    assert adapter.sandbox_calls == 1
 
 
-def test_a_probe_pass_behind_a_launcher_still_authorizes_its_own_launch(tmp_path):
-    """CG1: refusing the CACHE is not refusing the probe — a wrapped harness still reaches `os`."""
+def test_a_probe_pass_is_not_reused_once_the_version_moved(tmp_path):
+    """ADR 0027 item 6: a shim's bytes do not change when the tool behind it does, but its version string does."""
     adapter = OsStub(sandbox_passes=True)
-    _executable(tmp_path / "bin", "ocx")
-    launcher = Launcher(binary="wrapped-harness", prefix=("ocx", "package", "exec", "pkg", "--"))
+    cache = ProbeCache()
 
-    _, derived = _authorized(tmp_path, adapter, launcher=launcher)
+    _authorized(tmp_path, adapter, cache=cache, version="1.0.0")
+    _authorized(tmp_path, adapter, cache=cache, version="1.0.1")
 
-    assert (derived.write_enforcement, derived.network_enforcement) == ("os", "os")
+    assert adapter.sandbox_calls == 2
 
 
-def test_a_failing_probe_behind_a_launcher_is_refused_even_after_an_earlier_pass(tmp_path):
-    """CG1: the sharp end — a stale PASS must not survive the probe that now fails.
-
-    Evicting nothing and merely re-probing would leave the earlier digest in the
-    cache, and `derive_containment` reads `proven` off the cache rather than off
-    the probe just run. The wrapped target that stopped sandboxing would then be
-    stamped `os` on the strength of the launch before it.
-    """
+def test_a_failing_probe_after_a_version_change_is_refused_even_after_an_earlier_pass(tmp_path):
+    """The sharp end: the earlier pass is keyed on the old version and must not speak for the new one."""
     passing = OsStub(sandbox_passes=True)
     failing = OsStub(sandbox_passes=False)
-    _executable(tmp_path / "bin", "ocx")
-    launcher = Launcher(binary="wrapped-harness", prefix=("ocx", "package", "exec", "pkg", "--"))
     cache = ProbeCache()
 
-    _authorized(tmp_path, passing, launcher=launcher, cache=cache)
+    _authorized(tmp_path, passing, cache=cache, version="1.0.0")
 
     with pytest.raises(UnsupportedCapability):
-        _authorized(tmp_path, failing, launcher=launcher, cache=cache)
+        _authorized(tmp_path, failing, cache=cache, version="1.0.1")
 
 
 # H12: the extension point the docstrings promise, exercised by a fifth adapter

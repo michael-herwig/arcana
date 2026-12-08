@@ -22,16 +22,13 @@ authenticates from its own store; the smoke only needs those stores populated.
 | `claude` | on `PATH` and logged in |
 | `copilot` | on `PATH` and logged in |
 | `codex` | logged in — `~/.codex/auth.json` present |
-| `opencode` | reached through the `ocx package exec` launcher (below), and authenticated **from its own file store** |
+| `opencode` | on `PATH` (1.x or 2.x), and authenticated **from its own file store** |
 
-opencode is not on `PATH` and is not reachable by the sibling `ocx exec`, which
-resolves its pin from the *project's* `ocx.toml` and fails outside an ocx
-project. Put the launcher in `~/.config/nox/nox.toml`:
-
-```toml
-[harness.opencode]
-launcher = ["ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--"]
-```
+nox runs whatever `PATH` resolves and records it as `harness_path`. An ocx
+install is fine as long as it puts `opencode` on `PATH`; nothing is configured
+to launch through it, and a `launcher` key in `nox.toml` is an error. Run
+`task nox:doctor` first: it probes all four harnesses without a model call and
+exits `1` if one is `incompatible`, `indeterminate` or `unsupported`.
 
 Its credential is a file: `$XDG_DATA_HOME/opencode/auth.json`, default
 `~/.local/share/opencode/auth.json`, mode `0600`, installed by the operator out
@@ -112,8 +109,8 @@ which it was; automation that must branch on `77` takes `task -x`:
 task -x nox:manual:cell -- claude opencode    # 0 / 1 / 77, verbatim
 ```
 
-`ABSENT` and `UNAUTHENTICATED` are the only reasons that skip. `UNSUPPORTED`,
-`RATE_LIMITED` and `INVALID_CONFIG` stay red on purpose.
+`ABSENT` and `UNAUTHENTICATED` are the only reasons that skip. `INCOMPATIBLE`,
+`UNSUPPORTED`, `RATE_LIMITED` and `INVALID_CONFIG` stay red on purpose.
 
 ## Overrides
 

@@ -72,7 +72,7 @@ from tests.fixtures.repo import (
 # against and the predicate the "no neutralization noise" assertions use.
 # ---------------------------------------------------------------------------
 
-ADR_DIRS = frozenset({".claude", ".opencode", ".codex", ".cursor"})
+ADR_DIRS = frozenset({".claude", ".opencode", ".codex", ".cursor", ".gemini"})
 ADR_FILES = frozenset(
     {
         ".mcp.json",
@@ -527,7 +527,10 @@ def test_matches_every_set_member_at_any_depth(member, prefix):
     assert matches(f"{prefix}{member}") is True
 
 
-@pytest.mark.parametrize("path", [".codex", ".claude", "packages/web/.claude", "docs/.cursor"])
+@pytest.mark.parametrize(
+    "path",
+    [".codex", ".claude", "packages/web/.claude", "docs/.cursor", ".gemini", "packages/web/.gemini/settings.json"],
+)
 def test_matches_a_set_member_committed_as_a_single_component_symlink_path(path):
     """C-1005/SD § 4.1: the basename is in the DIRECTORY test — `parts[:-1]` let `.codex` through."""
     assert matches(path) is True
@@ -2005,6 +2008,39 @@ def test_the_workspace_carries_the_resolved_environment(tmp_path):
         assert proc.stdout.strip() == dict(GIT_CONFIG_OVERRIDES)["core.hooksPath"]
         with pytest.raises(TypeError):
             ws.env["GIT_DIR"] = "/nowhere"  # type: ignore[index]
+
+
+def _child_git(ws_env, cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(cwd), *args], env=dict(ws_env), capture_output=True, text=True, check=False)
+
+
+@pytest.mark.parametrize(("key", "value"), [("core.sshCommand", "false"), ("core.pager", "cat")])
+def test_a_child_git_sees_the_ssh_and_pager_overrides_over_a_local_config(tmp_path, key, value):
+    """ADR 0027 item 13: the overrides outrank the shared local config a hostile branch can't write but a user did."""
+    repo = make_repo(tmp_path)
+    repo.git("config", "--local", key, "evil-command")
+    with workspace(repo.path, ref_target(), env=nox_env(repo)) as ws:
+        proc = _child_git(ws.env, ws.path, "config", "--get", key)
+        assert proc.stdout.strip() == value
+
+
+def test_a_local_credential_helper_never_runs_in_a_child_git(tmp_path):
+    """ADR 0027 item 13: the empty `credential.helper` resets the list; a configured helper never runs."""
+    repo = make_repo(tmp_path)
+    marker = tmp_path / "helper-ran"
+    repo.git("config", "--local", "credential.helper", f"!touch {marker}; true")
+    with workspace(repo.path, ref_target(), env=nox_env(repo)) as ws:
+        assert _child_git(ws.env, ws.path, "config", "--get", "credential.helper").stdout == "\n"
+        env = {**ws.env, "GIT_TERMINAL_PROMPT": "0"}
+        subprocess.run(
+            ["git", "-C", str(ws.path), "credential", "fill"],
+            input="protocol=https\nhost=example.invalid\n\n",
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    assert not marker.exists()
 
 
 # ---------------------------------------------------------------------------

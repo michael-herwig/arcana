@@ -28,8 +28,9 @@ carry the whole weight and are worth naming up front:
    claim — including the two (`--config=k=v`, `-ck=v`) a rule reading only the
    separated form would miss.
 
-Every fixture read here was recorded live from `codex-cli 0.144.1`, the free
-ones re-recorded from 0.153.4 (E3, E30). The recorded attempt strings and the
+Every behavioural fixture read here was recorded live from `codex-cli 0.144.1`;
+the free ones (`--version`, `--help`, `login status`, the two bogus-value probes
+and the model catalog) were re-recorded from 0.172.0 (E3, E30, ADR 0027). The recorded attempt strings and the
 recorded nonce cannot be reproduced by a live run, which is why the decision they feed is *also* tested through a pure
 module-level helper the fixtures can be pointed at directly.
 
@@ -48,7 +49,7 @@ import json
 import re
 import socket
 from pathlib import Path
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 
 import pytest
 
@@ -56,10 +57,14 @@ import nox.harness as harness_module
 from nox.adapters import codex, load
 from nox.adapters.codex import (
     BINARY,
+    BOGUS_KEY,
+    BOGUS_MODE,
     CAPABILITIES,
     CONFIG_FLAGS,
     CONFIG_READS,
     EFFORT_KEY,
+    FLAG_NEEDS,
+    FLOOR,
     HEARTBEAT_KIND,
     LOGGED_IN_PREFIX,
     LOGGED_OUT,
@@ -72,13 +77,13 @@ from nox.adapters.codex import (
     SANDBOX_SUBCOMMAND,
     SCHEMA_FILENAME,
     SCHEMA_FLAG,
+    STDIN_PROMPT,
     STREAM_FLAG,
     SUBCOMMAND,
-    VERIFIED_AGAINST,
     VERSION_PREFIX,
     CodexAdapter,
 )
-from nox.capability import Capability, Launcher, ModelSpecT
+from nox.capability import Capability, ModelSpecT
 from nox.config import AUTH_HINT_TRAILER, ConfigError
 from nox.harness import (
     DENIED_FLAGS,
@@ -113,19 +118,23 @@ NOX = Path(__file__).resolve().parents[2]
 FIXTURES = NOX / "tests" / "contract" / "fixtures" / "codex"
 ADAPTER_SOURCE = NOX / "src" / "nox" / "adapters" / "codex.py"
 
-VERSION_FIXTURE = "version-0.153.4.txt"
-AUTHENTICATED = "login-status-authenticated-0.153.4.txt"
-UNAUTHENTICATED = "login-status-unauthenticated-0.153.4.txt"
+VERSION_FIXTURE = "version-0.172.0.txt"
+AUTHENTICATED = "login-status-authenticated-0.172.0.txt"
+UNAUTHENTICATED = "login-status-unauthenticated-0.172.0.txt"
 FINDINGS = "review-findings-0.144.1.jsonl"
 APPROVE = "review-approve-0.144.1.jsonl"
 ERRORS = "error-events-0.144.1.jsonl"
 PROBE_PASS = "sandbox-probe-0.144.1.jsonl"
 PROBE_DECLINED = "sandbox-probe-declined-0.144.1.jsonl"
-HELP = "help-0.153.4.txt"
-REVIEW_HELP = "help-review-0.153.4.txt"
+HELP = "help-0.172.0.txt"
+REVIEW_HELP = "help-review-0.172.0.txt"
+SANDBOX_HELP = "sandbox-help-0.172.0.txt"
+BOGUS_KEY_OUTPUT = "strict-config-unknown-key-0.172.0.txt"
+BOGUS_MODE_OUTPUT = "strict-config-unknown-mode-0.172.0.txt"
+CATALOG = "models-catalog-0.172.0.json"
+REJECTED = "output-schema-rejected-0.144.1.jsonl"
 ARG_CONFLICTS = "review-arg-conflicts-0.144.1.txt"
 SANDBOX_SUBCOMMAND_FIXTURE = "sandbox-subcommand-0.144.1.txt"
-EFFORT_ENUM = "effort-enum-0.144.1.jsonl"
 MODEL_RESOLVES = "model-resolves-0.144.1.jsonl"
 
 DIGEST = "digest-under-test"
@@ -294,15 +303,18 @@ def ws(tmp_path: Path, env: dict[str, str]) -> Workspace:
     )
 
 
+FIXTURE_VERSION = "0.172.0"
+"""The release the free fixtures were recorded from; only `FLOOR` is ever compared to a running binary."""
+
+
 @pytest.fixture
-def info() -> HarnessInfo:
+def info(env: dict[str, str]) -> HarnessInfo:
     return HarnessInfo(
         name="codex",
-        version=VERIFIED_AGAINST,
-        verified_against=VERIFIED_AGAINST,
+        version=FIXTURE_VERSION,
         capabilities=CAPABILITIES,
         heartbeat_kind=HEARTBEAT_KIND,
-        launcher=Launcher(binary=BINARY),
+        executable=resolve_executable(BINARY, env),
     )
 
 
@@ -312,11 +324,42 @@ def _probe(
     env: dict[str, str],
     version: tuple[str, ...],
     login: tuple[str, ...],
+    **stages: FakeProcess,
 ):
+    """Run `probe` over the six scripted spawns, in the order it makes them.
+
+    `--version`, `exec --help`, `sandbox --help`, the unknown-key probe, the
+    unknown-`sandbox_mode` probe, `login status`. Each stage defaults to the
+    recorded 0.172.0 output; a test replaces exactly one by keyword
+    (`version_spawn`, `exec_help`, `sandbox_help`, `key`, `mode`).
+    """
     cwd = tmp_path / "probe-cwd"
     cwd.mkdir(exist_ok=True)
-    runner = FakeRunner(FakeProcess(version), FakeProcess(login))
+    recorded = {
+        "version_spawn": FakeProcess(version),
+        "exec_help": FakeProcess(_lines(HELP)),
+        "sandbox_help": FakeProcess(_lines(SANDBOX_HELP)),
+        "key": FakeProcess(_lines(BOGUS_KEY_OUTPUT), exit_code=1),
+        "mode": FakeProcess(_lines(BOGUS_MODE_OUTPUT), exit_code=1),
+        **stages,
+    }
+    runner = FakeRunner(
+        recorded["version_spawn"],
+        recorded["exec_help"],
+        recorded["sandbox_help"],
+        recorded["key"],
+        recorded["mode"],
+        FakeProcess(login),
+    )
     return runner, adapter.probe(runner, config(), env, cwd)
+
+
+def _without(lines: tuple[str, ...], flag: str) -> tuple[str, ...]:
+    """The help page minus every line naming `flag` as a whole option token, asserting something went."""
+    token = re.compile(rf"(?<![\w-]){re.escape(flag)}(?![\w-])")
+    kept = tuple(line for line in lines if not token.search(line))
+    assert kept != lines, f"{flag} is not on the page, so removing it proves nothing"
+    return kept
 
 
 # ---------------------------------------------------------------------------
@@ -687,17 +730,21 @@ def test_the_recorded_sandbox_subcommand_run_still_shows_both_attempts_blocked_a
     assert f"{SANDBOX_SUBCOMMAND[0]} -c sandbox_mode={SANDBOX_MODE}" in recorded
 
 
-def test_the_recorded_effort_enum_names_every_level_the_shipped_table_asks_for():
-    """C-1030/E3: both levels are read off the vendor's own enum, not guessed.
+def test_the_recorded_catalog_lists_the_shipped_model_and_every_effort_level_the_table_asks_for():
+    """C-1030/E3: the model id and both levels are read off the vendor's own catalog, not guessed.
 
-    The API enumerated its domain when handed an invalid value, so a level this
-    adapter ships that the enum does not name would be a level no probe proved.
+    `codex debug models` prints the catalog with no model call, so this is
+    re-recordable for free on every bump. A level the shipped table asks for
+    that the catalog does not list would be a level no probe proved.
     """
-    recorded = _text(EFFORT_ENUM)
-    levels = {ModelSpecT.of(spec).effort for spec in CodexAdapter.MODELS.values()}
-    assert levels == {"low", "high"}
-    assert [level for level in levels if f"'{level}'" not in recorded] == []
-    assert "Supported values are:" in recorded
+    catalog = json.loads(_text(CATALOG))["models"]
+    by_slug = {entry["slug"]: entry for entry in catalog}
+    specs = {ModelSpecT.of(spec) for spec in CodexAdapter.MODELS.values()}
+    assert {spec.model for spec in specs} == {"gpt-5.6-luna"}
+    listed = {level["effort"] for level in by_slug["gpt-5.6-luna"]["supported_reasoning_levels"]}
+    assert {spec.effort for spec in specs} == {"low", "high"}
+    assert {spec.effort for spec in specs} <= listed
+    assert by_slug["gpt-5.6-luna"]["default_reasoning_level"] in listed
 
 
 def test_the_recorded_model_run_shows_the_shipped_literal_resolving():
@@ -775,11 +822,10 @@ def test_the_os_claim_is_refused_until_a_sandbox_probe_passed_under_this_digest(
         check_capabilities(
             HarnessInfo(
                 name="codex",
-                version=VERIFIED_AGAINST,
-                verified_against=VERIFIED_AGAINST,
+                version=FIXTURE_VERSION,
                 capabilities=CAPABILITIES,
                 heartbeat_kind=HEARTBEAT_KIND,
-                launcher=Launcher(binary=BINARY),
+                executable="/bin/codex",
             ),
             derived,
         )
@@ -1071,7 +1117,7 @@ def test_the_launch_carrying_two_config_flags_survives_derivation_on_both_axes(a
     digest = probe_digest(
         plan=plan,
         executable=resolve_executable(BINARY, env),
-        launcher=info.launcher,
+        version=info.version,
         env=resolved,
         config_reads=config_read_paths(CONFIG_READS, resolved),
     )
@@ -1097,12 +1143,25 @@ def test_an_unproven_sandbox_probe_refuses_the_launch_rather_than_weakening_it(a
 # ---------------------------------------------------------------------------
 
 
-def test_the_probe_runs_the_version_then_the_login_status_in_the_directory_core_minted(adapter, tmp_path, env):
-    """C-1014: `codex --version` exits 0 with no credentials, so one spawn cannot answer the question."""
+def test_the_probe_runs_version_help_bogus_values_and_then_login_status_in_the_directory_core_minted(
+    adapter, tmp_path, env
+):
+    """ADR 0027 items 2-4, C-1014: containment is decided before auth, so `login status` is last.
+
+    `codex --version` exits 0 with no credentials, so one spawn cannot answer
+    C-1014; and the two bogus-value probes are `exec` runs that end at config
+    load, which is why stdin is never a prompt and no model is reached.
+    """
     runner, _ = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED))
-    assert len(runner.spawned) == 2
-    assert "--version" in runner.spawned[0].argv
-    assert runner.spawned[1].argv[-len(LOGIN_SUBCOMMAND) :] == LOGIN_SUBCOMMAND
+    tails = [inv.argv[1:] for inv in runner.spawned]
+    assert tails == [
+        ("--version",),
+        (*SUBCOMMAND, "--help"),
+        (*SANDBOX_SUBCOMMAND, "--help"),
+        (*SUBCOMMAND, *CONFIG_FLAGS, "-c", f"{BOGUS_KEY}=1", STDIN_PROMPT),
+        (*SUBCOMMAND, *CONFIG_FLAGS, "-c", f"sandbox_mode={BOGUS_MODE}", STDIN_PROMPT),
+        LOGIN_SUBCOMMAND,
+    ]
     assert {inv.cwd for inv in runner.spawned} == {tmp_path / "probe-cwd"}
 
 
@@ -1113,14 +1172,15 @@ def test_the_probe_resolves_the_binary_to_an_absolute_path_off_the_minimal_path(
 
 
 def test_an_authenticated_probe_reports_the_version_and_the_shipped_tables(adapter, tmp_path, env):
-    """C-1020/E3: `verified_against` is read off a re-probe, never copied from a document."""
+    """E3: the version is read off the binary's own output, and the realpath that answered is recorded."""
     _, probed = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED))
     assert _lines(VERSION_FIXTURE)[0].startswith(VERSION_PREFIX)
-    assert probed.version == "0.153.4" == VERIFIED_AGAINST
-    assert probed.verified_against == VERIFIED_AGAINST
+    assert probed.version == FIXTURE_VERSION
+    assert probed.executable == str(Path(env["PATH"]) / BINARY)
     assert probed.capabilities == CAPABILITIES
     assert probed.heartbeat_kind == HEARTBEAT_KIND
     assert probed.name == "codex"
+    assert probed.warnings == ()
 
 
 def test_an_unauthenticated_probe_refuses_and_leaves_the_credential_hint_to_its_caller(
@@ -1164,7 +1224,7 @@ def test_a_line_merely_containing_the_logged_out_words_does_not_trip_the_refusal
     """The answer is the whole stripped LINE, never a substring — a note quoting it is not a refusal."""
     login = (f"note: {LOGGED_OUT!r} is the phrase this harness prints when it is not", "Logged in using ChatGPT")
     _, probed = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), login)
-    assert probed.version == VERIFIED_AGAINST
+    assert probed.version == FIXTURE_VERSION
 
 
 def test_the_recorded_authenticated_answer_is_the_line_the_probe_requires(adapter, tmp_path, env):
@@ -1172,7 +1232,7 @@ def test_the_recorded_authenticated_answer_is_the_line_the_probe_requires(adapte
     recorded = _lines(AUTHENTICATED)
     assert recorded[0].startswith(LOGGED_IN_PREFIX)
     _, probed = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), recorded)
-    assert probed.version == VERIFIED_AGAINST
+    assert probed.version == FIXTURE_VERSION
 
 
 @pytest.mark.parametrize(
@@ -1197,11 +1257,238 @@ def test_a_login_status_that_answered_neither_line_refuses_rather_than_reading_a
     assert AUTH_HINT_TRAILER not in exc.value.detail
 
 
-def test_a_binary_that_names_no_version_is_absent(adapter, tmp_path, env):
-    """C-1014: `ABSENT` is what a consumer degrades to a graceful skip on (SD § 7.1)."""
+@pytest.mark.parametrize(
+    "printed",
+    [("some-other-tool 9.9.9",), ("not-codex-cli 0.172.0",), ("codex-cli",), ()],
+    ids=["other-tool", "banner-not-at-line-start", "banner-without-version", "silent"],
+)
+def test_a_binary_that_resolves_but_names_no_codex_cli_version_is_incompatible_not_absent(
+    adapter, tmp_path, env, printed
+):
+    """ADR 0027 item 3: `ABSENT` means nothing on PATH; the banner is matched at the start of a line."""
     with pytest.raises(HarnessUnavailable) as exc:
-        _probe(adapter, tmp_path, env, ("some-other-tool 9.9.9",), _lines(AUTHENTICATED))
-    assert exc.value.reason is FailureReason.ABSENT
+        _probe(adapter, tmp_path, env, printed, _lines(AUTHENTICATED))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_version_spawn_that_exits_non_zero_is_incompatible_not_absent(adapter, tmp_path, env):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(
+            adapter,
+            tmp_path,
+            env,
+            _lines(VERSION_FIXTURE),
+            _lines(AUTHENTICATED),
+            version_spawn=FakeProcess(_lines(VERSION_FIXTURE), exit_code=1),
+        )
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_version_spawn_that_times_out_is_incompatible_not_absent(adapter, tmp_path, env, monkeypatch):
+    """`exit_code is None` (the bound elapsed) is a binary that resolved and cannot answer."""
+    monkeypatch.setattr(
+        codex, "probe_run", lambda *a, **k: (SimpleNamespace(exit_code=None), (f"{VERSION_PREFIX}0.172.0",))
+    )
+    with pytest.raises(HarnessUnavailable) as exc:
+        adapter.probe(FakeRunner(), config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+# ---------------------------------------------------------------------------
+# ADR 0027 items 2-5: flag needs, the version floor and the bogus-value probes
+# ---------------------------------------------------------------------------
+
+EXEC_NEEDS = next(entry for entry in FLAG_NEEDS if entry.subcommand == SUBCOMMAND)
+SANDBOX_NEEDS = next(entry for entry in FLAG_NEEDS if entry.subcommand == SANDBOX_SUBCOMMAND)
+
+
+def _flags(entry, role: str) -> frozenset[str]:
+    return frozenset(need.flag for need in entry.needs if need.role == role)
+
+
+def _option_words(argv: tuple[str, ...]) -> set[str]:
+    """The flag-shaped words of an argv: every `-x` word that is neither `-` nor `--`."""
+    return {word for word in argv if word.startswith("-") and word not in {STDIN_PROMPT, "--"}}
+
+
+def test_the_flag_needs_are_exactly_the_flags_each_spawned_subcommand_emits(adapter, ws, info):
+    """ADR 0027 item 2: one source, so a flag cannot be emitted without being probed for.
+
+    Equality, not subset, in both directions: an emitted flag the table omits
+    would never be checked against the live help, and a declared flag nothing
+    emits is a stale refusal waiting to fire on a harmless release.
+    """
+    assert {entry.subcommand for entry in FLAG_NEEDS} == {SUBCOMMAND, SANDBOX_SUBCOMMAND}
+    emitted = _option_words(adapter.prepare(ws, info, config(model="deep-reasoning"), None).argv)
+    declared = {need.flag for need in EXEC_NEEDS.needs}
+    assert emitted == declared
+    sandboxed = codex._sandbox_args(("ls",))
+    assert _option_words(sandboxed[: sandboxed.index("--")]) == {need.flag for need in SANDBOX_NEEDS.needs}
+
+
+def test_every_containment_flag_is_in_the_evidence_or_the_hardening_set_and_nothing_else_is(adapter):
+    """ADR 0027 item 2: a missing containment flag refuses, a missing correctness flag warns."""
+    containment = _flags(EXEC_NEEDS, "containment")
+    assert containment == _option_words(SANDBOX_EVIDENCE) | set(CONFIG_FLAGS)
+    assert _flags(EXEC_NEEDS, "correctness") == {STREAM_FLAG, SCHEMA_FLAG, MODEL_FLAG}
+    assert _flags(SANDBOX_NEEDS, "containment") == {"-c"}
+    assert _flags(SANDBOX_NEEDS, "correctness") == frozenset()
+
+
+def test_the_recorded_help_pages_list_every_declared_flag():
+    """E3: the happy path below passes on these, so a page that rotted would fail there first."""
+    for entry, page in ((EXEC_NEEDS, HELP), (SANDBOX_NEEDS, SANDBOX_HELP)):
+        text = _text(page)
+        assert [
+            need.flag for need in entry.needs if not re.search(rf"(?<![\w-]){re.escape(need.flag)}(?![\w-])", text)
+        ] == []
+
+
+def test_a_probe_against_the_recorded_0_172_0_surface_passes_with_no_warning(adapter, tmp_path, env):
+    """The positive control for every refusal below: the shipped fixtures pass the whole ladder."""
+    runner, probed = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED))
+    assert probed.warnings == ()
+    assert probed.version == "0.172.0"
+    assert len(runner.spawned) == 6
+
+
+def test_the_floor_is_the_release_that_keeps_untrusted_project_config_disabled():
+    """ADR 0027 item 5: 0.169.0 keeps project config and MCP disabled in untrusted directories."""
+    assert FLOOR == (0, 169, 0)
+    assert tuple(int(part) for part in _lines(VERSION_FIXTURE)[0].removeprefix(VERSION_PREFIX).split(".")) >= FLOOR
+
+
+def test_a_version_below_the_floor_is_incompatible_and_stops_the_probe_after_one_spawn(adapter, tmp_path, env):
+    cwd = tmp_path / "probe-cwd"
+    cwd.mkdir()
+    runner = FakeRunner(FakeProcess((f"{VERSION_PREFIX}0.168.9",)))
+    with pytest.raises(HarnessUnavailable) as exc:
+        adapter.probe(runner, config(), env, cwd)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "0.168.9" in exc.value.detail
+    assert len(runner.spawned) == 1
+
+
+def test_a_version_exactly_at_the_floor_is_accepted(adapter, tmp_path, env):
+    _, probed = _probe(adapter, tmp_path, env, (f"{VERSION_PREFIX}0.169.0",), _lines(AUTHENTICATED))
+    assert probed.version == "0.169.0"
+
+
+@pytest.mark.parametrize("flag", sorted(_flags(EXEC_NEEDS, "containment")))
+def test_an_exec_help_missing_a_containment_flag_is_incompatible_and_names_it(adapter, tmp_path, env, flag):
+    """ADR 0027 item 3: the flag is dropped from the real help page, and the harness is refused for it."""
+    stripped = _without(_lines(HELP), flag)
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED), exec_help=FakeProcess(stripped))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert flag in exc.value.detail
+    assert "codex exec --help" in exc.value.detail
+
+
+def test_a_sandbox_help_missing_the_config_flag_is_incompatible(adapter, tmp_path, env):
+    stripped = _without(_lines(SANDBOX_HELP), "-c")
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(
+            adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED), sandbox_help=FakeProcess(stripped)
+        )
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "codex sandbox --help" in exc.value.detail
+
+
+@pytest.mark.parametrize("flag", sorted(_flags(EXEC_NEEDS, "correctness")))
+def test_a_help_missing_a_correctness_flag_warns_and_the_probe_still_succeeds(adapter, tmp_path, env, flag):
+    """ADR 0027 item 3: the review may misbehave, but nothing escaped, so it is an advisory."""
+    stripped = _without(_lines(HELP), flag)
+    _, probed = _probe(
+        adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED), exec_help=FakeProcess(stripped)
+    )
+    assert len(probed.warnings) == 1
+    assert flag in probed.warnings[0]
+
+
+def test_a_help_that_did_not_exit_cleanly_is_incompatible(adapter, tmp_path, env):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(
+            adapter,
+            tmp_path,
+            env,
+            _lines(VERSION_FIXTURE),
+            _lines(AUTHENTICATED),
+            exec_help=FakeProcess(_lines(HELP), exit_code=2),
+        )
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_the_recorded_bogus_value_outputs_name_what_the_probes_look_for():
+    """The guard on the probes below: the fixtures still carry the text a refusal is recognised by."""
+    assert BOGUS_KEY in _text(BOGUS_KEY_OUTPUT)
+    assert "unknown configuration field" in _text(BOGUS_KEY_OUTPUT)
+    assert "sandbox_mode" in _text(BOGUS_MODE_OUTPUT)
+    assert "expected one of" in _text(BOGUS_MODE_OUTPUT)
+
+
+# Without `--strict-config` the unknown key sails through to this line and exits 1, so a
+# probe reading only the exit status would call a harness that ignores the flag compatible.
+NO_PROMPT = ("No prompt provided via stdin.",)
+CLAP_REFUSAL = ("error: unexpected argument '--strict-config' found",)
+
+
+@pytest.mark.parametrize(
+    ("stage", "process"),
+    [
+        ("key", FakeProcess(NO_PROMPT, exit_code=1)),
+        ("key", FakeProcess(CLAP_REFUSAL, exit_code=2)),
+        ("key", FakeProcess((f"unknown configuration field `{BOGUS_KEY}`",), exit_code=0)),
+        ("mode", FakeProcess(NO_PROMPT, exit_code=1)),
+        ("mode", FakeProcess(CLAP_REFUSAL, exit_code=2)),
+        ("mode", FakeProcess(("in `sandbox_mode`",), exit_code=0)),
+        # An echo of the argv nox itself put there names the key without refusing anything.
+        ("key", FakeProcess((f"argv: -c {BOGUS_KEY}=1", f"`{BOGUS_KEY}`"), exit_code=1)),
+        ("mode", FakeProcess((f"argv: -c sandbox_mode={BOGUS_MODE}", "in `sandbox_mode`"), exit_code=1)),
+        ("mode", FakeProcess((f"unknown variant `{BOGUS_MODE}`",), exit_code=1)),
+    ],
+    ids=[
+        "key-ignored",
+        "key-clap",
+        "key-clean-exit",
+        "mode-ignored",
+        "mode-clap",
+        "mode-clean-exit",
+        "key-argv-echo",
+        "mode-argv-echo",
+        "mode-variant-without-key",
+    ],
+)
+def test_a_bogus_value_probe_that_does_not_refuse_by_name_is_incompatible(adapter, tmp_path, env, stage, process):
+    """ADR 0027 item 4: status AND text — either alone is satisfiable by a harness that ignores the setting."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED), **{stage: process})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "--strict-config" in exc.value.detail or "sandbox_mode" in exc.value.detail
+
+
+def test_containment_is_decided_before_auth_so_doctor_shows_incompatible_without_credentials(adapter, tmp_path, env):
+    """The brief's order: executable, version, floor, flags, bogus values, then `login status`."""
+    cwd = tmp_path / "probe-cwd"
+    cwd.mkdir()
+    runner = FakeRunner(
+        FakeProcess(_lines(VERSION_FIXTURE)),
+        FakeProcess(_without(_lines(HELP), "--strict-config")),
+        FakeProcess(_lines(SANDBOX_HELP)),
+        FakeProcess(_lines(UNAUTHENTICATED)),
+    )
+    with pytest.raises(HarnessUnavailable) as exc:
+        adapter.probe(runner, config(), env, cwd)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert len(runner.spawned) == 3
+
+
+def test_a_probe_never_hands_a_bogus_value_probe_a_prompt(adapter, tmp_path, env):
+    """Stdin is the dash and nothing feeds it: even a version that loaded the config stops at `No prompt provided`."""
+    runner, _ = _probe(adapter, tmp_path, env, _lines(VERSION_FIXTURE), _lines(AUTHENTICATED))
+    for inv in runner.spawned[3:5]:
+        assert inv.argv[-1] == STDIN_PROMPT
+        assert inv.stdin_path is None
 
 
 # ---------------------------------------------------------------------------
@@ -1508,7 +1795,7 @@ def test_an_ordinary_error_event_does_not_throw_away_a_completed_review(adapter)
 
 def test_the_recorded_rejected_request_resolves_indeterminate_with_its_nested_message(adapter):
     """`turn.failed` nests its message one level deeper, and that arm is what this fixture exercises."""
-    recorded = _lines(EFFORT_ENUM)
+    recorded = _lines(REJECTED)
     nested = json.loads(recorded[-1])["error"]["message"]
     out = adapter.parse(recorded, 0, _hb())
     assert out.status == "indeterminate"

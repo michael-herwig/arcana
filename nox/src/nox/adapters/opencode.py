@@ -1,56 +1,85 @@
-"""The OpenCode adapter — reached only behind a launcher, contained only by config.
+"""The OpenCode adapter — contained only by config, on two upstream lines.
 
 C-1007(opencode), C-1012(opencode), C-1014(a3), C-1023, C-1030(opencode),
-C-1032, D-s, S-1003.
+C-1032, D-s, S-1003, ADR 0027 items 2-5, 10, 12.
 
-Three things make this the weakest of the four adapters, and each is stamped
+Four things make this the weakest of the four adapters, and each is stamped
 rather than argued away:
 
-1. **No binary on `PATH`.** OpenCode is reached through a package runtime —
-   `ocx package exec <pinned coordinate> -- opencode …` — configured as
-   `[harness.opencode] launcher` and paired with `BINARY` by
-   `HarnessConfig.launcher_for`. `launch_argv` resolves the PREFIX's head, so
-   what `execve` runs is the wrapper and the harness binary behind the `--` is
-   the wrapper's to find.
-2. **Containment is a config convention, not an enforced boundary.**
+1. **Reached as whatever `PATH` resolves.** nox records the resolved realpath
+   (`HarnessInfo.executable`) and runs it. `opencode` on `PATH` may be an ocx
+   trampoline: a shim that execs the real binary, not a launcher nox configures
+   or detects (ADR 0027 item 9).
+2. **Two profiles, chosen by the probe from the major version AND the root
+   `--help`** (ADR 0027 item 10): major 2 with `--standalone` listed selects
+   profile `"2"` (OpenCode 2.x), major 1 with `--pure` listed selects profile
+   `"1"` (1.x). Anything else (an unknown major, no version, or a flag and a
+   major that disagree) is refused `INCOMPATIBLE`: neither signal alone says
+   which deny dialect the binary reads. The profile rides
+   `HarnessInfo.profile`, and `containment_plan` and `prepare` refuse any other
+   value.
+3. **Containment is a config convention, not an enforced boundary.**
    `OPENCODE_CONFIG_CONTENT` carries an inline deny map the binary was observed
-   to read; what was NOT observed is the resolution order that makes the deny
-   win. Both axes are therefore `attested` and `ENFORCED_READ_ONLY` is absent
-   from `capabilities` — the launch gate lets it through, since that capability
-   is not in `REQUIRED`, and the run is stamped `enforced_read_only=False`.
-3. **The prompt has no file channel.** `opencode run [message..]` takes its
+   to read; what was NOT observed is a resolution order that makes the deny win
+   against every other source. Both axes are therefore `attested` and
+   `ENFORCED_READ_ONLY` is absent from `capabilities`.
+4. **The prompt has no file channel.** `opencode run [message..]` takes its
    message as a positional and stdin is `DEVNULL` by C-1009, so the rendered
    prompt rides argv through `argv_prompt`, which is what enforces
    `PROMPT_ARGV_LIMIT`.
 
-**What the live 1.18.22 binary refuted, recorded here because Step 11.2 records
-it and E3 makes the committed fixture authoritative over the design record:**
+**Profile 1 (1.x, floor 1.18.22 for GHSA-632h-h47v-g4x4).** The deny map is the
+v1 `{"permission": {"*": "deny", "read": "allow", ...}}` object, `--pure` is the
+derivation tripwire, `providers list` is the auth preflight, and the reasoning
+effort rides `--variant`. What the live 1.18.22 binary refuted, recorded
+because Step 11.2 records it and E3 makes the committed fixture authoritative
+over the design record:
 
 - SD § 6.3 names `--agent explore` as half the containment mechanism. `explore`
   is a SUBAGENT: `opencode run --agent explore` answers
   `agent "explore" is a subagent, not a primary agent. Falling back to default
-  agent` and reviews under the default agent anyway. It is not emitted — a
-  no-op that adds a line to the stream `parse` reads is worse than nothing.
-- SD § 6.3 records that no effort knob exists. `run --help` carries `--variant`
-  (`provider-specific reasoning effort`), and it is emitted when a trusted
-  config supplied one.
+  agent` and reviews under the default agent anyway. It is not emitted.
 - `capability.Capability`'s evidence table records that OpenCode reports no
-  cost. A real run's `step_finish` event carries `part.cost`, and `parse` reads
-  it. That table is WP1's file and is not edited here; the correction is
-  reported.
-- The launcher does not escape nox's session or process group: `ocx package
-  exec` `execve`s, so the harness IS the direct child. That is a property of
-  the pinned coordinate the contract tier asserts, **not** of an arbitrary
-  `launcher` prefix — a hand-written `setsid` wrapper would escape and nothing
-  in this module could see it, since a descendant's session id is not readable
-  without a process table. The contract tier owns that check (C-1009).
+  cost. A real run's `step_finish` event carries `part.cost`, and `parse`
+  reads it. That table is not edited here; the correction is reported.
 - **`--pure` does NOT stop a repository-authored `.opencode/plugins/` module
-  from executing.** Probed on 1.18.22 in a directory holding one, in both flag
-  positions (`opencode --pure run …` and `opencode run --pure …`): an ordinary
-  startup ran the plugin and so did the flag'd one. The plan's 7c bullet made
-  emission conditional on the opposite result, so this is reported rather than
-  quietly kept — see `PURE_FLAG` for what the flag is worth and what actually
-  closes the hole.
+  from executing** (probed in both flag positions) — see `PURE_FLAG`.
+
+**Profile 2 (2.x, no floor known).** The shared background service every
+2.x command defaults to **ignores `OPENCODE_CONFIG_CONTENT`** — fail-open — so
+every 2.x launch and probe spawn runs `--standalone`, which starts a private
+server that loads it as a `{"type":"document"}` config source. The deny map is
+the native v2 `{"permissions":[{"action","resource","effect"}, ...]}` array,
+deny-first with the allows after it (last match wins), and the variant rides
+the model string (`provider/model#variant`). Before any review, the probe shows
+the map honoured (ADR 0027 items 4 and 10, `_honoured`): `debug config
+--standalone` must list the payload as a loaded source and `debug agents
+--standalone` must show every agent bounded by it, else the harness is refused
+`INCOMPATIBLE` rather than reviewed on a map nobody saw take effect. **Residual:**
+that check runs `debug config` and `debug agents`, not the `run` path itself, so
+it shows config RESOLUTION and not enforcement at run time. Auth is
+`auth list --standalone --format json`; the error object is
+`{"type":"error","error":{"type":"provider.no-route",...}}`.
+
+**Model-free captures of 2026-11-27 on OpenCode 2.3.2** (fixtures
+`tests/contract/fixtures/opencode/*-2.3.2.*`): `--version`, root and `run`
+`--help`, `debug config --standalone` (loaded, shared-service, bogus-payload
+variants), `debug agents --standalone`, `auth list` with no integration, and the
+`provider.no-route` error from a bogus `-m`. No model call produced any of them.
+
+**Residuals, stated:**
+
+- Help matching proves a flag is LISTED, not honoured (ADR 0027 item 3); on
+  2.x only the honoured-check closes that for the deny map, and nothing does
+  for `--format` or `-m`.
+- **The 2.x success stream is UNVERIFIED** — it needs a model call, which the
+  capture environment had none of. `parse` reuses the 1.x reader where the
+  event shape is the same; every shape it does not recognise resolves
+  `indeterminate`/`malformed_output`, never `ok`.
+- `--standalone` is a private server per invocation; whether it spawns descendants
+  outside the process group `supervise` kills is a contract-tier question.
+- The honoured-check proves the DEFAULT tool set renders and takes effect; a
+  `tools_allowed` narrowing produces a strict subset of the same shape.
 """
 
 from __future__ import annotations
@@ -63,19 +92,25 @@ from itertools import islice
 from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Final, Literal, cast
 
-from nox.capability import Capability, Launcher
+from nox.capability import Capability
 from nox.config import AUTH_ENV_HINTS, AUTH_HINT_TRAILER, ConfigError, narrow_tools
 from nox.harness import (
     ContainmentPlan,
+    FlagNeed,
     HarnessInfo,
     HarnessUnavailable,
     Launch,
     ParsedOutput,
+    SubcommandNeeds,
     argv_prompt,
+    check_floor,
+    help_lists,
     indeterminate,
     police_passthrough,
+    probe_flags,
     probe_run,
     reason_for_exit,
+    resolve_executable,
     resolve_model,
     review_prompt,
     to_severity,
@@ -94,13 +129,6 @@ if TYPE_CHECKING:
     from nox.workspace import Workspace
 
 # ── Shipped literals ─────────────────────────────────────────────────────────
-
-VERIFIED_AGAINST: Final[str] = "1.18.22"
-"""The release `tests/contract/fixtures/opencode/` was recorded from (E3, C-1020).
-
-Set from a live re-probe at implementation time, never copied from a document.
-A mismatch warns through `version_warning` and never refuses.
-"""
 
 CONFIG_ENV: Final[str] = "OPENCODE_CONFIG_CONTENT"
 """The environment name carrying the inline deny config — the whole mechanism.
@@ -123,21 +151,80 @@ declares.
 the value `deny_config` renders appends `{"permission":"*","action":"deny"}`
 followed by one allow rule per member of `ALLOWED_TOOLS`. What is still
 unobserved is which end of that list wins, and that is the whole of `attested`.
+
+**Observed on 2.3.2** with `--standalone` only: `opencode debug config
+--standalone` lists the value as a `{"type":"document"}` source after the user
+directory, and `debug agents --standalone` shows no non-deny rule outside the
+allowed set after the last `*` deny (last match wins) for any agent. Without the
+flag the shared service ignores the variable entirely.
 """
 
 ALLOWED_TOOLS: Final[tuple[str, ...]] = ("read", "grep", "glob", "list")
-"""The capabilities a reviewer keeps — this adapter's own containment set (C-1016).
+"""The capabilities `tools_allowed` may name — this adapter's own containment set (C-1016).
 
 `narrow_tools` validates `[harness.opencode] tools_allowed` against exactly
-this, so config can only ever remove a name. It is the set the
-`ENUMERABLE_DENY` capability claims, so an adapter that ignored the config key
-while declaring the capability would be claiming an enumerable deny set nobody
-can narrow.
+this, so config can only ever remove a name. It is the superset over both
+profiles; `PROFILE_TOOLS` is what one profile actually grants.
 
 Drawn from the permission vocabulary observed on 1.18.22 — `*, bash, doom_loop,
 edit, external_directory, glob, grep, list, plan_enter, plan_exit, question,
 read, task, todowrite, webfetch, websearch`.
 """
+
+Profile = Literal["1", "2"]
+"""The two OpenCode dialects `probe` can choose (ADR 0027 item 10)."""
+
+PROFILE_TOOLS: Final[Mapping[Profile, tuple[str, ...]]] = MappingProxyType(
+    {"1": ALLOWED_TOOLS, "2": ("read", "grep", "glob")}
+)
+"""What each profile grants a reviewer by default.
+
+2.x has no `list` permission (its agents show only `read`, `grep`, `glob` of
+this set), so a `tools_allowed` naming `list` narrows to nothing for it — the
+name is dropped, never replaced by a wider one.
+"""
+
+STANDALONE_FLAG: Final[str] = "--standalone"
+"""Profile 2's containment: the private server that loads `OPENCODE_CONFIG_CONTENT`.
+
+The shared background service every 2.x command defaults to ignores that
+variable (observed on 2.3.2: `debug config` without this flag lists only the
+user's config directory), so omitting the flag is fail-open. It is the one word
+of profile 2's `argv_evidence`.
+"""
+
+FLOORS: Final[Mapping[Profile, tuple[int, ...] | None]] = MappingProxyType({"1": (1, 18, 22), "2": None})
+"""First release with a known containment fix, per profile (ADR 0027 item 5).
+
+1.x: GHSA-632h-h47v-g4x4 is fixed in 1.18.22. 2.x: no fix is known, so no floor.
+"""
+
+NEEDS: Final[Mapping[Profile, tuple[SubcommandNeeds, ...]]] = MappingProxyType(
+    {
+        "1": (
+            SubcommandNeeds(
+                ("run",),
+                (
+                    FlagNeed("--pure", "containment"),
+                    FlagNeed("--format", "correctness"),
+                    FlagNeed("-m", "correctness"),
+                    FlagNeed("--variant", "correctness"),
+                ),
+            ),
+        ),
+        "2": (
+            SubcommandNeeds(
+                ("run",),
+                (
+                    FlagNeed(STANDALONE_FLAG, "containment"),
+                    FlagNeed("--format", "correctness"),
+                    FlagNeed("-m", "correctness"),
+                ),
+            ),
+        ),
+    }
+)
+"""The flags each profile's `run` argv relies on, matched against its live `--help` (ADR 0027 item 2)."""
 
 PURE_FLAG: Final[str] = "--pure"
 """`run without external plugins` — the one argv-visible knob this adapter emits.
@@ -171,9 +258,8 @@ it. Reported to WP6 as a `DENIED_FLAGS` addition; it cannot go in
 PROBE_TIMEOUT_S: Final[int] = 120
 """Wall-clock bound for one probe spawn — not `HarnessConfig.timeout`, which bounds a review.
 
-Wide because the launcher's first run may unpack a pinned package; a
-`--version` that has not answered in two minutes is a broken launcher rather
-than a slow model.
+Wide because a shim's first run may unpack a package; a `--version` that has
+not answered in two minutes is a broken install rather than a slow model.
 
 Paired with `Liveness.PROCESS_ONLY`, so this constant really is the bound. A
 probe emits no structured events at all, so supervising it as `SEMANTIC` would
@@ -181,13 +267,14 @@ put a 120-second silence window over a stream that can never reset one — the
 wall clock would be decorative and raising this number would change nothing.
 """
 
-_VERSION_RE: Final[re.Pattern[str]] = re.compile(r"^\s*v?(\d+\.\d+\.\d+\S*)\s*$")
+_VERSION_RE: Final[re.Pattern[str]] = re.compile(r"^\s*(?:opencode\s+)?v?(\d+\.\d+\.\d+\S*)\s*$")
 """One whole output line that is nothing but a version.
 
-Anchored on the whole line rather than searched, because the launcher may print
+Optionally led by the word `opencode` (2.x prints `opencode v2.3.2`), and by
+nothing else. Anchored on the whole line rather than searched, because a shim may print
 its own cache or download lines around the harness's answer, and a substring
 search over those would report the wrapper's version as the harness's. No match
-is `version=None` — C-1020 warns on a mismatch and never invents one — never
+is `version=None` — never invented — never
 `ABSENT`, which is reserved for a binary that did not run.
 """
 
@@ -209,7 +296,7 @@ fixture carries that exact string too — that machine's provider rode
 this asks the positive question, and no bullet is `UNAUTHENTICATED`.
 
 Matched at the head of a colour-stripped line rather than anywhere in one: the
-merged stream carries the launcher's own progress output too, and a spinner
+merged stream carries a shim's own progress output too, and a spinner
 frame or a package name carrying this glyph would otherwise read as a
 configured provider and pass an unauthenticated harness through to a review.
 
@@ -256,27 +343,35 @@ _CONFIDENCES: Final[tuple[Confidence, ...]] = ("high", "medium", "low")
 """The three words a `Finding.confidence` may carry, in `Finding`'s own order."""
 
 
-def deny_config(allowed: Iterable[str]) -> str:
+def deny_config(allowed: Iterable[str], profile: Profile) -> str:
     """Render the inline `OPENCODE_CONFIG_CONTENT` value for one launch.
 
-    Deny-first (`"*": "deny"`) with `allowed` added back, rather than an
-    enumeration of the writing tools: an enumeration has to be re-derived every
-    release, while a wildcard deny fails toward refusal when the permission
-    vocabulary grows. `ask` is never used — a headless run has nobody to ask,
-    and an `ask` rule is a hang.
+    Deny-first with `allowed` added back, rather than an enumeration of the
+    writing tools: an enumeration has to be re-derived every release, while a
+    wildcard deny fails toward refusal when the permission vocabulary grows.
+    `ask` is never used — a headless run has nobody to ask, and an `ask` rule is
+    a hang. Profile 1 renders `{"permission": {"*": "deny", "read": "allow"}}`;
+    profile 2 the native `{"permissions": [{"action","resource","effect"}, ...]}`
+    array with the `*` deny first, the allows after it (last match wins).
 
-    The single producer, called by both `containment_plan` and `prepare`, which
-    is what keeps the plan's `env_evidence` and the launch's `env` byte-equal:
+    The single producer, called by `containment_plan`, `prepare` and the 2.x
+    honoured-check, which is what keeps the plan's `env_evidence`, the launch's
+    `env` and the payload the probe saw take effect byte-equal:
     `derive_containment` matches that value EXACTLY, so two independent
     renderings would be a containment downgrade nobody could see in review.
 
     Args:
         allowed: The capabilities to permit, in order.
+        profile: Which dialect to render.
 
     Returns:
         A compact JSON object. Separators are pinned so the string does not move
         with a formatting default.
     """
+    if profile == "2":
+        rules = [{"action": "*", "resource": "*", "effect": "deny"}]
+        rules += [{"action": tool, "resource": "*", "effect": "allow"} for tool in allowed]
+        return json.dumps({"permissions": rules}, separators=(",", ":"), sort_keys=False)
     permission = {"*": "deny"} | {tool: "allow" for tool in allowed}
     return json.dumps({"permission": permission}, separators=(",", ":"), sort_keys=False)
 
@@ -318,21 +413,111 @@ def _mapping(value: object) -> Mapping[str, object] | None:
 
 
 def _version_of(lines: Sequence[str]) -> str | None:
-    """Read the harness's own version out of a probe's output (C-1020).
+    """Read the harness's own version out of a probe's output (ADR 0027 item 6: the string is a digest factor).
 
     Args:
         lines: The merged output of the version spawn, in order.
 
     Returns:
         The LAST whole line that is nothing but a version, or `None` when the
-        launcher answered and no line was one. Last rather than first, because
-        the launcher's own cache or download lines come before the harness's
+        probe answered and no line was one. Last rather than first, because
+        a shim's own cache or download lines come before the harness's
         answer and one of them printing a bare `x.y.z` would otherwise report
         the wrapper's version as the harness's — the substitution the
         whole-line anchoring exists to prevent.
     """
     found = [match.group(1) for line in lines if (match := _VERSION_RE.match(line)) is not None]
     return found[-1] if found else None
+
+
+def _text_of(lines: Sequence[str]) -> str:
+    """One probe's merged output as plain text: ANSI stripped, newline-joined."""
+    return "\n".join(_ANSI_RE.sub("", line).rstrip("\r\n") for line in lines)
+
+
+def _profile_of(info: HarnessInfo) -> Profile:
+    """Read the probe-chosen profile off `info`, refusing any other value.
+
+    Args:
+        info: What the probe established.
+
+    Returns:
+        `"1"` or `"2"`.
+
+    Raises:
+        HarnessUnavailable: `INCOMPATIBLE` for `None` or an unknown value — a
+            `HarnessInfo` this adapter did not mint cannot say which deny map
+            its launch must carry, and guessing one is the fail-open.
+    """
+    if info.profile == "1":
+        return "1"
+    if info.profile == "2":
+        return "2"
+    raise HarnessUnavailable(FailureReason.INCOMPATIBLE, f"opencode: no supported OpenCode profile ({info.profile!r})")
+
+
+def _shown(runner: Runner, executable: str, env: Mapping[str, str], cwd: Path, *args: str) -> object:
+    """Run one model-free probe and decode its stdout as JSON, or answer `None`.
+
+    Args:
+        runner: The process seam.
+        executable: The resolved absolute path.
+        env: The environment for the spawn.
+        cwd: The empty directory core minted.
+        *args: The harness-level arguments.
+
+    Returns:
+        The decoded document, or `None` on a non-zero exit, a timeout or output
+        that is not one JSON document. The merged stream's own size cap bounds
+        what `_decode` is handed, and `_decode` declines deep nesting.
+    """
+    result, lines = probe_run(runner, executable, env, cwd, *args, timeout_s=PROBE_TIMEOUT_S)
+    return _decode(_text_of(lines)) if result.exit_code == 0 else None
+
+
+def _loaded_as_document(sources: object, expected: object) -> bool:
+    """Whether `debug config` lists a `document` source whose permissions equal `expected`."""
+    return isinstance(sources, list) and any(
+        (source := _mapping(item)) is not None
+        and source.get("type") == "document"
+        and (info := _mapping(source.get("info"))) is not None
+        and info.get("permissions") == expected
+        for item in cast("list[object]", sources)
+    )
+
+
+def _bounded(rules: object, allowed: frozenset[str]) -> bool:
+    """Whether, after the LAST `*`/`*`/`deny` rule, nothing but a deny or an allowed action follows.
+
+    Last match wins, so only what follows the final wildcard deny can lift it.
+    A list with no such deny, a rule that is not an object, or a trailing rule
+    whose effect is not `deny` and whose action is not in `allowed` (a
+    wildcard action included) is `False`.
+    """
+    if not isinstance(rules, list):
+        return False
+    parsed: list[tuple[object, object]] = []
+    last = -1
+    for index, item in enumerate(cast("list[object]", rules)):
+        rule = _mapping(item)
+        if rule is None:
+            return False
+        parsed.append((rule.get("action"), rule.get("effect")))
+        if (rule.get("action"), rule.get("resource"), rule.get("effect")) == ("*", "*", "deny"):
+            last = index
+    return last >= 0 and all(
+        effect == "deny" or (isinstance(action, str) and action in allowed) for action, effect in parsed[last + 1 :]
+    )
+
+
+def _agents_bounded(agents: object, allowed: frozenset[str]) -> bool:
+    """Whether `debug agents` shows at least one agent and EVERY agent bounded by the deny map."""
+    if not isinstance(agents, list) or not agents:
+        return False
+    return all(
+        (agent := _mapping(item)) is not None and _bounded(agent.get("permissions"), allowed)
+        for item in cast("list[object]", agents)
+    )
 
 
 def _wire_object(answer: str) -> Mapping[str, object] | None:
@@ -382,11 +567,13 @@ def _bounded_name(error: Mapping[str, object]) -> str:
         error: One decoded error object.
 
     Returns:
-        Its `name`, stripped of every non-printable character — a newline forges
+        Its `name` (1.x) or `type` (2.x), stripped of every non-printable character — a newline forges
         a second line of nox's own prose and an escape sequence repaints the
         reader's terminal — and cut to `_MAX_ERROR_NAME`.
     """
-    return "".join(islice((char for char in str(error.get("name")) if char.isprintable()), _MAX_ERROR_NAME))
+    # 1.x names the failure in `name`, 2.x in `type`.
+    shown = str(error.get("name", error.get("type")))
+    return "".join(islice((char for char in shown if char.isprintable()), _MAX_ERROR_NAME))
 
 
 def _text_or_none(value: object) -> str | None:
@@ -508,7 +695,7 @@ def _unusable(raw: str, cost: float | None, detail: str, exit_code: int) -> Pars
 
 
 class OpenCodeAdapter:
-    """OpenCode behind `ocx package exec`, contained by an inline deny config."""
+    """OpenCode, contained by an inline deny config, on its 1.x or 2.x profile."""
 
     name: ClassVar[str] = "opencode"
     BINARY: ClassVar[str] = "opencode"
@@ -556,19 +743,25 @@ class OpenCodeAdapter:
     file on every launch buys nothing for an adapter that never claims `os`.
     """
 
-    CLASSIFY: ClassVar[Mapping[str, FailureReason | None]] = MappingProxyType({"UnknownError": None})
+    CLASSIFY: ClassVar[Mapping[str, FailureReason | None]] = MappingProxyType(
+        {"UnknownError": None, "provider.no-route": None}
+    )
     """Observed error name → reason, read by `classify`. **Every cell is `None`** (SD § 7.1a).
 
-    The one error shape 1.18.22 emits is
-    `{"name":"UnknownError","data":{"message":…,"ref":…}}`, and a
-    provider-resolution failure, an auth failure and a quota failure all produce
-    it. The name separates none of them and substring-matching `data.message` is
-    not a contract the harness has to keep across a patch release, so every run
-    resolves `indeterminate` with the name stamped — never `approve`, and never
-    a guessed `UNAUTHENTICATED`.
+    1.18.22 emits `{"name":"UnknownError","data":{"message":…,"ref":…}}` for a
+    provider-resolution failure, an auth failure and a quota failure alike.
+    2.3.2 emits `{"type":"provider.no-route","message":"Model unavailable: …"}`
+    for a model the server has no route to — which an unauthenticated provider,
+    a misspelt model and a withdrawn one all produce. Neither name separates
+    the causes and substring-matching the message is not a contract the harness
+    has to keep across a patch release, so every run resolves `indeterminate`
+    with the name stamped — never `approve`, and never a guessed
+    `UNAUTHENTICATED`.
 
     A recorded key holding `None` rather than an empty table, so the cell reads
-    as *observed and undecidable* rather than as *not yet looked at*.
+    as *observed and undecidable* rather than as *not yet looked at*. `classify`
+    reads `name` and then `type`, so one table serves both profiles: the two
+    vocabularies do not collide.
 
     **Obligation on whoever records a non-`None` cell here:** `parse` threads
     the reason through `indeterminate`, whose prose says the table did not
@@ -578,36 +771,38 @@ class OpenCodeAdapter:
     """
 
     def probe(self, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str], cwd: Path) -> HarnessInfo:
-        """Establish presence, version and authentication through the launcher (C-1014).
+        """Establish presence, profile, containment flags and authentication (C-1014, ADR 0027).
 
-        Two spawns, in this order, both `--pure` and both inside the empty
-        directory core minted:
+        In this order, all inside the empty directory core minted:
 
-        1. `--pure --version` — presence, and the string `version_warning`
-           compares against `VERIFIED_AGAINST`. A non-zero exit, an unresolvable
-           launcher or no output at all is `ABSENT`; a zero exit whose output
-           carries no version line is `version=None`, which warns rather than
-           refuses.
-        2. `--pure providers list` — the C-1034(4) preflight. A non-zero exit is
-           `ABSENT` (the preflight did not run); a clean run listing no provider
-           row is `UNAUTHENTICATED`, naming this harness's `AUTH_ENV_HINTS`
-           entry as CANDIDATES rather than as drops that happened. That is the
-           honest answer on a machine whose store is empty and whose provider
-           rode a variable C-1008 dropped (C-1002 working as designed); without
-           the preflight the same state surfaces mid-review as an `UnknownError`
-           that classifies to `indeterminate` and names nothing.
+        1. `--version` — the version string. An executable that resolves on
+           `PATH` and then exits non-zero or prints nothing is
+           `INCOMPATIBLE` (present but broken); `ABSENT` is only "nothing on
+           `PATH`". A zero exit whose output carries no version line is
+           `version=None`, which cannot choose a profile.
+        2. Root `--help` — the profile: major 2 with `--standalone` listed
+           selects `"2"`, major 1 with `--pure` listed selects `"1"`, anything
+           else `INCOMPATIBLE`.
+        3. The version floor (1.x only), then `probe_flags` over the profile's
+           `NEEDS` — a missing containment flag is `INCOMPATIBLE`, a missing
+           correctness flag a `HarnessInfo.warnings` entry.
+        4. Profile 2 only: the honoured-check (`_honoured`).
+        5. The auth preflight. 1.x `--pure providers list`: a non-zero exit is
+           `UNSUPPORTED` (the binary ran, the preflight failed), a clean run
+           listing no provider row is `UNAUTHENTICATED`. 2.x `auth list
+           --standalone --format json`: `[]` is `UNAUTHENTICATED`, anything
+           that is not a JSON array is `INCOMPATIBLE`. Both name this
+           harness's `AUTH_ENV_HINTS` entry as CANDIDATES rather than as drops
+           that happened, which is the honest answer on a machine whose store
+           is empty and whose provider rode a variable C-1008 dropped.
 
-        Both spawns are supervised, never `spawn`-then-`wait`: a launcher that
-        hangs unpacking a package would otherwise leak a live process group into
-        a caller that has already given up.
-
-        The detail names `AUTH_ENV_HINTS`' patterns rather than what
-        `minimal_env` actually dropped, because `Adapter.probe` is not given the
-        dropped list — reported to WP8, which has it.
+        Every spawn is supervised through `probe_run`, never `spawn`-then-`wait`:
+        a shim that hangs unpacking a package would otherwise leak a live
+        process group into a caller that has already given up.
 
         Args:
             runner: The process seam. The adapter never touches `subprocess`.
-            cfg: This harness's config, for the launcher prefix.
+            cfg: This harness's config; `tools_allowed` shapes the payload the honoured-check proves.
             env: The C-1008 minimal environment.
             cwd: A fresh empty directory nox owns.
 
@@ -617,49 +812,155 @@ class OpenCodeAdapter:
             no `STRUCTURED_OUTPUT`, because there is no schema flag.
 
         Raises:
-            HarnessUnavailable: `ABSENT` when the launcher or binary could not
-                run, `UNAUTHENTICATED` when no provider is configured.
+            HarnessUnavailable: `ABSENT` only when nothing resolves on `PATH`;
+                `INCOMPATIBLE` for a resolved binary whose `--version` fails,
+                no supported profile, a version below the floor, a missing containment flag, a deny map not shown
+                honoured or an unreadable 2.x auth listing; `UNSUPPORTED` when
+                the 1.x provider preflight failed; `UNAUTHENTICATED` when no
+                provider is configured.
+            ConfigError: `tools_allowed` widens rather than narrows (C-1016).
         """
-        # `launcher_for` answering `None` is "no wrapper configured", not "an
-        # unresolvable one": the bare binary is then what `launch_argv` resolves,
-        # and its absence from the minimal PATH is what decides `ABSENT`.
-        launcher = cfg.launcher_for(self.BINARY) or Launcher(binary=self.BINARY)
-        result, lines = probe_run(runner, launcher, env, cwd, PURE_FLAG, "--version", timeout_s=PROBE_TIMEOUT_S)
+        executable = resolve_executable(self.BINARY, env)
+        result, lines = probe_run(runner, executable, env, cwd, "--version", timeout_s=PROBE_TIMEOUT_S)
         if result.exit_code != 0 or not lines:
             raise HarnessUnavailable(
-                FailureReason.ABSENT,
-                f"{self.name}: {self.BINARY} produced no usable version through its launcher",
+                FailureReason.INCOMPATIBLE,
+                f"{self.name}: {self.BINARY} resolved but `--version` produced no usable answer",
             )
-        preflight, rows = probe_run(
-            runner, launcher, env, cwd, PURE_FLAG, "providers", "list", timeout_s=PROBE_TIMEOUT_S
-        )
-        # A preflight that did not RUN is `ABSENT`, not `UNAUTHENTICATED`: the
-        # second reading would blame the user's credentials for a broken
-        # launcher, and `UNAUTHENTICATED` is the one probe outcome whose remedy
-        # is an operator action.
-        if preflight.exit_code != 0:
-            raise HarnessUnavailable(
-                FailureReason.ABSENT,
-                f"{self.name}: the provider preflight did not run through its launcher",
-            )
-        if not any(_ANSI_RE.sub("", row).lstrip().startswith(_PROVIDER_BULLET) for row in rows):
-            # The NAMES only, and as candidates: this adapter is not given
-            # `minimal_env`'s dropped list, so it may not claim any of them was
-            # set (C-1035 keeps a value out either way).
-            hints = ", ".join(sorted(AUTH_ENV_HINTS[self.name]))
-            raise HarnessUnavailable(
-                FailureReason.UNAUTHENTICATED,
-                f"{self.name}: the preflight listed no configured provider. Credential-shaped names "
-                f"nox never forwards for this harness: {hints}. {AUTH_HINT_TRAILER}",
-            )
+        version = _version_of(lines)
+        profile = self._profile(runner, executable, env, cwd, version)
+        check_floor(self.name, version, FLOORS[profile])
+        warnings = probe_flags(runner, executable, env, cwd, self.name, NEEDS[profile], timeout_s=PROBE_TIMEOUT_S)
+        if profile == "2":
+            self._honoured(runner, executable, env, cwd, self._tools(cfg, profile))
+            self._authenticated_v2(runner, executable, env, cwd)
+        else:
+            self._authenticated_v1(runner, executable, env, cwd, str(version))
         return HarnessInfo(
             name=self.name,
-            version=_version_of(lines),
-            verified_against=VERIFIED_AGAINST,
+            version=version,
             capabilities=frozenset({Capability.ENUMERABLE_DENY}),
             heartbeat_kind=Liveness.SEMANTIC,
-            launcher=launcher,
+            executable=executable,
+            warnings=warnings,
+            profile=profile,
         )
+
+    def _profile(
+        self, runner: Runner, executable: str, env: Mapping[str, str], cwd: Path, version: str | None
+    ) -> Profile:
+        """Choose the profile from the major version AND the root `--help` (ADR 0027 item 10).
+
+        Major 2 with `--standalone` listed is `"2"`; major 1 with `--pure`
+        listed is `"1"`. A flag the major does not match (or the reverse) is not
+        a tie-break, it is a binary nox cannot classify.
+
+        Raises:
+            HarnessUnavailable: `INCOMPATIBLE` when the help did not exit
+                cleanly, or the major and the listed flag do not agree on a
+                profile (an unknown major and a missing version included).
+        """
+        result, lines = probe_run(runner, executable, env, cwd, "--help", timeout_s=PROBE_TIMEOUT_S)
+        text = _text_of(lines)
+        if result.exit_code != 0:
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"{self.name}: `{self.BINARY} --help` did not exit cleanly, so no OpenCode profile could be chosen",
+            )
+        major = version.split(".", 1)[0] if version else None
+        if major == "2" and help_lists(text, STANDALONE_FLAG):
+            return "2"
+        if major == "1" and help_lists(text, PURE_FLAG):
+            return "1"
+        raise HarnessUnavailable(
+            FailureReason.INCOMPATIBLE,
+            f"{self.name}: no supported OpenCode profile for version {version}; 2.x needs "
+            f"{STANDALONE_FLAG} and 1.x needs {PURE_FLAG} in the root --help",
+        )
+
+    def _honoured(
+        self, runner: Runner, executable: str, env: Mapping[str, str], cwd: Path, tools: tuple[str, ...]
+    ) -> None:
+        """Show, model-free, that the 2.x env deny map takes effect (ADR 0027 items 4 and 10).
+
+        Spawns `debug config --standalone` and `debug agents --standalone` with
+        the exact payload `deny_config` renders for `tools` — the set this launch
+        will carry, `tools_allowed` narrowing included — in
+        `OPENCODE_CONFIG_CONTENT`. The first must list a `document` source whose
+        permissions equal the payload's; the second must show, for
+        every agent, that nothing after the last `*` deny lifts it outside the
+        allowed set. Both are read off the binary's own resolved view, so a
+        release that moves the variable, the shape or the precedence fails here
+        and not mid-review.
+
+        Raises:
+            HarnessUnavailable: `INCOMPATIBLE` when either spawn fails, prints
+                anything but one JSON document, or shows the map not honoured.
+        """
+        payload = deny_config(tools, "2")
+        probe_env = {**env, CONFIG_ENV: payload}
+        expected = cast("Mapping[str, object]", json.loads(payload))["permissions"]
+        if not _loaded_as_document(
+            _shown(runner, executable, probe_env, cwd, "debug", "config", STANDALONE_FLAG), expected
+        ):
+            raise self._unshown("`debug config --standalone` does not list the deny map as a loaded source")
+        if not _agents_bounded(
+            _shown(runner, executable, probe_env, cwd, "debug", "agents", STANDALONE_FLAG), frozenset(tools)
+        ):
+            raise self._unshown("`debug agents --standalone` does not show every agent bounded by the deny map")
+
+    def _unshown(self, why: str) -> HarnessUnavailable:
+        """The `INCOMPATIBLE` refusal for a deny map nobody saw take effect."""
+        return HarnessUnavailable(
+            FailureReason.INCOMPATIBLE,
+            f"{self.name} 2.x: the env deny map was not shown honoured ({why}); "
+            f"nox will not review on a containment it cannot see take effect",
+        )
+
+    def _unauthenticated(self) -> HarnessUnavailable:
+        """The `UNAUTHENTICATED` refusal, naming the candidate variables and never a value (C-1035)."""
+        # The NAMES only, and as candidates: this adapter is not given
+        # `minimal_env`'s dropped list, so it may not claim any of them was set.
+        hints = ", ".join(sorted(AUTH_ENV_HINTS[self.name]))
+        return HarnessUnavailable(
+            FailureReason.UNAUTHENTICATED,
+            f"{self.name}: the preflight listed no configured provider. Credential-shaped names "
+            f"nox never forwards for this harness: {hints}. {AUTH_HINT_TRAILER}",
+        )
+
+    def _authenticated_v1(self, runner: Runner, executable: str, env: Mapping[str, str], cwd: Path, seen: str) -> None:
+        """The 1.x preflight: `--pure providers list` and a positive provider row (C-1034(4))."""
+        preflight, rows = probe_run(
+            runner, executable, env, cwd, PURE_FLAG, "providers", "list", timeout_s=PROBE_TIMEOUT_S
+        )
+        # The version spawn exited 0, so the binary is present and ran. A preflight
+        # that then fails is "present but unusable" (`UNSUPPORTED`), never `ABSENT`,
+        # which would make `manual_smoke` skip a broken adapter as a missing tool.
+        # Not `UNAUTHENTICATED` either: that one's remedy is an operator action.
+        if preflight.exit_code != 0:
+            raise HarnessUnavailable(
+                FailureReason.UNSUPPORTED,
+                f"{self.name}: {self.BINARY} {seen} is installed, but its `providers list` preflight "
+                f"exited {preflight.exit_code}",
+            )
+        if not any(_ANSI_RE.sub("", row).lstrip().startswith(_PROVIDER_BULLET) for row in rows):
+            raise self._unauthenticated()
+
+    def _authenticated_v2(self, runner: Runner, executable: str, env: Mapping[str, str], cwd: Path) -> None:
+        """The 2.x preflight: `auth list --standalone --format json` must print a non-empty array.
+
+        Raises:
+            HarnessUnavailable: `UNAUTHENTICATED` for `[]`; `INCOMPATIBLE` when
+                the listing exits non-zero or is not a JSON array.
+        """
+        listed = _shown(runner, executable, env, cwd, "auth", "list", STANDALONE_FLAG, "--format", "json")
+        if not isinstance(listed, list):
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"{self.name} 2.x: `auth list` did not print a JSON array, so authentication could not be established",
+            )
+        if not listed:
+            raise self._unauthenticated()
 
     def sandbox_probe(self, runner: Runner, ws: Workspace, info: HarnessInfo, env: Mapping[str, str]) -> bool:
         """Always `False`: this adapter claims no `os` axis (C-1025).
@@ -681,38 +982,40 @@ class OpenCodeAdapter:
         """Claim `config-deny`, both axes `attested`, and name both kinds of evidence (C-1007).
 
         `env_evidence` carries `CONFIG_ENV` at the exact value `deny_config`
-        renders for this config — the mechanism, and what
+        renders for this config and profile — the mechanism, and what
         `_mechanism_corroborated` requires of `config-deny`. `argv_evidence`
-        carries `PURE_FLAG` alone: one word, because `derive_containment` rule 2
-        requires the word AFTER the run to be a flag and the argv's last word is
-        the prompt positional. `prepare` therefore emits `--pure` immediately
-        before `--format json`, never last.
+        carries one word: `--pure` (1.x) or `--standalone` (2.x). One word,
+        because `derive_containment` rule 2 requires the word AFTER the run to be
+        a flag and the argv's last word is the prompt positional; `prepare`
+        therefore emits it immediately before `--format json`, never last. On
+        2.x it is also the word that makes the launch fail derivation if it is
+        lost, which is what stops a launch from reaching the shared service.
 
         Args:
             cfg: This harness's config, for `tools_allowed`.
-            info: What the probe established. Unused — nothing this adapter can
-                claim is contingent on what the probe saw, and reading a field
-                it does not need would imply otherwise.
+            info: What the probe established; its `profile` selects the dialect.
 
         Returns:
             The claim. Neither axis is ever `harness` or `os`: the deny map's
-            resolution order was never observed, only its presence in the
-            resolved rule list.
+            resolution order was never observed against every source, only its
+            presence in the resolved rule list.
 
         Raises:
             ConfigError: `tools_allowed` names a capability outside
                 `ALLOWED_TOOLS`, i.e. it widens rather than narrows (C-1016).
+            HarnessUnavailable: `INCOMPATIBLE` for a profile this adapter does
+                not know.
         """
-        del info
+        profile = _profile_of(info)
         return ContainmentPlan(
             mechanism="config-deny",
             write_enforcement="attested",
             network_enforcement="attested",
-            argv_evidence=(PURE_FLAG,),
-            env_evidence={CONFIG_ENV: deny_config(self._tools(cfg))},
+            argv_evidence=(STANDALONE_FLAG if profile == "2" else PURE_FLAG,),
+            env_evidence={CONFIG_ENV: deny_config(self._tools(cfg, profile), profile)},
         )
 
-    def _tools(self, cfg: HarnessConfig) -> tuple[str, ...]:
+    def _tools(self, cfg: HarnessConfig, profile: Profile) -> tuple[str, ...]:
         """Resolve the permitted capability set for one launch (C-1016).
 
         Called by both `containment_plan` and `prepare`, so the refusal fires on
@@ -720,9 +1023,12 @@ class OpenCodeAdapter:
 
         Args:
             cfg: This harness's config.
+            profile: The probe-chosen dialect.
 
         Returns:
-            The configured narrowing, or this adapter's own set.
+            The configured narrowing intersected with what `profile` grants, or
+            that grant. A name the profile has no permission for (`list` on 2.x)
+            narrows to nothing, never to something wider.
 
         Raises:
             ConfigError: `tools_allowed` widens rather than narrows.
@@ -731,7 +1037,8 @@ class OpenCodeAdapter:
         # MAXIMALLY restrictive configuration, and reading `()` as "unset" would
         # silently answer it with the full grant.
         requested = narrow_tools(cfg.tools_allowed, ALLOWED_TOOLS)
-        return ALLOWED_TOOLS if requested is None else requested
+        granted = PROFILE_TOOLS[profile]
+        return granted if requested is None else tuple(tool for tool in requested if tool in granted)
 
     def prepare(
         self,
@@ -745,7 +1052,9 @@ class OpenCodeAdapter:
         `("run", *police_passthrough(name, cfg.passthrough, nox_flags), prompt)`,
         with `nox_flags` fixed at
         `("--pure", "--format", "json", "-m", <model>[, "--variant", <effort>])`
-        — `--pure` first so derivation's rule-2 terminator is a flag, and every
+        on profile 1 and `("--standalone", "--format", "json", "-m",
+        <model>[#<effort>])` on profile 2 — the evidence flag first so
+        derivation's rule-2 terminator is a flag, and every
         value-taking flag emitted only as a complete pair, because a bare
         trailing flag would bind the prompt as its value and leave `run` with no
         message. `resolve_model` returning no spec (C-1030 rule 6) drops `-m`
@@ -771,34 +1080,43 @@ class OpenCodeAdapter:
 
         Args:
             ws: The live workspace.
-            info: What the probe established.
+            info: What the probe established; its `profile` selects the dialect.
             cfg: This harness's config.
             instructions: Extra instruction text from nox's own caller.
 
         Returns:
-            The launch, with `env` carrying exactly `CONFIG_ENV`.
+            The launch, with `env` carrying exactly `CONFIG_ENV`. Never `--auto`,
+            `--server`, `--worktree`, `--file`, `--agent`, `--continue` or
+            `--session`.
 
         Raises:
+            HarnessUnavailable: `INCOMPATIBLE` for a profile this adapter does
+                not know.
             ConfigError: A refused `passthrough` element (C-1023), a
                 `tools_allowed` that widens (C-1016), a model literal that is
                 not a usable argv word (C-1030), a prompt over
                 `PROMPT_ARGV_LIMIT` or one starting with `-` (C-1028).
             IsolationError: The prompt could not be written into `ws.scratch`.
         """
-        tools = self._tools(cfg)
-        flags = [PURE_FLAG, "--format", "json"]
+        profile = _profile_of(info)
+        tools = self._tools(cfg, profile)
+        flags = [STANDALONE_FLAG if profile == "2" else PURE_FLAG, "--format", "json"]
         spec, _ = resolve_model(self.MODELS, cfg)
         if spec is not None:
-            flags += ["-m", spec.model]
-            if spec.effort is not None:
-                flags += ["--variant", spec.effort]
+            if profile == "2":
+                # The variant rides the model string on 2.x; there is no `--variant`.
+                flags += ["-m", spec.model if spec.effort is None else f"{spec.model}#{spec.effort}"]
+            else:
+                flags += ["-m", spec.model]
+                if spec.effort is not None:
+                    flags += ["--variant", spec.effort]
         _, text = review_prompt(ws, info, instructions)
         prompt = argv_prompt(text)
         if prompt.startswith("-"):
             raise ConfigError("prompt: a message beginning with '-' parses as an option on this harness (C-1028)")
         return Launch(
             argv=("run", *police_passthrough(self.name, cfg.passthrough, flags), prompt),
-            env={CONFIG_ENV: deny_config(tools)},
+            env={CONFIG_ENV: deny_config(tools, profile)},
         )
 
     def on_line(self, line: str) -> bool:
@@ -829,8 +1147,9 @@ class OpenCodeAdapter:
         """Map one decoded error object to a reason, or decline (C-1012).
 
         Reads `CLASSIFY` rather than restating it, so the table is the answer
-        and a future recorded cell needs no code change. Every cell is `None` on
-        1.18.22, and an unrecorded name declines too.
+        and a future recorded cell needs no code change. Every cell is `None`
+        today, and an unrecorded name declines too. 1.x carries the name in
+        `name`, 2.x in `type`.
 
         Args:
             err: One decoded error object from the JSON stream.
@@ -838,8 +1157,11 @@ class OpenCodeAdapter:
         Returns:
             The recorded reason, or `None`.
         """
-        name = err.get("name")
-        return self.CLASSIFY.get(name) if isinstance(name, str) else None
+        for field in ("name", "type"):
+            name = err.get(field)
+            if isinstance(name, str) and name in self.CLASSIFY:
+                return self.CLASSIFY[name]
+        return None
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         """Resolve the `--format json` event stream to a tri-state result (C-1011).

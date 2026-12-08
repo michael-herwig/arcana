@@ -2,12 +2,10 @@
 
 Capabilities are absence-checked, never boolean-flagged: an adapter that
 cannot establish one omits it and the launch gate refuses, rather than a
-`False` reading as "supported, currently off". `Launcher`, `Enforcement`,
-`ModelClass` and `ModelSpec` live here too (E9b) so the leaf cluster is closed
-under its own imports; re-exporting each from its ADR home module is an
-obligation those modules carry as they land — `Launcher` from `runner.py`
-(WP3), `ModelClass` and `ModelSpec` from `config.py` (WP4) — not a property of
-this module today.
+`False` reading as "supported, currently off". `Enforcement`, `ModelClass` and
+`ModelSpec` live here too (E9b) so the leaf cluster is closed under its own
+imports; re-exporting `ModelClass` and `ModelSpec` from `config.py` (WP4) is an
+obligation that module carries — not a property of this module today.
 """
 
 from __future__ import annotations
@@ -162,40 +160,3 @@ class ModelSpecT:
 
 ModelSpec = str | ModelSpecT
 """A bare `str` means `ModelSpecT(model=s, effort=None)`. Read it via `ModelSpecT.of`."""
-
-
-@dataclass(frozen=True, slots=True)
-class Launcher:
-    """A harness may be reachable only behind a prefix (C-1014).
-
-    Attributes:
-        binary: The executable name or path.
-        prefix: Argv words that must precede it, e.g. a package-exec wrapper.
-    """
-
-    binary: str
-    prefix: tuple[str, ...] = ()
-
-    def __post_init__(self) -> None:
-        """Refuse an argv word that is empty.
-
-        Unlike `ModelSpecT`, a leading `-` is legitimate here (`--` ends a
-        wrapper's own options), so only emptiness is refused.
-
-        Raises:
-            ValueError: `binary`, or any element of `prefix`, is empty — each
-                reaches `execve` as an empty argument.
-        """
-        if not self.binary or not all(self.prefix):
-            raise ValueError(f"launcher argv words must be non-empty: binary={self.binary!r} prefix={self.prefix!r}")
-
-    def argv(self, *args: str) -> tuple[str, ...]:
-        """Return the full argv for `args` behind this launcher's prefix.
-
-        Args:
-            *args: The harness-level arguments.
-
-        Returns:
-            `prefix + (binary,) + args`.
-        """
-        return (*self.prefix, self.binary, *args)

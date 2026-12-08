@@ -38,7 +38,7 @@ PAIRS = sorted((driver, adversary) for driver in ADAPTERS for adversary in ADAPT
 """Every cell the shipped registry asks for — 16 today, and derived, never written out."""
 
 FAST_BALANCED = {
-    "claude": "claude-haiku-4-5-20251001",
+    "claude": "sonnet",
     "codex": "gpt-5.6-luna",
     "copilot": "gpt-5.6-luna",
     "opencode": "github-copilot/gpt-5.6-luna",
@@ -120,7 +120,7 @@ def _review(**overrides) -> Review:
         "reason": None,
         "harness": "claude",
         "harness_version": "1.2.3",
-        "verified_against": "1.2.3",
+        "harness_path": "/usr/bin/claude",
         "model": FAST_BALANCED["claude"],
         "model_class": "fast-balanced",
         "heartbeat": Heartbeat(kind=Liveness.SEMANTIC, last_activity_at=0.0, last_byte_at=0.0),
@@ -314,6 +314,15 @@ def test_the_three_non_environment_reasons_fail_rather_than_skip(reason):
     outcome, message = manual_smoke.judge(_refused(reason, "codex"), adversary="codex", driver_status=1)
     assert outcome == "fail"
     assert message
+
+
+def test_an_opencode_that_ran_but_is_unusable_fails_rather_than_skips():
+    """A present-but-unsupported OpenCode is `unsupported`, which is red; only a missing binary skips."""
+    outcome, message = manual_smoke.judge(
+        _refused(FailureReason.UNSUPPORTED, "opencode"), adversary="opencode", driver_status=1
+    )
+    assert outcome == "fail"
+    assert "unsupported" in message
 
 
 def test_an_error_status_fails_even_though_the_report_names_the_right_harness():
@@ -666,7 +675,7 @@ def test_a_driver_with_no_pinned_form_skips_without_spawning(monkeypatch, tmp_pa
 
 
 def test_a_driver_whose_binary_is_absent_skips_naming_the_binary_without_spawning(monkeypatch, tmp_path):
-    """The launcher is the binary, not the registry key: opencode is reached through `ocx`."""
+    """The driver names the binary, not the registry key: the skip reason carries `ocx` here."""
     spawned = _forbid_spawn(monkeypatch)
     monkeypatch.setattr(shutil, "which", lambda *args, **kwargs: None)
     monkeypatch.setattr(
