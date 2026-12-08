@@ -13,7 +13,7 @@ import { expect, test } from "./fixtures.ts";
 
 const RECORD = readFileSync(join(import.meta.dirname, "..", "..", "..", "hex", "tests", "fixtures", "t11", "frame", "memory-32.md"), "utf8");
 
-/** C-3579 item 5, in MB over the idle page; T11R17's bench re-sets them by a C-002 integration commit. */
+/** C-3579 item 5, in MB over the idle page. */
 const CEILING_MB: Record<string, number> = { chromium: 208, firefox: 340, webkit: 519 };
 const TYPES: Record<string, BrowserType> = { chromium, firefox, webkit };
 /** The settled figure: three samples 1 s apart, 2.5 s after the last drawing. */

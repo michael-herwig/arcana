@@ -4160,3 +4160,5 @@ and the spot-checked code paths.
   "`cargo deny check` and a build on all 8 targets" waits for CI (`deny`
   green locally with the two RUSTSEC ignores until the serde_json
   1.0.157 bump, eligible 2026-12-10T03:08Z).
+
+Owner override 2026-12-08: the diagram frame bench is removed; this criterion no longer applies (it covers the S-3572 and S-3579 bench rows, the C-3579 and C-3593 gates read through that bench, T11R17, `diagram-frame-bench.yml` and its spec). The record is not otherwise rewritten.

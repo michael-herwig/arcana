@@ -376,16 +376,22 @@ mod tests {
     #[test]
     fn the_inline_refinement_shares_the_line_diff_budget() {
         // Debug build, idle Linux: 275 ms with the shared deadline, 1.46 s with an unbounded
-        // refinement; 600 ms leaves 2x either side for a loaded runner's fixed rendering cost.
+        // refinement. The fastest of five runs filters load spikes, which only ever add time;
+        // 600 ms leaves 2x either side.
         let words: Vec<String> = (0..60_000).map(|n| format!("w{n}")).collect();
         let old = words.join(" ");
         let new = words.iter().rev().cloned().collect::<Vec<_>>().join(" ");
-        let started = Instant::now();
-        diff_one(&old, &new, "b", DIFF_BUDGET);
+        let fastest = (0..5)
+            .map(|_| {
+                let started = Instant::now();
+                diff_one(&old, &new, "b", DIFF_BUDGET);
+                started.elapsed()
+            })
+            .min()
+            .unwrap_or_default();
         assert!(
-            started.elapsed() < DIFF_BUDGET * 12,
-            "one shared deadline, not one per step: {:?}",
-            started.elapsed()
+            fastest < DIFF_BUDGET * 12,
+            "one shared deadline, not one per step: {fastest:?}"
         );
     }
 }

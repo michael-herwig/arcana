@@ -2350,3 +2350,5 @@ Ids, Status and every contract number are unchanged. Owner decision, typed 2026-
 - `hex-gate` relays: the daemon is `hex gate`, still its own process.
 
 Text above is not edited. Where it names an old id, binary or path, read the new one.
+
+Owner override 2026-12-08: JS budget raised to 64 KiB per plain page and 72 KiB per diagram page (`crates/hex-ui/tests/budget.rs`); the 35,840 B and 41,984 B ceilings above are superseded. Appended here so cited lines stay stable.

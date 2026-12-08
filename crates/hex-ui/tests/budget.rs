@@ -4,10 +4,10 @@
 use hex_ui::{Assets, Gallery};
 
 const KB: usize = 1024;
-// Meta ruling 2026-12-06, per-page JS: a plain page loads `hex.js`; a diagram page also loads
-// `hex-diagram.js`, which adds at most 6,144 B (35,840 + 6,144 = 41,984).
-const JS_MAX: usize = 35 * KB;
-const DIAGRAM_PAGE_JS_MAX: usize = JS_MAX + 6144;
+// Owner override 2026-12-08, per-page JS: a plain page loads `hex.js` (at most 64 KiB); a diagram
+// page also loads `hex-diagram.js`, which adds at most 8 KiB (64 + 8 = 72 KiB).
+const JS_MAX: usize = 64 * KB;
+const DIAGRAM_PAGE_JS_MAX: usize = JS_MAX + 8 * KB;
 const GATE_JS_MAX: usize = 8 * KB;
 const CSS_MAX: usize = 20 * KB;
 // The block's page stylesheet is its own asset, summed apart from `hex.css` (C-3099a).
@@ -275,7 +275,7 @@ fn diagram_loader_share_of_hex_js() {
 
 /// Meta ruling 2026-12-06, envelope: the loader share of `hex.js` is at most 2,048 B and
 /// with the module at most 6,144 B zstd-3; with `hex.js` the scripts of a diagram page
-/// total at most 41,984 B (meta ruling 2026-12-06, per-page JS). Skipped while the module is not built or esbuild is missing.
+/// total at most 73,728 B (owner override 2026-12-08, per-page JS). Skipped while the module is not built or esbuild is missing.
 #[test]
 fn diagram_module_and_scripts_fit() {
     const ENVELOPE_MAX: usize = 6144;
