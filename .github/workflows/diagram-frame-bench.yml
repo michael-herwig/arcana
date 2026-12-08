@@ -1,0 +1,90 @@
+name: diagram-frame-bench
+
+# Dispatch only: the diagram frame time gates (adr_0035 C-3579, C-3593) on an
+# idle GitHub-hosted runner, the figure source that decides the TABLE
+# fall-backs. Builds the test-seams binary and runs the bench spec in the
+# digest-pinned Playwright image. Report and gate only: no deploy, release or tag.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: diagram-frame-bench
+          save-if: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task web:install:packages
+      - name: Build the test-seams binary
+        run: cargo build --locked -p hex --bin hex --features test-seams
+      - name: Run the bench in each engine
+        shell: bash
+        run: |
+          set -uo pipefail
+          image="$(grep -o 'mcr\.microsoft\.com/playwright@sha256:[0-9a-f]*' taskfiles/web.taskfile.yml)"
+          hex_bin="$PWD/target/debug/hex"
+          mkdir -p "$RUNNER_TEMP/bench"
+          failed=0
+          for engine in chromium firefox webkit; do
+            echo "load before ${engine}: $(cut -d' ' -f1 /proc/loadavg)"
+            docker run --rm --init --ipc=host \
+              --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -e HEX_UI_CONTAINER=1 -e HEX_BIN="$hex_bin" -e HEX_T11_BENCH=1 \
+              -v "$PWD:$PWD" -v "$hex_bin:$hex_bin:ro" \
+              -w "$PWD/crates/hex-ui" "$image" \
+              npx playwright test -c playwright.console.config.ts \
+                tests/console/diagram-frame-bench.spec.ts \
+                --workers=1 --retries=0 --project="$engine" \
+              2>&1 | tee "$RUNNER_TEMP/bench/$engine.log"
+            if [ "${PIPESTATUS[0]}" -ne 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '### Diagram frame bench (idle runner)'
+            echo
+            echo 'Gate figures: automatic draw at most 300 ms, clicked draw at the caps at most 4 s, first drawing 1.5 s, ten in view 3 s. A gate never moves.'
+            echo
+            echo '```'
+            grep -h '^BENCH ' "$RUNNER_TEMP"/bench/*.log || echo 'no BENCH figures logged'
+            echo '```'
+            echo
+            echo 'Reports (memory ceiling, image URL length):'
+            echo '```'
+            grep -h '^BENCH_REPORT ' "$RUNNER_TEMP"/bench/*.log || echo 'no reports logged'
+            echo '```'
+            echo
+            echo '#### Fall-back rule (each a C-009 integration commit on TABLE, with the figure logged)'
+            echo '- A family over 300 ms gets as its budget the largest ladder weight that meets it, or `Click` when that falls below its smallest corpus fixture.'
+            echo '- A family over 4 s at the caps becomes `Source` until a later amendment lowers its caps.'
+            echo '- This run decides: no local figure does (the clicked class diagram at the caps measured 4.4 to 5.4 s at load 19 to 75, report-only until this run).'
+            echo
+            echo '#### Manual item, owner, at the first dispatch (C-3579 item 8)'
+            echo 'A headed check per engine (chromium, firefox, webkit) that the SVG forced-colours rules apply inside an image. A pass is logged as a records request. The page keeps opening "Diagram as text" under forced colours (C-3506 item 5).'
+          } >> "$GITHUB_STEP_SUMMARY"

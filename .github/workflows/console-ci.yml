@@ -1,0 +1,149 @@
+name: console-ci
+
+# The session console end to end: `task console:e2e` builds the hex binary on
+# the runner and drives it from Playwright (Chromium, Firefox, WebKit) in the
+# digest-pinned image. The live-client smoke (`console_live.rs`) is never run
+# here: it spends a paid session and stays a manual `HEX_PROBE_LIVE=1` run.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/hex/**'
+      - 'crates/hex-ui/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'Taskfile.yml'
+      - 'taskfiles/rust.taskfile.yml'
+      - 'taskfiles/console.taskfile.yml'
+      - 'taskfiles/web.taskfile.yml'
+      - '.github/workflows/console-ci.yml'
+  pull_request:
+    paths:
+      - 'crates/hex/**'
+      - 'crates/hex-ui/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'Taskfile.yml'
+      - 'taskfiles/rust.taskfile.yml'
+      - 'taskfiles/console.taskfile.yml'
+      - 'taskfiles/web.taskfile.yml'
+      - '.github/workflows/console-ci.yml'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task web:install:packages
+      - run: task console:e2e
+
+  # Report-only figures of the code part (C-3493): the release-profile timing
+  # tests log into the job summary and never fail the workflow.
+  timing:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: timing
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Log the code part timing figures
+        shell: bash
+        run: |
+          set -uo pipefail
+          cargo test --release --locked -p hex --test console_t10_code -- \
+            --ignored --nocapture --test-threads 1 render_twenty_code_blocks highlight_latency_warm \
+            2>&1 | tee timing.log || true
+          { echo '### Code part timing (report only)'; echo '```'; grep '^REPORT' timing.log || echo 'no figures logged'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log the ADR page timing figures
+        shell: bash
+        run: |
+          set -uo pipefail
+          cargo test --release --locked -p hex --test console_t10_adr -- \
+            --ignored --nocapture --test-threads 1 render_example_adr render_adr_long \
+            2>&1 | tee timing-adr.log || true
+          { echo '### ADR page timing (report only)'; echo '```'; grep '^REPORT' timing-adr.log || echo 'no figures logged'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Linux x86_64 gnu is gated by `task rust:size` (size.toml); the other seven
+  # targets are built and reported in the job summary, never gated.
+  size:
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, gated: true }
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, musl: true }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, musl: true }
+          - { target: aarch64-apple-darwin, os: macos-15 }
+          - { target: x86_64-apple-darwin, os: macos-15-intel }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
+    # The report-only legs may fail to build without failing the workflow.
+    continue-on-error: ${{ !matrix.gated }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+          target: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: size-${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - if: matrix.musl
+        run: sudo apt-get install -y --no-install-recommends musl-tools
+      - if: matrix.gated
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - if: matrix.gated
+        run: task rust:size
+      - name: Report the dist binary size
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          cargo build --profile dist --locked -p hex --target "$TARGET"
+          file="target/$TARGET/dist/hex"
+          if [ -f "$file.exe" ]; then file="$file.exe"; fi
+          # The dist profile strips symbols, so this is the shipped size.
+          printf '| target | dist binary bytes |\n|---|---|\n| %s | %s |\n' "$TARGET" "$(wc -c < "$file" | tr -d '[:space:]')" >> "$GITHUB_STEP_SUMMARY"

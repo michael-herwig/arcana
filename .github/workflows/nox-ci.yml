@@ -19,6 +19,10 @@ on:
       - '.github/workflows/nox-ci.yml'
       - '.github/workflows/publish.yml'
   workflow_dispatch: {}
+  # ADR 0027 item 7: the weekly run is the doctor alone. It replaces the exact
+  # version pins as the drift detector for the vendor CLIs.
+  schedule:
+    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
@@ -32,6 +36,7 @@ jobs:
   # interpreter (cheap next to the suite) and are what proves the code runs
   # on 3.12-3.14, since ruff and pyright are both pinned to py311 semantics.
   verify:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -40,11 +45,11 @@ jobs:
           # build backend, `task nox:*` its pytest); checkout otherwise leaves
           # GITHUB_TOKEN readable in .git/config for the whole job.
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           python-version: '3.11'
           working-directory: nox
-      - uses: arduino/setup-task@v3.0.0
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -58,13 +63,14 @@ jobs:
         run: task nox:cov:xml
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7.0.0
+        uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./nox/coverage.xml
           fail_ci_if_error: false
 
   matrix:
+    if: github.event_name != 'schedule'
     needs: verify
     runs-on: ${{ matrix.os }}
     strategy:
@@ -79,11 +85,11 @@ jobs:
           # build backend, `task nox:*` its pytest); checkout otherwise leaves
           # GITHUB_TOKEN readable in .git/config for the whole job.
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           python-version: ${{ matrix.python }}
           working-directory: nox
-      - uses: arduino/setup-task@v3.0.0
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -98,3 +104,72 @@ jobs:
       - name: Coverage report
         if: runner.os == 'Linux'
         run: task nox:cov:report
+
+  # Drift detector (ADR 0027 item 7). Installs the newest vendor CLIs and runs
+  # `nox doctor` exits 1 on `incompatible` (a dropped containment flag, a failed
+  # bogus-value probe, a version below a containment floor), `indeterminate`
+  # (an adapter crash) and `unsupported` (a failed preflight); `absent` and
+  # `unauthenticated` exit 0. No credential exists in this job, so every probe
+  # stops before auth and nothing calls a model.
+  doctor:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # OpenCode ships two live lines under two npm names, both published by
+        # the vendor (anomalyco/opencode, maintainer thdxr) and both installing an
+        # `opencode` bin: 2.x as `@opencode/cli`, 1.x as `opencode-ai`. `@1`
+        # follows the newest 1.x if `latest` ever moves off it.
+        opencode:
+          - '@opencode/cli@latest'
+          - 'opencode-ai@1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # `uv sync` executes the checked-out build backend; checkout
+          # otherwise leaves GITHUB_TOKEN readable in .git/config.
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          python-version: '3.11'
+          working-directory: nox
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 'lts/*'
+      # `latest` on purpose: drift in the newest release is the thing under
+      # test. These install without an account, unlike the harness logins.
+      - name: Install harness CLIs
+        run: >
+          npm install --global
+          @anthropic-ai/claude-code@latest
+          @openai/codex@latest
+          @github/copilot@latest
+          '${{ matrix.opencode }}'
+      - name: Sync
+        run: uv sync --locked --extra dev
+        working-directory: nox
+      - name: Doctor
+        working-directory: nox
+        run: |
+          # -P: keep the cwd (the checked-out branch) off sys.path, so only the
+          # synced nox imports. Keep the exit status: the summary must print
+          # even when doctor exits 1, and the step must still fail then.
+          status=0
+          uv run --extra dev python -P -m nox doctor --json > "$RUNNER_TEMP/doctor.json" || status=$?
+          {
+            echo "### nox doctor (${{ matrix.opencode }})"
+            echo '```json'
+            cat "$RUNNER_TEMP/doctor.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/doctor.json"
+          # What doctor's own exit does not cover. Every CLI was installed above,
+          # so `absent` means nox's minimal PATH missed the npm bin directory.
+          # A non-empty `warnings` is a dropped correctness flag, the very drift
+          # this job exists to catch, and an `ok` row would otherwise hide it.
+          if jq -e '[.harnesses[] | select(.status == "absent" or (.warnings | length > 0))] | length > 0' "$RUNNER_TEMP/doctor.json" > /dev/null; then
+            echo "::error::nox doctor left a harness absent or carrying probe warnings"
+            status=1
+          fi
+          exit "$status"

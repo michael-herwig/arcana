@@ -1,0 +1,715 @@
+name: Release OCX package
+
+# Adapted from grimoire's .github/actions/release-ocx/action.yml (grimoire-rs/grimoire
+# at 9dc81828fb43803cf7088b1a518358350ad240a4), inlined as steps here.
+
+# cargo-dist post-announce job (also manually dispatchable): after the GitHub
+# Release is published, repackage the released archives as OCX packages
+# (`arcana/hex`, one matrix row), push, sign, attest and
+# verify every platform, move the floating tags, and announce into
+# `ocx-sh/index`. The steps are inline: this repository keeps no
+# `.github/actions/`. A row refuses a version its package already publishes,
+# and rows run to the end independently: a failed row never cancels the push
+# of the other.
+#
+# Release order (adr_0029 C-2917, plan C-018), one job per stage:
+#   release-ocx    push, sign, verify (protected environment `release`)
+#   smoke          every runner platform installs the pushed packages clean
+#   unsigned-push  an unsigned push under a covering trust policy is refused
+#   publish        the grim artifacts, last, never for a pre-release tag
+# The tag is `vX.Y.Z` or the pre-release `vX.Y.Z-rc.N`; an rc stops after
+# `unsigned-push`, so it publishes no grim artifact.
+#
+# Signing identity. Every signature and attestation of
+# `ghcr.io/michael-herwig/arcana/hex-cli` is made under ONE identity:
+#   https://github.com/michael-herwig/arcana/.github/workflows/release-ocx.yml@refs/heads/main
+# issued by https://token.actions.githubusercontent.com. The certificate names
+# the workflow file that defines the signing job, which is this file. It is a
+# called workflow of the generated `release.yml` (cargo-dist owns that file, so
+# the job cannot live there) and a direct dispatch from main mints the same
+# identity (the rc dispatch of C-2924 relies on it). A failed grim publish is
+# repaired by dispatching `publish.yml` (`-f version=X.Y.Z -f dry-run=false`),
+# not this file: its rows refuse a version already pushed.
+#
+# Gates. `release.yml` runs the web and gate Playwright suites before it calls
+# this file. A direct dispatch of this file (the rc, C-2924) does not pass
+# through them: only the `release` environment reviewers and the main-ref
+# guard stand in front of its push and signature, so run both suites
+# (`web-ci.yml`, `gate-ci.yml`) green on the commit first.
+# The `@refs/heads/main` half is pinned by the first step, which refuses any
+# other ref; `release.yml` is dispatched, never tag-triggered, so the ref is
+# `main` rather than a different `refs/tags/vX.Y.Z` per release.
+#
+# Order guarantee: no floating tag (`X.Y.Z`, `X.Y`, `X`, `latest`) moves before
+# every platform is pushed, signed, attested and verified.
+#
+# One Linux runner repackages, pushes, signs and verifies. The in-job
+# `ocx package test` smoke covers linux/amd64; the `smoke` job runs the pushed
+# packages on every runner platform. The -gnu archives are not repackaged: the
+# musl ones are static.
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        # Forwarded by cargo-dist (the dist plan JSON); the release tag is its
+        # `announcement_tag`, because `github.ref_name` is `main` in a dispatched release.
+        required: true
+        type: string
+    secrets:
+      OCX_ANNOUNCE_TOKEN:
+        required: true
+      # Reaches `publish.yml`, which announces the grim artifacts with it.
+      GRIM_ANNOUNCE_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to (re)publish, e.g. v0.2.0
+        required: true
+        type: string
+
+# No default grants; the job below declares what it needs.
+permissions: {}
+
+concurrency:
+  # Serialize publishes per tag; never cancel a half-finished registry push.
+  group: release-ocx-${{ inputs.tag || fromJson(inputs.plan).announcement_tag }}
+  cancel-in-progress: false
+
+jobs:
+  release-ocx:
+    # A pre-release tag (contains `-`) skips when cargo-dist calls this workflow;
+    # a direct dispatch (`inputs.tag` set) always runs. `github.event_name` cannot
+    # tell the two apart: it is the caller's event, `workflow_dispatch`, in both.
+    if: ${{ inputs.tag || !contains(fromJson(inputs.plan).announcement_tag, '-') }}
+    runs-on: ubuntu-latest
+    # The protected environment holds the push and the signing until its
+    # reviewers approve; its deployment branch rule is `main`.
+    environment: release
+    # Read by the later jobs; every matrix row writes the same two values.
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
+    # Every row publishes its own package; never cancel a half-finished push of
+    # one because the other failed.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: arcana/hex
+            repository: hex-cli
+            binary: hex
+            archive: hex
+            metadata: packaging/hex/metadata.json
+            crate: crates/hex
+            title: hex
+            description: "hex: the arcana swarm CLI and gate daemon"
+            keywords: "hex,arcana,ai,agents,gate"
+            lifecycle: true
+    permissions:
+      contents: read
+      # The GHCR push authenticates as the job token. A called workflow can only
+      # narrow what its caller grants, so `release.yml` grants this too, via
+      # `github-custom-job-permissions` in dist-workspace.toml.
+      packages: write
+      # Keyless signing and the SBOM attestation use the job's OIDC token
+      # (Fulcio certificate); the caller grants it too.
+      id-token: write
+    env:
+      # Make the implicit registry explicit (package test uses a registry-less id).
+      OCX_DEFAULT_REGISTRY: ocx.sh
+      # Logical index name: what `ocx.sh/<package>` resolves through and what
+      # `package announce` names. The physical push path prepends the GHCR owner:
+      # GITHUB_TOKEN only authorizes packages owned by this repository's owner.
+      PACKAGE: ${{ matrix.package }}
+      PUSH_REPOSITORY: ghcr.io/michael-herwig/arcana/${{ matrix.repository }}
+      # The row's own files and names, read by the steps below.
+      BINARY: ${{ matrix.binary }}
+      ARCHIVE: ${{ matrix.archive }}
+      METADATA: ${{ matrix.metadata }}
+      CRATE: ${{ matrix.crate }}
+      LIFECYCLE: ${{ matrix.lifecycle }}
+      # The ONE identity every signature and attestation is verified against.
+      SIGNING_IDENTITY: https://github.com/michael-herwig/arcana/.github/workflows/release-ocx.yml@refs/heads/main
+      OIDC_ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      # Signing from any other ref would mint a different certificate identity
+      # than the one consumers verify against. Holds for both entry paths.
+      - name: Require the main branch
+        shell: bash
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::release-ocx must run from refs/heads/main (got '$REF'): the signing identity names @refs/heads/main"
+            exit 1
+          fi
+
+      # Only a train tag or its release candidate publishes: `vX.Y.Z` or
+      # `vX.Y.Z-rc.N`. The tag arrives through `env:`, never spliced into the
+      # script (blocks script injection from the free-form dispatch input).
+      - name: Require a release tag
+        id: ver
+        shell: bash
+        env:
+          # Called by cargo-dist: the tag comes from the plan; dispatched directly: the `tag` input.
+          RELEASE_TAG: ${{ inputs.tag || fromJson(inputs.plan).announcement_tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::tag '$RELEASE_TAG' is not vX.Y.Z or vX.Y.Z-rc.N"
+            exit 1
+          fi
+          echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pin ocx so the package commands behave exactly as validated locally.
+      # Keyless signing and `package verify --attestation` need ocx >= 0.6.0.
+      # `ocx package describe` is deprecated in 0.6.8 and removed in 0.7: move
+      # to `ocx package description push` before bumping past 0.6.
+      - name: Install OCX
+        uses: ocx-sh/setup-ocx@eaeb6788da6191868a1310cc2bba93233b586369 # v1.4.1
+        with:
+          version: "0.6.8"
+          project: "" # binary-only; the root ocx.toml is the test toolchain, not needed here
+
+      # The SBOM describes the released tag's source, not main's: a separate
+      # directory, so the main checkout keeps supplying the packaging files.
+      - name: Checkout the released source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.ver.outputs.tag }}
+          path: tagsrc
+          persist-credentials: false
+
+      # `cargo cyclonedx` runs with this main checkout as cwd, so main's
+      # `rust-toolchain.toml` applies, not the tag's: one install, and an old
+      # tag's pin may be uninstallable.
+      - name: Setup Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false # only `cargo metadata` runs; nothing worth caching
+
+      - name: Install cargo-cyclonedx
+        shell: bash
+        env:
+          # cargo-cyclonedx 0.5.5 (the version `cargo-cyclonedx = true` installs in the
+          # cargo-dist build jobs); the checksum pins the Linux tarball, so no
+          # installer script is piped into a shell.
+          CARGO_CYCLONEDX_VERSION: "0.5.5"
+          CARGO_CYCLONEDX_SHA256: 9136714bd6e1ac703f5c2c889af578d9783852886d6ebfe18d471555637ad2b3
+        run: |
+          set -euo pipefail
+          archive="cargo-cyclonedx-x86_64-unknown-linux-gnu.tar.xz"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/CycloneDX/cyclonedx-rust-cargo/releases/download/cargo-cyclonedx-${CARGO_CYCLONEDX_VERSION}/${archive}"
+          echo "${CARGO_CYCLONEDX_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict -
+          mkdir -p "$RUNNER_TEMP/cdx-bin"
+          tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/cdx-bin" --strip-components=1 \
+            cargo-cyclonedx-x86_64-unknown-linux-gnu/cargo-cyclonedx
+          echo "$RUNNER_TEMP/cdx-bin" >> "$GITHUB_PATH"
+
+      - name: Prepare announce-tags scratch file
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Per-run scratch under $RUNNER_TEMP, truncated up front: GitHub reuses
+          # the directory across attempts of the same run, and a leftover file
+          # would resurrect tags this run did not publish.
+          tags_file="$RUNNER_TEMP/announce-tags-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.txt"
+          : > "$tags_file"
+          echo "TAGS_FILE=$tags_file" >> "$GITHUB_ENV"
+
+      - name: Download release archives (musl + darwin + windows)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            -p "${ARCHIVE}-*-linux-musl.tar.gz" \
+            -p "${ARCHIVE}-*-apple-darwin.tar.gz" \
+            -p "${ARCHIVE}-*-pc-windows-msvc.zip" \
+            -D dl --clobber
+
+      # A pushed `<V>` is immutable for consumers: the floating tag `<V>` is
+      # what `ocx.sh/<package>:<V>` resolves, so a second publish of it would
+      # replace what an installed client already trusts. The registry decides;
+      # only a definite 404 (nothing published yet) lets the row go on.
+      - name: Refuse a version that is already published
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          repo="${PUSH_REPOSITORY#ghcr.io/}"
+          code="$(curl --proto '=https' --tlsv1.2 -sS --head -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $(printf '%s' "$GHCR_TOKEN" | base64 -w0)" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json' \
+            "https://ghcr.io/v2/${repo}/manifests/${VERSION}")"
+          case "$code" in
+            404) echo "${PUSH_REPOSITORY}:${VERSION} is not published yet" ;;
+            200)
+              echo "::error::${PUSH_REPOSITORY}:${VERSION} is already published; refusing to overwrite it"
+              exit 1
+              ;;
+            *)
+              echo "::error::cannot tell whether ${PUSH_REPOSITORY}:${VERSION} exists (registry answered ${code})"
+              exit 1
+              ;;
+          esac
+
+      - name: Repackage, smoke-test, sign, publish and verify all platforms
+        shell: bash
+        env:
+          # GHCR takes the workflow's own token; no registry credential to
+          # provision. Hostname dots become underscores in OCX_AUTH_<host>_*.
+          OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+          OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          # The musl rows stay bare: cargo-dist's musl builds are fully static,
+          # so an empty `os.features` is a true claim of universality. `ocx
+          # package create` reads the binary and rejects a platform key that
+          # under- or over-claims what it links.
+          declare -A PLATFORM_MAP=(
+            [x86_64-unknown-linux-musl]=linux/amd64
+            [aarch64-unknown-linux-musl]=linux/arm64
+            [x86_64-apple-darwin]=darwin/amd64
+            [aarch64-apple-darwin]=darwin/arm64
+            [x86_64-pc-windows-msvc]=windows/amd64
+            [aarch64-pc-windows-msvc]=windows/arm64
+          )
+
+          # Freeze ONE UTC build-timestamp so every platform shares the published
+          # tag and collapses into a single multi-platform OCI image index.
+          ts="$(date -u +%Y%m%d%H%M%S)"
+          identifier="${PUSH_REPOSITORY}:${VERSION}_${ts}"
+          echo "publishing ${identifier}"
+
+          # Phase 1: repackage every platform into a bin/-layout OCX bundle;
+          # natively smoke-test the one platform this Linux runner can execute.
+          for target in "${!PLATFORM_MAP[@]}"; do
+            platform="${PLATFORM_MAP[$target]}"
+            ext=""; aext="tar.gz"
+            case "$target" in *windows*) ext=".exe"; aext="zip" ;; esac
+            archive="dl/${ARCHIVE}-${target}.${aext}"
+            if [ ! -f "$archive" ]; then echo "::error::missing $archive"; exit 1; fi
+
+            # Signing below vouches for these bytes under this workflow's identity,
+            # so only an archive the release workflow attested may reach it: a
+            # tampered release asset would otherwise be signed as genuine.
+            gh attestation verify "$archive" \
+              --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml"
+
+            stage="$(mktemp -d)"
+            # GNU tar on linux cannot read zip; use unzip for the windows archives.
+            if [ "$aext" = "zip" ]; then
+              unzip -q "$archive" -d "$stage"
+            else
+              tar -xf "$archive" -C "$stage"
+            fi
+            found="$(find "$stage" -name "${BINARY}${ext}" -type f -print -quit)"
+            if [ -z "$found" ]; then echo "::error::no ${BINARY}${ext} in $archive"; exit 1; fi
+
+            rm -rf "repackage-${target}"
+            mkdir -p "repackage-${target}/bin"
+            install -m 0755 "$found" "repackage-${target}/bin/${BINARY}${ext}"
+            ocx package create "repackage-${target}" \
+              --metadata "$METADATA" \
+              --output "pkg-${target}.tar.xz" \
+              --platform "$platform"
+
+            # Per-target CycloneDX SBOM of the released tag's source; written
+            # next to the manifest (`<tagsrc>/<crate>/<binary>-<target>.cdx.json`):
+            # the root is a virtual workspace, and the SBOM is the row's crate's.
+            cargo cyclonedx --format json --target "$target" \
+              --manifest-path "tagsrc/${CRATE}/Cargo.toml" \
+              --override-filename "${BINARY}-${target}.cdx"
+            if [ ! -s "tagsrc/${CRATE}/${BINARY}-${target}.cdx.json" ]; then
+              echo "::error::no SBOM generated for ${target}"
+              exit 1
+            fi
+
+            if [ "$platform" = "linux/amd64" ]; then
+              echo "==> native smoke test (${platform})"
+              # No --metadata: `create` wrote a sidecar beside the archive and
+              # `test` infers it by the same convention. Only the sidecar
+              # records the platform.
+              smoke() {
+                ocx package test \
+                  --platform "$platform" \
+                  --identifier "${BINARY}:${VERSION}" \
+                  "pkg-${target}.tar.xz" \
+                  -- "$@"
+              }
+              smoke "${BINARY}" version --json
+              if [ "$LIFECYCLE" = "true" ]; then
+                # The daemon outlives the `ocx` that started it. `stop` runs
+                # whatever `status` answers, and from the trap when `start` or
+                # anything else aborts the step, so no daemon is left on the runner.
+                trap 'smoke "${BINARY}" gate stop' EXIT
+                smoke "${BINARY}" gate start
+                status_rc=0
+                smoke "${BINARY}" gate status || status_rc=$?
+                trap - EXIT
+                smoke "${BINARY}" gate stop
+                if [ "$status_rc" -ne 0 ]; then
+                  echo "::error::${BINARY} status exited ${status_rc} after start"
+                  exit 1
+                fi
+              fi
+            fi
+          done
+
+          # Phase 2: push every platform to the one frozen tag, signed, with its
+          # SBOM attested. NO --cascade: the floating tags move only after phase 3.
+          # --tags-file records every tag pushed for the announce step below.
+          for target in "${!PLATFORM_MAP[@]}"; do
+            platform="${PLATFORM_MAP[$target]}"
+            echo "==> push ${identifier} (${platform})"
+            # `image.source` links the GHCR package to this repository so it
+            # inherits the repository's permissions; a registry derives nothing
+            # from the path, so it has to be stated.
+            ocx package push \
+              --identifier "$identifier" \
+              --platform "$platform" \
+              --sign \
+              --sbom "tagsrc/${CRATE}/${BINARY}-${target}.cdx.json" \
+              --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+              --tags-file "$TAGS_FILE" \
+              "pkg-${target}.tar.xz"
+          done
+
+          # Phase 3: verify every platform (signature, then SBOM attestation)
+          # against the one signing identity before anything else runs. A count
+          # below six fails the job here, with no floating tag moved yet.
+          verified=0
+          for target in "${!PLATFORM_MAP[@]}"; do
+            platform="${PLATFORM_MAP[$target]}"
+            echo "==> verify ${identifier} (${platform})"
+            ocx package verify -p "$platform" \
+              --certificate-identity "$SIGNING_IDENTITY" \
+              --certificate-oidc-issuer "$OIDC_ISSUER" \
+              "$identifier"
+            ocx package verify -p "$platform" --attestation --type cyclonedx \
+              --certificate-identity "$SIGNING_IDENTITY" \
+              --certificate-oidc-issuer "$OIDC_ISSUER" \
+              "$identifier"
+            verified=$((verified + 1))
+          done
+          if [ "$verified" -ne "${#PLATFORM_MAP[@]}" ] || [ "$verified" -ne 6 ]; then
+            echo "::error::verified ${verified} of 6 platforms"
+            exit 1
+          fi
+
+          # Handed to the cascade step below.
+          echo "BUILD_IDENTIFIER=${identifier}" >> "$GITHUB_ENV"
+
+      - name: Push catalog description + logo
+        shell: bash
+        env:
+          OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+          OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ matrix.title }}
+          DESCRIPTION: ${{ matrix.description }}
+          KEYWORDS: ${{ matrix.keywords }}
+        run: |
+          set -euo pipefail
+          # Pushed BEFORE the announce so the announce observes `__ocx.desc` and
+          # carries the readme and logo into the index entry.
+          ocx package describe "$PUSH_REPOSITORY" \
+            --readme README.md \
+            --logo hex/assets/hex.png \
+            --title "$TITLE" \
+            --description "$DESCRIPTION" \
+            --keywords "$KEYWORDS"
+
+      # The one place a floating tag is written: every platform is pushed,
+      # signed, attested and verified by now. `cascade repair` only re-points
+      # tags at content the registry already serves, scoped to this build tag,
+      # and appends the tags it moved to the file `announce` reads.
+      - name: Move the floating tags
+        shell: bash
+        env:
+          OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+          OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          ocx package cascade repair --tags-file "$TAGS_FILE" "$BUILD_IDENTIFIER"
+
+      - name: Announce published tags into ocx-sh/index
+        shell: bash
+        env:
+          OCX_ANNOUNCE_TOKEN: ${{ secrets.OCX_ANNOUNCE_TOKEN }}
+          # Announce re-observes every curated tag on the physical repository
+          # the index root points at, so it reads GHCR as well as writing the
+          # pull request; anonymous, a still-private package answers 403.
+          OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+          OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${OCX_ANNOUNCE_TOKEN:-}" ]; then
+            echo "::error::OCX_ANNOUNCE_TOKEN is unset; the release published but the index was not told"
+            exit 1
+          fi
+          if [ ! -s "$TAGS_FILE" ]; then
+            echo "::error::no published tags recorded; refusing to announce nothing"
+            exit 1
+          fi
+          # No --fork: the token pushes the announce branch straight to
+          # ocx-sh/index and opens the pull request from there.
+          ocx package announce "$PACKAGE" \
+            --tags-file "$TAGS_FILE" \
+            --index-repo ocx-sh/index
+
+  # C-2917: a clean `OCX_HOME` on every runner platform installs the pushed
+  # packages and checks the call contract. A platform counts as supported only
+  # when its row passes. The packages resolve at the physical GHCR path: the
+  # index entry may not be merged yet when an rc runs (C-2924).
+  smoke:
+    needs: release-ocx
+    name: smoke (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-15-intel # Intel macOS; `macos-13` is retired
+          - macos-latest # arm64
+          - windows-latest
+    permissions:
+      # A package GHCR still holds private needs the job token to pull.
+      packages: read
+    env:
+      VERSION: ${{ needs.release-ocx.outputs.version }}
+      REGISTRY_PATH: ghcr.io/michael-herwig/arcana
+      OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+      OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Install OCX
+        uses: ocx-sh/setup-ocx@eaeb6788da6191868a1310cc2bba93233b586369 # v1.4.1
+        with:
+          version: "0.6.8"
+          project: ""
+
+      # Set after the install, so the ocx binary is not the thing under test.
+      - name: Use a clean OCX_HOME
+        shell: bash
+        run: |
+          set -euo pipefail
+          home="${RUNNER_TEMP}/ocx-smoke-home"
+          rm -rf "$home"
+          echo "OCX_HOME=${home}" >> "$GITHUB_ENV"
+
+      - name: Smoke arcana/hex
+        shell: bash
+        run: |
+          set -euo pipefail
+          core="${REGISTRY_PATH}/hex-cli:${VERSION}"
+          hex_run() { ocx package exec "$core" -- hex "$@"; }
+
+          # `jq -s` fails on any ocx byte ahead of or after the one object.
+          echo "==> version --json reports ${VERSION}"
+          hex_run version --json |
+            jq -e -s --arg v "$VERSION" 'length == 1 and .[0].ok == true and .[0].version == $v' >/dev/null
+
+          echo "==> status --json: one object, exit 0"
+          fixture="${RUNNER_TEMP}/hex-fixture"
+          mkdir -p "${fixture}/.agents/memory"
+          printf '# hex\n' > "${fixture}/.agents/memory/hex.md"
+          hex_run --root "$fixture" status --json |
+            jq -e -s 'length == 1 and .[0].ok == true' >/dev/null
+
+          echo "==> a usage error exits 2 with empty stdout"
+          rc=0
+          out="$(hex_run version --no-such-flag 2>/dev/null)" || rc=$?
+          if [ "$rc" -ne 2 ] || [ -n "$out" ]; then
+            echo "::error::usage error gave exit ${rc} and stdout '${out}', expected exit 2 and empty stdout"
+            exit 1
+          fi
+
+      # The hook argv of C-2912: the envelope on stdin, exit 0.
+      - name: Hook argv (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: cmd
+        run: |
+          echo {} | ocx package exec %REGISTRY_PATH%/hex-cli:%VERSION% -- hex guard || (echo ::error::hex guard failed through ocx & exit /b 1)
+          exit /b 0
+
+      # No `ocx` on PATH: cmd answers 9009, which the client reads as a hook
+      # failure and not as a block.
+      - name: Missing ocx gives 9009 (Windows)
+        if: ${{ runner.os == 'Windows' }}
+        shell: cmd
+        run: |
+          set "PATH=%SystemRoot%\System32"
+          ocx --version
+          set "rc=%ERRORLEVEL%"
+          if not "%rc%"=="9009" echo ::error::a missing ocx gave %rc%, expected 9009 & exit /b 1
+          exit /b 0
+
+      - name: Binary signature (macOS arm64)
+        if: ${{ runner.os == 'macOS' && runner.arch == 'ARM64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The clean OCX_HOME holds only what the smoke above installed.
+          binary="$(find "$OCX_HOME" -path '*/content/bin/hex' -type f -print -quit)"
+          if [ -z "$binary" ]; then
+            echo "::error::no hex binary under ${OCX_HOME}"
+            exit 1
+          fi
+          codesign -dv "$binary"
+
+      - name: Smoke hex gate lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          gate="${REGISTRY_PATH}/hex-cli:${VERSION}"
+          gate_run() { ocx package exec "$gate" -- hex gate "$@"; }
+          # The daemon outlives the `ocx` that started it.
+          ocx_running() {
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              tasklist //FI "IMAGENAME eq ocx.exe" //NH | grep -qi 'ocx[.]exe'
+            else
+              pgrep -x ocx >/dev/null
+            fi
+          }
+
+          # `stop` runs from the trap when `start` or anything else aborts the step.
+          trap 'gate_run stop' EXIT
+          gate_run start
+          gate_run status
+          if ocx_running; then
+            echo "::error::ocx is still running while the hex gate daemon runs"
+            exit 1
+          fi
+          trap - EXIT
+          gate_run stop
+
+  # C-2923: verification is in force only where a trust policy or the index
+  # lists publishers. This job pushes an unsigned scratch package to a local
+  # registry under a policy covering it and requires `package exec` to refuse
+  # it before the payload runs.
+  unsigned-push:
+    needs: smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      registry:
+        # The digest `hex-ci.yml` pins.
+        image: registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+        ports:
+          - 5000:5000
+    env:
+      OCX_INSECURE_REGISTRIES: localhost:5000
+      SCRATCH_ID: localhost:5000/scratch/hex-unsigned:0.0.1
+      PAYLOAD_MARKER: SCRATCH-PAYLOAD-RAN
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OCX
+        uses: ocx-sh/setup-ocx@eaeb6788da6191868a1310cc2bba93233b586369 # v1.4.1
+        with:
+          version: "0.6.8"
+          project: ""
+
+      # A service container is started, not awaited, without a health check.
+      - name: Wait for the registry
+        run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused --output /dev/null http://localhost:5000/v2/
+
+      - name: Push an unsigned scratch package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p scratch/bin
+          printf '#!/bin/sh\necho %s\n' "$PAYLOAD_MARKER" > scratch/bin/hex
+          chmod 0755 scratch/bin/hex
+          ocx package create scratch \
+            --metadata packaging/hex/metadata.json \
+            --output scratch.tar.xz \
+            --platform linux/amd64
+          # No --sign: the package carries no signature.
+          ocx package push \
+            --identifier "$SCRATCH_ID" \
+            --platform linux/amd64 \
+            scratch.tar.xz
+
+      # Positive control: with no policy covering it the very same package
+      # installs and its payload runs, so the refusal below can only come from
+      # the signature check, not from a missing package or a registry fault.
+      - name: The same package runs under no trust policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          home="${RUNNER_TEMP}/ocx-control-home"
+          rm -rf "$home"
+          mkdir -p "$home"
+          out="$(OCX_HOME="$home" ocx package exec "$SCRATCH_ID" -- hex)"
+          if ! printf '%s' "$out" | grep -q "$PAYLOAD_MARKER"; then
+            echo "::error::the control run did not print the payload marker: ${out}"
+            exit 1
+          fi
+
+      - name: The unsigned package is refused before it runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A throwaway home whose policy covers the scratch registry.
+          home="${RUNNER_TEMP}/ocx-unsigned-home"
+          rm -rf "$home"
+          mkdir -p "$home"
+          printf '[[trust.policy]]\nscope = "localhost:5000/**"\nsigners = [{ kind = "keyless", identity_regexp = "^https://github[.]com/michael-herwig/arcana/", oidc_issuer = "https://token.actions.githubusercontent.com" }]\n' > "${home}/config.toml"
+          export OCX_HOME="$home"
+          rc=0
+          ocx package exec "$SCRATCH_ID" -- hex > exec.out 2> exec.err || rc=$?
+          # ocx 0.6.8: a package with no signature under a covering policy exits
+          # 79 with "no signatures found for target". 79 is also a missing
+          # package, and 78 a bad config, so the message must name the cause.
+          if [ "$rc" -ne 79 ] || ! grep -q 'no signatures found' exec.err; then
+            echo "::error::package exec exited ${rc}, expected 79 'no signatures found'"
+            cat exec.err
+            exit 1
+          fi
+          echo "refused with exit ${rc}"
+          if grep -q "$PAYLOAD_MARKER" exec.out exec.err; then
+            echo "::error::the unsigned payload ran"
+            exit 1
+          fi
+
+  # Last: the grim artifacts that pin this version. A pre-release tag never
+  # reaches it, and the dispatch of an rc skips it here.
+  publish:
+    needs: [release-ocx, smoke, unsigned-push]
+    # `inputs.tag` is empty on the cargo-dist call path, so test the version
+    # the release job parsed from either entry path.
+    if: ${{ !contains(needs.release-ocx.outputs.version, '-') }}
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.release-ocx.outputs.version }}
+      dry-run: false
+    secrets:
+      GRIM_ANNOUNCE_TOKEN: ${{ secrets.GRIM_ANNOUNCE_TOKEN }}
+    permissions:
+      contents: read
+      packages: write

@@ -1,0 +1,80 @@
+name: web-ci
+
+# The hex-ui web assets. Every step is a `task web:*` target, the same command
+# a contributor runs locally (`task web:verify` runs them all). `check` needs
+# only Node; `browser` builds the gallery server on the runner and drives the
+# digest-pinned Playwright image against it with `--network host`.
+on:
+  # The release gate: release.yml runs this suite before the signed publish.
+  workflow_call:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/hex-ui/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'taskfiles/web.taskfile.yml'
+      - '.github/workflows/web-ci.yml'
+  pull_request:
+    paths:
+      - 'crates/hex-ui/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'taskfiles/web.taskfile.yml'
+      - '.github/workflows/web-ci.yml'
+
+permissions: {}
+
+# Literal prefix plus `github.workflow`: when called, `github.workflow` is the
+# caller's (`Release`), so the run called from release.yml and the direct run on
+# the same ref never share a group, and the other called gate (a different
+# literal prefix) cannot cancel this one.
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The literal engines floor of crates/hex-ui/package.json (TS-PKG-10).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task web:install:packages
+      - run: task web:check
+      - run: task web:drift:assets
+
+  browser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          version: 3.x
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: task web:install:packages
+      - run: task web:drift:contracts
+      - run: task web:test:container
