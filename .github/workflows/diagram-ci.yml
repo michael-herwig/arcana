@@ -1,0 +1,90 @@
+name: diagram-ci
+
+# Diagram pipeline checks that need the Mermaid oracle (crates/hex-ui/oracle).
+# `oracle` runs the reader and refusal differentials and the oracle half of
+# skill_text_t11 and the eval harness's real-oracle test with the oracle required,
+# so a missing oracle fails instead of skipping, and every oracle-backed unit
+# test a later pipeline adds runs required through `npm run test:unit`.
+# `fuzz` runs the `diagram_source` fuzz target for 30 minutes each night and on
+# demand; it needs nightly and cargo-fuzz, which the merge gate does not have,
+# and uses the fuzz crate's own lockfile. No step here deploys, releases or tags.
+on:
+  push:
+    branches: [main, hex/hex-web-console]
+  pull_request:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  oracle:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      HEX_T11_ORACLE_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: diagram-ci
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-nextest@0.9.152
+      # The literal engines floor of crates/hex-ui/package.json (TS-PKG-10).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - run: npm ci
+        working-directory: crates/hex-ui/oracle
+      - run: npm ci
+        working-directory: crates/hex-ui
+      # The eval harness's real-oracle test fails, not skips, with the oracle required.
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+      - run: uv run --no-project --with pytest python -m pytest hex/evals/tests/test_case_run.py -k real_oracle -q -p no:cacheprovider
+      - run: cargo nextest run --locked -p hex --test console_t11_reader --test console_t11_security --test skill_text_t11 -E 'test(reader_differential) | binary(console_t11_security) | binary(skill_text_t11)' --no-tests=fail
+      - run: npm run test:unit
+        working-directory: crates/hex-ui
+
+  fuzz:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo install cargo-fuzz --locked --version 0.13.1
+      # Fail on a drifted fuzz lockfile before run.sh builds on it.
+      - run: cargo +nightly metadata --locked --format-version 1 --manifest-path crates/hex/fuzz/Cargo.toml > /dev/null
+      # run.sh runs `cargo fuzz` on crates/hex/fuzz/Cargo.lock; 1800 s is the 30 minutes.
+      - run: crates/hex/fuzz/run.sh 1800
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: diagram-fuzz-artifacts
+          path: crates/hex/fuzz/artifacts/
+          if-no-files-found: ignore

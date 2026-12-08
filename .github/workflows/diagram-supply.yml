@@ -1,0 +1,74 @@
+name: diagram-supply
+
+# Supply-chain checks for the vendored Mermaid bundle (crates/hex-ui/frame/).
+# `pin` proves the served bytes are the recorded ones with licences deny.toml
+# allows; `osv` asks OSV about the recorded package versions (names and
+# versions only leave the runner). Both run on every push to main and the
+# feature branch so a red run shows on the commit a release would tag, on pull
+# requests touching the bundle, its oracle install, the scripts and fixtures,
+# the pin test or deny.toml, and weekly, because the advisory database changes
+# without a commit. A push filter cannot name other branches by path: GitHub
+# rejects `branches` together with `branches-ignore`, so pushes stay as they
+# are. No step here deploys, releases or tags.
+on:
+  push:
+    branches: [main, hex/hex-web-console]
+  pull_request:
+    paths:
+      - 'crates/hex-ui/frame/**'
+      - 'crates/hex-ui/oracle/**'
+      - 'crates/hex-ui/scripts/frame-*.mjs'
+      - 'crates/hex-ui/scripts/fixtures/**'
+      - 'crates/hex/tests/console_t11_pin.rs'
+      - 'deny.toml'
+      - '.github/workflows/diagram-supply.yml'
+  schedule:
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: diagram-supply
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-nextest@0.9.152
+      # No `task` target runs the pin test alone; the command is the one the plan names.
+      - run: cargo nextest run --locked -p hex --test console_t11_pin
+
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The literal engines floor of crates/hex-ui/package.json (TS-PKG-10).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+      - run: node crates/hex-ui/scripts/frame-osv.mjs

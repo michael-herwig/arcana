@@ -1,24 +1,81 @@
 name: publish
 
 on:
-  push:
-    tags: ['v[0-9]*']         # matches cliff.toml tag_pattern; version comes from the tag
-  workflow_dispatch: {}        # manual dry-run smoke test
+  # Called last by release-ocx.yml, after the signed packages are pushed and
+  # smoked; a tag push no longer publishes the grim artifacts on its own.
+  workflow_call:
+    inputs:
+      version:
+        description: Release version without the leading v, e.g. 0.7.0
+        required: true
+        type: string
+      dry-run:
+        description: Validate the manifests and push nothing
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      GRIM_ANNOUNCE_TOKEN:
+        required: false
+  # Manual: a dry-run smoke test (the default), or the repair of a failed real
+  # publish: `gh workflow run publish.yml --ref main -f version=0.7.0 -f dry-run=false`.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without the leading v (a real publish only), e.g. 0.7.0
+        required: false
+        default: ''
+        type: string
+      dry-run:
+        description: Validate the manifests and push nothing
+        required: false
+        default: true
+        type: boolean
 
-permissions:
-  contents: read
-  packages: write              # push bundle bytes to ghcr.io/michael-herwig/*
+permissions: {}
 
+# One publish at a time for the whole repository (two releases must not
+# interleave pushes to the same repositories), and a running publish is
+# never cancelled: a cancelled push leaves a half-published train.
 concurrency:
-  group: publish-${{ github.ref }}
+  group: publish
   cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write          # push bundle bytes to ghcr.io/michael-herwig/*
+    env:
+      # Through env, never spliced into a run: script.
+      RELEASE_VERSION: ${{ inputs.version }}
     steps:
+      # One guard covers both entry paths. It reads `github.ref` and
+      # `inputs.dry-run`: a real publish runs from main (the called path
+      # inherits release-ocx's main-only ref) and names a train version,
+      # which an rc never is.
+      - name: Guard a real publish
+        if: ${{ !inputs.dry-run }}
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::a real publish must run from refs/heads/main (got '$REF')"
+            exit 1
+          fi
+          if ! [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::a real publish needs a version X.Y.Z without a leading v (got '$RELEASE_VERSION')"
+            exit 1
+          fi
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          # A real publish builds the tagged source, not the caller's ref: main
+          # may have moved on while the environment approval waited. The guard
+          # above has validated the version; a dry run checks out the caller's ref.
+          ref: ${{ inputs.dry-run && github.sha || format('refs/tags/v{0}', inputs.version) }}
           # Full history and tags: the publish path is tag-driven and nothing
           # here is helped by a shallow clone.
           fetch-depth: 0
@@ -32,48 +89,48 @@ jobs:
       # the .pyz is packed by invoking this pinned grim, not whatever is on the box.
       - uses: grimoire-rs/setup-grimoire@a1c530c44cbf7722731a756fcfe3a28b527c85c3 # v1.2.0
         with:
-          version: v0.11.1
+          version: v0.17.1
 
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         with:
           python-version: '3.11'
           working-directory: nox
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         with:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Tag agrees with nox/pyproject.toml
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${RELEASE_VERSION#v}"
           project="$(awk -F'"' '/^version = /{print $2; exit}' nox/pyproject.toml)"
           if [ "$tag" != "$project" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match nox/pyproject.toml version $project."
+            echo "::error::Version $RELEASE_VERSION does not match nox/pyproject.toml version $project."
             exit 1
           fi
 
       - name: Sync
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         run: uv sync --locked --extra dev
         working-directory: nox
 
       - name: Verify
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         run: task nox:verify
 
       - name: Build nox.pyz
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         run: |
           set -euo pipefail
           task nox:build
 
       - name: Assert the published file set
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         run: |
           set -euo pipefail
           test -s nox/nox-review/scripts/nox.pyz
@@ -97,27 +154,44 @@ jobs:
       - name: Log in to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
         run: |
-          echo "$GHCR_TOKEN" | grim login ghcr.io -u "${{ github.actor }}" \
+          echo "$GHCR_TOKEN" | grim login ghcr.io -u "$GHCR_USER" \
             --password-stdin --allow-insecure-store
 
-      # Manual dispatch = validate the manifest, push nothing.
-      # `canary` is a non-semver channel tag so it never cascades or skip-exists.
+      # Dry run (the dispatch default) = validate the manifest, push nothing.
+      # `canary` is a non-semver channel tag, so it never cascades. A channel
+      # skips-existing like any version and a re-publish needs --force to move
+      # it, so a real canary publish would silently no-op after the first run.
+      # This path builds no nox.pyz, so the nox dry-run packs nox-review
+      # without it.
       - name: Dry run (manual)
-        if: github.event_name == 'workflow_dispatch'
+        if: ${{ inputs.dry-run }}
         run: |
           grim publish --manifest hex/publish.toml --version canary --dry-run
           grim publish --manifest nox/publish.toml --version canary --dry-run
 
-      # Tag push = real release: one tag ships hex and nox together (D-aa). Per
+      # Real publish: validate both manifests before anything is pushed, so a
+      # malformed entry exits 65 here and not between the two pushes.
+      - name: Dry run (release)
+        if: ${{ !inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          for manifest in nox/publish.toml hex/publish.toml; do
+            grim publish --manifest "$manifest" --version "$RELEASE_VERSION" --dry-run
+          done
+
+      # Real release: one version ships hex and nox together (D-aa). Per
       # manifest: bytes to ghcr.io, then announce (fork → PR to public index).
-      # --version <tag> overrides the static placeholder `version` in each
+      # --version <version> overrides the static placeholder `version` in each
       # publish.toml and cascades X.Y / X / latest for every entry. Neither push
       # is transactional; a hard failure stops before the next manifest, and
       # re-running the workflow is safe because a publish skips-existing by
-      # default.
+      # default. Exit 69 is announce-only only when the JSON report shows pushed
+      # entries and none failed: 69 also covers a registry failure in the middle
+      # of a push, which prints the report with the failed entry.
       - name: Publish + announce
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        if: ${{ !inputs.dry-run }}
         env:
           # A classic PAT (or the gh token) that can read grimoire-rs/index —
           # a fine-grained token scoped to the fork 403s there and can't fork.
@@ -127,20 +201,22 @@ jobs:
           if [ -n "$GH_TOKEN" ]; then gh auth setup-git; fi
           set +e
           # The env var, never the expression form: an Actions expression is spliced
-          # into the script text before bash sees it, and a git ref name may legally
+          # into the script text before bash sees it, and a caller-supplied input may
           # carry shell metacharacters — in a job holding packages: write.
           for manifest in nox/publish.toml hex/publish.toml; do
             grim publish --manifest "$manifest" \
-              --version "$GITHUB_REF_NAME" --announce --format json \
+              --version "$RELEASE_VERSION" --announce --format json \
               2> "$RUNNER_TEMP/publish.err" | tee "$RUNNER_TEMP/publish.json"
             rc=${PIPESTATUS[0]}
             cat "$RUNNER_TEMP/publish.err" >&2 || true
             jq -r --arg m "$manifest" '.announce // empty | "\($m) announce: \(.outcome) \(.branch // "") \(.url // "") fork=\(.fork.repo // "none")"' \
               "$RUNNER_TEMP/publish.json" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
             # Bytes-published is the hard gate; an announce-only failure (exit 69) soft-warns.
-            if [ "$rc" -eq 69 ]; then
+            if [ "$rc" -eq 69 ] && jq -e '(.items | length > 0) and all(.items[]; .status != "failed")' \
+                 "$RUNNER_TEMP/publish.json" >/dev/null 2>&1; then
               echo "::warning::$manifest published to ghcr.io, but the index announce did not complete (exit 69): $(tail -n1 "$RUNNER_TEMP/publish.err")"
             elif [ "$rc" -ne 0 ]; then
+              echo "::error::$manifest failed (exit $rc): $(tail -n1 "$RUNNER_TEMP/publish.err")"
               exit "$rc"
             fi
           done
