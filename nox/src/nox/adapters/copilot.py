@@ -1,8 +1,17 @@
 """GitHub Copilot CLI, the fourth v1 harness (D-ab).
 
-Verified against **1.0.82**, probed live on 2026-09-03; every literal below is
-set from a file in `tests/contract/fixtures/copilot/`, never from a document
-(E3). `PROVENANCE.md` there records the exact command behind each.
+Every literal below is set from a file in `tests/contract/fixtures/copilot/`,
+never from a document (E3); `PROVENANCE.md` there records the exact command
+behind each. nox compares no version to a pin (ADR 0027 item 1): the probe
+instead reads the live `--help` for every flag the argv emits (item 2) and
+refuses below one containment floor (item 5, `VERSION_FLOOR`).
+
+**Live-unverified against the 2026-11 probe contract.** Copilot CLI was not
+installed on the machine where the capability probes (ADR 0027 items 2, 3, 5,
+11) were written, so `--no-auto-update`, `FLAG_NEEDS` and the floor rest on the
+recorded `help-1.0.91.txt` and the vendor reference, not on a run of this code
+against a real binary. The contract-tier test proves them the next time it runs
+on a machine that has one.
 
 Five things about this harness decided the shape of this module, and four of
 them contradict what a reading of its `--help` would suggest:
@@ -66,18 +75,23 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import ClassVar, Final, Literal, cast
 
-from nox.capability import Capability, Launcher, ModelClass, ModelSpec, ModelSpecT
+from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
 from nox.config import HarnessConfig
 from nox.harness import (
     ContainmentPlan,
+    FlagNeed,
     HarnessInfo,
     HarnessUnavailable,
     Launch,
     ParsedOutput,
+    SubcommandNeeds,
     argv_prompt,
+    check_floor,
     police_passthrough,
+    probe_flags,
     probe_run,
     reason_for_exit,
+    resolve_executable,
     resolve_model,
     review_prompt,
     to_severity,
@@ -92,41 +106,21 @@ from nox.workspace import Workspace
 BINARY: Final[str] = "copilot"
 """The executable. `~/.npm-global/bin/copilot` on the owner's machine, resolved off the minimal `PATH`."""
 
-VERIFIED_AGAINST: Final[str] = "1.0.91"
-"""The version the installed binary reports — read off `version-1.0.91.txt`, never a document (E3, C-1020).
+# Fixtures in `tests/contract/fixtures/copilot/` carry the release they were
+# recorded from in their names, and nothing compares that to the running binary
+# (ADR 0027 item 1). A paid or unreproducible capture is kept at its recorded
+# release across a re-record of the two free ones (E30): a fixture's filename
+# names the release it was actually captured from.
 
-**The 1.0.91 re-pin re-recorded the same two free fixtures only.** Its help page
-adds the `sandbox` subcommand; no flag this adapter emits or denies changed.
-
-**The 1.0.90 re-pin re-recorded the same two free fixtures only.** Its help page
-adds the `workflow` subcommand and `--mcp-github-auth`, drops `fast` from
-`--auto-tier`, and lists `githubiq` as a built-in MCP server; no flag this
-adapter emits or denies changed.
-
-**The 1.0.88 re-pin re-recorded the same two free fixtures only**, under the same
-rule below. Its help page is a reformat (clap-style, one flag per line) that
-drops the `--effort` alias from the page — the binary still accepts it — so the
-adapter now emits the documented `--reasoning-effort` spelling; no other flag
-this adapter emits or denies left the page.
-
-**The 1.0.83 re-pin re-recorded the two free fixtures only** —
-`version-1.0.83.txt` and `help-1.0.83.txt` — and kept every paid or
-unreproducible capture (`output-format-json`, `review-shaped`, `tools`,
-`tool-visibility`, `text-footer`, the two `error-*` files) at its 1.0.82
-recording, under the E30 rule: a fixture's filename names the release it was
-actually captured from, and a paid turn is not re-summoned for a patch release.
-The 1.0.83 help page differs from 1.0.82's in two places: `--add-dir` gains a
-sentence on relative-path resolution, and `--enable-reasoning-summaries` — a
-flag this adapter never emitted — is gone. The contract tier re-derives the page
-live on every release, so a flag drift cannot hide behind this paragraph.
-"""
-
-VERSION_PATTERN: Final[re.Pattern[str]] = re.compile(r"\b(\d+\.\d+\.\d+)\b")
-"""Extracts the version from `GitHub Copilot CLI 1.0.82.`
+VERSION_PATTERN: Final[re.Pattern[str]] = re.compile(r"^\s*GitHub Copilot CLI (\d+\.\d+\.\d+)\.?\s*$")
+"""Matches ONE output line of the form `GitHub Copilot CLI 1.0.91.` (`fixtures/copilot/version-1.0.91.txt`).
 
 `--version` prints two lines — the banner and an unconditional
-`Run 'copilot update' to check for updates.` — so the parse is a search over the
-first matching line rather than a whole-output match.
+`Run 'copilot update' to check for updates.` — and a wrapper or runtime may print
+its own (`Node.js 22.3.0 ...`) around them. So the parse is a per-line, whole-line
+match on copilot's own banner, never a search for the first dotted triple: that
+would let a runtime's version satisfy the floor. No match is `version=None`,
+which `check_floor` refuses `INCOMPATIBLE`.
 """
 
 PROBE_TIMEOUT_S: Final[int] = 30
@@ -198,7 +192,25 @@ the constant is a truncated review, which `parse` resolves `indeterminate`,
 never `approve`.
 """
 
+NO_AUTO_UPDATE: Final[str] = "--no-auto-update"
+"""Pins the binary that runs to the binary the probe ran (ADR 0027 item 11).
+
+Copilot self-updates into a cache and, left alone, may launch a newer cached
+build than the executable nox resolved and probed (`--help`: "runs the version
+bundled in the executable you launched rather than a newer previously
+downloaded one"). Without this word the probe result — floor, flag list, version
+in the digest — would describe a binary other than the one that reviews.
+
+The HEAD of `CONTAINMENT_ARGV`, so `derive_containment` checks it survives into
+the final argv: C-1025 rule 1 (it is part of the contiguous run) and rule 4 (a
+later `--no-auto-update` or `--no-auto-update=...` spelling is refused). It is a
+bare boolean, so its in-run successor carries no `=` and it is respecifiable by
+name. Also a `containment` flag need, so a CLI that stops listing it refuses as
+`INCOMPATIBLE`.
+"""
+
 CONTAINMENT_ARGV: Final[tuple[str, ...]] = (
+    NO_AUTO_UPDATE,
     "--available-tools",
     ",".join(REVIEW_TOOLS),
     "--deny-tool",
@@ -237,6 +249,51 @@ Only `--available-tools` was measured removing a tool that reaches the network,
 including the MCP-server one. `--deny-tool` stays because it is what makes the
 deny ENUMERABLE under C-1013 and because it outranks `--allow-all-tools`; it is
 defence in depth over the allowlist, never the load-bearing word.
+"""
+
+VERSION_FLOOR: Final[tuple[int, ...]] = (1, 0, 43)
+"""First release carrying a known containment fix (ADR 0027 item 5).
+
+CVE-2026-45033: Copilot's repository-trust path could run a configured
+`core.fsmonitor` out of a nested bare repository; fixed in 1.0.43. A review
+worktree is built from untrusted history, so a harness that predates the fix is
+refused as `INCOMPATIBLE` rather than run. The only version comparison nox
+makes for this harness; no drift pin exists (item 1).
+"""
+
+_CORRECTNESS_FLAGS: Final[tuple[str, ...]] = (
+    "--output-format",
+    "--model",
+    "--reasoning-effort",
+    "--max-ai-credits",
+    "--no-color",
+    "--log-level",
+    "-p",
+)
+"""Emitted flags whose absence breaks or skews the review but not the containment.
+
+A missing one is a `HarnessInfo.warnings` entry; the review still runs.
+"""
+
+FLAG_NEEDS: Final[tuple[SubcommandNeeds, ...]] = (
+    SubcommandNeeds(
+        subcommand=(NO_AUTO_UPDATE,),
+        needs=(
+            *(FlagNeed(word, "containment") for word in CONTAINMENT_ARGV if word.startswith("-")),
+            *(FlagNeed(flag, "correctness") for flag in _CORRECTNESS_FLAGS),
+        ),
+    ),
+)
+"""What the root command's live `--help` must list (ADR 0027 items 2-3).
+
+Single source, derived from the constants `prepare` emits so the declaration
+cannot drift from the argv: containment is every flag of `CONTAINMENT_ARGV`, `NO_AUTO_UPDATE`
+included (a missing one refuses the harness as `INCOMPATIBLE`, because without
+it the harness is not held), correctness the rest. There is no
+subcommand: `copilot [options]` is the whole shape, so one root entry. Its
+"subcommand" words are `NO_AUTO_UPDATE` alone, so `probe_flags` spawns
+`copilot --no-auto-update --help`: the help describes the bundled build that
+runs, not a newer cached one (item 11).
 """
 
 _FOOTER_LABELS: Final[tuple[str, ...]] = ("Changes", "AI Credits", "Tokens", "Resume")
@@ -501,6 +558,13 @@ class CopilotAdapter:
     the same GitHub Copilot backend, which is why D-b's asymmetry warning keys
     on the model pair rather than the harness (C-1036).
 
+    **No vendor alias is used.** `--model auto` (and `--auto-tier
+    efficiency|balance|intelligence`) is documented in `help-1.0.91.txt`, but it
+    hands model choice to Copilot's router: the reviewer would differ between
+    runs and `Review.model` could not name it, which defeats the C-1036
+    asymmetry evidence. Neither is a capability class, so the table keeps the
+    pinned id (live-unverified against the current model catalogue).
+
     `gpt-5.6-luna` was resolved live; an invented second id is worse than one
     honest one, and 1.0.82 offers no way to enumerate models (`--model bogus`
     answers `Model "bogus" from --model flag is not available.` and lists
@@ -523,20 +587,29 @@ class CopilotAdapter:
     """
 
     def probe(self, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str], cwd: Path) -> HarnessInfo:
-        """Run `copilot --version` under the C-1008 environment in nox's empty cwd (C-1014).
+        """Prove the harness holds before anything reviews (C-1014, ADR 0027 items 2, 3, 5).
+
+        Order: resolve the executable, `--version`, `check_floor` against
+        `VERSION_FLOOR`, then `probe_flags` over `FLAG_NEEDS` (containment flag
+        missing -> `INCOMPATIBLE`; correctness flag missing -> a warning on the
+        returned info). Both spawns carry `--no-auto-update` (ADR 0027 item 11),
+        so the version, floor and flag list describe the build that reviews.
+        There is no auth preflight: no recorded fixture proves
+        what a logged-out copilot prints, so none is invented. Live-unverified:
+        written from `help-1.0.91.txt`, no copilot binary was available.
 
         Reached only through `harness.probe_harness`, which mints and removes
         `cwd`.
 
         Args:
             runner: The process seam.
-            cfg: This harness's config, for its launcher prefix.
+            cfg: This harness's config. Unused: the probe reads nothing from it.
             env: The C-1008 minimal environment.
             cwd: A fresh empty directory nox owns.
 
         Returns:
             A `HarnessInfo` naming `Liveness.SEMANTIC` (the JSONL stream is
-            typed events), `verified_against=VERIFIED_AGAINST`, and capabilities
+            typed events), the resolved executable, and capabilities
             `{ENUMERABLE_DENY, ENFORCED_READ_ONLY}`.
 
             `ENFORCED_READ_ONLY` is declared, and the bar it is measured against
@@ -559,32 +632,40 @@ class CopilotAdapter:
             schema flag.
 
         Raises:
-            HarnessUnavailable: `ABSENT` when the binary cannot be resolved or
-                run. An `UNAUTHENTICATED` shape is **not** recognized: no
+            HarnessUnavailable: `ABSENT` only when nothing resolves on `PATH`;
+                `INCOMPATIBLE` when the resolved binary's `--no-auto-update
+                --version` exits non-zero or times out, names no version on its
+                own banner line, is below `VERSION_FLOOR`, or its `--help`
+                lacks a containment flag. An
+                `UNAUTHENTICATED` shape is **not** recognized: no
                 recorded fixture proves what a logged-out 1.0.82 prints, and
                 under SD § 7.1a a shape without a fixture is not mapped on a
                 guess. `config.AUTH_ENV_HINTS["copilot"]` is empty for the same
                 reason, so this leg lands as `ABSENT` or reaches `parse` and
                 resolves `indeterminate` — never a clean verdict either way.
         """
-        launcher = cfg.launcher_for(BINARY) or Launcher(binary=BINARY)
-        probed, lines = probe_run(runner, launcher, env, cwd, "--version", timeout_s=PROBE_TIMEOUT_S)
-        banner = "".join(lines)
+        executable = resolve_executable(BINARY, env)
+        probed, lines = probe_run(runner, executable, env, cwd, NO_AUTO_UPDATE, "--version", timeout_s=PROBE_TIMEOUT_S)
         if probed.exit_code != 0:
-            # `None` — the wall clock elapsed with the child still running — is
-            # the same answer: a probe that never returned is not a harness that
-            # named a version. One message for both, as `claude` has, because the
-            # distinction is `supervise`'s to report and not this adapter's to
-            # re-derive from a status it did not choose.
-            raise HarnessUnavailable(FailureReason.ABSENT, f"{BINARY}: --version did not exit cleanly")
-        found = VERSION_PATTERN.search(banner)
+            # The executable RESOLVED, so this is present-but-broken: a copilot
+            # that rejects `--no-auto-update` (non-zero) or never answered
+            # (`None`, the wall clock elapsed). `ABSENT` is only "nothing on
+            # PATH" and would make a consumer skip a review it cannot hold.
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"{BINARY}: `{NO_AUTO_UPDATE} --version` did not exit cleanly (rejected the flag, or timed out)",
+            )
+        found = next((m for line in lines if (m := VERSION_PATTERN.match(line.rstrip("\r\n")))), None)
+        version = found.group(1) if found else None
+        check_floor(self.name, version, VERSION_FLOOR)
+        warnings = probe_flags(runner, executable, env, cwd, self.name, FLAG_NEEDS, timeout_s=PROBE_TIMEOUT_S)
         return HarnessInfo(
             name=self.name,
-            version=found.group(1) if found else None,
-            verified_against=VERIFIED_AGAINST,
+            version=version,
             capabilities=frozenset({Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY}),
             heartbeat_kind=Liveness.SEMANTIC,
-            launcher=launcher,
+            executable=executable,
+            warnings=warnings,
         )
 
     def sandbox_probe(self, runner: Runner, ws: Workspace, info: HarnessInfo, env: Mapping[str, str]) -> bool:
@@ -658,14 +739,16 @@ class CopilotAdapter:
         | containment | `CONTAINMENT_ARGV` | `tool-removal`; both axes `harness`, never `os` |
         | model | `--model L` (+ `--reasoning-effort E`) | from `MODELS[class]`, never config argv (C-1030) |
         | cost | `--max-ai-credits 30` | AI credits, not USD; 30 is the binary's own floor |
+        | probe fidelity | `--no-auto-update` | the probed binary is the one that runs (ADR 0027 item 11) |
         | noise | `--no-color`, `--log-level none` | keeps the merged stream to JSONL + footer |
         | passthrough | allowlist = **empty** | C-1023; every element is refused by name |
 
-        Emission order is `--no-color --log-level none --output-format json
-        [--model L [--reasoning-effort E]] --max-ai-credits 30 -p <prompt>` and then
-        `*CONTAINMENT_ARGV` **last**, so the evidence run ends the argv and
-        C-1025's rule 2 holds structurally. `--reasoning-effort` is emitted only beside a
-        `--model`, and only when the resolved `ModelSpecT` carries one.
+        Emission order is `--no-color --log-level none
+        --output-format json [--model L [--reasoning-effort E]] --max-ai-credits 30
+        -p <prompt>` and then `*CONTAINMENT_ARGV` (`--no-auto-update` first in
+        it) **last**, so the evidence run ends the argv and C-1025's rule 2 holds
+        structurally. `--reasoning-effort` is emitted only beside a `--model`,
+        and only when the resolved `ModelSpecT` carries one.
 
         The prompt comes from `harness.review_prompt(ws, info, instructions)`
         and then `harness.argv_prompt(text)` — that chain, not
@@ -855,11 +938,13 @@ __all__ = [
     "BINARY",
     "CONTAINMENT_ARGV",
     "DENIED_TOOLS",
+    "FLAG_NEEDS",
     "MAX_AI_CREDITS",
+    "NO_AUTO_UPDATE",
     "PINNED_TOOLS",
     "PROBE_TIMEOUT_S",
     "REVIEW_TOOLS",
-    "VERIFIED_AGAINST",
+    "VERSION_FLOOR",
     "VERSION_PATTERN",
     "CopilotAdapter",
 ]

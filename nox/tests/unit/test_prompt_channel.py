@@ -74,7 +74,9 @@ def _prepare(adapter_type, tmp_path, diff: str):
     """One `prepare`, in a workspace of its own — `prompt.md` is written `O_EXCL`."""
     adapter = adapter_type()
     ws = _workspace(tmp_path / adapter.name, diff)
-    return ws, adapter.prepare(ws, info_for(adapter.name), config(), None)
+    return ws, adapter.prepare(
+        ws, info_for(adapter.name, profile="1" if adapter.name == "opencode" else None), config(), None
+    )
 
 
 def _oversized() -> str:

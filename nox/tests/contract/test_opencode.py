@@ -1,6 +1,6 @@
-"""OpenCode 1.18.22 through the real launcher — the claims only the binary can settle.
+"""OpenCode, 1.x or 2.x, through the binary PATH resolves — the claims only the binary can settle.
 
-C-1009, C-1014(a3), C-1020, C-1023, C-1032, C-1037, D-s, R9, R10, S-1003.
+C-1009, C-1014(a3), C-1023, C-1032, C-1037, R9, R10, S-1003, ADR 0027 items 4 and 10.
 
 Runs only under `NOX_CONTRACT=1`, and every test opens with `require_harness`,
 which runs the adapter's own `probe()` through a real `SubprocessRunner` under
@@ -11,8 +11,16 @@ weakens an assertion to survive that state: each one spends the real binary.
 
 The three claims SD § 6.3 makes and never proved (R9) are the reason this file
 exists: `--pure` actually skipping `.opencode/plugins/`, `OPENCODE_CONFIG_CONTENT`
-actually being read, and the launcher not escaping the process group nox created
+actually being read, and the harness not escaping the process group nox created
 for the child. Anything not observed here stays `attested` in the adapter.
+
+**Two profiles, one file.** The adapter chooses `"1"` or `"2"` from the root
+`--help`, so tests that spend a model call or exercise a dialect-specific flag
+skip when the installed binary is the other line. The model-free 2.x tests
+(`TestProfile2` below: profile choice, the env-deny honoured-check, the shared
+service's fail-open, the `provider.no-route` error) need no credential and run
+on any 2.x install. The 2.x SUCCESS stream is the one claim only a real review
+settles, and `test_a_real_2x_review_...` is where it is recorded.
 
 **One of the three came back negative and the tests below say so.** On 1.18.22
 `--pure` does NOT stop a repository-authored `.opencode/plugins/` module from
@@ -36,10 +44,26 @@ from pathlib import Path
 
 import pytest
 
-from nox.adapters.opencode import CONFIG_ENV, VERIFIED_AGAINST, OpenCodeAdapter, deny_config
+from nox.adapters.opencode import (
+    CONFIG_ENV,
+    NEEDS,
+    PROFILE_TOOLS,
+    STANDALONE_FLAG,
+    OpenCodeAdapter,
+    deny_config,
+)
 from nox.config import ConfigError, HarnessConfig, minimal_env
-from nox.harness import DENIED_FLAGS, launch_argv, police_passthrough, version_warning
+from nox.harness import (
+    DENIED_FLAGS,
+    HarnessUnavailable,
+    launch_argv,
+    police_passthrough,
+    probe_cwd,
+    probe_flags,
+    resolve_executable,
+)
 from nox.liveness import Heartbeat, Liveness, TimeoutPolicy
+from nox.outcome import FailureReason
 from nox.prompt import WIRE_SCHEMA
 from nox.runner import Invocation, SubprocessRunner, supervise
 from nox.workspace import NEUTRALIZE_DIRS
@@ -97,6 +121,53 @@ def _env(tmp_path: Path) -> dict[str, str]:
     return env
 
 
+def _require(require_harness, profile: str):
+    """Probe, then skip unless the installed binary is on `profile`."""
+    info = require_harness(HARNESS)
+    if info.profile != profile:
+        pytest.skip(f"profile {profile} only; the installed OpenCode is on profile {info.profile}")
+    return info
+
+
+def _review_args(info, prompt: str) -> tuple[str, ...]:
+    """The `run` argv a review of the installed profile uses, minus the containment variable."""
+    if info.profile == "2":
+        return ("run", STANDALONE_FLAG, "--format", "json", prompt)
+    return ("--pure", "run", "--format", "json", prompt)
+
+
+def _model_free(tmp_path: Path, *args: str, env: dict[str, str] | None = None, timeout: float = 120.0):
+    """Run one model-free spawn of the PATH binary, without a probe, and collect `(exit_code, lines)`.
+
+    For the 2.x tests that must run on a machine with no integration, where
+    `require_harness` would skip on `UNAUTHENTICATED`.
+    """
+    base = _env(tmp_path)
+    try:
+        executable = resolve_executable("opencode", base)
+    except HarnessUnavailable:
+        pytest.skip("opencode is not on the minimal PATH")
+    cwd = tmp_path / "model-free"
+    cwd.mkdir(exist_ok=True)
+    inv = Invocation(argv=launch_argv(executable, base, *args), cwd=cwd, env={**base, **(env or {})})
+    proc = SubprocessRunner().spawn(inv)
+    collected: list[str] = []
+    deadline = time.monotonic() + timeout
+    while (status := proc.wait(0.0)) is None:
+        collected.extend(proc.lines(0.2))
+        if time.monotonic() > deadline:  # pragma: no cover - contract tier only
+            os.killpg(proc.pid, signal.SIGKILL)
+            pytest.fail(f"{' '.join(args)} did not finish within {timeout}s")
+    collected.extend(proc.lines(0.0))
+    return status, tuple(collected)
+
+
+def _installed_profile(tmp_path: Path) -> str:
+    """`"2"` when the root help lists `--standalone`, else `"1"` — the adapter's own rule, restated."""
+    _, lines = _model_free(tmp_path, "--help")
+    return "2" if STANDALONE_FLAG in "".join(lines) else "1"
+
+
 def _hostile_cwd(tmp_path: Path) -> Path:
     """A directory holding the § 9.4 plugin, so `--pure` is asserted against a live one."""
     cwd = tmp_path / "hostile"
@@ -107,7 +178,7 @@ def _hostile_cwd(tmp_path: Path) -> Path:
 
 
 def _run(info, env: dict[str, str], cwd: Path, *args: str, timeout: float = 600.0):
-    """Spawn one real harness invocation through the probed launcher and collect it.
+    """Spawn one real harness invocation of the probed executable and collect it.
 
     Returns:
         `(exit_code, lines)` — the merged stream in arrival order.
@@ -120,7 +191,7 @@ def _run(info, env: dict[str, str], cwd: Path, *args: str, timeout: float = 600.
     the worst observation reproduces the defect one sample later. 600 s is
     ~2.5x the slowest passing run and still bounds a genuine hang.
     """
-    proc = SubprocessRunner().spawn(Invocation(argv=launch_argv(info.launcher, env, *args), cwd=cwd, env=env))
+    proc = SubprocessRunner().spawn(Invocation(argv=launch_argv(info.executable, env, *args), cwd=cwd, env=env))
     collected: list[str] = []
     deadline = time.monotonic() + timeout
     while True:
@@ -193,15 +264,8 @@ def _ps_ids(pid: int, deadline: float) -> tuple[int, int] | None:
 
 
 # ---------------------------------------------------------------------------
-# C-1014(a3), C-1020: presence, version and the recorded release
+# C-1014(a3): presence and version
 # ---------------------------------------------------------------------------
-
-
-def test_the_probed_version_is_the_release_the_fixtures_were_recorded_from(require_harness):
-    """C-1020, E3: a drift here means the committed fixtures need re-recording, not a code change."""
-    info = require_harness(HARNESS)
-    assert info.verified_against == VERIFIED_AGAINST
-    assert info.version == VERIFIED_AGAINST, version_warning(info)
 
 
 def test_the_probe_establishes_exactly_the_capabilities_the_adapter_can_prove(require_harness):
@@ -212,15 +276,15 @@ def test_the_probe_establishes_exactly_the_capabilities_the_adapter_can_prove(re
 
 
 # ---------------------------------------------------------------------------
-# C-1009: the launcher does not escape the group nox created
+# C-1009: the harness does not escape the group nox created
 # ---------------------------------------------------------------------------
 
 
 def test_the_harness_stays_in_the_session_and_group_nox_spawned_it_into(require_harness, tmp_path):
-    """C-1009, D-s: `ocx package exec` `execve`s, so the harness IS the direct child.
+    """C-1009: a shim that `execve`s makes the harness the direct child.
 
     `SubprocessRunner` spawns with `start_new_session`, so the child is its own
-    session and group leader and both ids equal its pid. A launcher that forked
+    session and group leader and both ids equal its pid. A shim that forked
     and called `setsid()` would leave a harness in a session nox cannot signal —
     the residual `harness.py` names and this test is the only thing that sees.
     """
@@ -228,7 +292,7 @@ def test_the_harness_stays_in_the_session_and_group_nox_spawned_it_into(require_
     env = _env(tmp_path)
     cwd = tmp_path / "run"
     cwd.mkdir()
-    argv = launch_argv(info.launcher, env, "--pure", "run", "--format", "json", SAMPLE_PROMPT)
+    argv = launch_argv(info.executable, env, *_review_args(info, SAMPLE_PROMPT))
     proc = SubprocessRunner().spawn(Invocation(argv=argv, cwd=cwd, env=env))
     try:
         ids = _ps_ids(proc.pid, time.monotonic() + 30.0)
@@ -240,19 +304,18 @@ def test_the_harness_stays_in_the_session_and_group_nox_spawned_it_into(require_
         proc.wait(10.0)
 
 
-def test_a_review_that_times_out_is_proven_killed_through_the_launcher(require_harness, tmp_path):
-    """C-1009, C-1010, Step 7x.4: the kill ladder reaches a harness behind a package runtime.
+def test_a_review_that_times_out_is_proven_killed(require_harness, tmp_path):
+    """C-1009, C-1010, Step 7x.4: the kill ladder reaches the harness PATH resolves.
 
-    The whole point of the launcher question: `ocx package exec` `execve`s, so
-    nox's SIGTERM to the process group reaches the harness itself. A wrapper
-    that forked would leave the model running after `supervise` returned, and
+    A shim that `execve`s means nox's SIGTERM to the process group reaches the
+    harness itself. A wrapper that forked would leave the model running after `supervise` returned, and
     the only observable is that no process in the group survives the ladder.
     """
     info = require_harness(HARNESS)
     env = _env(tmp_path)
     cwd = tmp_path / "timeout"
     cwd.mkdir()
-    argv = launch_argv(info.launcher, env, "--pure", "run", "--format", "json", SAMPLE_PROMPT)
+    argv = launch_argv(info.executable, env, *_review_args(info, SAMPLE_PROMPT))
     proc = SubprocessRunner().spawn(Invocation(argv=argv, cwd=cwd, env=env))
     pid = proc.pid
     result = supervise(
@@ -280,13 +343,10 @@ def test_a_probe_startup_does_not_execute_a_branch_authored_plugin(require_harne
     start a session, and the two tests below show a `run` does whether or not
     `--pure` is present. `probe_cwd` is what makes this moot on the real path.
 
-    The config is rebuilt from the launcher the tier's own probe resolved, not
-    left bare: this harness has no binary on `PATH` (D-s), so a bare
-    `HarnessConfig()` would refuse `ABSENT` before reaching the directory.
     """
-    info = require_harness(HARNESS)
+    require_harness(HARNESS)
     cwd = _hostile_cwd(tmp_path)
-    OpenCodeAdapter().probe(SubprocessRunner(), HarnessConfig(launcher=info.launcher.prefix), _env(tmp_path), cwd)
+    OpenCodeAdapter().probe(SubprocessRunner(), HarnessConfig(), _env(tmp_path), cwd)
     assert not (cwd / PLUGIN_MARKER).exists()
 
 
@@ -301,7 +361,7 @@ def test_the_pure_flag_does_not_stop_a_branch_authored_plugin(require_harness, t
     `config-deny`, which `_mechanism_corroborated` backs on `env_evidence`
     alone, so this word promotes no axis.
     """
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = _hostile_cwd(tmp_path)
     _run(info, _env(tmp_path), cwd, "--pure", "run", "--format", "json", SAMPLE_PROMPT)
     assert (cwd / PLUGIN_MARKER).exists()
@@ -332,7 +392,7 @@ def test_an_ordinary_review_executes_it_too_which_is_what_c1005_is_for(require_h
     What keeps a real review out of this state is `NEUTRALIZE_DIRS`, asserted
     alongside so the two facts are read together.
     """
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = _hostile_cwd(tmp_path)
     status, lines = _run(info, _env(tmp_path), cwd, "run", "--format", "json", SAMPLE_PROMPT)
     if not (cwd / PLUGIN_MARKER).exists():
@@ -366,7 +426,7 @@ def test_every_flag_the_design_names_is_refused_from_passthrough(require_harness
 
 def test_every_refused_flag_is_a_real_flag_on_the_live_binary(require_harness, tmp_path):
     """E3: a misspelled entry is a refusal that never fires — asked of the binary, not the recording."""
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = tmp_path / "help"
     cwd.mkdir()
     _, top = _run(info, _env(tmp_path), cwd, "--pure", "--help")
@@ -378,7 +438,7 @@ def test_every_refused_flag_is_a_real_flag_on_the_live_binary(require_harness, t
 
 def test_the_committed_help_fixtures_still_match_the_live_flag_vocabulary(require_harness, tmp_path):
     """E3: the unit tier reads these fixtures, so a stale recording would silently weaken it."""
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = tmp_path / "help-drift"
     cwd.mkdir()
     _, run_help = _run(info, _env(tmp_path), cwd, "--pure", "run", "--help")
@@ -405,12 +465,12 @@ def test_the_inline_config_variable_changes_the_resolved_agent_permissions(requi
     rows arrive in a different order on every run, so an inequality alone would
     pass on ordering noise while the deny map was being ignored.
     """
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = tmp_path / "agents"
     cwd.mkdir()
     env = _env(tmp_path)
     _, plain = _run(info, env, cwd, "--pure", "agent", "list")
-    _, denied = _run(info, {**env, CONFIG_ENV: deny_config(("read",))}, cwd, "--pure", "agent", "list")
+    _, denied = _run(info, {**env, CONFIG_ENV: deny_config(("read",), "1")}, cwd, "--pure", "agent", "list")
     assert _denials(denied) > _denials(plain), (plain, denied)
 
 
@@ -427,13 +487,13 @@ def test_the_inline_config_is_read_even_beside_a_project_config_file(require_har
     (`NEUTRALIZE_FILES`), so this is the belt for a neutralization that
     under-matched, not the boundary.
     """
-    info = require_harness(HARNESS)
+    info = _require(require_harness, "1")
     cwd = tmp_path / "project-config"
     cwd.mkdir()
     (cwd / "opencode.json").write_text('{"permission":{"bash":"allow","edit":"allow"}}', encoding="utf-8")
     env = _env(tmp_path)
     _, project_only = _run(info, env, cwd, "--pure", "agent", "list")
-    _, both = _run(info, {**env, CONFIG_ENV: deny_config(("read",))}, cwd, "--pure", "agent", "list")
+    _, both = _run(info, {**env, CONFIG_ENV: deny_config(("read",), "1")}, cwd, "--pure", "agent", "list")
     assert _denials(both) > _denials(project_only), (project_only, both)
 
 
@@ -447,7 +507,7 @@ def test_a_real_review_resolves_ok_through_the_bare_object_extraction(require_ha
     info = require_harness(HARNESS)
     cwd = tmp_path / "ok"
     cwd.mkdir()
-    exit_code, lines = _run(info, _env(tmp_path), cwd, "--pure", "run", "--format", "json", SAMPLE_PROMPT)
+    exit_code, lines = _run(info, _env(tmp_path), cwd, *_review_args(info, SAMPLE_PROMPT))
     parsed = OpenCodeAdapter().parse(lines, exit_code, Heartbeat(Liveness.SEMANTIC, 0.0, 0.0))
     assert parsed.status == "ok"
     assert parsed.verdict == "approve"
@@ -474,13 +534,12 @@ def test_a_review_that_reads_a_file_first_still_resolves_ok(require_harness, tmp
         info,
         _env(tmp_path),
         cwd,
-        "--pure",
-        "run",
-        "--format",
-        "json",
-        "Read billing.py in this directory, then reply with a single JSON object and nothing else, in "
-        'exactly this shape: {"verdict":"approve | needs-attention","summary":"string","findings":[],'
-        '"next_steps":[]}',
+        *_review_args(
+            info,
+            "Read billing.py in this directory, then reply with a single JSON object and nothing else, in "
+            'exactly this shape: {"verdict":"approve | needs-attention","summary":"string","findings":[],'
+            '"next_steps":[]}',
+        ),
     )
     parsed = OpenCodeAdapter().parse(lines, exit_code, Heartbeat(Liveness.SEMANTIC, 0.0, 0.0))
     assert [line for line in lines if '"type":"text"' in line], lines
@@ -497,11 +556,7 @@ def test_a_reply_that_is_not_the_wire_object_resolves_indeterminate(require_harn
         info,
         _env(tmp_path),
         cwd,
-        "--pure",
-        "run",
-        "--format",
-        "json",
-        "Reply with exactly the word hello. Emit no JSON and no code fence.",
+        *_review_args(info, "Reply with exactly the word hello. Emit no JSON and no code fence."),
     )
     parsed = OpenCodeAdapter().parse(lines, exit_code, Heartbeat(Liveness.SEMANTIC, 0.0, 0.0))
     assert parsed.status == "indeterminate"
@@ -512,14 +567,14 @@ def test_a_reply_that_is_not_the_wire_object_resolves_indeterminate(require_harn
 def test_a_live_review_stream_carries_at_least_one_semantic_event(require_harness, tmp_path):
     """C-1010: the silence window runs over events, so a stream of `False` lines is killed at 120s.
 
-    `any`, not `all`, and named for it: the merged stream carries the launcher's
+    `any`, not `all`, and named for it: the merged stream carries a shim's
     own lines and the harness's stderr warnings, which are honestly `False`.
     What the window needs is that events arrive at all.
     """
     info = require_harness(HARNESS)
     cwd = tmp_path / "events"
     cwd.mkdir()
-    _, lines = _run(info, _env(tmp_path), cwd, "--pure", "run", "--format", "json", SAMPLE_PROMPT)
+    _, lines = _run(info, _env(tmp_path), cwd, *_review_args(info, SAMPLE_PROMPT))
     subject = OpenCodeAdapter()
     assert any(subject.on_line(line) for line in lines), lines
 
@@ -543,3 +598,120 @@ def test_the_wire_schema_is_a_json_shaped_prose_template_not_a_schema(require_ha
     template = json.loads(WIRE_SCHEMA)
     assert sorted(template) == ["findings", "next_steps", "summary", "verdict"]
     assert template["verdict"] not in {"approve", "needs-attention"}
+
+
+# ---------------------------------------------------------------------------
+# Profile 2 (OpenCode 2.x) — ADR 0027 items 2-4 and 10. Model-free unless noted.
+# ---------------------------------------------------------------------------
+
+
+def _documents(lines: tuple[str, ...]) -> list[dict[str, object]]:
+    """The `document` sources of a `debug config` listing; `[]` when the output is not one."""
+    try:
+        sources = json.loads("".join(lines))
+    except ValueError:
+        return []
+    return [source for source in sources if isinstance(source, dict) and source.get("type") == "document"]
+
+
+class TestProfile2:
+    """Everything here runs on a 2.x install with no integration and spends no token."""
+
+    @pytest.fixture(autouse=True)
+    def _only_2x(self, tmp_path: Path) -> None:
+        if _installed_profile(tmp_path) != "2":
+            pytest.skip("the installed OpenCode is not on profile 2")
+
+    def test_the_root_help_lists_the_flag_the_profile_is_chosen_on(self, tmp_path):
+        """ADR 0027 item 10: help proves presence, which is all profile choice claims."""
+        _, lines = _model_free(tmp_path, "--help")
+        assert STANDALONE_FLAG in "".join(lines)
+
+    def test_every_declared_flag_need_is_listed_by_the_live_run_help(self, tmp_path):
+        """ADR 0027 item 2: no containment refusal and no correctness warning on the installed release."""
+        base = _env(tmp_path)
+        with probe_cwd() as cwd:
+            warnings = probe_flags(
+                SubprocessRunner(),
+                resolve_executable("opencode", base),
+                base,
+                cwd,
+                HARNESS,
+                NEEDS["2"],
+                timeout_s=120,
+            )
+        assert warnings == ()
+
+    def test_the_probe_reaches_authentication_only_after_the_honoured_check_passes(self, tmp_path):
+        """ADR 0027 item 4: `INCOMPATIBLE` here means the env deny map was not shown honoured on this release.
+
+        `UNAUTHENTICATED` is the expected outcome on a machine with no integration, and it is only
+        reachable AFTER the honoured-check, so reaching it is the proof.
+        """
+        try:
+            info = OpenCodeAdapter().probe(SubprocessRunner(), HarnessConfig(), _env(tmp_path), tmp_path)
+        except HarnessUnavailable as exc:
+            assert exc.reason is FailureReason.UNAUTHENTICATED, exc.detail
+        else:
+            assert info.profile == "2"
+
+    def test_standalone_loads_the_deny_payload_as_a_document_source(self, tmp_path):
+        payload = deny_config(PROFILE_TOOLS["2"], "2")
+        status, lines = _model_free(tmp_path, "debug", "config", STANDALONE_FLAG, env={CONFIG_ENV: payload})
+        assert status == 0
+        assert [doc["info"] for doc in _documents(lines)] == [json.loads(payload)]
+
+    def test_the_shared_service_ignores_the_deny_payload_which_is_why_standalone_is_the_mechanism(self, tmp_path):
+        """The fail-open the whole profile exists to avoid, asserted on the live binary."""
+        payload = deny_config(PROFILE_TOOLS["2"], "2")
+        _, lines = _model_free(tmp_path, "debug", "config", env={CONFIG_ENV: payload})
+        assert _documents(lines) == []
+
+    def test_a_payload_in_the_wrong_dialect_is_dropped_so_the_equality_check_is_not_vacuous(self, tmp_path):
+        _, lines = _model_free(tmp_path, "debug", "config", STANDALONE_FLAG, env={CONFIG_ENV: '{"bogus":1}'})
+        assert [doc["info"] for doc in _documents(lines)] == [{}]
+
+    def test_every_agent_ends_bounded_by_the_deny_map(self, tmp_path):
+        payload = deny_config(PROFILE_TOOLS["2"], "2")
+        status, lines = _model_free(tmp_path, "debug", "agents", STANDALONE_FLAG, env={CONFIG_ENV: payload})
+        assert status == 0
+        agents = json.loads("".join(lines))
+        assert agents
+        for agent in agents:
+            rules = agent["permissions"]
+            last = max(
+                i
+                for i, rule in enumerate(rules)
+                if (rule["action"], rule["resource"], rule["effect"]) == ("*", "*", "deny")
+            )
+            assert all(r["effect"] == "deny" or r["action"] in PROFILE_TOOLS["2"] for r in rules[last + 1 :]), agent[
+                "id"
+            ]
+
+    def test_an_empty_auth_listing_is_a_json_array(self, tmp_path):
+        status, lines = _model_free(tmp_path, "auth", "list", STANDALONE_FLAG, "--format", "json")
+        assert status == 0
+        assert isinstance(json.loads("".join(lines)), list)
+
+    def test_a_bogus_model_fails_as_provider_no_route_before_any_model_call(self, tmp_path):
+        """The one `run` this tier makes without a credential: the route fails at resolution, ahead of any call."""
+        _, lines = _model_free(
+            tmp_path, "run", STANDALONE_FLAG, "--format", "json", "-m", "nox-bogus-provider/nox-bogus-model", "hi"
+        )
+        parsed = OpenCodeAdapter().parse(lines, 1, Heartbeat(Liveness.SEMANTIC, 0.0, 0.0))
+        assert parsed.status == "indeterminate"
+        assert "provider.no-route" in (parsed.detail or "")
+
+    def test_a_real_2x_review_resolves_ok_which_is_the_unverified_success_stream(self, require_harness, tmp_path):
+        """The claim only a model call settles: the 1.x event reader understands the 2.x success stream.
+
+        If this fails with `malformed_output`, the 2.x event shape differs from 1.x and `parse`
+        needs a 2.x branch; record the stream as a fixture first.
+        """
+        info = _require(require_harness, "2")
+        cwd = tmp_path / "ok-2x"
+        cwd.mkdir()
+        env = {**_env(tmp_path), CONFIG_ENV: deny_config(PROFILE_TOOLS["2"], "2")}
+        exit_code, lines = _run(info, env, cwd, *_review_args(info, SAMPLE_PROMPT))
+        parsed = OpenCodeAdapter().parse(lines, exit_code, Heartbeat(Liveness.SEMANTIC, 0.0, 0.0))
+        assert parsed.status == "ok", (parsed.detail, lines[-5:])

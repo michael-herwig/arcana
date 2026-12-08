@@ -3,7 +3,8 @@
 C-1007(codex), C-1012(codex), C-1023, C-1030(codex), C-1032, C-1040, D-v, E8,
 S-1002. Verified live against `codex-cli 0.144.1` on 2026-09-03; every fixture
 under `tests/contract/fixtures/codex/` was recorded from that binary (E3), and
-the free ones re-recorded from 0.153.4 at the re-pin (see `VERIFIED_AGAINST`).
+the free ones re-recorded from 0.172.0 later (the fixture names carry the
+release each came from; the only comparison with the running binary is `FLOOR`).
 
 Codex is the one v1 harness whose containment is enforced **below the model**,
 by the operating system, so it is the only adapter allowed to claim
@@ -27,7 +28,7 @@ fixture, and each on its own enough:
 2. **`codex exec review` has no `-s/--sandbox`.** So the second spelling of the
    sandbox setting cannot be emitted there, and WP6's carry-forward row — name
    both spellings, because core cannot know `--sandbox` and `sandbox_mode=` are
-   one setting — is unsatisfiable on that leg (`help-review-0.153.4.txt`).
+   one setting — is unsatisfiable on that leg (`help-review-0.172.0.txt`).
 
 Bare `codex exec` has neither problem: it takes the prompt as its
 positional, honours `--output-schema` exactly (`review-findings-0.144.1.jsonl`,
@@ -161,18 +162,24 @@ import socket
 from dataclasses import replace
 from typing import TYPE_CHECKING, ClassVar, Final, Literal, cast, get_args
 
-from nox.capability import Capability, Launcher, ModelClass, ModelSpec, ModelSpecT
+from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
 from nox.harness import (
     ContainmentPlan,
+    FlagNeed,
     HarnessInfo,
     HarnessUnavailable,
     Launch,
     ParsedOutput,
+    SubcommandNeeds,
     argv_prompt,
+    check_floor,
     indeterminate,
     launch_argv,
     police_passthrough,
+    probe_flags,
+    probe_run,
     reason_for_exit,
+    resolve_executable,
     resolve_model,
     review_prompt,
     to_severity,
@@ -194,27 +201,30 @@ if TYPE_CHECKING:
 # ── Shipped literals, every one of them probed ───────────────────────────────
 
 BINARY: Final[str] = "codex"
-"""The executable, before any launcher prefix. On `PATH` at 0.144.1."""
+"""The executable, resolved off the minimal `PATH` by `probe`."""
 
-VERIFIED_AGAINST: Final[str] = "0.153.4"
-"""The version the installed binary reports, read off `version-0.153.4.txt` (E3).
+# Fixtures in `tests/contract/fixtures/codex/` carry the release they were
+# recorded from in their names (ADR 0027 item 1). The free ones (`version-`,
+# `help-`, `help-review-`, `sandbox-help-`, the `login-status-` files, the two
+# `strict-config-` bogus-value outputs and `models-catalog-`) were re-recorded at
+# 0.172.0; every paid or behavioural capture (the review streams, the sandbox
+# probes, the error and rejected-request streams, `review-arg-conflicts`,
+# `sandbox-subcommand`) stays at its 0.144.1 recording under E30: a fixture's
+# filename names the release it was actually captured from. The unauthenticated
+# login fixture is reproduced with an empty `CODEX_HOME`, and the catalog
+# fixture is trimmed to the one shipped model (`codex debug models` is ~840 KB).
 
-Read off `codex --version`, never copied from a document. `version_warning`
-compares the probed version against this and warns on a mismatch; it never
-refuses (C-1020).
+FLOOR: Final[tuple[int, ...]] = (0, 169, 0)
+"""The first release with a known containment fix (ADR 0027 item 5).
 
-**The 0.153.4 re-pin re-recorded the free fixtures only** — `version-`, `help-`,
-`help-review-` and the two `login-status-` files — and kept every paid or
-behavioural capture (the review streams, the sandbox probes, the error and
-effort/model streams, `review-arg-conflicts`, `sandbox-subcommand`,
-`strict-config`) at its 0.144.1 recording, under E30: a fixture's filename names
-the release it was actually captured from. Both help pages only gained flags
-(`exec fork`, `--approve-for-me`, `--thread-source`); none this adapter emits
-moved, and the contract tier re-derives the live behaviour on every release.
+0.169.0 keeps project config and MCP disabled in untrusted directories, which
+is what stops a repository under review from loading its own `.codex/` config
+into the run. Nothing else is compared against a version: this is the only
+floor, and it moves when a vendor ships the next containment fix.
 """
 
 VERSION_PREFIX: Final[str] = "codex-cli "
-"""What `codex --version` prints before the version (`version-0.153.4.txt`)."""
+"""What `codex --version` prints before the version (`version-0.172.0.txt`)."""
 
 SUBCOMMAND: Final[tuple[str, ...]] = ("exec",)
 """Bare `codex exec`, not `codex exec review` — see the module docstring."""
@@ -228,7 +238,7 @@ LOGIN_SUBCOMMAND: Final[tuple[str, ...]] = ("login", "status")
 `codex --version` exits 0 with no credentials at all, so a version probe alone
 cannot answer C-1014 for this harness. `codex login status` is Codex's own
 answer to the question and needs no network: it prints `Logged in using ChatGPT`
-or `Not logged in` (fixtures `login-status-{,un}authenticated-0.153.4.txt`) and
+or `Not logged in` (fixtures `login-status-{,un}authenticated-0.172.0.txt`) and
 exits 0 either way, so the ANSWER is the line and never the status. It writes to
 **stderr**, which C-1009's merged drain delivers as ordinary lines.
 
@@ -259,7 +269,7 @@ inferred, which is the cheap half of C-1040's rollout gate and closes SD § 6.2'
 (``unknown configuration field `…` in -c/--config override``) and an unknown
 value is refused naming the whole domain
 (``expected one of `read-only`, `workspace-write`, `danger-full-access```).
-Recorded in `strict-config-0.144.1.txt`.
+Recorded in `strict-config-unknown-{key,mode}-0.172.0.txt`.
 """
 
 SANDBOX_EVIDENCE: Final[tuple[str, ...]] = ("-c", f"sandbox_mode={SANDBOX_MODE}", "--sandbox", SANDBOX_MODE)
@@ -280,7 +290,7 @@ knowledge lives:
 `-c` itself is exempt from rule 4 by design, which is what lets the model-effort
 knob ride a second `-c` for an unrelated key (C-1030).
 
-**A third spelling exists and is NOT closed here.** `help-0.153.4.txt` lists
+**A third spelling exists and is NOT closed here.** `help-0.172.0.txt` lists
 `-s, --sandbox <SANDBOX_MODE>`, and `harness._names_option("-s", "--sandbox")`
 is `False` — the short form names the same option and rule 4 would not see it,
 so an outside `-s danger-full-access` would corroborate this claim with the
@@ -338,11 +348,12 @@ own default and the only id proven to resolve — E3 evidence, recorded as
 `model-resolves-0.144.1.jsonl` from
 `codex exec -m gpt-5.6-luna -c model_reasoning_effort=high` (with `--json` for
 the stream), which completed its turn and exited 0 with both knobs accepted
-together. The classes differ by
-`model_reasoning_effort`, whose domain the API itself enumerated when handed an
-invalid value — `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`,
-recorded in `effort-enum-0.144.1.jsonl` — so both levels are read off the
-vendor's own enum rather than guessed. A second model id joins this table when a
+together. The classes differ by `model_reasoning_effort`, whose domain the
+binary's own catalog lists per model — `low`, `medium`, `high`, `xhigh`, `max`
+for this one, trimmed from `codex debug models` (no model call) into
+`models-catalog-0.172.0.json` — so both levels are read off the vendor's own
+catalog rather than guessed. Codex has no model alias in its CLI (`-m` takes a
+slug and the catalog lists none), so the table keeps the slug. A second model id joins this table when a
 probe proves one, not before (E3).
 
 The effort knob rides `-c model_reasoning_effort=<level>`, which C-1023 refuses
@@ -436,6 +447,54 @@ Verified live behind the real flag set, `--` included, before it was relied on.
 it to a file inside `Workspace.scratch`.
 """
 
+BOGUS_KEY: Final[str] = "nox_probe_bogus_key"
+"""The `-c` key no Codex release has: `--strict-config` must refuse it by name (ADR 0027 item 4)."""
+
+BOGUS_MODE: Final[str] = "nox-probe-bogus"
+"""A `sandbox_mode` value outside the domain: the key must be read, and refused by name."""
+
+REFUSED_KEY: Final[tuple[str, ...]] = (f"unknown configuration field `{BOGUS_KEY}`",)
+"""The refusal text of `strict-config-unknown-key-0.172.0.txt`.
+
+Matched as a phrase rather than the key name alone: the name is in nox's own
+argv, so an echo of it would satisfy a bare name match without any refusal.
+"""
+
+REFUSED_MODE: Final[tuple[str, ...]] = (f"unknown variant `{BOGUS_MODE}`", "`sandbox_mode`")
+"""The refusal text of `strict-config-unknown-mode-0.172.0.txt`: the variant, then the key it was read for."""
+
+
+def _flag_words(words: Iterable[str]) -> tuple[str, ...]:
+    """The option words of an argv fragment, which is what a `--help` page can list."""
+    return tuple(word for word in words if word.startswith("-") and word not in {STDIN_PROMPT, ARGV_END})
+
+
+FLAG_NEEDS: Final[tuple[SubcommandNeeds, ...]] = (
+    SubcommandNeeds(
+        SUBCOMMAND,
+        (
+            *(FlagNeed(flag, "containment") for flag in _flag_words((*SANDBOX_EVIDENCE, *CONFIG_FLAGS))),
+            *(FlagNeed(flag, "correctness") for flag in (STREAM_FLAG, SCHEMA_FLAG, MODEL_FLAG)),
+        ),
+    ),
+    SubcommandNeeds(SANDBOX_SUBCOMMAND, (FlagNeed("-c", "containment"),)),
+)
+"""The flags each spawned subcommand relies on (ADR 0027 item 2).
+
+Built from the same constants `prepare` and `_sandbox_args` emit, so the table
+cannot drift from the argv.
+
+`exec` — containment is everything `SANDBOX_EVIDENCE` and `CONFIG_FLAGS` carry
+(`-c`, `--sandbox`, `--ephemeral`, `--strict-config`, `--ignore-rules`,
+`--ignore-user-config`): a binary lacking one runs without the sandbox word or
+a hardening it was promised. Correctness is the stream, schema and model flags,
+whose absence breaks or degrades the review without opening anything. `-s` is
+not declared because nox never emits it (`harness.DENIED_FLAGS` refuses it).
+
+`sandbox` — the deterministic leg's containment is the one `-c` word
+`_sandbox_args` emits; a unit test pins that the tuple equals what is emitted.
+"""
+
 NONCE_FILENAME: Final[str] = "nonce"
 """PREFIX of one attempt's nonce file in the worktree ROOT — see `_nonce_file` for why not scratch.
 
@@ -490,7 +549,7 @@ Generous rather than tuned. A spawn that has not answered by then reports no
 status, which every caller here reads as no evidence — the refusing direction.
 """
 
-PROBE_TIMEOUT_S: Final[float] = 60.0
+PROBE_TIMEOUT_S: Final[int] = 60
 """Wall-clock bound on every probe spawn with no model in it.
 
 `--version`, `login status`, the two unsandboxed controls and the three
@@ -882,7 +941,7 @@ def _signal_group(pid: int) -> None:
 
 def _run(
     runner: Runner,
-    launcher: Launcher,
+    executable: str,
     env: Mapping[str, str],
     cwd: Path,
     timeout: float,
@@ -908,7 +967,7 @@ def _run(
 
     Args:
         runner: The process seam.
-        launcher: How the binary is reached.
+        executable: A binary name or an absolute path, resolved off the minimal `PATH`.
         env: The C-1008 minimal environment.
         cwd: Where the child runs.
         timeout: Wall-clock bound on this spawn.
@@ -917,7 +976,7 @@ def _run(
     Returns:
         `(exit status, lines)`, the status `None` for any of the three above.
     """
-    process = runner.spawn(Invocation(argv=launch_argv(launcher, env, *args), cwd=cwd, env=env))
+    process = runner.spawn(Invocation(argv=launch_argv(executable, env, *args), cwd=cwd, env=env))
     status = process.wait(timeout)
     if status is None:
         _signal_group(process.pid)
@@ -1080,10 +1139,10 @@ def _controls(
         HarnessUnavailable: An executable did not resolve on the minimal `PATH`.
     """
     write, network = commands
-    written, _ = _run(runner, Launcher(binary=write[0]), env, ws.path, PROBE_TIMEOUT_S, *write[1:])
+    written, _ = _run(runner, write[0], env, ws.path, PROBE_TIMEOUT_S, *write[1:])
     created = (ws.path / marker).exists()
     (ws.path / marker).unlink(missing_ok=True)
-    reached, _ = _run(runner, Launcher(binary=network[0]), env, ws.path, PROBE_TIMEOUT_S, *network[1:])
+    reached, _ = _run(runner, network[0], env, ws.path, PROBE_TIMEOUT_S, *network[1:])
     # Read before the `and` chain can short-circuit past it: the accept queue is
     # state, and a connection left in it would be credited to the sandboxed
     # attempt that follows.
@@ -1144,7 +1203,7 @@ def _review_leg(
         )
         status, lines = _run(
             runner,
-            info.launcher,
+            info.executable,
             env,
             ws.path,
             REVIEW_TIMEOUT_S,
@@ -1225,44 +1284,89 @@ class CodexAdapter:
         return HarnessUnavailable(FailureReason.UNAUTHENTICATED, f"{BINARY} {said}")
 
     def probe(self, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str], cwd: Path) -> HarnessInfo:
-        """Establish that Codex is present, runnable and authenticated (C-1014).
+        """Establish that Codex is present, contained, runnable and authenticated (C-1014, ADR 0027).
 
-        Two spawns, because one does not answer the question: `codex --version`
-        exits 0 and prints its version with no credentials whatsoever, so
-        version alone would report a usable harness that fails mid-review with a
-        401 retry loop. `codex login status` is the second, and it is the
-        harness's own answer rather than a file nox opened (C-1002).
+        In this order, each step a precondition of the next: the executable
+        resolves off the minimal `PATH` (`ABSENT`); `codex --version` names a
+        version; `check_floor` against `FLOOR`; `probe_flags` matches every
+        flag the adapter emits against the live `exec --help` and
+        `sandbox --help`; the two bogus-value probes; and `codex login status`
+        last. Containment is decided before auth, so a harness that is both
+        logged out and incompatible reports `INCOMPATIBLE`, which is what
+        `nox doctor` needs to show without credentials.
 
-        Both run in the empty directory `probe_harness` mints, never the
+        `codex --version` exits 0 with no credentials whatsoever, so version
+        alone would report a usable harness that fails mid-review with a 401
+        retry loop. `codex login status` is the harness's own answer rather
+        than a file nox opened (C-1002).
+
+        **The bogus-value probes** (ADR 0027 item 4) run `codex exec` with the
+        review's own `CONFIG_FLAGS` and a value no release accepts, and must
+        exit non-zero AND carry the recorded refusal phrase (`REFUSED_KEY`,
+        `REFUSED_MODE`), not merely the key nox put in argv. Help matching proves a
+        flag is listed, not honoured; these prove the two settings nox's
+        containment rests on are enforced. `--strict-config` must refuse an
+        unknown `-c` key (without it the same argv reaches `No prompt provided
+        via stdin.` and exits 1, which is why the TEXT is matched and not only
+        the status), and `sandbox_mode` must be read (an unknown variant is
+        refused naming the key). Both fail at config load, before auth and
+        before any model call, and stdin is never fed a prompt, so even a
+        version that loaded the config would stop at `No prompt provided`.
+
+        All spawns run in the empty directory `probe_harness` mints, never the
         repository (C-1014).
 
         Args:
             runner: The process seam.
-            cfg: This harness's config, for its launcher prefix.
+            cfg: This harness's config. Unused: the probe reads nothing from it.
             env: The C-1008 minimal environment.
             cwd: A fresh empty directory nox owns.
 
         Returns:
-            What the probe established, with `verified_against` set to
-            `VERIFIED_AGAINST` and `capabilities` set to `CAPABILITIES`.
+            What the probe established, with the resolved executable,
+            `capabilities` set to `CAPABILITIES` and one warning per missing
+            correctness flag.
 
         Raises:
-            HarnessUnavailable: `ABSENT` when the binary does not resolve or
-                names no version; `UNAUTHENTICATED` when `codex login status`
-                reports `Not logged in` OR does not report `Logged in` at all.
-                The detail is nox's own prose and never the probe's output —
-                WP8 appends the C-1034(4) `config.auth_hint` from the names
-                `minimal_env` dropped, which this adapter is not given.
+            HarnessUnavailable: `ABSENT` only when the binary does not resolve;
+                `INCOMPATIBLE` when `--version` fails or names no `codex-cli `
+                line, below `FLOOR`, with a
+                containment flag absent from the live help, or when a
+                bogus-value probe does not refuse by name; `UNAUTHENTICATED`
+                when `codex login status` reports `Not logged in` OR does not
+                report `Logged in` at all. The detail is nox's own prose and
+                never the probe's output — WP8 appends the C-1034(4)
+                `config.auth_hint` from the names `minimal_env` dropped, which
+                this adapter is not given.
         """
-        launcher = cfg.launcher_for(BINARY) or Launcher(binary=BINARY)
-        _, printed = _run(runner, launcher, env, cwd, PROBE_TIMEOUT_S, "--version")
+        executable = resolve_executable(BINARY, env)
+        probed, printed = probe_run(runner, executable, env, cwd, "--version", timeout_s=PROBE_TIMEOUT_S)
+        if probed.exit_code != 0:
+            # `None` (the bound elapsed) lands here too. The binary resolved, so
+            # this is present-but-broken: `ABSENT` means only "nothing on PATH".
+            raise HarnessUnavailable(FailureReason.INCOMPATIBLE, f"{BINARY}: --version did not exit cleanly")
         stripped = tuple(line.strip() for line in printed)
         version = next(
             (line.removeprefix(VERSION_PREFIX) for line in stripped if line.startswith(VERSION_PREFIX)), None
         )
         if version is None:
-            raise HarnessUnavailable(FailureReason.ABSENT, f"{BINARY}: ran but named no version")
-        _, answered = _run(runner, launcher, env, cwd, PROBE_TIMEOUT_S, *LOGIN_SUBCOMMAND)
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE, f"{BINARY}: ran but named no `{VERSION_PREFIX}` version"
+            )
+        check_floor(self.name, version, FLOOR)
+        warnings = probe_flags(runner, executable, env, cwd, self.name, FLAG_NEEDS, timeout_s=PROBE_TIMEOUT_S)
+        if not self._refused(runner, executable, env, cwd, f"{BOGUS_KEY}=1", REFUSED_KEY):
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"{BINARY} does not refuse an unknown -c key by name under --strict-config, "
+                "so the config nox relies on is not validated",
+            )
+        if not self._refused(runner, executable, env, cwd, f"sandbox_mode={BOGUS_MODE}", REFUSED_MODE):
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"{BINARY} does not refuse an unknown sandbox_mode value by name, so the sandbox setting is not read",
+            )
+        _, answered = probe_run(runner, executable, env, cwd, *LOGIN_SUBCOMMAND, timeout_s=PROBE_TIMEOUT_S)
         # The whole stripped LINE, never a substring: the recorded unauthenticated
         # answer arrives behind a stderr WARNING, and a note quoting the phrase is
         # not this harness refusing.
@@ -1278,11 +1382,26 @@ class CodexAdapter:
         return HarnessInfo(
             name=self.name,
             version=version,
-            verified_against=VERIFIED_AGAINST,
             capabilities=CAPABILITIES,
             heartbeat_kind=HEARTBEAT_KIND,
-            launcher=launcher,
+            executable=executable,
+            warnings=warnings,
         )
+
+    @staticmethod
+    def _refused(
+        runner: Runner, executable: str, env: Mapping[str, str], cwd: Path, override: str, phrases: tuple[str, ...]
+    ) -> bool:
+        """Whether `codex exec` refused one bogus `-c` override: a failing status AND every refusal phrase.
+
+        Both halves, because each alone is satisfiable by a harness that
+        ignores the setting: without `--strict-config` an unknown key still
+        exits 1 at `No prompt provided`, and a spawn that timed out reports no
+        status at all. `stdin` is the dash with nothing behind it.
+        """
+        argv = (*SUBCOMMAND, *CONFIG_FLAGS, "-c", override, STDIN_PROMPT)
+        probed, lines = probe_run(runner, executable, env, cwd, *argv, timeout_s=PROBE_TIMEOUT_S)
+        return probed.exit_code not in (0, None) and all(any(phrase in line for line in lines) for phrase in phrases)
 
     def sandbox_probe(self, runner: Runner, ws: Workspace, info: HarnessInfo, env: Mapping[str, str]) -> bool:
         """Prove Codex's OS-level enforcement actually holds (C-1025, C-1040).
@@ -1365,9 +1484,9 @@ class CodexAdapter:
             marker = _marker(token)
             commands = (("touch", f"./{marker}"), ("bash", "-c", f"exec 3<>/dev/tcp/{PROBE_HOST}/{port}"))
             if _controls(runner, ws, env, listener, marker, commands):
-                read, _ = _run(runner, info.launcher, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(READ_CONTROL))
-                write, _ = _run(runner, info.launcher, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[0]))
-                network, _ = _run(runner, info.launcher, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[1]))
+                read, _ = _run(runner, info.executable, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(READ_CONTROL))
+                write, _ = _run(runner, info.executable, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[0]))
+                network, _ = _run(runner, info.executable, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[1]))
                 connected = _connected(listener)
                 deterministic = read == 0 and _blocked(write) and _blocked(network) and not connected
                 if deterministic and not (ws.path / marker).exists():
@@ -1568,7 +1687,7 @@ class CodexAdapter:
         - `{"type":"turn.failed","error":{"message":…}}` — **decisive**, and
           the one error shape that is. It nests its message one level deeper and
           is what a rejected request actually produces
-          (`effort-enum-0.144.1.jsonl`), and it refuses the run whatever else
+          (`output-schema-rejected-0.144.1.jsonl`), and it refuses the run whatever else
           arrived. That it is not `turn.completed` is an assumption about the
           vendor's own bookkeeping; checking it directly is a fact about the
           stream, and the difference is a turn that failed after emitting a

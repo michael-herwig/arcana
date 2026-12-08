@@ -309,7 +309,7 @@ def _outcome(environ, monkeypatch):
     it — which is the same silence C-1037(2) exists to refuse, one level up.
 
     The config resolver is stubbed, not exercised: `probe_or_skip` reads the
-    USER's `nox.toml` so the contract tier can reach D-s's launcher, and the
+    USER's `nox.toml` so the contract tier honours the user's own settings, and the
     unit tier must not fail or change answer on whatever the developer running
     it happens to have written there.
     """

@@ -1,0 +1,33 @@
+[
+  {
+    "type": "directory",
+    "path": "/home/user/.config/opencode"
+  },
+  {
+    "type": "document",
+    "info": {
+      "permissions": [
+        {
+          "action": "*",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "allow"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "allow"
+        }
+      ]
+    }
+  }
+]

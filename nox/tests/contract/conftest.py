@@ -56,7 +56,10 @@ GATE_ENV: Final[str] = "NOX_CONTRACT"
 """Set to `1` by `task nox:test:contract`. Without it the tier does not run."""
 
 RELEASE_ENV: Final[str] = "NOX_RELEASE"
-"""Set to `1` by `nox:release-gate`. Turns every skip in this tier into a failure."""
+"""Set to `1` by hand for the strict run; the release gate does not run this tier.
+
+Turns every skip in this tier into a failure.
+"""
 
 CONTRACT_DIR: Final[str] = "tests/contract"
 """The directory a node must live under to count toward an adapter (C-1037(3))."""
@@ -328,19 +331,15 @@ def probe_or_skip(harness: str, mode: Mode) -> HarnessInfo:
     dropped: tuple[str, ...] = ()
     try:
         env, dropped = minimal_env(REPO_ROOT, REPO_ROOT / ".nox-contract-probe")
-        # The USER's config, not `HarnessConfig()`. D-s puts OpenCode behind an
-        # `ocx package exec` launcher and it has no binary on `PATH` at all, so
-        # an empty config probes a name that cannot resolve and the whole tier
-        # skips as "absent" on a machine where the harness demonstrably works —
-        # which under `NOX_RELEASE=1` is C-1037(2) failing for a reason that is
-        # nox's own. This is also the config a real review resolves, so the tier
-        # exercises the launcher route rather than a shape only tests take.
+        # The USER's config, not `HarnessConfig()`: it is the config a real review
+        # resolves, so the tier exercises the shape a user runs rather than one
+        # only tests take.
         #
         # `REPO_ROOT`, never `Path.cwd()`: both calls take "the repository under
         # review" and use it to scope T4b, and cwd here is the `nox/` subtree. An
         # `XDG_CONFIG_HOME` pointing at `<repo>/.config` is outside `nox/` and so
         # would pass the refusal, making a branch-authored `nox.toml` the
-        # *trusted* file — whose `launcher` names the binary this then execs.
+        # *trusted* file.
         cfg, warnings = load_config(REPO_ROOT)
         return probe_harness(adapter, SubprocessRunner(), cfg.for_harness(harness), env)
     except ConfigError as exc:
@@ -349,9 +348,9 @@ def probe_or_skip(harness: str, mode: Mode) -> HarnessInfo:
         # a fixture would reach them through neither.
         pytest.fail(f"{harness}: configuration could not be resolved: {exc}")
     except HarnessUnavailable as exc:
-        # The resolver's warnings travel with the absence: a `launcher` dropped
-        # as untrust-gated is exactly why a present harness reads as missing, and
-        # under `NOX_RELEASE=1` that is C-1037(2) failing for a reason of nox's own.
+        # The resolver's warnings travel with the absence: a gated key dropped
+        # as untrusted is the kind of config cause worth naming beside a missing
+        # harness, and under `NOX_RELEASE=1` that is C-1037(2) failing for a reason of nox's own.
         # `api._auth_detail`'s job, done here because this path does not go
         # through `review()`. No adapter composes the C-1034(4) hint — it needs
         # `minimal_env`'s real dropped list, which `Adapter.probe` is never

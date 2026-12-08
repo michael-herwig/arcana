@@ -58,6 +58,12 @@ tasks:
     cmds:
       - uv run --extra dev coverage run -m pytest {{.CLI_ARGS}}
 
+  doctor:
+    desc: Probe every registered harness (no model call); exit 1 if one is incompatible, indeterminate or unsupported
+    cmds:
+      # -P: keep the cwd (a checked-out branch) off sys.path, so only the installed nox imports.
+      - uv run --extra dev python -P -m nox doctor {{.CLI_ARGS}}
+
   test:contract:
     desc: Run the contract tier against real harness binaries (owner's machine only)
     cmds:

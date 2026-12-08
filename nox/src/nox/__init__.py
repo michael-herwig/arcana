@@ -28,7 +28,6 @@ from nox.capability import (
     REQUIRED,
     Capability,
     Enforcement,
-    Launcher,
     ModelClass,
     ModelSpec,
     ModelSpecT,
@@ -68,7 +67,7 @@ from nox.workspace import IsolationError
 # A literal, not `importlib.metadata.version("nox")`: the zipapp stages `src/nox`
 # with no dist-info, and an unrelated PyPI `nox` on the host would answer instead.
 # `tests/test_version.py` asserts it equals `[project] version` in pyproject.toml.
-__version__ = "0.5.1"
+__version__ = "0.7.0"
 
 __all__ = [
     "MIN_TIMEOUT_S",
@@ -86,7 +85,6 @@ __all__ = [
     "Heartbeat",
     "Invocation",
     "IsolationError",
-    "Launcher",
     "Liveness",
     "Mechanism",
     "ModelClass",

@@ -21,6 +21,7 @@ import ast
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -28,17 +29,19 @@ from nox.adapters.copilot import (
     BINARY,
     CONTAINMENT_ARGV,
     DENIED_TOOLS,
+    FLAG_NEEDS,
     MAX_AI_CREDITS,
+    NO_AUTO_UPDATE,
     PINNED_TOOLS,
     PROBE_TIMEOUT_S,
     REVIEW_TOOLS,
-    VERIFIED_AGAINST,
+    VERSION_FLOOR,
     VERSION_PATTERN,
     CopilotAdapter,
     _event,
     _final_answer,
 )
-from nox.capability import Capability, Launcher, ModelSpecT
+from nox.capability import Capability, ModelSpecT
 from nox.config import ConfigError
 from nox.harness import (
     NEVER_EMITTED,
@@ -109,6 +112,7 @@ for `src/` and the reason the guard has to be written from outside it.
 """
 
 EVIDENCE = (
+    "--no-auto-update",
     "--available-tools",
     "view,rg,glob",
     "--deny-tool",
@@ -151,6 +155,7 @@ EMITTED_FLAGS = (
     "--reasoning-effort",
     "--max-ai-credits",
     "-p",
+    "--no-auto-update",
 )
 """Every flag `prepare` emits outside `CONTAINMENT_ARGV`, hand-written from the SD § 6.x-shaped table.
 
@@ -318,12 +323,14 @@ def _workspace(tmp_path: Path, *, env: dict[str, str] | None = None, scope: str 
     )
 
 
+FIXTURE_VERSION = "1.0.91"
+"""The release the free fixtures were recorded from; nothing compares it to a running binary."""
+
+
 def _info(**overrides: object) -> object:
     fields: dict[str, object] = {
         "capabilities": frozenset({Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY}),
-        "version": VERIFIED_AGAINST,
-        "verified_against": VERIFIED_AGAINST,
-        "launcher": Launcher(binary=BINARY),
+        "version": FIXTURE_VERSION,
     }
     fields.update(overrides)
     return info_for("copilot", **fields)  # type: ignore[arg-type]
@@ -353,21 +360,41 @@ def test_the_pinned_tool_list_is_the_one_the_binary_offered():
     assert PINNED_TOOLS == recorded
 
 
-def test_verified_against_is_read_off_the_version_fixture_and_not_a_document():
-    """C-1020/E3: `verified_against` is set from a re-probe, never copied from a document."""
-    banner = _fixture_lines("version-1.0.91.txt")[0]
-    found = VERSION_PATTERN.search(banner)
-    assert found is not None, banner
-    assert found.group(1) == VERIFIED_AGAINST
+def _version_of(lines: list[str]) -> str | None:
+    """What the probe's own parse reads out of `lines`, through the shipped pattern and nothing else."""
+    for line in lines:
+        found = VERSION_PATTERN.match(line)
+        if found:
+            return found.group(1)
+    return None
 
 
-def test_the_version_pattern_survives_the_unconditional_update_line():
-    """C-1020: `--version` prints a banner AND `Run 'copilot update'…`, so the parse is a search."""
-    whole = _fixture("version-1.0.91.txt")
-    assert len(_fixture_lines("version-1.0.91.txt")) > 1, "the second line is the case this pattern exists for"
-    assert VERSION_PATTERN.fullmatch(whole) is None, "a whole-output match would never fire on this shape"
-    found = VERSION_PATTERN.search(whole)
-    assert found is not None and found.group(1) == VERIFIED_AGAINST, "and the search still finds it"
+def test_the_version_is_read_off_the_version_fixture_and_not_a_document():
+    """E3: the pattern reads the recorded banner, never a number copied from a document."""
+    assert _version_of(_fixture_lines("version-1.0.91.txt")) == FIXTURE_VERSION
+
+
+def test_the_version_pattern_ignores_the_unconditional_update_line():
+    """C-1020: `--version` prints a banner AND `Run 'copilot update'…`; only the banner names the version."""
+    lines = _fixture_lines("version-1.0.91.txt")
+    assert len(lines) > 1, "the second line is the case this pattern exists for"
+    assert _version_of(lines[1:]) is None
+
+
+@pytest.mark.parametrize(
+    "noise",
+    [
+        "Node.js 22.3.0 is required",
+        "v20.11.1",
+        "npm warn deprecated foo@9.9.9",
+        "GitHub Copilot CLI is not 1.0.91",
+        "xGitHub Copilot CLI 1.0.91.",
+    ],
+)
+def test_the_version_pattern_anchors_on_copilots_own_banner_line(noise):
+    """A dotted triple elsewhere in the output is not the harness's version (a wrapper or runtime prints its own)."""
+    assert _version_of([noise]) is None
+    assert _version_of([noise, *_fixture_lines("version-1.0.91.txt")]) == FIXTURE_VERSION
 
 
 def test_the_denied_set_is_the_pinned_set_minus_the_review_tools():
@@ -452,6 +479,55 @@ def test_every_flag_this_adapter_emits_exists_in_the_recorded_help(flag):
     """E3: a flag this release does not have is a launch that refuses at runtime; catch it here."""
     help_text = _fixture("help-1.0.91.txt")
     assert re.search(rf"(?m)^\s*{re.escape(flag)}\b", help_text), flag
+
+
+def test_every_flag_the_built_argv_emits_is_declared_as_a_flag_need(tmp_path):
+    """ADR 0027 item 2: a flag the argv emits and `FLAG_NEEDS` omits is one the probe would never check.
+
+    Read off a BUILT argv (with a model and effort, so every optional flag is
+    present), skipping the prompt word, rather than off the constants
+    `FLAG_NEEDS` is derived from.
+    """
+    _, launch = _prepared(tmp_path, cfg=config(model="deep-reasoning"))
+    prompt_at = launch.argv.index("-p") + 1
+    emitted = {word for i, word in enumerate(launch.argv) if i != prompt_at and word.startswith("-")}
+    declared = {need.flag for entry in FLAG_NEEDS for need in entry.needs}
+    assert emitted <= declared, emitted - declared
+    assert declared <= emitted, "a declared flag the argv never emits would refuse a harness for nothing"
+
+
+def test_the_flag_needs_name_the_root_command_with_the_right_roles():
+    """ADR 0027 item 3: containment = the evidence run + `--no-auto-update`; correctness = the rest."""
+    assert [entry.subcommand for entry in FLAG_NEEDS] == [(NO_AUTO_UPDATE,)], "the help spawn is pinned too"
+    roles = {need.flag: need.role for need in FLAG_NEEDS[0].needs}
+    assert {flag for flag, role in roles.items() if role == "containment"} == {
+        "--available-tools",
+        "--deny-tool",
+        "--disable-builtin-mcps",
+        "--no-custom-instructions",
+        "--no-auto-update",
+    }
+    assert {flag for flag, role in roles.items() if role == "correctness"} == {
+        "--output-format",
+        "--model",
+        "--reasoning-effort",
+        "--max-ai-credits",
+        "--no-color",
+        "--log-level",
+        "-p",
+    }
+
+
+def test_the_recorded_help_lists_every_declared_flag():
+    """E3: the fixture the declaration is written from carries all of it, as whole option tokens."""
+    help_text = _fixture("help-1.0.91.txt")
+    for need in FLAG_NEEDS[0].needs:
+        assert re.search(rf"(?<![\w-]){re.escape(need.flag)}(?![\w-])", help_text), need.flag
+
+
+def test_the_version_floor_is_the_fsmonitor_fix_release():
+    """ADR 0027 item 5: CVE-2026-45033 (fsmonitor via a nested bare repo) is fixed in 1.0.43."""
+    assert VERSION_FLOOR == (1, 0, 43)
 
 
 def test_the_credit_bound_is_the_binary_floor_as_a_bare_argv_word():
@@ -571,6 +647,22 @@ def test_the_containment_run_is_the_contiguous_tail_of_the_argv(tmp_path):
     assert launch.argv.count(CONTAINMENT_ARGV[0]) == 1, "one occurrence, so no later copy can win"
 
 
+def test_no_auto_update_heads_the_evidence_run_and_is_emitted_once(tmp_path):
+    """ADR 0027 item 11 + C-1025: the pin is evidence, so a final argv that loses it fails derivation."""
+    _, launch = _prepared(tmp_path)
+    assert launch.argv.count(NO_AUTO_UPDATE) == 1
+    assert EVIDENCE[0] == NO_AUTO_UPDATE
+    plan = CopilotAdapter().containment_plan(config(), _info())  # type: ignore[arg-type]
+    assert plan.argv_evidence[0] == NO_AUTO_UPDATE
+
+
+def test_a_final_argv_missing_no_auto_update_fails_derivation():
+    """C-1025 rule 1: the word is part of the contiguous run, so dropping it nulls both axes."""
+    inv = _inv(BINARY, "-p", "text", *CONTAINMENT_ARGV[1:])
+    derived = _derived(inv, _plan())
+    assert (derived.write_enforcement, derived.network_enforcement) == (None, None)
+
+
 def test_the_launch_declares_no_environment(tmp_path):
     """C-1008: this harness's containment is entirely in argv, so any env key would be unevidenced."""
     _, launch = _prepared(tmp_path)
@@ -629,8 +721,17 @@ def test_the_plan_names_the_argv_run_as_its_evidence_and_no_environment(tmp_path
         ("--available-tools=all",),
         ("--deny-tool", "none"),
         ("--disable-builtin-mcps",),
+        ("--no-auto-update",),
+        ("--no-auto-update=false",),
     ],
-    ids=["allowlist-widened", "allowlist-widened-attached", "deny-cleared", "mcps-respecified"],
+    ids=[
+        "allowlist-widened",
+        "allowlist-widened-attached",
+        "deny-cleared",
+        "mcps-respecified",
+        "pin-respecified",
+        "pin-respecified-attached",
+    ],
 )
 def test_a_later_respecification_of_any_evidence_flag_nulls_both_axes(appended):
     """C-1025 rule 4: a last-wins harness obeys the SECOND spelling, and every evidence word is still present.
@@ -658,6 +759,7 @@ def test_the_equals_spelling_would_leave_the_run_unprotected(tmp_path):
     """
     del tmp_path
     attached = (
+        NO_AUTO_UPDATE,
         f"--available-tools={','.join(REVIEW_TOOLS)}",
         f"--deny-tool={','.join(DENIED_TOOLS)}",
         "--disable-builtin-mcps",
@@ -707,6 +809,20 @@ def test_a_plan_claiming_os_never_derives_os_for_this_adapter(cached):
 # ---------------------------------------------------------------------------
 
 
+def _probing(tmp_path, version_lines=None, *, help_lines=None, help_exit=0):
+    """`(runner, env)` for one probe: a `--version` process, then a root `--help` process.
+
+    The help defaults to the recorded fixture, which carries every declared flag.
+    """
+    bindir = tmp_path / "bin"
+    _executable(bindir, BINARY)
+    runner = FakeRunner(
+        FakeProcess(lines=_fixture_lines("version-1.0.91.txt") if version_lines is None else version_lines),
+        FakeProcess(lines=_fixture_lines("help-1.0.91.txt") if help_lines is None else help_lines, exit_code=help_exit),
+    )
+    return runner, {"PATH": str(bindir)}
+
+
 def test_the_probe_reads_the_version_off_the_first_line_and_declares_two_capabilities(tmp_path):
     """C-1014/C-1013: `--version` under the C-1008 environment in nox's own empty cwd.
 
@@ -715,75 +831,162 @@ def test_the_probe_reads_the_version_off_the_first_line_and_declares_two_capabil
     while `parse` still looks for a fence — every review would resolve
     `indeterminate`. 1.0.82 has no schema flag.
     """
-    bindir = tmp_path / "bin"
-    _executable(bindir, BINARY)
-    runner = FakeRunner(FakeProcess(lines=_fixture_lines("version-1.0.91.txt")))
-    info = CopilotAdapter().probe(runner, config(), {"PATH": str(bindir)}, tmp_path)
+    runner, env = _probing(tmp_path)
+    info = CopilotAdapter().probe(runner, config(), env, tmp_path)
     assert info.name == "copilot"
     assert info.version == "1.0.91"
-    assert info.verified_against == VERIFIED_AGAINST
+    assert info.executable == str((tmp_path / "bin" / BINARY).resolve())
+    assert info.warnings == ()
     assert info.capabilities == frozenset({Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY})
     assert Capability.STRUCTURED_OUTPUT not in info.capabilities
     assert info.heartbeat_kind is Liveness.SEMANTIC
-    assert runner.spawned[0].argv[-1] == "--version"
+    assert [inv.argv[1:] for inv in runner.spawned] == [
+        (NO_AUTO_UPDATE, "--version"),
+        (NO_AUTO_UPDATE, "--help"),
+    ]
+
+
+def test_the_probe_reads_the_banner_line_and_not_a_runtime_line_before_it(tmp_path):
+    """A `Node.js 22.3.0` line ahead of the banner must not become the version the floor is checked against."""
+    runner, env = _probing(tmp_path, ["Node.js 22.3.0 warning", "GitHub Copilot CLI 1.0.91.", "Run 'copilot update'"])
+    assert CopilotAdapter().probe(runner, config(), env, tmp_path).version == "1.0.91"
+    runner, env = _probing(tmp_path, ["Node.js 22.3.0 warning", "Run 'copilot update'"])
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_every_probe_spawn_pins_the_binary_it_describes(tmp_path):
+    """ADR 0027 item 11: an unpinned probe may describe a newer cached build than the one that reviews."""
+    runner, env = _probing(tmp_path)
+    CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert len(runner.spawned) == 2
+    assert all(inv.argv[1] == NO_AUTO_UPDATE for inv in runner.spawned)
 
 
 def test_the_probe_runs_in_the_directory_nox_minted_and_nowhere_else(tmp_path):
     """C-1014: a harness startup never sees repository content — the cwd is core's, not the repo's."""
-    bindir = tmp_path / "bin"
-    _executable(bindir, BINARY)
+    runner, env = _probing(tmp_path)
     empty = tmp_path / "empty"
     empty.mkdir()
-    runner = FakeRunner(FakeProcess(lines=_fixture_lines("version-1.0.91.txt")))
-    CopilotAdapter().probe(runner, config(), {"PATH": str(bindir)}, empty)
-    assert runner.spawned[0].cwd == empty
+    CopilotAdapter().probe(runner, config(), env, empty)
+    assert {inv.cwd for inv in runner.spawned} == {empty}
 
 
-def test_a_version_call_that_does_not_exit_clean_is_absent_rather_than_a_probed_harness(tmp_path):
-    """C-1014/SD § 7.1: `ABSENT` is the reason a consumer degrades to a graceful skip on.
+def test_a_version_call_that_does_not_exit_clean_is_incompatible_never_absent(tmp_path):
+    """C-1014/SD § 7.1: the binary resolved, so a broken `--version` is present-but-unusable, not a missing tool.
 
-    The alternative is a `HarnessInfo` built from whatever partial output a
-    failing startup had already written.
-
-    The `exit_code is None` leg — the wall clock elapsing with the child still
-    running — reaches the same branch and is NOT parametrized here: the probe
-    runs under `harness.probe_run`, so producing that status means letting
-    `supervise` spend a real 30 s wall clock and then signal a fake pid's process
-    group for real. That behaviour is `supervise`'s and is pinned in
-    `tests/unit/test_runner.py`, against an injected clock and kill.
+    `ABSENT` makes a consumer degrade to a graceful skip; reading a copilot that
+    rejects `--no-auto-update` (exit non-zero) as absent would skip a review
+    with no containment verdict. Live-unverified: no copilot binary was available.
     """
     bindir = tmp_path / "bin"
     _executable(bindir, BINARY)
     runner = FakeRunner(FakeProcess(lines=_fixture_lines("version-1.0.91.txt"), exit_code=1))
     with pytest.raises(HarnessUnavailable) as exc:
         CopilotAdapter().probe(runner, config(), {"PATH": str(bindir)}, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert len(runner.spawned) == 1, "no help spawn once the binary failed to name itself"
+
+
+def test_a_version_call_that_times_out_is_incompatible_never_absent(tmp_path, monkeypatch):
+    """`exit_code is None` (the wall clock elapsed) reads exactly as a non-zero status.
+
+    `probe_run` is stubbed: producing the status for real means spending a 30 s
+    wall clock, which `tests/unit/test_runner.py` already pins against an injected clock.
+    """
+    runner, env = _probing(tmp_path)
+    monkeypatch.setattr(
+        "nox.adapters.copilot.probe_run",
+        lambda *a, **k: (SimpleNamespace(exit_code=None), ("GitHub Copilot CLI 1.0.91.",)),
+    )
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_missing_binary_is_the_only_absent(tmp_path):
+    """`ABSENT` is "nothing on PATH" and nothing else."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(FakeRunner(), config(), {"PATH": str(tmp_path / "empty")}, tmp_path)
     assert exc.value.reason is FailureReason.ABSENT
 
 
-def test_a_harness_that_runs_and_names_no_version_probes_with_version_none(tmp_path):
-    """C-1020: `version` is `str | None`, and `None` is what "ran, named nothing" looks like.
+def test_a_harness_that_names_no_version_cannot_show_it_meets_the_floor(tmp_path):
+    """ADR 0027 item 5: a floor nox cannot evaluate is a floor it cannot claim is met, so fail closed.
 
-    Not `ABSENT`: the binary answered. `version_warning` then reports the drift
-    rather than the launch refusing, which is C-1020's own rule.
+    Not `ABSENT`: the binary answered. Refused before any `--help` spawn.
     """
+    runner, env = _probing(tmp_path, ["GitHub Copilot CLI"])
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert len(runner.spawned) == 1
+
+
+@pytest.mark.parametrize(
+    ("banner", "accepted"), [("1.0.42", False), ("0.9.99", False), ("1.0.43", True), ("1.1.0", True)]
+)
+def test_the_floor_is_the_fsmonitor_fix_and_is_checked_before_the_help_is_read(tmp_path, banner, accepted):
+    """ADR 0027 item 5: CVE-2026-45033 is fixed in 1.0.43; a harness below it is refused, not run."""
+    runner, env = _probing(tmp_path, [f"GitHub Copilot CLI {banner}."])
+    if accepted:
+        assert CopilotAdapter().probe(runner, config(), env, tmp_path).version == banner
+        return
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert banner in exc.value.detail
+    assert len(runner.spawned) == 1
+
+
+@pytest.mark.parametrize(
+    "flag",
+    ["--available-tools", "--deny-tool", "--disable-builtin-mcps", "--no-custom-instructions", "--no-auto-update"],
+)
+def test_a_help_page_without_a_containment_flag_refuses_the_harness(tmp_path, flag):
+    """ADR 0027 items 2-3: without the flag the harness is not held, so it is `INCOMPATIBLE`, never run."""
+    help_lines = [line for line in _fixture_lines("help-1.0.91.txt") if flag not in line]
+    runner, env = _probing(tmp_path, help_lines=help_lines)
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert flag in exc.value.detail
+
+
+def test_a_help_page_without_a_correctness_flag_warns_and_still_probes(tmp_path):
+    """ADR 0027 item 3: the review may misbehave without `--reasoning-effort`, but it is not unheld."""
+    help_lines = [line for line in _fixture_lines("help-1.0.91.txt") if "--reasoning-effort" not in line]
+    runner, env = _probing(tmp_path, help_lines=help_lines)
+    info = CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert len(info.warnings) == 1
+    assert "--reasoning-effort" in info.warnings[0]
+
+
+def test_a_help_spawn_that_fails_cannot_establish_the_flags(tmp_path):
+    """ADR 0027 item 3: unreadable help is `INCOMPATIBLE`, not a pass by default."""
+    runner, env = _probing(tmp_path, help_exit=2)
+    with pytest.raises(HarnessUnavailable) as exc:
+        CopilotAdapter().probe(runner, config(), env, tmp_path)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_the_probe_spawns_the_resolved_realpath_it_records(tmp_path):
+    """ADR 0027 item 9: `HarnessInfo.executable` is what the probe ran and what `authorize` will run."""
+    real = tmp_path / "real"
+    _executable(real, BINARY)
     bindir = tmp_path / "bin"
-    _executable(bindir, BINARY)
-    runner = FakeRunner(FakeProcess(lines=["GitHub Copilot CLI"]))
-    assert CopilotAdapter().probe(runner, config(), {"PATH": str(bindir)}, tmp_path).version is None
-
-
-def test_the_probe_goes_through_a_configured_launcher_and_the_info_carries_it(tmp_path):
-    """C-1014/D-s: the prefix is the repository's, the binary is the adapter's — `launcher_for` joins them.
-
-    `HarnessInfo.launcher` must be the one the probe actually used, because it
-    is what `authorize` builds the review's own argv from.
-    """
-    bindir = tmp_path / "bin"
-    _executable(bindir, "wrapper")
-    runner = FakeRunner(FakeProcess(lines=_fixture_lines("version-1.0.91.txt")))
-    info = CopilotAdapter().probe(runner, config(launcher=("wrapper", "--")), {"PATH": str(bindir)}, tmp_path)
-    assert info.launcher == Launcher(binary=BINARY, prefix=("wrapper", "--"))
-    assert runner.spawned[0].argv[1:] == ("--", BINARY, "--version")
+    bindir.mkdir()
+    (bindir / BINARY).symlink_to(real / BINARY)
+    runner = FakeRunner(
+        FakeProcess(lines=_fixture_lines("version-1.0.91.txt")), FakeProcess(lines=_fixture_lines("help-1.0.91.txt"))
+    )
+    info = CopilotAdapter().probe(runner, config(), {"PATH": str(bindir)}, tmp_path)
+    assert info.executable == str((real / BINARY).resolve())
+    assert [inv.argv for inv in runner.spawned] == [
+        (info.executable, NO_AUTO_UPDATE, "--version"),
+        (info.executable, NO_AUTO_UPDATE, "--help"),
+    ]
 
 
 def test_the_classify_table_is_empty_and_declines_every_shape():

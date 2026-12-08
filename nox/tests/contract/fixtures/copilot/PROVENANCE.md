@@ -1,8 +1,8 @@
 # copilot fixtures — how each was recorded (E3)
 
 Every file here came off the installed binary. None was copied from a
-document. `VERIFIED_AGAINST` in `nox/src/nox/adapters/copilot.py` is set from
-`version-1.0.91.txt` and nothing else.
+document. Each file's name carries the release it was recorded from; nothing in
+`nox/src` compares that to a running binary (ADR 0027 item 1).
 
 Binary: `~/.npm-global/bin/copilot`, authenticated. The two free fixtures
 (`version-`, `help-`) were re-recorded from **1.0.83** on 2026-09-06 when the
@@ -27,6 +27,28 @@ Re-recorded from **1.0.91** the same day (auto-update mid-gate); it adds `sandbo
 | `tool-visibility-1.0.82.txt` | **seven** live runs' `toolCount` and offered tool list, one row each, with the permission argv that produced it — the evidence behind emitting `--available-tools`. The last three add a user-configured MCP server (below) |
 | `error-unauthenticated-1.0.82.txt` | the shipped review argv run **through nox's own C-1008 minimal environment** (`task nox:test:contract`): stderr, exit 1, **no JSONL at all**. Not reproducible from an ordinary shell — see below |
 | `review-shaped-1.0.82.txt` | **the shipped argv**: `copilot --no-color --log-level none --output-format json --model gpt-5.6-luna --effort high --max-ai-credits 30 -p '<prompt>' --available-tools view,rg,glob --deny-tool <14 names> --disable-builtin-mcps --no-custom-instructions`. `toolCount: 3`, `reasoningEffort: high`, the model called `view` with no allow flag, exit 0 |
+
+## Live-unverified (ADR 0027 probe contract, 2026-11)
+
+`copilot` was not installed on the machine where the capability probes were
+written, so nothing below was run against a binary. Each is read from
+`help-1.0.91.txt` or the vendor reference
+(`github/docs` `cli-command-reference.md`, fetched read-only) and is proven the
+next time `task nox:test:contract` runs on a machine that has the CLI:
+
+- `--no-auto-update` (ADR 0027 item 11): `help-1.0.91.txt` says it makes Copilot
+  "run the version bundled in the executable you launched rather than a newer
+  previously downloaded one"; the vendor reference says it "prevent[s] a newer
+  cached version from running". Emitted on the review argv and on both probe
+  spawns (`copilot --no-auto-update --version`, `--no-auto-update --help`), so
+  the binary that runs is the one the probe described. Never exercised in a live review.
+- Flag needs (items 2-3): every flag the argv emits is declared in
+  `adapters.copilot.FLAG_NEEDS` and present in `help-1.0.91.txt`; the contract
+  test repeats that against the live `--help`.
+- Version floor 1.0.43 (item 5): CVE-2026-45033, fsmonitor via a nested bare
+  repo. The floor value comes from the advisory, not from a probe.
+- `--model auto` and `--auto-tier` exist in the help page; deliberately not used
+  as model-class aliases (the router, not nox, would pick the reviewer).
 
 ## What was elided from the JSONL fixture, and why
 

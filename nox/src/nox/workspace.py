@@ -67,7 +67,8 @@ SYMLINK_MODE: Final[str] = "120000"
 """Symlink entry mode — dropped by mode, never by name (C-1043)."""
 
 NEUTRALIZE_DIRS: Final[frozenset[str]] = frozenset(
-    {".claude", ".opencode", ".codex", ".cursor"},
+    # `.gemini`: Gemini CLI project settings/extensions; nox has no Gemini adapter, but a harness may read it.
+    {".claude", ".opencode", ".codex", ".cursor", ".gemini"},
 )
 """C-1005 directory names, matched against EVERY path component.
 

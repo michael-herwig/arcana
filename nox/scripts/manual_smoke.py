@@ -113,7 +113,7 @@ MODEL_CLASS: Final[ModelClass] = "fast-balanced"
 Never a literal, and never the same table on both sides: the driver's model
 comes from the *driver's* adapter `MODELS` and the adversary's from the
 *adversary's*. They are not interchangeable — `github-copilot/gpt-5.6-luna`,
-`gpt-5.6-luna` and `claude-haiku-4-5-20251001` all name a class member and none
+`gpt-5.6-luna` and `sonnet` all name a class member and none
 of them resolves under another harness.
 """
 
@@ -168,21 +168,8 @@ DRIVERS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         # `-p` must stay LAST: the prompt is appended as the final argv word and
         # is this flag's value.
         "copilot": ("copilot", "--no-color", "--log-level", "none", "--silent", "--allow-all", "--model", MODEL, "-p"),
-        # The `ocx package exec` form is mandatory. The sibling `ocx exec`
-        # resolves its pin from the *project's* `ocx.toml` and fails outside an
-        # ocx project, which a scratch directory under $TMPDIR is.
-        "opencode": (
-            "ocx",
-            "package",
-            "exec",
-            "ocx.sh/anomalyco/opencode:1.18.22",
-            "--",
-            "opencode",
-            "run",
-            "--auto",
-            "--model",
-            MODEL,
-        ),
+        # Whatever `opencode` PATH resolves — an ocx shim included — runs as the driver.
+        "opencode": ("opencode", "run", "--auto", "--model", MODEL),
     }
 )
 """Registry key → that harness's headless-prompt argv; the prompt is appended last.
@@ -204,7 +191,9 @@ on a machine whose auth store is empty, never `fail`).
 
 Everything else fails, deliberately. `UNSUPPORTED` is a capability or platform
 absence, which on a POSIX box carrying all four shipped adapters is a nox
-regression. `RATE_LIMITED` is a red cell on purpose: a provider's quota is
+regression. `INCOMPATIBLE` fails for the same reason: a missing containment
+flag or an env deny map not shown honoured is the drift this sweep exists to
+catch (ADR 0027). `RATE_LIMITED` is a red cell on purpose: a provider's quota is
 something the operator has to see and re-run, not something a green tally should
 absorb. `INVALID_CONFIG` must never be here — it is what a self-pair that wrongly
 passed `--exclude` returns, and hiding that would make the bug read as weather.

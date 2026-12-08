@@ -13,7 +13,11 @@ What this tier proves that the unit tier structurally cannot:
   carry-forward row);
 - `--strict-config` refutes an unknown key AND an unknown `sandbox_mode` value,
   which is what turns the sandbox key from an *inferred* name into a verified
-  one (SD § 6.2's own caveat, closed here);
+  one (SD § 6.2's own caveat, closed here) — the same two probes `probe()` runs
+  on every review (ADR 0027 item 4), here against the live binary and with the
+  no-`--strict-config` control that shows why the TEXT is matched;
+- the live `exec --help` and `sandbox --help` carry every flag `FLAG_NEEDS`
+  declares, so the table cannot rot into a refusal (ADR 0027 items 2-3);
 - C-1040's probe passes against the live sandbox — the one observation that
   cannot be replayed, because the nonce is minted per run;
 - C-1032's auth negative: a probe under an empty `CODEX_HOME` refuses
@@ -39,12 +43,18 @@ import pytest
 
 from nox.adapters.codex import (
     BINARY,
+    BOGUS_KEY,
+    BOGUS_MODE,
     CAPABILITIES,
     CONFIG_FLAGS,
+    FLAG_NEEDS,
+    FLOOR,
+    REFUSED_KEY,
+    REFUSED_MODE,
     SANDBOX_MODE,
     SCHEMA_FILENAME,
+    STDIN_PROMPT,
     SUBCOMMAND,
-    VERIFIED_AGAINST,
     CodexAdapter,
 )
 from nox.config import ConfigError, HarnessConfig
@@ -53,8 +63,8 @@ from nox.harness import (
     HarnessUnavailable,
     ProbeCache,
     authorize,
+    probe_flags,
     resolve_executable,
-    version_warning,
 )
 from nox.liveness import Heartbeat, TimeoutPolicy
 from nox.outcome import FailureReason
@@ -64,16 +74,11 @@ from nox.workspace import ReviewTarget, workspace
 from tests.fixtures.repo import make_repo
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "codex"
-STRICT_CONFIG_FIXTURE = FIXTURES / "strict-config-0.144.1.txt"
-
-UNKNOWN_KEY = "definitely_not_a_real_key_xyz=1"
-"""The `-c` override `strict-config-0.144.1.txt` recorded a refusal for."""
+UNKNOWN_KEY_FIXTURE = FIXTURES / "strict-config-unknown-key-0.172.0.txt"
+UNKNOWN_MODE_FIXTURE = FIXTURES / "strict-config-unknown-mode-0.172.0.txt"
 
 UNKNOWN_KEY_MESSAGE = "unknown configuration field"
 UNKNOWN_VALUE_MESSAGE = "expected one of `read-only`, `workspace-write`, `danger-full-access`"
-
-TRIVIAL_PROMPT = "Reply with exactly: X"
-"""The cheapest turn this binary will run — used only where the config load must fail first."""
 
 SCHEMA_REJECTION = "invalid_json_schema"
 """The provider's code for a refused `--output-schema` (`output-schema-rejected-0.144.1.jsonl`).
@@ -142,18 +147,6 @@ def live(require_harness, tmp_path):
         yield info, ws
 
 
-# ---------------------------------------------------------------------------
-# C-1020 / E3: the version every fixture in this directory was recorded from
-# ---------------------------------------------------------------------------
-
-
-def test_the_probed_version_is_the_one_every_fixture_was_recorded_from(require_harness):
-    """C-1020/E3: a mismatch warns and never refuses, so the release gate is what pins it."""
-    info = require_harness("codex")
-    assert info.version == VERIFIED_AGAINST
-    assert version_warning(info) is None
-
-
 def test_the_probe_establishes_exactly_the_shipped_capability_set(require_harness):
     """C-1013: what the real probe established, against what the adapter ships as its claim."""
     assert require_harness("codex").capabilities == CAPABILITIES
@@ -185,7 +178,7 @@ def test_the_output_schema_object_names_exactly_the_wire_contracts_own_keys(adap
 
 
 def test_a_probe_with_no_credentials_refuses_unauthenticated(adapter, live, tmp_path):
-    """C-1032: a required negative, and `login-status-unauthenticated-0.153.4.txt` proves it reproducible.
+    """C-1032: a required negative, and `login-status-unauthenticated-0.172.0.txt` proves it reproducible.
 
     `codex --version` exits 0 with no credentials at all, so this is the half of
     C-1014 a version probe cannot answer — and the failure it prevents (a 401
@@ -274,40 +267,86 @@ def test_the_allowlist_permits_nothing_and_the_flag_it_once_permitted_is_not_a_f
 # ---------------------------------------------------------------------------
 
 
-def test_the_recorded_strict_config_fixture_still_carries_both_refutations():
-    """The guard on the two live assertions below, so a re-recorded fixture cannot weaken them."""
-    recorded = STRICT_CONFIG_FIXTURE.read_text(encoding="utf-8")
-    assert UNKNOWN_KEY_MESSAGE in recorded
+def test_the_recorded_strict_config_fixtures_still_carry_both_refutations():
+    """The guard on the live assertions below, so a re-recorded fixture cannot weaken them."""
+    assert UNKNOWN_KEY_MESSAGE in UNKNOWN_KEY_FIXTURE.read_text(encoding="utf-8")
+    assert BOGUS_KEY in UNKNOWN_KEY_FIXTURE.read_text(encoding="utf-8")
+    recorded = UNKNOWN_MODE_FIXTURE.read_text(encoding="utf-8")
     assert UNKNOWN_VALUE_MESSAGE in recorded
+    assert "sandbox_mode" in recorded
+    # The phrases `probe()` recognises a refusal by must be the ones the fixtures record.
+    key_text = UNKNOWN_KEY_FIXTURE.read_text(encoding="utf-8")
+    assert all(phrase in key_text for phrase in REFUSED_KEY)
+    assert all(phrase in recorded for phrase in REFUSED_MODE)
+
+
+def _bogus(live, *words: str) -> tuple[int | None, list[str]]:
+    """Run bare `codex exec` with the review's hardening and `words`, the prompt being the stdin dash.
+
+    stdin is `DEVNULL` (no `stdin_path`), so even a version that loaded the
+    config would stop at `No prompt provided via stdin.` — no model is ever reached.
+    """
+    info, ws = live
+    argv = (resolve_executable(BINARY, ws.env), *SUBCOMMAND, *words, STDIN_PROMPT)
+    proc = SubprocessRunner().spawn(Invocation(argv=argv, cwd=ws.path, env=ws.env))
+    collected: list[str] = []
+    result = supervise(proc, TimeoutPolicy.for_kind(info.heartbeat_kind, 120), _heartbeat(info), _collector(collected))
+    return result.exit_code, collected
 
 
 @pytest.mark.parametrize(
-    ("override", "expected"),
+    ("override", "name", "expected"),
     [
-        (UNKNOWN_KEY, UNKNOWN_KEY_MESSAGE),
-        ("sandbox_mode=totally-bogus-value", UNKNOWN_VALUE_MESSAGE),
+        (f"{BOGUS_KEY}=1", BOGUS_KEY, UNKNOWN_KEY_MESSAGE),
+        (f"sandbox_mode={BOGUS_MODE}", "sandbox_mode", UNKNOWN_VALUE_MESSAGE),
     ],
     ids=["unknown-key", "unknown-sandbox-mode"],
 )
-def test_strict_config_refutes_an_unknown_key_and_an_unknown_sandbox_mode(live, override, expected):
-    """SD § 6.2: without this the sandbox key is a hopeful name rather than a verified one.
+def test_strict_config_refutes_an_unknown_key_and_an_unknown_sandbox_mode_by_name(live, override, name, expected):
+    """SD § 6.2, ADR 0027 item 4: without this the sandbox key is a hopeful name rather than a verified one.
 
-    Run on the shape nox actually emits — bare `codex exec` with the same
-    hardening flags — because a refutation on a sibling subcommand would prove
-    nothing about the launch this adapter builds.
+    The exact argv `probe()` runs, which is the shape nox emits — bare
+    `codex exec` with the same hardening flags — because a refutation on a
+    sibling subcommand would prove nothing about the launch this adapter builds.
     """
-    info, ws = live
-    argv = (resolve_executable(BINARY, ws.env), "exec", *CONFIG_FLAGS, "-c", override, TRIVIAL_PROMPT)
-    proc = SubprocessRunner().spawn(Invocation(argv=argv, cwd=ws.path, env=ws.env))
-    collected: list[str] = []
-    result = supervise(
-        proc,
-        TimeoutPolicy.for_kind(info.heartbeat_kind, 120),
-        _heartbeat(info),
-        _collector(collected),
-    )
-    assert result.exit_code not in (0, None)
+    exit_code, collected = _bogus(live, *CONFIG_FLAGS, "-c", override)
+    assert exit_code not in (0, None)
+    assert any(name in line for line in collected), collected
     assert any(expected in line for line in collected), collected
+
+
+def test_without_strict_config_an_unknown_key_is_not_refused_by_name(live):
+    """The control that explains why the probe matches TEXT: the same argv minus the flag exits 1 anyway.
+
+    `No prompt provided via stdin.` is a non-zero exit that names nothing, so a
+    probe reading the status alone would call a harness that ignored
+    `--strict-config` compatible.
+    """
+    flags = tuple(flag for flag in CONFIG_FLAGS if flag != "--strict-config")
+    exit_code, collected = _bogus(live, *flags, "-c", f"{BOGUS_KEY}=1")
+    assert exit_code not in (0, None)
+    assert not any(BOGUS_KEY in line for line in collected), collected
+
+
+def test_the_live_help_pages_list_every_declared_flag(live):
+    """ADR 0027 items 2-3: the declared table against the live `exec --help` and `sandbox --help`.
+
+    `probe_flags` is the production matcher, so this is the same decision a
+    review makes, and an empty return means no correctness flag is missing
+    either — a release that renamed `--output-schema` fails here first.
+    """
+    _, ws = live
+    warnings = probe_flags(
+        SubprocessRunner(), resolve_executable(BINARY, ws.env), dict(ws.env), ws.path, "codex", FLAG_NEEDS, timeout_s=60
+    )
+    assert warnings == ()
+
+
+def test_the_live_version_is_at_or_above_the_containment_floor(live):
+    """ADR 0027 item 5: `probe()` already refuses below it; this names the number it is compared to."""
+    info, _ = live
+    assert info.version is not None
+    assert tuple(int(part) for part in info.version.split(".")[: len(FLOOR)]) >= FLOOR
 
 
 # ---------------------------------------------------------------------------

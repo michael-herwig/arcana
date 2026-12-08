@@ -51,7 +51,7 @@ def _review(
         reason=reason,
         harness="claude",
         harness_version="2.1.252",
-        verified_against="2.1.252",
+        harness_path="/usr/bin/claude",
         model=None,
         model_class=None,
         heartbeat=_heartbeat() if heartbeat is None else heartbeat,
@@ -92,6 +92,7 @@ def test_failure_reason_carries_the_full_closed_member_set():
         "KILLED",
         "ISOLATION_FAILED",
         "UNSUPPORTED",
+        "INCOMPATIBLE",
         "INVALID_CONFIG",
     }
 
@@ -200,7 +201,7 @@ def test_review_carries_warnings_and_model_class_fields():
     review = _review()
     assert review.warnings == ()
     assert isinstance(review.warnings, tuple)
-    assert _review(warnings=("verified_against mismatch",)).warnings == ("verified_against mismatch",)
+    assert _review(warnings=("a probe advisory",)).warnings == ("a probe advisory",)
 
 
 @pytest.mark.parametrize("name", ["warnings", "detail"])
@@ -355,7 +356,7 @@ def test_review_fields():
         "reason",
         "harness",
         "harness_version",
-        "verified_against",
+        "harness_path",
         "model",
         "model_class",
         "heartbeat",

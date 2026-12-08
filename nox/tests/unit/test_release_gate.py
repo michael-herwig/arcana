@@ -14,6 +14,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 import nox
 
 NOX = Path(__file__).resolve().parents[2]
@@ -35,22 +37,21 @@ STEPS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("uv sync --locked", re.compile(r"uv sync --locked")),
     ("task nox:verify", re.compile(r"nox:verify")),
     ("grim build nox/nox-review", re.compile(r"grim build nox/nox-review")),
-    ("contract tier under NOX_RELEASE", re.compile(r"nox:test:contract")),
     ("task nox:build", re.compile(r"nox:build\b")),
     ("artifact is non-empty", re.compile(r"test -s")),
     ("published file set", re.compile(r"SKILL\.md")),
 )
 
-GUARD_EVENT = "github.event_name == 'push'"
-GUARD_REF = "startsWith(github.ref, 'refs/tags/')"
+REAL_ONLY = "if: ${{ !inputs.dry-run }}"
+DRY_ONLY = "if: ${{ inputs.dry-run }}"
 
-# Steps that must never run on a manual dispatch: they verify, build, or ship.
+# Steps that build, verify or ship: on the real path only, never on a dry run.
 RELEASE_MARKERS = (
+    "uv sync --locked",
+    "task nox:verify",
     "task nox:build",
     "test -s",
-    "github.ref_name",
-    # The publish steps spell the ref as "$GITHUB_REF_NAME" rather than as an
-    # Actions expression, so this is what keeps them inside the guard scan.
+    "nox/pyproject.toml",
     "grim publish",
 )
 
@@ -88,7 +89,7 @@ def _tagged_versions(repo: Path = REPO) -> list[tuple[int, ...]]:
     **`--merged origin/main`, not every local `v*`.** A bare tag listing reads
     the developer's own refs, so ambient state decided the verdict below: a
     local-only `v0.9.9` on a feature commit failed this module, and with it
-    release-gate step [4/9], on a tag `origin` never carried. The train is what
+    release-gate step [4/8], on a tag `origin` never carried. The train is what
     the rule is about. `ls-remote` would answer the same question and needs the
     network, which the unit tier may not; a tag `origin/main` cannot reach is
     not a release this repository has cut. When `origin/main` is absent — a
@@ -99,7 +100,7 @@ def _tagged_versions(repo: Path = REPO) -> list[tuple[int, ...]]:
     `publish.yml` runs `task nox:verify` ON the tag push, after `--atomic` has
     landed `main` and the tag together — so there, the version under test is
     tagged by construction, and v0.4.1's first run failed this module on its
-    own tag. The gate's local step [4/9] runs before any tag exists and is
+    own tag. The gate's local step [4/8] runs before any tag exists and is
     unchanged by the exemption.
     """
 
@@ -160,15 +161,15 @@ def _commit_all(repo, env) -> None:
         assert done.returncode == 0, done.stderr
 
 
-def _reach_step_nine(tmp_path, repo, env) -> dict[str, str]:
-    """Shim the tools steps 3-7 shell out to, and lay down the artifact step 8 wants.
+def _reach_last_step(tmp_path, repo, env) -> dict[str, str]:
+    """Shim the tools steps 3-6 shell out to, and lay down the artifact step 7 wants.
 
-    Step 9 is the only step this fixture exists to reach, and running steps 3-7
+    Step 8 is the only step this fixture exists to reach, and running steps 3-6
     for real would mean `uv sync` and a whole `task nox:verify` inside a
     throwaway repo that carries no sources at all. So `uv`, `task` and `grim`
     become no-op shims on PATH — the cheapest route that still runs, for real,
     everything the gate script itself owns: git in step 1, the `test -s` of
-    step 8, and the `find` scan of step 9.
+    step 7, and the `find` scan of step 8.
     """
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -204,11 +205,58 @@ def _run_gate(repo, env, version: str | None = None) -> tuple[int, str]:
     return result.returncode, result.stdout + result.stderr
 
 
-def _full_guard(block: str) -> bool:
-    for line in block.split("\n"):
-        if "if:" in line and GUARD_REF in line:
-            return GUARD_EVENT in line
-    return False
+def _unguarded_release_steps(text: str) -> list[str]:
+    """First line of every release step that lacks the exact real-path guard."""
+    out = []
+    for block in _workflow_steps(text):
+        lines = [line.strip() for line in _uncommented(block).split("\n")]
+        hit = [m for m in RELEASE_MARKERS if any(m in line for line in lines)]
+        # The manual dry run only validates manifests, so `grim publish` is its sole marker.
+        if not hit or (DRY_ONLY in lines and hit == ["grim publish"]):
+            continue
+        if REAL_ONLY not in lines:
+            out.append(lines[0])
+    return out
+
+
+def _checkout_ref(text: str) -> str | None:
+    match = re.search(r"uses: actions/checkout@.*\n(?:.*\n)*?\s+ref: (.+)", _uncommented(text))
+    return match.group(1).strip() if match else None
+
+
+def _block(text: str, key: str, indent: int) -> list[str]:
+    """Lines under `key:` at `indent`, up to the next line at that indent or less."""
+    lines = _uncommented(text).split("\n")
+    head = " " * indent + key + ":"
+    start = next((i for i, line in enumerate(lines) if line.rstrip() == head), None)
+    if start is None:
+        return []
+    body = []
+    for line in lines[start + 1 :]:
+        if line.strip() and len(line) - len(line.lstrip()) <= indent:
+            break
+        body.append(line)
+    return body
+
+
+def _triggers(text: str) -> set[str]:
+    return {
+        line.strip().rstrip(":")
+        for line in _block(text, "on", 0)
+        if line.startswith("  ") and not line.startswith("   ")
+    }
+
+
+def _dispatch_dry_run_default(text: str) -> str | None:
+    body = "\n".join(_block(text, "workflow_dispatch", 2))
+    for line in _block(body, "dry-run", 6):
+        if line.strip().startswith("default:"):
+            return line.split(":", 1)[1].strip()
+    return None
+
+
+def _environments(text: str) -> set[str]:
+    return set(re.findall(r"^\s*environment:\s*(\S+)", _uncommented(text), re.M))
 
 
 def test_the_release_path_files_all_exist():
@@ -216,7 +264,7 @@ def test_the_release_path_files_all_exist():
         assert path.is_file(), path
 
 
-def test_the_gate_script_is_strict_moves_to_the_repo_root_and_runs_nine_steps_in_order():
+def test_the_gate_script_is_strict_moves_to_the_repo_root_and_runs_eight_steps_in_order():
     """C-1037(4). `task nox:release-gate` runs with cwd `nox/`, so the `cd` is load-bearing."""
     text = GATE.read_text(encoding="utf-8")
     body = _uncommented(text)
@@ -238,6 +286,8 @@ def test_a_dry_run_of_the_gate_prints_every_step_in_order_and_exits_zero():
     )
     assert result.returncode == 0, result.stdout + result.stderr
     _assert_in_order(_order(result.stdout))
+    # Maintainer decision 2026-11-27: the contract tier is run by hand, never by the gate.
+    assert "nox:test:contract" not in result.stdout
 
 
 def test_the_gate_halts_on_the_first_failing_step(tmp_path):
@@ -247,7 +297,7 @@ def test_the_gate_halts_on_the_first_failing_step(tmp_path):
     executes nothing, so neither observes the halt. Here step 1's dirty-tree arm
     fails by construction — a throwaway repo with an uncommitted file — and
     every later step label must be absent from the output. Step 2 would *pass*
-    in this repo, so a broken halt is visible as `[2/9]` rather than only as a
+    in this repo, so a broken halt is visible as `[2/8]` rather than only as a
     later failure. The exit code is the other half: the release task chains on
     it, so a halt that exits 0 is not a halt.
     """
@@ -255,10 +305,10 @@ def test_the_gate_halts_on_the_first_failing_step(tmp_path):
     (repo / "dirt.txt").write_text("uncommitted\n", encoding="utf-8")
 
     code, output = _run_gate(repo, env)
-    assert "[1/9]" in output, output
+    assert "[1/8]" in output, output
     assert "the working tree is not clean" in output, output
-    for number in range(2, 10):
-        assert f"[{number}/9]" not in output, output
+    for number in range(2, 9):
+        assert f"[{number}/8]" not in output, output
     assert code != 0, output
 
 
@@ -277,10 +327,10 @@ def test_the_gate_refuses_a_clean_tree_that_is_not_on_main(tmp_path):
     assert renamed.returncode == 0, renamed.stderr
 
     code, output = _run_gate(repo, env)
-    assert "[1/9]" in output, output
+    assert "[1/8]" in output, output
     assert "releases are cut from main" in output, output
     assert "sidequest" in output, output
-    assert "[2/9]" not in output, output
+    assert "[2/8]" not in output, output
     assert code != 0, output
 
 
@@ -302,7 +352,7 @@ def test_the_tag_scan_ignores_a_local_tag_the_release_train_never_carried(tmp_pa
 
     `git tag --list 'v*'` reads whatever is in `refs/tags/`, so a scratch tag
     nobody pushed decides whether this module passes — a local-only `v0.9.9`
-    did, and took release-gate step [4/9] with it. Modelled the way it happens:
+    did, and took release-gate step [4/8] with it. Modelled the way it happens:
     `origin/main` is where the fetched train stops, and the local branch has
     moved past it carrying a tag of its own.
 
@@ -355,15 +405,15 @@ def test_the_version_agreement_accepts_the_version_the_subtree_carries(tmp_path)
     """
     repo, env = _gate_repo(tmp_path)
     _, output = _run_gate(repo, env, f"v{nox.__version__}")
-    assert "[2/9]" in output, output
+    assert "[2/8]" in output, output
     assert "version disagreement" not in output, output
-    assert "[3/9]" in output, output
+    assert "[3/8]" in output, output
 
 
 def test_the_version_agreement_reads_the_file_its_own_remedy_names(tmp_path):
-    """Step [2/9] told the operator to edit `nox/src/nox/__init__.py` and never opened it.
+    """Step [2/8] told the operator to edit `nox/src/nox/__init__.py` and never opened it.
 
-    The drift was caught — but at step [4/9], after `uv sync --locked` and a
+    The drift was caught — but at step [4/8], after `uv sync --locked` and a
     whole `task nox:verify`, and as a failing unit test rather than as a release
     refusal. A gate whose remedy names a file it does not read teaches the wrong
     thing about where the check lives, and pays minutes for a comparison that
@@ -382,10 +432,10 @@ def test_the_version_agreement_reads_the_file_its_own_remedy_names(tmp_path):
     _commit_all(repo, env)
 
     code, output = _run_gate(repo, env, f"v{nox.__version__}")
-    assert "[2/9]" in output, output
+    assert "[2/8]" in output, output
     assert "version disagreement" in output, output
     assert "99.99.99" in output, output
-    assert "[3/9]" not in output, output
+    assert "[3/8]" not in output, output
     assert code != 0, output
 
 
@@ -398,46 +448,46 @@ def test_the_version_agreement_refuses_a_version_the_files_do_not_carry(tmp_path
     """
     repo, env = _gate_repo(tmp_path)
     code, output = _run_gate(repo, env, "v99.99.99")
-    assert "[2/9]" in output, output
+    assert "[2/8]" in output, output
     assert "version disagreement" in output, output
-    assert "[3/9]" not in output, output
+    assert "[3/8]" not in output, output
     assert code != 0, output
 
 
-def test_the_gate_passes_all_nine_steps_and_exits_zero_on_the_published_file_set(tmp_path):
-    """C-1037(4): the positive control for step 9, and for the chain reaching it.
+def test_the_gate_passes_all_eight_steps_and_exits_zero_on_the_published_file_set(tmp_path):
+    """C-1037(4): the positive control for step 8, and for the chain reaching it.
 
     Every other run in this module stops early, so this is the one observation
     that a gate refusing *everything* — or exiting non-zero unconditionally —
     cannot produce.
     """
     repo, env = _gate_repo(tmp_path)
-    env = _reach_step_nine(tmp_path, repo, env)
+    env = _reach_last_step(tmp_path, repo, env)
 
     code, output = _run_gate(repo, env)
-    assert "[9/9]" in output, output
-    assert "all nine steps passed" in output, output
+    assert "[8/8]" in output, output
+    assert "all eight steps passed" in output, output
     assert code == 0, output
 
 
 def test_the_published_file_set_refuses_an_extra_file_in_the_skill_directory(tmp_path):
-    """C-1037(4), step 9: `grim` packs the directory whole and is gitignore-blind.
+    """C-1037(4), step 8: `grim` packs the directory whole and is gitignore-blind.
 
     Anything stale sitting in `nox/nox-review/` is therefore a *published* file,
     so the set must be exactly `SKILL.md` and `scripts/nox.pyz`. The extra is
-    committed, not left loose, so step 1 stays green and step 9 is the only
+    committed, not left loose, so step 1 stays green and step 8 is the only
     thing that can refuse.
     """
     repo, env = _gate_repo(tmp_path)
-    env = _reach_step_nine(tmp_path, repo, env)
+    env = _reach_last_step(tmp_path, repo, env)
     (repo / "nox" / "nox-review" / "stale.md").write_text("left over from a previous release\n", encoding="utf-8")
     _commit_all(repo, env)
 
     code, output = _run_gate(repo, env)
-    assert "[9/9]" in output, output
+    assert "[8/8]" in output, output
     assert "does not hold exactly the two files" in output, output
     assert "stale.md" in output, output
-    assert "all nine steps passed" not in output, output
+    assert "all eight steps passed" not in output, output
     assert code != 0, output
 
 
@@ -466,21 +516,94 @@ def test_release_prepare_prints_the_git_commands_and_never_runs_them():
     assert offenders == []
 
 
-def test_every_tag_guard_also_pins_the_event_name():
-    """`workflow_dispatch` accepts a tag ref, so `startsWith` alone is not a tag push."""
-    text = PUBLISH.read_text(encoding="utf-8")
-    guarded = [line.strip() for line in text.split("\n") if GUARD_REF in line]
-    assert guarded, "no release step is guarded by the tag ref at all"
-    assert [line for line in guarded if GUARD_EVENT not in line] == []
+# Release design: f5e0ceff (T8P5.2, .agents/plans/plan_hex_web_console_t8_flip_release.md,
+# "publish.yml as workflow_call"). adr_0027 superseded C-1037's release-blocking
+# tier, so the old tag-push guard (event_name == 'push' && startsWith(ref, tags))
+# is gone: the guard is `inputs.dry-run`. Mutation cases below keep each check honest.
+_PUBLISH_TEXT = PUBLISH.read_text(encoding="utf-8")
+
+
+def _mutate(old: str, new: str, count: int = 1) -> str:
+    assert old in _PUBLISH_TEXT, old
+    return _PUBLISH_TEXT.replace(old, new, count)
 
 
 def test_every_release_step_of_the_workflow_is_guarded():
-    unguarded = [
-        block.split("\n")[0].strip()
-        for block in _workflow_steps(PUBLISH.read_text(encoding="utf-8"))
-        if "workflow_dispatch" not in block and any(m in block for m in RELEASE_MARKERS) and not _full_guard(block)
-    ]
-    assert unguarded == []
+    """f5e0ceff: each build/verify/ship step carries exactly `if: ${{ !inputs.dry-run }}`.
+
+    A step guarded by `${{ inputs.dry-run }}` (the manual dry run) is not a release step.
+    """
+    assert _unguarded_release_steps(_PUBLISH_TEXT) == []
+
+
+@pytest.mark.parametrize("marker", ["task nox:verify", "task nox:build", "test -s", "uv sync --locked", "--announce"])
+def test_a_release_step_without_the_guard_is_caught(marker):
+    """Mutation proof for the guard check: dropping one guard turns it red."""
+    lines = _PUBLISH_TEXT.split("\n")
+    for i, line in enumerate(lines):
+        if marker in line and not line.lstrip().startswith("#"):
+            j = i
+            while REAL_ONLY not in lines[j]:
+                j -= 1
+            del lines[j]
+            break
+    else:
+        raise AssertionError(marker)
+    assert _unguarded_release_steps("\n".join(lines)) != []
+
+
+def test_a_dry_run_only_guard_on_a_release_step_is_caught():
+    wrong = _mutate(
+        "- name: Verify\n        if: ${{ !inputs.dry-run }}", "- name: Verify\n        if: ${{ inputs.dry-run }}"
+    )
+    assert _unguarded_release_steps(wrong) != []
+    assert (
+        _unguarded_release_steps(_mutate("- name: Verify\n        if: ${{ !inputs.dry-run }}\n", "- name: Verify\n"))
+        != []
+    )
+
+
+def test_the_real_path_checks_out_the_release_tag_not_the_caller_sha():
+    """f5e0ceff: a real publish builds `refs/tags/v{inputs.version}`; only a dry run uses `github.sha`."""
+    expected = "${{ inputs.dry-run && github.sha || format('refs/tags/v{0}', inputs.version) }}"
+    assert _checkout_ref(_PUBLISH_TEXT) == expected
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "${{ github.sha }}",
+        "${{ inputs.dry-run && github.sha || github.sha }}",
+        "${{ format('refs/tags/v{0}', inputs.version) }}",
+    ],
+)
+def test_a_checkout_that_drifts_from_the_tag_is_caught(ref):
+    mutated = re.sub(r"(\n\s+ref: ).*", lambda m: m.group(1) + ref, _PUBLISH_TEXT, count=1)
+    assert _checkout_ref(mutated) != _checkout_ref(_PUBLISH_TEXT)
+
+
+def test_the_only_triggers_are_workflow_call_and_workflow_dispatch_and_dispatch_defaults_to_dry_run():
+    """f5e0ceff: no push or tag trigger; a manual dispatch is a dry run unless asked otherwise."""
+    assert _triggers(_PUBLISH_TEXT) == {"workflow_call", "workflow_dispatch"}
+    assert _dispatch_dry_run_default(_PUBLISH_TEXT) == "true"
+
+
+def test_a_push_trigger_or_a_real_default_dispatch_is_caught():
+    assert _triggers(_mutate("on:\n", "on:\n  push:\n")) != {"workflow_call", "workflow_dispatch"}
+    flipped = _PUBLISH_TEXT.replace("required: false\n        default: true", "required: false\n        default: false")
+    assert flipped != _PUBLISH_TEXT
+    assert _dispatch_dry_run_default(flipped) != "true"
+
+
+def test_the_release_jobs_name_no_environment():
+    """f5e0ceff: publish.yml names no `environment:` today (approval lives in the calling release workflow).
+
+    Pinned as the empty set so adding or removing one is a visible change here.
+    """
+    assert _environments(_PUBLISH_TEXT) == set()
+    assert _environments(
+        _mutate("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    environment: release\n")
+    ) == {"release"}
 
 
 def test_every_action_is_pinned_to_a_commit_sha():

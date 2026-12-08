@@ -44,7 +44,7 @@ def _review(**overrides) -> Review:
         "reason": None,
         "harness": "claude",
         "harness_version": "1.0.0",
-        "verified_against": "1.0.0",
+        "harness_path": "/usr/bin/claude",
         "model": "stub-model-1",
         "model_class": "deep-reasoning",
         "heartbeat": Heartbeat(kind=Liveness.SEMANTIC, last_activity_at=0.0, last_byte_at=0.0),
@@ -258,3 +258,8 @@ def test_the_log_is_opened_nofollow_so_a_planted_symlink_is_not_written_through(
 def test_the_log_module_exports_only_its_documented_surface():
     """C-1021: `CALL_LOG_NAME`, `call_log_path` and `record` — the mode constant stays private."""
     assert sorted(log.__all__) == ["CALL_LOG_NAME", "call_log_path", "record"]
+
+
+def test_the_suite_never_resolves_the_call_log_outside_its_temp_dir(tmp_path_factory):
+    """The autouse state-dir fixture keeps every test off the user's real call log."""
+    assert call_log_path().is_relative_to(tmp_path_factory.getbasetemp())

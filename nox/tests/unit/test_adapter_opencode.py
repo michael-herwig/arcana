@@ -1,4 +1,4 @@
-"""The OpenCode adapter: launcher probe, config-deny containment, argv shaping, event parsing.
+"""The OpenCode adapter: PATH probe, config-deny containment, argv shaping, event parsing.
 
 C-1007(opencode), C-1010, C-1011, C-1012(opencode), C-1013, C-1014(a3), C-1016,
 C-1018, C-1019, C-1020, C-1023, C-1025, C-1028, C-1030(opencode), C-1034(4),
@@ -27,12 +27,13 @@ from nox.adapters import ADAPTERS, load, opencode
 from nox.adapters.opencode import (
     ALLOWED_TOOLS,
     CONFIG_ENV,
+    PROFILE_TOOLS,
     PURE_FLAG,
-    VERIFIED_AGAINST,
+    STANDALONE_FLAG,
     OpenCodeAdapter,
     deny_config,
 )
-from nox.capability import Capability, Launcher
+from nox.capability import Capability
 from nox.config import AUTH_ENV_HINTS, AUTH_HINT_TRAILER, ConfigError
 from nox.harness import (
     DENIED_FLAGS,
@@ -51,24 +52,21 @@ from nox.harness import (
     derive_containment,
     enforced_read_only,
     indeterminate,
+    police_passthrough,
     reason_for_exit,
-    version_warning,
 )
 from nox.liveness import SILENCE_S, Heartbeat, Liveness
 from nox.outcome import FailureReason
 from nox.prompt import Scope, render
 from nox.runner import Invocation
 from nox.workspace import Workspace
-from tests.unit.stubs import FakeProcess, FakeRunner, config
+from tests.unit.stubs import FakeProcess, FakeRunner, config, info_for
 
 adapter: Adapter = OpenCodeAdapter()
 """The protocol assertion, as `stubs.py` makes it: a signature drift fails here."""
 
 FIXTURES = Path(__file__).resolve().parents[1] / "contract" / "fixtures" / "opencode"
 """The committed 1.18.22 recordings. E3 makes these authoritative over SD § 6.3."""
-
-LAUNCHER_PREFIX = ("ocx", "package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--")
-"""D-s's launcher prefix, spelled out — `opencode` follows the `--`."""
 
 PROMPT_FILE = "prompt.md"
 """`review_prompt`'s name inside `ws.scratch`, as a literal rather than an import."""
@@ -142,7 +140,7 @@ def _executable(directory: Path, name: str) -> Path:
     return path
 
 
-def _env(tmp_path: Path, *, binaries: tuple[str, ...] = ("ocx",)) -> dict[str, str]:
+def _env(tmp_path: Path, *, binaries: tuple[str, ...] = ("opencode",)) -> dict[str, str]:
     bindir = tmp_path / "bin"
     for name in binaries:
         _executable(bindir, name)
@@ -155,17 +153,58 @@ def _cwd(tmp_path: Path) -> Path:
     return directory
 
 
-def _ok_probe() -> tuple[FakeProcess, FakeProcess]:
-    """The two spawns of a healthy probe: a version line, then a configured provider."""
+AUTH_LISTED = ('[{"provider":"github-copilot"}]',)
+"""A non-empty 2.x `auth list` array. The element shape was never recorded (the capture machine has
+no integration) and the adapter reads only that the array is non-empty, so this is a literal."""
+
+
+def _v1(
+    *, version: str = "version-1.18.22.txt", auth: str = "providers-list-authenticated-1.18.22.txt"
+) -> tuple[FakeProcess, ...]:
+    """The four spawns of a healthy 1.x probe: version, root help, `run --help`, the provider list."""
     return (
-        FakeProcess(_lines("version-1.18.22.txt"), 0),
-        FakeProcess(_lines("providers-list-authenticated-1.18.22.txt"), 0),
+        FakeProcess(_lines(version), 0),
+        FakeProcess(_lines("help-1.18.22.txt"), 0),
+        FakeProcess(_lines("run-help-1.18.22.txt"), 0),
+        FakeProcess(_lines(auth), 0),
+    )
+
+
+def _v2(**replace: FakeProcess) -> tuple[FakeProcess, ...]:
+    """The six spawns of a healthy 2.x probe, any of which a test may swap by name."""
+    spawns = {
+        "version": FakeProcess(_lines("version-2.3.2.txt"), 0),
+        "help": FakeProcess(_lines("help-2.3.2.txt"), 0),
+        "run_help": FakeProcess(_lines("run-help-v2-2.3.2.txt"), 0),
+        "config": FakeProcess(_lines("debug-config-standalone-2.3.2.json"), 0),
+        "agents": FakeProcess(_lines("debug-agents-standalone-2.3.2.json"), 0),
+        "auth": FakeProcess(AUTH_LISTED, 0),
+    }
+    assert set(replace) <= set(spawns)
+    return tuple({**spawns, **replace}.values())
+
+
+def _narrowed_v2(cfg):
+    """The 2.x probe spawns for `cfg`: the recorded listings with the payload's allows rewritten to its own."""
+    tools = OpenCodeAdapter()._tools(cfg, "2")
+    rules = json.loads(deny_config(tools, "2"))["permissions"]
+    document = json.loads(_fixture("debug-config-standalone-2.3.2.json"))
+    document[1]["info"]["permissions"] = rules
+    agents = json.loads(_fixture("debug-agents-standalone-2.3.2.json"))
+    for agent in agents:
+        old = agent["permissions"]
+        cut = max(i for i, r in enumerate(old) if (r["action"], r["resource"], r["effect"]) == ("*", "*", "deny"))
+        tail = [r for r in old[cut + 1 :] if r["effect"] == "deny"]
+        agent["permissions"] = [*old[: cut + 1], *rules[1:], *tail]
+    return _v2(
+        config=FakeProcess(json.dumps(document).splitlines(), 0),
+        agents=FakeProcess(json.dumps(agents).splitlines(), 0),
     )
 
 
 def _probe(tmp_path: Path, *processes: FakeProcess, cfg=None, env=None):
-    runner = FakeRunner(*(processes or _ok_probe()))
-    settings = config(launcher=LAUNCHER_PREFIX) if cfg is None else cfg
+    runner = FakeRunner(*(processes or _v1()))
+    settings = config() if cfg is None else cfg
     info = OpenCodeAdapter().probe(
         runner,
         settings,
@@ -201,12 +240,12 @@ def _workspace(tmp_path: Path, *, env=None, scope: Scope = "code-diff") -> Works
     )
 
 
-def _live(tmp_path: Path, *, cfg=None, scope: Scope = "code-diff", instructions=None):
-    """Probe, plan and prepare one launch in core's own call order."""
-    settings = config(launcher=LAUNCHER_PREFIX) if cfg is None else cfg
+def _live(tmp_path: Path, *, cfg=None, scope: Scope = "code-diff", instructions=None, profile: str = "1"):
+    """Probe, plan and prepare one launch in core's own call order, on one profile's recorded output."""
+    settings = config() if cfg is None else cfg
     env = _env(tmp_path)
     subject = OpenCodeAdapter()
-    _, info = _probe(tmp_path, cfg=settings, env=env)
+    _, info = _probe(tmp_path, *(_narrowed_v2(settings) if profile == "2" else _v1()), cfg=settings, env=env)
     ws = _workspace(tmp_path, env=env, scope=scope)
     plan = subject.containment_plan(settings, info)
     launch = subject.prepare(ws, info, settings, instructions)
@@ -267,13 +306,17 @@ def test_the_argv_visible_containment_control_is_the_one_flag_this_adapter_emits
     assert PURE_FLAG == "--pure"
 
 
-def test_verified_against_is_the_release_every_committed_fixture_was_recorded_from():
-    """E3, C-1020: `verified_against` comes from the fixtures, never from a document."""
+def test_every_committed_fixture_was_recorded_from_one_of_the_two_profiles_releases():
+    """E3: the fixture names carry the release; nothing in `src/` compares it to a running binary."""
     recorded = sorted(
         {match.group(1) for path in FIXTURES.iterdir() if (match := re.search(r"-(\d+\.\d+\.\d+)\.\w+$", path.name))}
     )
-    assert recorded == ["1.18.22"], f"the fixture set names more than one release: {recorded}"
-    assert VERIFIED_AGAINST == "1.18.22"
+    assert recorded == ["1.18.22", "2.3.2"], f"the fixture set names an unexpected release: {recorded}"
+
+
+def test_the_profile_2_containment_word_is_the_private_server_flag():
+    """ADR 0027 item 10: the shared service ignores the deny variable, so this word is the mechanism's precondition."""
+    assert STANDALONE_FLAG == "--standalone"
 
 
 def test_the_registry_name_is_also_the_passthrough_and_hint_key():
@@ -318,6 +361,20 @@ def test_the_two_containment_reopeners_are_denied():
     assert PASSTHROUGH_ALLOW["opencode"] == frozenset()
 
 
+@pytest.mark.parametrize("flag", ["--no-standalone", "--server"])
+def test_the_2x_standalone_reopeners_are_denied_and_never_emitted(flag):
+    """ADR 0027 item 10: both words would let a 2.x run reach a server that ignores the env deny payload.
+
+    `--no-standalone` is yargs' negation of `--standalone`, which would stay
+    contiguous in argv (the `--no-pure` hole); `--server` connects to an
+    existing server, whose config the payload never reaches.
+    """
+    assert flag in DENIED_FLAGS
+    assert flag in NEVER_EMITTED
+    with pytest.raises(ConfigError, match="refused unconditionally"):
+        police_passthrough("opencode", [flag, "x"], ("--standalone",))
+
+
 def test_the_registry_resolves_this_adapter_by_its_key():
     """C-1024: the core flow reaches an adapter through `load()` and nothing else."""
     assert isinstance(load("opencode"), OpenCodeAdapter)
@@ -331,9 +388,9 @@ def test_the_shipped_model_table_is_provider_prefixed_for_both_classes():
     }
 
 
-def test_the_classification_table_records_the_one_observed_name_as_undecidable():
+def test_the_classification_table_records_both_observed_names_as_undecidable():
     """C-1012, SD § 7.1a: a recorded key holding `None` reads as observed-and-undecidable."""
-    assert dict(OpenCodeAdapter.CLASSIFY) == {"UnknownError": None}
+    assert dict(OpenCodeAdapter.CLASSIFY) == {"UnknownError": None, "provider.no-route": None}
 
 
 # ---------------------------------------------------------------------------
@@ -357,86 +414,92 @@ def _permission_map(rendered: str) -> dict[str, Any]:
 
 def test_the_deny_config_is_deny_first_with_the_allowed_names_added_back():
     """C-1007: a wildcard deny fails toward refusal when the permission vocabulary grows."""
-    permissions = _permission_map(deny_config(("read", "grep", "glob", "list")))
+    permissions = _permission_map(deny_config(("read", "grep", "glob", "list"), "1"))
     assert permissions["*"] == "deny"
     for tool in ("read", "grep", "glob", "list"):
         assert permissions[tool] != "deny"
 
 
-def test_the_deny_config_never_asks():
+@pytest.mark.parametrize("profile", ["1", "2"])
+def test_the_deny_config_never_asks(profile):
     """C-1007: a headless run has nobody to ask, so an `ask` rule is a hang."""
-    assert "ask" not in deny_config(("read", "grep", "glob", "list"))
+    assert "ask" not in deny_config(("read", "grep", "glob"), profile)
 
 
-def test_the_deny_config_separators_are_pinned_so_the_value_cannot_move_with_a_default():
+@pytest.mark.parametrize("profile", ["1", "2"])
+def test_the_deny_config_separators_are_pinned_so_the_value_cannot_move_with_a_default(profile):
     """C-1025: `derive_containment` matches the value EXACTLY, so its rendering is the contract."""
-    rendered = deny_config(("read",))
+    rendered = deny_config(("read",), profile)
     assert ", " not in rendered
     assert '": ' not in rendered
 
 
-def test_narrowing_the_tool_set_changes_the_rendered_value():
+@pytest.mark.parametrize("profile", ["1", "2"])
+def test_narrowing_the_tool_set_changes_the_rendered_value(profile):
     """C-1016: config can only remove a name, and removing one must be visible in the evidence."""
-    assert deny_config(("read",)) != deny_config(("read", "grep", "glob", "list"))
+    assert deny_config(("read",), profile) != deny_config(("read", "grep", "glob"), profile)
+
+
+def test_the_v1_payload_is_the_permission_map():
+    """The 1.x dialect, spelled out as a literal rather than rebuilt from the module."""
+    assert deny_config(("read", "grep"), "1") == '{"permission":{"*":"deny","read":"allow","grep":"allow"}}'
+
+
+def test_the_v2_payload_is_the_native_permissions_array_deny_first():
+    """ADR 0027 item 10: native 2.x shape, the `*` deny first so the allows after it win (last match wins)."""
+    assert deny_config(("read", "grep"), "2") == (
+        '{"permissions":[{"action":"*","resource":"*","effect":"deny"},'
+        '{"action":"read","resource":"*","effect":"allow"},'
+        '{"action":"grep","resource":"*","effect":"allow"}]}'
+    )
+
+
+def test_the_v2_default_payload_is_the_document_the_recorded_binary_listed():
+    """E3: 2.3.2 loaded this exact payload as a `document` source, rules verbatim."""
+    recorded = [s for s in json.loads(_fixture("debug-config-standalone-2.3.2.json")) if s["type"] == "document"]
+    assert [json.loads(deny_config(PROFILE_TOOLS["2"], "2"))["permissions"]] == [
+        source["info"]["permissions"] for source in recorded
+    ]
+
+
+def test_the_v2_tool_set_has_no_list_permission():
+    """2.x agents show `read`, `grep`, `glob` only; `list` stays a valid `tools_allowed` name for 1.x."""
+    assert PROFILE_TOOLS["2"] == ("read", "grep", "glob")
+    assert PROFILE_TOOLS["1"] == ALLOWED_TOOLS
 
 
 # ---------------------------------------------------------------------------
-# `probe` — C-1014(a3), C-1020, C-1034(4)
+# `probe`, profile 1 — C-1014(a3), C-1020, C-1034(4), ADR 0027 items 2, 3, 5
 # ---------------------------------------------------------------------------
 
 
-def test_both_probe_spawns_go_through_the_configured_launcher(tmp_path):
-    """C-1014, D-s: `launch_argv` resolves the PREFIX's head — that is what `execve` runs."""
-    runner, _ = _probe(tmp_path)
-    resolved = str((tmp_path / "bin" / "ocx").resolve())
-    assert len(runner.spawned) == 2
-    for inv in runner.spawned:
-        assert inv.argv[0] == resolved
-        assert inv.argv[1:6] == ("package", "exec", "ocx.sh/anomalyco/opencode:1.18.22", "--", "opencode")
+def test_every_probe_spawn_runs_the_resolved_binary(tmp_path):
+    """C-1014, ADR 0027 item 9: what PATH resolves is what runs, and `argv[0]` is its realpath."""
+    runner, info = _probe(tmp_path)
+    resolved = str((tmp_path / "bin" / "opencode").resolve())
+    assert info.executable == resolved
+    assert [inv.argv for inv in runner.spawned] == [
+        (resolved, "--version"),
+        (resolved, "--help"),
+        (resolved, "run", "--help"),
+        (resolved, "--pure", "providers", "list"),
+    ]
 
 
-def test_both_probe_spawns_carry_the_pure_flag(tmp_path):
-    """C-1025: no path this adapter can take differs from the one the review takes.
-
-    Not because the flag guards the probe — the contract tier observed that a
-    `--version` loads no plugin whatever the flag, and that a `run` loads one
-    whatever the flag. `probe_cwd`'s empty directory is what makes the question
-    moot; this keeps the argv shape uniform so the C-1025 digest's launcher and
-    evidence factors describe every spawn.
-    """
-    runner, _ = _probe(tmp_path)
-    assert len(runner.spawned) == 2
-    for inv in runner.spawned:
-        assert "--pure" in inv.argv
-
-
-def test_the_first_spawn_asks_for_the_version_and_the_second_preflights_the_providers(tmp_path):
-    """C-1014, C-1034(4): presence first, then the authentication preflight."""
-    runner, _ = _probe(tmp_path)
-    first, second = (inv.argv[6:] for inv in runner.spawned)
-    assert "--version" in first
-    assert second[-2:] == ("providers", "list")
-
-
-def test_both_probe_spawns_run_inside_the_directory_core_passed(tmp_path):
+def test_every_probe_spawn_runs_inside_the_directory_core_passed(tmp_path):
     """C-1014: the cwd is the caller's, never the repository the adapter happens to sit in."""
     runner, _ = _probe(tmp_path)
     directory = _cwd(tmp_path)
-    assert [inv.cwd for inv in runner.spawned] == [directory, directory]
+    assert {inv.cwd for inv in runner.spawned} == {directory}
     assert directory != Path.cwd()
 
 
-def test_probe_harness_mints_and_removes_the_empty_directory_both_spawns_share(tmp_path):
-    """C-1014 end to end: `probe_harness` is the sanctioned route and it owns the directory.
-
-    Driven through core rather than by passing a path directly, so the property
-    the wrapper exists for — a harness startup never sees repository content —
-    is exercised on the real call path.
-    """
+def test_probe_harness_mints_and_removes_the_empty_directory_every_spawn_shares(tmp_path):
+    """C-1014 end to end: `probe_harness` is the sanctioned route and it owns the directory."""
     from nox.harness import probe_harness
 
-    runner = FakeRunner(*_ok_probe())
-    probe_harness(OpenCodeAdapter(), runner, config(launcher=LAUNCHER_PREFIX), _env(tmp_path))
+    runner = FakeRunner(*_v1())
+    probe_harness(OpenCodeAdapter(), runner, config(), _env(tmp_path))
     cwds = {inv.cwd for inv in runner.spawned}
     assert len(cwds) == 1
     (minted,) = cwds
@@ -444,22 +507,31 @@ def test_probe_harness_mints_and_removes_the_empty_directory_both_spawns_share(t
     assert not minted.exists()
 
 
-def test_the_recorded_version_line_is_the_probed_version(tmp_path):
-    """C-1020, E3: the version comes off the real 1.18.22 recording, not a document."""
+def test_a_1x_probe_records_the_profile_the_version_and_no_warning(tmp_path):
+    """E3: the version comes off the real 1.18.22 recording; the flags it lists are all present."""
     _, info = _probe(tmp_path)
-    assert info.version == "1.18.22"
-    assert version_warning(info) is None
+    assert (info.profile, info.version, info.warnings) == ("1", "1.18.22", ())
 
 
-def test_a_zero_exit_naming_no_version_warns_rather_than_refusing(tmp_path):
-    """C-1020: an unknown version is not evidence of a mismatch and never refuses."""
-    _, info = _probe(
-        tmp_path,
-        FakeProcess(("ocx: using cached package ocx.sh/anomalyco/opencode:1.18.22",), 0),
-        FakeProcess(_lines("providers-list-authenticated-1.18.22.txt"), 0),
-    )
-    assert info.version is None
-    assert version_warning(info) is None
+def test_a_1x_zero_exit_naming_no_version_is_refused_because_the_floor_cannot_be_shown_met(tmp_path):
+    """ADR 0027 item 5: fail closed. A floor nox cannot evaluate is a floor it cannot claim is met."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("ocx: using cached package",), 0), *_v1()[1:])
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "no supported OpenCode profile" in exc.value.detail
+
+
+@pytest.mark.parametrize(("version", "refused"), [("1.18.21", True), ("1.18.22", False), ("1.19.6", False)])
+def test_the_1x_floor_is_the_release_that_fixed_the_advisory(tmp_path, version, refused):
+    """ADR 0027 item 5: GHSA-632h-h47v-g4x4 is fixed in 1.18.22; nothing else is a version check."""
+    processes = (FakeProcess((version,), 0), *_v1()[1:])
+    if refused:
+        with pytest.raises(HarnessUnavailable) as exc:
+            _probe(tmp_path, *processes)
+        assert exc.value.reason is FailureReason.INCOMPATIBLE
+    else:
+        _, info = _probe(tmp_path, *processes)
+        assert info.version == version
 
 
 @pytest.mark.parametrize(
@@ -467,65 +539,77 @@ def test_a_zero_exit_naming_no_version_warns_rather_than_refusing(tmp_path):
     [FakeProcess(("1.18.22",), 1), FakeProcess((), 0)],
     ids=["non-zero-exit", "no-output"],
 )
-def test_a_harness_that_did_not_run_is_absent(tmp_path, process):
-    """C-1014: `ABSENT` is reserved for a binary that did not run — SD § 7.1's graceful skip."""
+def test_a_resolved_binary_whose_version_call_fails_is_incompatible_never_absent(tmp_path, process):
+    """C-1014: `ABSENT` is only "nothing on PATH"; a binary that resolved and then failed is present-but-broken."""
     with pytest.raises(HarnessUnavailable) as exc:
         _probe(tmp_path, process)
-    assert exc.value.reason is FailureReason.ABSENT
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
 
 
-def test_an_unresolvable_launcher_head_is_absent(tmp_path):
-    """C-1014, D-s: what `execve` runs is the wrapper, so an absent wrapper is an absent harness."""
+def test_an_unresolvable_binary_is_absent(tmp_path):
+    """C-1014: a binary nothing on the minimal PATH names is an absent harness."""
     with pytest.raises(HarnessUnavailable) as exc:
         _probe(tmp_path, env={"PATH": str(tmp_path / "empty-bin"), "HOME": str(tmp_path)})
     assert exc.value.reason is FailureReason.ABSENT
 
 
-def test_no_configured_launcher_still_reaches_a_bare_binary(tmp_path):
-    """D-s: `launcher_for` returning `None` is "no wrapper", not "an unresolvable launcher".
+def test_the_probe_records_the_realpath_of_a_shim(tmp_path):
+    """ADR 0027 item 9: a shim on PATH is run as it resolves, and the resolved path is recorded."""
+    real = tmp_path / "real"
+    _executable(real, "opencode")
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    (shims / "opencode").symlink_to(real / "opencode")
+    runner = FakeRunner(*_v1())
+    info = OpenCodeAdapter().probe(runner, config(), {"PATH": str(shims), "HOME": str(tmp_path)}, _cwd(tmp_path))
+    assert info.executable == str((real / "opencode").resolve())
+    assert runner.spawned[0].argv == (info.executable, "--version")
 
-    Chosen reading of the `probe` docstring, which names an *unresolvable*
-    launcher as `ABSENT` and says nothing about an absent one: with no prefix
-    configured the adapter spawns `opencode` itself, and resolution of that
-    name is what decides `ABSENT`.
-    """
-    env = _env(tmp_path, binaries=("opencode",))
-    runner = FakeRunner(*_ok_probe())
-    info = OpenCodeAdapter().probe(runner, config(), env, _cwd(tmp_path))
-    assert info.launcher == Launcher(binary="opencode")
-    assert runner.spawned[0].argv[0] == str((tmp_path / "bin" / "opencode").resolve())
-    assert runner.spawned[0].argv[1] == "--pure"
+
+def test_a_shims_own_version_line_does_not_become_the_harnesss(tmp_path):
+    """The wrapper prints first, so the LAST whole-line version is the harness's."""
+    _, info = _probe(tmp_path, FakeProcess(("0.9.1", "1.18.22"), 0), *_v1()[1:])
+    assert info.version == "1.18.22"
+
+
+@pytest.mark.parametrize(
+    ("line", "version"),
+    [("opencode v2.3.2", "2.3.2"), ("opencode 2.3.2", "2.3.2"), ("v1.18.22", "1.18.22"), ("1.18.22", "1.18.22")],
+)
+def test_the_version_reader_accepts_the_banner_2x_prints_and_the_bare_1x_line(tmp_path, line, version):
+    """E3: 2.3.2 prints `opencode v2.3.2`, 1.18.22 a bare `1.18.22`."""
+    rest = _v2()[1:] if version.startswith("2") else _v1()[1:]
+    _, info = _probe(tmp_path, FakeProcess((line,), 0), *rest)
+    assert info.version == version
+
+
+def test_a_wrappers_prefixed_line_is_not_a_version(tmp_path):
+    """The prefix allowed is the word `opencode` and nothing else, so a shim's banner never answers."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("ocx 2.3.2",), 0), *_v2()[1:])
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_the_2x_version_fixture_is_the_banner_the_reader_was_written_against():
+    assert _fixture("version-2.3.2.txt").strip() == "opencode v2.3.2"
 
 
 def test_no_provider_row_is_unauthenticated(tmp_path):
     """C-1034(4): the honest answer where the provider rode `GITHUB_TOKEN` and C-1008 dropped it."""
     with pytest.raises(HarnessUnavailable) as exc:
-        _probe(
-            tmp_path,
-            FakeProcess(_lines("version-1.18.22.txt"), 0),
-            FakeProcess(_lines("providers-list-unauthenticated-1.18.22.txt"), 0),
-        )
+        _probe(tmp_path, *_v1(auth="providers-list-unauthenticated-1.18.22.txt"))
     assert exc.value.reason is FailureReason.UNAUTHENTICATED
 
 
 def test_the_unauthenticated_detail_names_the_hints_and_the_trailer(tmp_path):
     """C-1034(4): names, never values, and every pattern this harness ships."""
     with pytest.raises(HarnessUnavailable) as exc:
-        _probe(
-            tmp_path,
-            FakeProcess(_lines("version-1.18.22.txt"), 0),
-            FakeProcess(_lines("providers-list-unauthenticated-1.18.22.txt"), 0),
-        )
+        _probe(tmp_path, *_v1(auth="providers-list-unauthenticated-1.18.22.txt"))
     detail = exc.value.detail
     for hint in AUTH_ENV_HINTS["opencode"]:
         assert hint in detail
     assert detail.endswith(AUTH_HINT_TRAILER)
-
-
-def test_a_configured_provider_is_not_refused(tmp_path):
-    """C-1034(4): the preflight asks the positive question — a provider row is present."""
-    _, info = _probe(tmp_path)
-    assert info.name == "opencode"
+    assert "did not forward" not in detail
 
 
 def test_the_authenticated_fixture_carries_the_string_a_credential_count_check_would_trip_on(tmp_path):
@@ -536,98 +620,371 @@ def test_the_authenticated_fixture_carries_the_string_a_credential_count_check_w
     assert info.name == "opencode"
 
 
-def test_a_double_digit_credential_count_with_a_provider_row_is_not_refused(tmp_path):
-    """C-1034(4) regression: a substring check for `0 credentials` also matches `10 credentials`."""
-    _, info = _probe(
-        tmp_path,
-        FakeProcess(_lines("version-1.18.22.txt"), 0),
-        FakeProcess(("┌  Credentials", "│", "└  10 credentials", "", "●  GitHub Copilot GITHUB_TOKEN"), 0),
-    )
+@pytest.mark.parametrize(
+    "rows",
+    [
+        ("┌  Credentials", "│", "└  10 credentials", "", "●  GitHub Copilot GITHUB_TOKEN"),
+        ("\x1b[0m", "●  GitHub Copilot \x1b[90mapi", "└  1 credentials"),
+    ],
+    ids=["double-digit-count", "colour-coded"],
+)
+def test_a_provider_row_is_a_provider_row_however_the_listing_is_dressed(tmp_path, rows):
+    """C-1034(4): a substring check for `0 credentials` also matches `10 credentials`; the live binary colours rows."""
+    _, info = _probe(tmp_path, *_v1()[:3], FakeProcess(rows, 0))
     assert info.name == "opencode"
 
 
-def test_a_providers_preflight_that_did_not_run_is_absent(tmp_path):
-    """C-1014: a broken launcher is not a missing credential, and only one of the two has a remedy."""
-    with pytest.raises(HarnessUnavailable) as exc:
-        _probe(tmp_path, FakeProcess(_lines("version-1.18.22.txt"), 0), FakeProcess(("ocx: cache error",), 1))
-    assert exc.value.reason is FailureReason.ABSENT
-
-
-def test_the_unauthenticated_detail_never_claims_a_variable_was_actually_dropped(tmp_path):
-    """C-1034(4), C-1035: `probe` is not given `minimal_env`'s dropped list, so it may not assert one."""
+def test_a_provider_glyph_in_shim_noise_is_not_a_provider_row(tmp_path):
+    """C-1034(4): the merged stream carries a shim's own output, and it is not the listing."""
     with pytest.raises(HarnessUnavailable) as exc:
         _probe(
             tmp_path,
-            FakeProcess(_lines("version-1.18.22.txt"), 0),
-            FakeProcess(_lines("providers-list-unauthenticated-1.18.22.txt"), 0),
-        )
-    assert "did not forward" not in (exc.value.detail or "")
-
-
-def test_a_provider_glyph_in_launcher_noise_is_not_a_provider_row(tmp_path):
-    """C-1034(4): the merged stream carries the launcher's own output, and it is not the listing."""
-    with pytest.raises(HarnessUnavailable) as exc:
-        _probe(
-            tmp_path,
-            FakeProcess(_lines("version-1.18.22.txt"), 0),
+            *_v1()[:3],
             FakeProcess(("ocx: fetching ● ocx.sh/anomalyco/opencode:1.18.22", "└  0 credentials"), 0),
         )
     assert exc.value.reason is FailureReason.UNAUTHENTICATED
 
 
-def test_a_colour_coded_provider_row_is_still_a_provider_row(tmp_path):
-    """C-1034(4): the live binary colours this listing; the committed fixtures are stripped."""
-    _, info = _probe(
-        tmp_path,
-        FakeProcess(_lines("version-1.18.22.txt"), 0),
-        FakeProcess(("\x1b[0m", "●  GitHub Copilot \x1b[90mapi", "└  1 credentials"), 0),
-    )
-    assert info.name == "opencode"
+@pytest.mark.parametrize(
+    ("version_lines", "named"),
+    [(("1.18.22",), "1.18.22"), (("ocx: cached", "1.19.0-rc.1x"), "1.19.0-rc.1x")],
+    ids=["bare-version", "prerelease"],
+)
+def test_a_providers_preflight_that_failed_on_a_present_binary_is_unsupported(tmp_path, version_lines, named):
+    """C-1014: the binary ran and listed its flags, so a failed preflight is not `ABSENT`."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(version_lines, 0), *_v1()[1:3], FakeProcess(("DESCRIPTION",), 1))
+    assert exc.value.reason is FailureReason.UNSUPPORTED
+    assert named in exc.value.detail
+    assert "exited 1" in exc.value.detail
 
 
-def test_the_launchers_own_version_line_does_not_become_the_harnesss(tmp_path):
-    """C-1020: the wrapper prints first, so the LAST whole-line version is the harness's."""
-    _, info = _probe(
-        tmp_path,
-        FakeProcess(("0.9.1", "1.18.22"), 0),
-        FakeProcess(_lines("providers-list-authenticated-1.18.22.txt"), 0),
-    )
-    assert info.version == "1.18.22"
+def test_a_1x_run_help_without_pure_is_incompatible(tmp_path):
+    """ADR 0027 item 3: `--pure` is the 1.x containment flag, so its absence refuses."""
+    run_help = tuple(line for line in _lines("run-help-1.18.22.txt") if "--pure" not in line)
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v1()[:2], FakeProcess(run_help, 0), *_v1()[3:])
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "--pure" in exc.value.detail
+
+
+def test_a_1x_run_help_without_a_correctness_flag_warns_and_still_probes(tmp_path):
+    """ADR 0027 item 3: `--variant` missing costs a warning, never the run."""
+    run_help = tuple(line for line in _lines("run-help-1.18.22.txt") if "--variant" not in line)
+    _, info = _probe(tmp_path, *_v1()[:2], FakeProcess(run_help, 0), *_v1()[3:])
+    assert len(info.warnings) == 1
+    assert "--variant" in info.warnings[0]
 
 
 def test_the_probe_is_bounded_by_its_wall_clock_and_not_by_a_silence_window(tmp_path):
     """C-1010: a probe emits no events, so a silence window over them could never reset."""
     runner, _ = _probe(tmp_path)
     assert SILENCE_S[Liveness.PROCESS_ONLY] is None
-    assert len(runner.spawned) == 2
+    assert len(runner.spawned) == 4
 
 
-def test_the_established_capabilities_are_the_deny_set_alone(tmp_path):
+@pytest.mark.parametrize("profile", ["1", "2"])
+def test_the_established_capabilities_are_the_deny_set_alone(tmp_path, profile):
     """C-1013: absence is the default — the deny is a convention and there is no schema flag."""
-    _, info = _probe(tmp_path)
+    _, _, info, _, _ = _live(tmp_path, profile=profile)
     assert info.capabilities == frozenset({Capability.ENUMERABLE_DENY})
     assert Capability.ENFORCED_READ_ONLY not in info.capabilities
     assert Capability.STRUCTURED_OUTPUT not in info.capabilities
+    assert info.heartbeat_kind is Liveness.SEMANTIC
 
 
-def test_the_launch_gate_passes_without_enforced_read_only(tmp_path):
+@pytest.mark.parametrize("profile", ["1", "2"])
+def test_the_launch_gate_passes_without_enforced_read_only(tmp_path, profile):
     """C-1013: `REQUIRED` does not carry it, so the run is stamped `False` rather than refused."""
-    subject, ws, info, plan, launch = _live(tmp_path)
+    subject, ws, info, plan, launch = _live(tmp_path, profile=profile)
     _, derived = authorize(subject, launch, ws, info, plan, ProbeCache(), FakeRunner())
     assert check_capabilities(info, derived) is None
     assert enforced_read_only(info) is False
 
 
-def test_the_liveness_kind_is_the_structured_event_stream(tmp_path):
-    """C-1010: `--format json` is one event per line, so silence over events is meaningful."""
-    _, info = _probe(tmp_path)
-    assert info.heartbeat_kind is Liveness.SEMANTIC
+# ---------------------------------------------------------------------------
+# Profile choice — ADR 0027 item 10
+# ---------------------------------------------------------------------------
 
 
-def test_the_probe_reports_the_release_the_fixtures_were_recorded_from(tmp_path):
-    """C-1020, E3: `verified_against` travels on the info the gate and the warning read."""
-    _, info = _probe(tmp_path)
-    assert info.verified_against == "1.18.22"
+def test_the_2x_root_help_selects_profile_2(tmp_path):
+    _, info = _probe(tmp_path, *_v2())
+    assert info.profile == "2"
+
+
+def test_a_root_help_listing_both_flags_selects_2_because_standalone_is_what_contains_it(tmp_path):
+    both = (*_lines("help-2.3.2.txt"), "      --pure   run without external plugins")
+    _, info = _probe(tmp_path, *_v2(help=FakeProcess(both, 0)))
+    assert info.profile == "2"
+
+
+def test_a_root_help_listing_neither_flag_is_no_supported_profile(tmp_path):
+    bare = ("DESCRIPTION", "  OpenCode command line interface", "FLAGS", "  --help, -h  Show help")
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("2.9.0",), 0), FakeProcess(bare, 0))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "no supported OpenCode profile" in exc.value.detail
+
+
+def test_a_flag_that_only_contains_the_profile_flag_does_not_select_it(tmp_path):
+    lookalike = ("FLAGS", "  --standalone-ish  not it", "  --pure-mode  not it either")
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("2.9.0",), 0), FakeProcess(lookalike, 0))
+    assert "no supported OpenCode profile" in exc.value.detail
+
+
+def test_a_root_help_that_does_not_exit_cleanly_cannot_choose_a_profile(tmp_path):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("2.3.2",), 0), FakeProcess(_lines("help-2.3.2.txt"), 1))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "did not exit cleanly" in exc.value.detail
+
+
+@pytest.mark.parametrize(
+    ("version", "help_name"),
+    [
+        ("1.18.22", "help-2.3.2.txt"),
+        ("2.3.2", "help-1.18.22.txt"),
+        ("3.0.0", "help-2.3.2.txt"),
+        ("3.0.0", "help-1.18.22.txt"),
+        ("0.9.9", "help-1.18.22.txt"),
+    ],
+    ids=["major-1-with-standalone", "major-2-with-pure", "unknown-major-2x-help", "unknown-major-1x-help", "major-0"],
+)
+def test_a_major_version_and_a_root_help_that_disagree_are_incompatible(tmp_path, version, help_name):
+    """ADR 0027 item 10: the profile needs BOTH the major and its flag; neither alone chooses a deny dialect."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess((version,), 0), FakeProcess(_lines(help_name), 0))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "no supported OpenCode profile" in exc.value.detail
+
+
+def test_a_missing_version_cannot_choose_a_profile(tmp_path):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, FakeProcess(("ocx: cached",), 0), FakeProcess(_lines("help-2.3.2.txt"), 0))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+@pytest.mark.parametrize("profile", [None, "3", ""])
+def test_an_unknown_profile_is_refused_by_the_plan_and_by_prepare(tmp_path, profile):
+    """A `HarnessInfo` this adapter did not mint cannot say which deny map its launch must carry."""
+    subject = OpenCodeAdapter()
+    info = info_for("opencode", profile=profile)
+    with pytest.raises(HarnessUnavailable) as plan_exc:
+        subject.containment_plan(config(), info)
+    with pytest.raises(HarnessUnavailable) as prepare_exc:
+        subject.prepare(_workspace(tmp_path, env=_env(tmp_path)), info, config(), None)
+    assert plan_exc.value.reason is prepare_exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+# ---------------------------------------------------------------------------
+# `probe`, profile 2 — flags, the honoured-check, auth (ADR 0027 items 2-4, 10)
+# ---------------------------------------------------------------------------
+
+
+def test_a_2x_probe_spawns_the_help_pages_the_honoured_check_and_the_auth_listing(tmp_path):
+    runner, info = _probe(tmp_path, *_v2())
+    exe = info.executable
+    assert [inv.argv for inv in runner.spawned] == [
+        (exe, "--version"),
+        (exe, "--help"),
+        (exe, "run", "--help"),
+        (exe, "debug", "config", "--standalone"),
+        (exe, "debug", "agents", "--standalone"),
+        (exe, "auth", "list", "--standalone", "--format", "json"),
+    ]
+
+
+def test_a_2x_probe_records_the_profile_the_version_and_no_warning(tmp_path):
+    _, info = _probe(tmp_path, *_v2())
+    assert (info.profile, info.version, info.warnings) == ("2", "2.3.2", ())
+    assert info.capabilities == frozenset({Capability.ENUMERABLE_DENY})
+
+
+def test_only_the_two_honoured_spawns_carry_the_deny_payload_and_it_is_the_one_the_plan_renders(tmp_path):
+    """ADR 0027 item 4: the check proves the payload a launch will carry, byte for byte."""
+    runner, _ = _probe(tmp_path, *_v2())
+    carrying = [inv for inv in runner.spawned if CONFIG_ENV in inv.env]
+    assert [inv.argv[1:3] for inv in carrying] == [("debug", "config"), ("debug", "agents")]
+    for inv in carrying:
+        assert inv.env[CONFIG_ENV] == deny_config(("read", "grep", "glob"), "2")
+
+
+@pytest.mark.parametrize("narrowed", [("read",), ("read", "glob"), ()])
+def test_the_honoured_check_proves_the_payload_a_narrowed_launch_carries(tmp_path, narrowed):
+    """ADR 0027 item 4: the probed payload IS the launch payload, `tools_allowed` narrowing included."""
+    cfg = config(tools_allowed=narrowed)
+    runner, info = _probe(tmp_path, *_narrowed_v2(cfg), cfg=cfg)
+    assert info.profile == "2"
+    carrying = [inv for inv in runner.spawned if CONFIG_ENV in inv.env]
+    assert len(carrying) == 2
+    for inv in carrying:
+        assert inv.env[CONFIG_ENV] == deny_config(OpenCodeAdapter()._tools(cfg, "2"), "2")
+    assert carrying[0].env[CONFIG_ENV] != deny_config(("read", "grep", "glob"), "2")
+
+
+def test_a_narrowed_launch_is_refused_when_the_output_shows_only_the_default_payload(tmp_path):
+    """The default-payload recording does not prove a narrowed payload took effect."""
+    cfg = config(tools_allowed=("read",))
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(), cfg=cfg)
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_2x_run_help_without_standalone_is_incompatible(tmp_path):
+    run_help = tuple(line for line in _lines("run-help-v2-2.3.2.txt") if "--standalone" not in line)
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(run_help=FakeProcess(run_help, 0)))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "--standalone" in exc.value.detail
+
+
+def test_a_2x_run_help_without_a_correctness_flag_warns(tmp_path):
+    run_help = tuple(line for line in _lines("run-help-v2-2.3.2.txt") if "--format" not in line)
+    _, info = _probe(tmp_path, *_v2(run_help=FakeProcess(run_help, 0)))
+    assert len(info.warnings) == 1
+    assert "--format" in info.warnings[0]
+
+
+def _agents_doc(rules) -> FakeProcess:
+    """The recorded `debug agents` listing with every agent's rule list replaced by `rules(old)`."""
+    agents = json.loads(_fixture("debug-agents-standalone-2.3.2.json"))
+    for agent in agents:
+        agent["permissions"] = rules(agent["permissions"])
+    return FakeProcess(json.dumps(agents).splitlines(), 0)
+
+
+def test_the_recorded_agents_listing_names_every_agent_the_check_must_bound():
+    """E3: 7 agents, each ending its rules with the user's deny, the three allows and two more denies."""
+    agents = json.loads(_fixture("debug-agents-standalone-2.3.2.json"))
+    assert [agent["id"] for agent in agents] == [
+        "build",
+        "compaction",
+        "explore",
+        "general",
+        "plan",
+        "summary",
+        "title",
+    ]
+
+
+def test_the_honoured_check_passes_on_the_recorded_2x_output(tmp_path):
+    _, info = _probe(tmp_path, *_v2())
+    assert info.profile == "2"
+
+
+@pytest.mark.parametrize(
+    "config_process",
+    [
+        FakeProcess(_lines("debug-config-shared-2.3.2.json"), 0),
+        FakeProcess(_lines("debug-config-bogus-standalone-2.3.2.json"), 0),
+        FakeProcess(_lines("debug-config-standalone-2.3.2.json"), 1),
+        FakeProcess(("not json at all",), 0),
+        FakeProcess((), 0),
+        FakeProcess(('{"type":"document"}',), 0),
+        FakeProcess(('["x", 3, {"type":"document","info":3}, {"type":"document","info":{"permissions":[]}}]',), 0),
+        FakeProcess(("[" * 100_000,), 0),
+    ],
+    ids=["shared-service", "bogus-payload", "non-zero-exit", "garbage", "empty", "not-a-list", "wrong-shapes", "deep"],
+)
+def test_a_debug_config_that_does_not_list_the_deny_map_refuses_the_harness(tmp_path, config_process):
+    """ADR 0027 items 4, 10: the shared service ignores the variable and a bogus payload is silently dropped."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(config=config_process))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "env deny map was not shown honoured" in exc.value.detail
+    assert "debug config" in exc.value.detail
+
+
+def test_a_debug_config_listing_a_different_deny_map_refuses(tmp_path):
+    """The payload must be the one nox will launch with, not merely some document."""
+    sources = json.loads(_fixture("debug-config-standalone-2.3.2.json"))
+    sources[1]["info"]["permissions"][1]["effect"] = "ask"
+    with pytest.raises(HarnessUnavailable):
+        _probe(tmp_path, *_v2(config=FakeProcess(json.dumps(sources).splitlines(), 0)))
+
+
+UNBOUNDED_AGENTS = {
+    "bash-allow": _agents_doc(lambda rules: [*rules, {"action": "bash", "resource": "*", "effect": "allow"}]),
+    "wildcard-allow": _agents_doc(lambda rules: [*rules, {"action": "*", "resource": "*", "effect": "allow"}]),
+    "unlisted-ask": _agents_doc(lambda rules: [*rules, {"action": "edit", "resource": "*", "effect": "ask"}]),
+    "no-wildcard-deny": _agents_doc(lambda rules: [r for r in rules if (r["action"], r["effect"]) != ("*", "deny")]),
+    "rule-not-an-object": _agents_doc(lambda rules: [*rules, "not a rule"]),
+    "rules-not-a-list": _agents_doc(lambda rules: {"not": "a list"}),
+    "no-agents": FakeProcess(("[]",), 0),
+    "not-a-list": FakeProcess(('{"agents":[]}',), 0),
+    "agent-not-an-object": FakeProcess(('["build"]',), 0),
+    "non-zero-exit": FakeProcess(_lines("debug-agents-standalone-2.3.2.json"), 1),
+    "garbage": FakeProcess(("garbage",), 0),
+}
+
+
+@pytest.mark.parametrize("agents_process", UNBOUNDED_AGENTS.values(), ids=UNBOUNDED_AGENTS.keys())
+def test_a_debug_agents_that_shows_an_agent_unbounded_refuses_the_harness(tmp_path, agents_process):
+    """ADR 0027 item 10: EVERY agent, and the rules AFTER the last `*` deny are what can lift it."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(agents=agents_process))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "debug agents" in exc.value.detail
+
+
+def test_one_unbounded_agent_among_bounded_ones_refuses_the_harness(tmp_path):
+    agents = json.loads(_fixture("debug-agents-standalone-2.3.2.json"))
+    agents[-1]["permissions"].append({"action": "write", "resource": "*", "effect": "allow"})
+    with pytest.raises(HarnessUnavailable):
+        _probe(tmp_path, *_v2(agents=FakeProcess(json.dumps(agents).splitlines(), 0)))
+
+
+def test_an_allow_before_the_last_deny_is_overridden_by_it_and_is_not_a_finding(tmp_path):
+    """Last match wins: `build`'s own `*` allow precedes the user's deny in the recorded output."""
+    agents = json.loads(_fixture("debug-agents-standalone-2.3.2.json"))
+    assert agents[0]["permissions"][0] == {"action": "*", "resource": "*", "effect": "allow"}
+    _, info = _probe(tmp_path, *_v2())
+    assert info.profile == "2"
+
+
+def test_a_later_deny_after_the_users_is_still_a_bounded_agent(tmp_path):
+    """The check anchors on the LAST `*` deny, so a source that adds another cannot trip it."""
+    later = _agents_doc(lambda rules: [*rules, {"action": "*", "resource": "*", "effect": "deny"}])
+    _, info = _probe(tmp_path, *_v2(agents=later))
+    assert info.profile == "2"
+
+
+def test_the_refusal_names_no_environment_value_and_no_path(tmp_path):
+    """C-1035: the detail is nox's own prose."""
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(config=FakeProcess(_lines("debug-config-shared-2.3.2.json"), 0)))
+    assert str(tmp_path) not in exc.value.detail
+    assert '"effect"' not in exc.value.detail
+
+
+def test_an_empty_auth_listing_is_unauthenticated_with_the_same_hints(tmp_path):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(auth=FakeProcess(_lines("auth-list-empty-2.3.2.json"), 0)))
+    assert exc.value.reason is FailureReason.UNAUTHENTICATED
+    for hint in AUTH_ENV_HINTS["opencode"]:
+        assert hint in exc.value.detail
+    assert exc.value.detail.endswith(AUTH_HINT_TRAILER)
+
+
+@pytest.mark.parametrize(
+    "auth_process",
+    [FakeProcess(("not json",), 0), FakeProcess(('{"a":1}',), 0), FakeProcess(("[]",), 1), FakeProcess((), 0)],
+    ids=["garbage", "not-an-array", "non-zero-exit", "empty"],
+)
+def test_an_auth_listing_that_is_not_an_array_cannot_establish_authentication(tmp_path, auth_process):
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(auth=auth_process))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "auth list" in exc.value.detail
+
+
+def test_containment_is_decided_before_authentication(tmp_path):
+    """Probe order: a harness that is both unauthenticated and uncontained reads INCOMPATIBLE."""
+    shared = FakeProcess(_lines("debug-config-shared-2.3.2.json"), 0)
+    with pytest.raises(HarnessUnavailable) as exc:
+        _probe(tmp_path, *_v2(config=shared, auth=FakeProcess(("[]",), 0)))
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
 
 
 # ---------------------------------------------------------------------------
@@ -646,7 +1003,7 @@ def test_the_plan_claims_config_deny_with_both_axes_attested(tmp_path):
 def test_the_plan_names_the_environment_value_and_the_one_argv_word(tmp_path):
     """C-1007, C-1025: `env_evidence` is the mechanism; `argv_evidence` is the proven flag."""
     _, _, _, plan, _ = _live(tmp_path)
-    assert dict(plan.env_evidence) == {"OPENCODE_CONFIG_CONTENT": deny_config(("read", "grep", "glob", "list"))}
+    assert dict(plan.env_evidence) == {"OPENCODE_CONFIG_CONTENT": deny_config(("read", "grep", "glob", "list"), "1")}
     assert plan.argv_evidence == ("--pure",)
 
 
@@ -687,7 +1044,7 @@ def test_the_pure_flag_last_before_the_prompt_positional_fails_both_axes(tmp_pat
     _, _, _, plan, _ = _live(tmp_path)
     value = plan.env_evidence["OPENCODE_CONFIG_CONTENT"]
     inv = Invocation(
-        argv=("/nonexistent/ocx", "opencode", "run", "--format", "json", "--pure", "the rendered prompt"),
+        argv=("/nonexistent/opencode", "run", "--format", "json", "--pure", "the rendered prompt"),
         cwd=Path("/nonexistent-cwd"),
         env={"OPENCODE_CONFIG_CONTENT": value},
     )
@@ -701,7 +1058,7 @@ def test_the_pure_flag_terminated_by_a_flag_keeps_both_axes(tmp_path):
     _, _, _, plan, _ = _live(tmp_path)
     value = plan.env_evidence["OPENCODE_CONFIG_CONTENT"]
     inv = Invocation(
-        argv=("/nonexistent/ocx", "opencode", "run", "--pure", "--format", "json", "the rendered prompt"),
+        argv=("/nonexistent/opencode", "run", "--pure", "--format", "json", "the rendered prompt"),
         cwd=Path("/nonexistent-cwd"),
         env={"OPENCODE_CONFIG_CONTENT": value},
     )
@@ -731,24 +1088,24 @@ def test_authorize_never_runs_the_sandbox_probe_for_an_attested_plan(tmp_path, m
 
 def test_a_narrowed_tool_set_reaches_the_plan_and_the_launch_byte_equal(tmp_path):
     """C-1016, C-1025: two independent renderings would be a downgrade nobody could see."""
-    cfg = config(launcher=LAUNCHER_PREFIX, tools_allowed=("read",))
+    cfg = config(tools_allowed=("read",))
     _, _, _, plan, launch = _live(tmp_path, cfg=cfg)
-    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] == deny_config(("read",))
+    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] == deny_config(("read",), "1")
     assert launch.env["OPENCODE_CONFIG_CONTENT"] == plan.env_evidence["OPENCODE_CONFIG_CONTENT"]
 
 
 def test_an_empty_tools_allowed_is_the_maximal_restriction_not_the_default(tmp_path):
     """C-1016: `()` is falsy, and reading it as "unset" answers the strictest config with the loosest."""
-    cfg = config(launcher=LAUNCHER_PREFIX, tools_allowed=())
+    cfg = config(tools_allowed=())
     _, _, _, plan, launch = _live(tmp_path, cfg=cfg)
-    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] == deny_config(())
-    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] != deny_config(ALLOWED_TOOLS)
+    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] == deny_config((), "1")
+    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] != deny_config(ALLOWED_TOOLS, "1")
     assert launch.env["OPENCODE_CONFIG_CONTENT"] == plan.env_evidence["OPENCODE_CONFIG_CONTENT"]
 
 
 def test_a_tools_allowed_that_widens_is_refused_by_the_plan(tmp_path):
     """C-1016: config can only ever remove a name, never restore `bash`."""
-    cfg = config(launcher=LAUNCHER_PREFIX, tools_allowed=("bash",))
+    cfg = config(tools_allowed=("bash",))
     _, info = _probe(tmp_path, cfg=cfg)
     with pytest.raises(ConfigError) as exc:
         OpenCodeAdapter().containment_plan(cfg, info)
@@ -757,7 +1114,7 @@ def test_a_tools_allowed_that_widens_is_refused_by_the_plan(tmp_path):
 
 def test_a_tools_allowed_that_widens_is_refused_by_prepare(tmp_path):
     """C-1016: the same refusal on the argv path, so neither route can widen alone."""
-    cfg = config(launcher=LAUNCHER_PREFIX, tools_allowed=("bash",))
+    cfg = config(tools_allowed=("bash",))
     _, info = _probe(tmp_path, cfg=cfg)
     with pytest.raises(ConfigError) as exc:
         OpenCodeAdapter().prepare(_workspace(tmp_path, env=_env(tmp_path)), info, cfg, None)
@@ -771,7 +1128,7 @@ def test_a_tools_allowed_that_widens_is_refused_by_prepare(tmp_path):
 
 def test_the_default_review_argv_is_the_subcommand_the_flags_and_the_prompt(tmp_path):
     """E9a, C-1023, C-1030: the whole shape, spelled out rather than rebuilt from the module."""
-    _, ws, _, _, launch = _live(tmp_path, cfg=config(launcher=LAUNCHER_PREFIX, model="fast-balanced"))
+    _, ws, _, _, launch = _live(tmp_path, cfg=config(model="fast-balanced"))
     prompt = (ws.scratch / PROMPT_FILE).read_text(encoding="utf-8")
     assert launch.argv == (
         "run",
@@ -786,7 +1143,7 @@ def test_the_default_review_argv_is_the_subcommand_the_flags_and_the_prompt(tmp_
 
 def test_the_deep_reasoning_class_resolves_to_its_own_literal(tmp_path):
     """C-1030 rule 3: the class has an entry, so that literal is emitted."""
-    _, _, _, _, launch = _live(tmp_path, cfg=config(launcher=LAUNCHER_PREFIX, model="deep-reasoning"))
+    _, _, _, _, launch = _live(tmp_path, cfg=config(model="deep-reasoning"))
     assert launch.argv[4:6] == ("-m", "github-copilot/gpt-5.6-sol")
 
 
@@ -803,7 +1160,7 @@ def test_the_deep_reasoning_class_resolves_to_its_own_literal(tmp_path):
 )
 def test_the_pure_flag_is_always_followed_by_a_flag(tmp_path, cfg_kwargs):
     """C-1025 rule 2: every configuration this adapter can produce keeps the terminator a flag."""
-    _, _, _, _, launch = _live(tmp_path, cfg=config(launcher=LAUNCHER_PREFIX, **cfg_kwargs))
+    _, _, _, _, launch = _live(tmp_path, cfg=config(**cfg_kwargs))
     index = launch.argv.index("--pure")
     assert launch.argv[index + 1].startswith("-")
 
@@ -824,14 +1181,14 @@ def test_no_configured_model_class_drops_the_flag_rather_than_emitting_it_empty(
 
 def test_a_configured_literal_and_effort_emit_the_variant_pair(tmp_path):
     """SD § 6.3 refuted: `run --help` carries `--variant` for provider-specific effort."""
-    cfg = config(launcher=LAUNCHER_PREFIX, model_literal="openai/gpt-5.6", effort="high")
+    cfg = config(model_literal="openai/gpt-5.6", effort="high")
     _, _, _, _, launch = _live(tmp_path, cfg=cfg)
     assert launch.argv[4:8] == ("-m", "openai/gpt-5.6", "--variant", "high")
 
 
 def test_an_effort_without_a_literal_is_inert(tmp_path):
     """C-1030: `resolve_model` surfaces an effort only through `HarnessConfig.model_spec()`."""
-    cfg = config(launcher=LAUNCHER_PREFIX, model="fast-balanced", effort="high")
+    cfg = config(model="fast-balanced", effort="high")
     _, _, _, _, launch = _live(tmp_path, cfg=cfg)
     assert "--variant" not in launch.argv
     assert launch.argv[4:6] == ("-m", "github-copilot/gpt-5.6-luna")
@@ -875,7 +1232,7 @@ def test_every_passthrough_element_is_refused(tmp_path, passthrough):
     """C-1023: `PASSTHROUGH_ALLOW["opencode"]` is empty, so nothing repository-supplied reaches argv."""
     assert PASSTHROUGH_ALLOW["opencode"] == frozenset()
     with pytest.raises(ConfigError):
-        _live(tmp_path, cfg=config(launcher=LAUNCHER_PREFIX, passthrough=passthrough))
+        _live(tmp_path, cfg=config(passthrough=passthrough))
 
 
 def test_the_launch_environment_carries_exactly_the_containment_variable(tmp_path):
@@ -1338,6 +1695,219 @@ def test_non_json_lines_interleaved_anywhere_are_ignored():
 # ---------------------------------------------------------------------------
 # Static shape — C-1023, C-1024, C-1025, C-1028
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Profile 2: containment plan, argv, derivation — ADR 0027 item 10
+# ---------------------------------------------------------------------------
+
+V2_ALLOWED = ("read", "grep", "glob")
+"""2.x agents show these three of the 1.x tool set, spelled out so the expectation is not the module's."""
+
+
+def test_the_2x_plan_names_standalone_and_the_native_payload(tmp_path):
+    _, _, _, plan, _ = _live(tmp_path, profile="2")
+    assert plan.mechanism == "config-deny"
+    assert (plan.write_enforcement, plan.network_enforcement) == ("attested", "attested")
+    assert plan.argv_evidence == ("--standalone",)
+    assert dict(plan.env_evidence) == {"OPENCODE_CONFIG_CONTENT": deny_config(V2_ALLOWED, "2")}
+    assert json.loads(plan.env_evidence["OPENCODE_CONFIG_CONTENT"])["permissions"][0] == {
+        "action": "*",
+        "resource": "*",
+        "effect": "deny",
+    }
+
+
+def test_the_default_2x_review_argv_runs_standalone_and_carries_no_1x_flag(tmp_path):
+    _, ws, _, _, launch = _live(tmp_path, profile="2", cfg=config(model="fast-balanced"))
+    prompt = (ws.scratch / PROMPT_FILE).read_text(encoding="utf-8")
+    assert launch.argv == (
+        "run",
+        "--standalone",
+        "--format",
+        "json",
+        "-m",
+        "github-copilot/gpt-5.6-luna",
+        prompt,
+    )
+
+
+@pytest.mark.parametrize(
+    "cfg_kwargs",
+    [{}, {"model": "deep-reasoning"}, {"effort": "high"}, {"model_literal": "openai/gpt-5.6", "effort": "high"}],
+    ids=["bare", "model", "effort-only", "literal-and-effort"],
+)
+def test_a_2x_launch_never_emits_a_flag_that_lifts_or_replaces_the_containment(tmp_path, cfg_kwargs):
+    _, _, _, _, launch = _live(tmp_path, profile="2", cfg=config(**cfg_kwargs))
+    flags = launch.argv[:-1]
+    for forbidden in (
+        "--pure",
+        "--variant",
+        "--auto",
+        "--server",
+        "--worktree",
+        "-w",
+        "--file",
+        "-f",
+        "--agent",
+        "--continue",
+        "-c",
+        "--session",
+        "-s",
+    ):
+        assert forbidden not in flags
+    index = flags.index("--standalone")
+    assert flags[index + 1].startswith("-")
+
+
+def test_a_2x_variant_rides_the_model_string(tmp_path):
+    """ADR 0027 item 10: `--model` takes `provider/model#variant`, and there is no `--variant`."""
+    cfg = config(model_literal="openai/gpt-5.6", effort="high")
+    _, _, _, _, launch = _live(tmp_path, profile="2", cfg=cfg)
+    assert launch.argv[4:6] == ("-m", "openai/gpt-5.6#high")
+
+
+def test_a_2x_effort_without_a_literal_is_inert(tmp_path):
+    cfg = config(model="fast-balanced", effort="high")
+    _, _, _, _, launch = _live(tmp_path, profile="2", cfg=cfg)
+    assert launch.argv[4:6] == ("-m", "github-copilot/gpt-5.6-luna")
+
+
+def test_a_2x_launch_without_a_model_drops_the_flag_rather_than_emitting_it_empty(tmp_path):
+    _, ws, _, _, launch = _live(tmp_path, profile="2")
+    prompt = (ws.scratch / PROMPT_FILE).read_text(encoding="utf-8")
+    assert launch.argv == ("run", "--standalone", "--format", "json", prompt)
+
+
+def test_the_2x_launch_environment_is_exactly_the_containment_variable_and_byte_equals_the_plan(tmp_path):
+    _, _, _, plan, launch = _live(tmp_path, profile="2")
+    assert dict(launch.env) == dict(plan.env_evidence)
+
+
+def test_the_2x_authorized_invocation_derives_both_axes_attested(tmp_path):
+    subject, ws, info, plan, launch = _live(tmp_path, profile="2")
+    inv, derived = authorize(subject, launch, ws, info, plan, ProbeCache(), FakeRunner())
+    assert inv.argv[1:3] == ("run", "--standalone")
+    assert (derived.write_enforcement, derived.network_enforcement) == ("attested", "attested")
+
+
+def test_a_2x_launch_that_lost_standalone_fails_derivation(tmp_path):
+    """The shared service ignores the deny variable, so an argv without the flag corroborates nothing."""
+    subject, ws, info, plan, launch = _live(tmp_path, profile="2")
+    stripped = Launch(argv=tuple(word for word in launch.argv if word != "--standalone"), env=launch.env)
+    with pytest.raises(UnsupportedCapability):
+        authorize(subject, stripped, ws, info, plan, ProbeCache(), FakeRunner())
+
+
+def test_standalone_last_before_the_prompt_fails_both_axes_and_first_keeps_them(tmp_path):
+    """C-1025 rule 2 on the 2.x evidence word."""
+    _, _, _, plan, _ = _live(tmp_path, profile="2")
+    env = {"OPENCODE_CONFIG_CONTENT": plan.env_evidence["OPENCODE_CONFIG_CONTENT"]}
+    cwd = Path("/nonexistent-cwd")
+    last = Invocation(argv=("/x/opencode", "run", "--format", "json", "--standalone", "prompt"), cwd=cwd, env=env)
+    first = Invocation(argv=("/x/opencode", "run", "--standalone", "--format", "json", "prompt"), cwd=cwd, env=env)
+    assert derive_containment(last, plan, DIGEST, ProbeCache()).write_enforcement is None
+    assert derive_containment(first, plan, DIGEST, ProbeCache()).write_enforcement == "attested"
+
+
+def test_a_2x_launch_that_alters_the_containment_value_is_refused(tmp_path):
+    subject, ws, info, plan, launch = _live(tmp_path, profile="2")
+    with pytest.raises(ConfigError):
+        authorize(
+            subject,
+            Launch(argv=launch.argv, env={"OPENCODE_CONFIG_CONTENT": "{}"}),
+            ws,
+            info,
+            plan,
+            ProbeCache(),
+            FakeRunner(),
+        )
+
+
+@pytest.mark.parametrize(
+    ("tools_allowed", "granted"),
+    [(("read",), ("read",)), (("read", "list"), ("read",)), (("list",), ()), ((), ()), (None, V2_ALLOWED)],
+    ids=["narrowed", "list-dropped", "list-only-is-nothing", "empty", "unset"],
+)
+def test_2x_tools_allowed_only_ever_narrows_and_list_narrows_to_nothing(tmp_path, tools_allowed, granted):
+    cfg = config(tools_allowed=tools_allowed)
+    _, _, _, plan, launch = _live(tmp_path, profile="2", cfg=cfg)
+    assert plan.env_evidence["OPENCODE_CONFIG_CONTENT"] == deny_config(granted, "2")
+    assert launch.env["OPENCODE_CONFIG_CONTENT"] == plan.env_evidence["OPENCODE_CONFIG_CONTENT"]
+
+
+def test_a_2x_tools_allowed_that_widens_is_refused_by_both_routes(tmp_path):
+    cfg = config(tools_allowed=("bash",))
+    _, info = _probe(tmp_path, *_v2())
+    with pytest.raises(ConfigError):
+        _probe(tmp_path, *_v2(), cfg=cfg)
+    with pytest.raises(ConfigError):
+        OpenCodeAdapter().containment_plan(cfg, info)
+    with pytest.raises(ConfigError):
+        OpenCodeAdapter().prepare(_workspace(tmp_path, env=_env(tmp_path)), info, cfg, None)
+
+
+# ---------------------------------------------------------------------------
+# Profile 2: the error object and the unverified success stream
+# ---------------------------------------------------------------------------
+
+
+def test_the_recorded_no_route_error_is_a_classified_but_undecidable_name():
+    """E3: `provider.no-route` is a recorded cell holding `None`, not an unknown name."""
+    recorded = json.loads(_fixture("run-error-no-route-2.3.2.jsonl").splitlines()[0])
+    assert recorded["error"]["type"] == "provider.no-route"
+    assert "provider.no-route" in OpenCodeAdapter.CLASSIFY
+    assert OpenCodeAdapter().classify(recorded["error"]) is None
+
+
+@pytest.mark.parametrize(
+    "err",
+    [{"type": "provider.unknown-thing"}, {"type": 3}, {"name": 3, "type": None}, {}],
+    ids=["unrecorded-type", "non-string-type", "non-string-name", "empty"],
+)
+def test_an_unrecorded_2x_error_object_declines(err):
+    assert OpenCodeAdapter().classify(err) is None
+
+
+def test_the_recorded_2x_error_stream_resolves_indeterminate_naming_the_type():
+    parsed = _parse(*_lines("run-error-no-route-2.3.2.jsonl"), exit_code=1)
+    assert parsed.status == "indeterminate"
+    assert parsed.reason is FailureReason.MALFORMED_OUTPUT
+    assert "provider.no-route" in (parsed.detail or "")
+    assert parsed.verdict is None
+
+
+def test_a_hostile_2x_error_type_reaches_the_detail_bounded_and_printable():
+    hostile = "provider.\x1b[2J" + "x" * 500 + "\nforged line"
+    parsed = _parse(json.dumps({"type": "error", "error": {"type": hostile, "message": "m"}}), exit_code=1)
+    detail = parsed.detail or ""
+    assert "\x1b" not in detail
+    assert "\n" not in detail
+    assert "forged" not in detail
+    assert len(detail) < MAX_ERROR_NAME + 200
+
+
+@pytest.mark.parametrize(
+    "stream",
+    [
+        ('{"type":"message.part","part":{"kind":"text","text":"x"}}',),
+        ('{"type":"step.finish","cost":0.1}', '{"type":"session.idle"}'),
+        ('{"type":"text","part":{"text":"{\\"verdict\\":\\"maybe\\",\\"findings\\":[]}"}}',),
+        ("",),
+    ],
+    ids=["unknown-event", "unknown-finish", "unknown-verdict", "empty"],
+)
+def test_a_2x_stream_in_a_shape_nobody_recorded_is_never_approve(stream):
+    """The 2.x success stream needs a model call and is unverified: every unknown shape is `indeterminate`."""
+    parsed = _parse(*stream)
+    assert parsed.status == "indeterminate"
+    assert parsed.verdict is None
+    assert parsed.reason is FailureReason.MALFORMED_OUTPUT
+
+
+def test_a_2x_stream_in_the_1x_event_shape_still_reads_through_the_shared_parser():
+    """Where the event shape is the same (`text`, `step_finish.part.cost`) the 1.x reader answers."""
+    parsed = _parse(_step_finish(0.25), _text_event(_wire()))
+    assert (parsed.status, parsed.verdict, parsed.cost_usd) == ("ok", "approve", 0.25)
 
 
 MODULE = Path(OpenCodeAdapter.__module__.replace(".", "/") + ".py")

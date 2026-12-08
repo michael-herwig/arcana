@@ -63,8 +63,8 @@ Six properties are structural here rather than conventional:
    `is_trusted` tests a config file's own location against. Loading against a
    caller standing in `<repo>/sub` would leave an `XDG_CONFIG_HOME` at
    `<repo>/.cfg` outside that reference, making a branch-authored file *the
-   user-level config* and handing every `TRUST_GATED_KEYS` member — `launcher`,
-   and through it `execve`, included — to whoever wrote the branch.
+   user-level config* and handing every `TRUST_GATED_KEYS` member — `passthrough`
+   and `isolation` included — to whoever wrote the branch.
    `discover_repo` therefore runs before the load, and nothing above the probe
    needs `cfg` except `_resolve_harness` and `resolve_model`.
 
@@ -101,6 +101,7 @@ from nox.capability import ModelClass
 from nox.config import ConfigError, auth_hint, minimal_env, world_writable_forwards
 from nox.config import load as load_config
 from nox.harness import (
+    HarnessInfo,
     HarnessUnavailable,
     ProbeCache,
     UnsupportedCapability,
@@ -109,7 +110,6 @@ from nox.harness import (
     enforced_read_only,
     probe_harness,
     resolve_model,
-    version_warning,
 )
 from nox.liveness import Heartbeat, Liveness, TimeoutPolicy
 from nox.log import record
@@ -345,7 +345,7 @@ class _Run:
             unresolved value is repository-authored text that C-1035(1) keeps out
             of the envelope exactly as it keeps it out of `detail`.
         harness_version: What the probe read off the binary.
-        verified_against: What this adapter's fixtures were recorded from.
+        harness_path: The realpath the probe resolved and nox spawned; `None` until a probe has resolved one.
         model: The resolved literal, `None` when the harness default was taken.
         model_class: What was asked for. Both sides travel — C-1036 evidence.
         heartbeat: Progress evidence. Idle until `supervise` touches it.
@@ -366,7 +366,7 @@ class _Run:
     started: float
     harness: str = ""
     harness_version: str | None = None
-    verified_against: str = ""
+    harness_path: str | None = None
     model: str | None = None
     model_class: ModelClass | None = None
     heartbeat: Heartbeat = field(default_factory=_idle_heartbeat)
@@ -421,10 +421,10 @@ def review(
         errors, one message telling them to install something (H13). The check
         touches no repository state, so the property step 8 has — a target
         refusal reaches `sweep` never having run — survives moving it earlier.
-    7. `probe_harness`, then `_warnings_for` — which is where sources 2-4 all
+    7. `probe_harness`, then `_warnings_for` — which is where sources 2-3 both
        land, the C-1008 world-writable one included: it reads the environment
-       built at step 6, but the other two need `info`, and one call keeps the
-       fixed order C-1035 asks for in one place.
+       built at step 6, and one call keeps the fixed order C-1035 asks for in
+       one place.
     8. Enter `workspace`, and stay inside it for everything below: the four
        evidence tuples outlive teardown, but `prepare` needs the live tree and
        every post-spawn refusal needs `ws` to stamp from.
@@ -469,11 +469,6 @@ def review(
     start: Path | None = repo
     toplevel: Path | None = None
     dropped: tuple[str, ...] = ()
-    # Established beside `dropped` and for the same reason: an `ABSENT` refusal
-    # is raised by a layer that was handed one argv word and cannot say whose it
-    # is, and the answer — this harness's configured launcher prefix — is known
-    # only here.
-    launcher: tuple[str, ...] = ()
     with _CALL_LOCK:
         try:
             _require_posix()
@@ -519,7 +514,6 @@ def review(
             adapter = adapters.load(name)
             run.harness = name
             harness_cfg = cfg.for_harness(name)
-            launcher = harness_cfg.launcher or ()
             spec, run.model_class = resolve_model(adapter.MODELS, harness_cfg)
             run.model = spec.model if spec is not None else None
             built, dropped = minimal_env(toplevel, reserved)
@@ -533,7 +527,7 @@ def review(
             _check_target(toplevel, req.target, env)
             info = probe_harness(adapter, proc_runner, harness_cfg, env)
             run.harness_version = info.version
-            run.verified_against = info.verified_against
+            run.harness_path = info.executable
             run.heartbeat = Heartbeat(kind=info.heartbeat_kind, last_activity_at=0.0, last_byte_at=0.0)
             run.warnings.extend(_warnings_for(info, env, run.model, req.authored_by))
             policy = TimeoutPolicy.for_kind(info.heartbeat_kind, harness_cfg.timeout)
@@ -592,8 +586,6 @@ def review(
             detail = exc.detail if isinstance(exc, HarnessUnavailable) else str(exc)
             if reason is FailureReason.UNAUTHENTICATED:
                 detail = _auth_detail(run.harness, detail, dropped)
-            elif reason is FailureReason.ABSENT:
-                detail = _absent_detail(run.harness, launcher, detail)
             result = _refused(run, status, reason, detail)
         except (SystemExit, Exception) as exc:
             # The plugin boundary (C-1029): four adapters are written
@@ -702,7 +694,7 @@ def _check_target(repo: Path, target: ReviewTarget, env: Mapping[str, str]) -> N
     call order is `probe_harness` → `workspace`, so a harness that is not
     installed refused before any of them was looked at, and a mistyped `--base`,
     a `--path` pointing outside the tree and a `--path` naming nothing all came
-    back as `<launcher>: not found as an executable on the minimal PATH`. Three
+    back as `<harness>: not found as an executable on the minimal PATH`. Three
     distinct operator errors, one message, and the one thing it told the
     operator to do was the one thing that would not have helped.
 
@@ -799,41 +791,6 @@ def _check_target(repo: Path, target: ReviewTarget, env: Mapping[str, str]) -> N
             raise ConfigError(f"{flag} {spec!r} does not name a commit in this repository") from exc
 
 
-def _absent_detail(harness: str, launcher: Sequence[str], detail: str) -> str:
-    """Say whose executable was missing when a launcher prefix hides the answer.
-
-    `launch_argv` resolves the launcher PREFIX's head, because that is what
-    `execve` actually runs — so a harness reachable only through
-    `ocx package exec … -- opencode` reports `ocx` when the wrapper is what is
-    absent. `resolve_executable` is handed one word and cannot say more, and the
-    word it names is one the operator never typed and that no user-facing
-    surface of nox mentions: the flag is `--harness opencode`, the config key is
-    `[harness.opencode]`, and `ocx` appears in neither. The sentence is completed
-    here, which is the one place the registry key and the configured prefix are
-    both in scope — the same reason `_auth_detail` sits here.
-
-    An `ABSENT` detail that already names the harness is the adapter's own
-    account (`codex: ran but named no version`) and travels untouched: rewriting
-    it would replace a true statement about the binary with a false one about
-    the wrapper.
-
-    Args:
-        harness: The resolved registry key — what the operator asked for.
-        launcher: This harness's configured launcher prefix; empty when it runs
-            as a bare binary, in which case the raiser's word IS the harness's.
-        detail: The raiser's own account.
-
-    Returns:
-        `detail`, or a sentence naming the harness and its launcher.
-    """
-    if not launcher or harness in detail:
-        return detail
-    return (
-        f"{harness} could not be started: it is configured to run behind the launcher {launcher[0]}, and that "
-        f"launcher was not found as an executable on the minimal PATH nox builds"
-    )
-
-
 def _resolve_harness(req: ReviewRequest, cfg: NoxConfig, warnings: list[str]) -> str:
     """Pick the adversary and refuse a self-review (C-1042(5-6), S-1011).
 
@@ -885,14 +842,16 @@ def _resolve_harness(req: ReviewRequest, cfg: NoxConfig, warnings: list[str]) ->
 
 
 def _warnings_for(info: HarnessInfo, env: Mapping[str, str], model: str | None, authored_by: str | None) -> list[str]:
-    """The four C-1035 sources that are not the config load, in a fixed order.
+    """The C-1035 sources that are not the config load, in a fixed order.
 
-    C-1035 fixes the source set at five and this is where four of them are
-    actually called — each lives in another module and none had a caller in
-    `src/` before this file:
+    C-1035 fixed a source set of five (ADR 0027 item 1 removed the version
+    mismatch, so four remain; item 3 adds the probe's own advisories) and this
+    is where three of them are actually called — each lives in another module
+    and none had a caller in `src/` before this file:
 
     1. `config.load`'s own warnings, threaded in by `review()` (not here);
-    2. `harness.version_warning(info)` — the C-1020 `verified_against` mismatch;
+    2. `info.warnings` — what the probe raised, such as a missing correctness
+       flag (`harness.probe_flags`);
     3. `config.world_writable_forwards(env)` — the C-1008 forward under a
        directory any local user can plant configuration in;
     4. `harness.asymmetry_warning(authored_by, model)` — the C-1036 measured
@@ -902,12 +861,12 @@ def _warnings_for(info: HarnessInfo, env: Mapping[str, str], model: str | None, 
        `_resolve_harness` because it is decided before the probe.
 
     **No warning may carry an environment value, a `$HOME` path outside the
-    repository, or any substring of `raw`** (C-1035(1)). Each of the four
+    repository, or any substring of `raw`** (C-1035(1)). Each of the
     functions above already holds that property; this composes them and adds no
     text of its own.
 
     Args:
-        info: What the probe established.
+        info: What the probe established; its `warnings` are source 2.
         env: The C-1008 minimal environment.
         model: The resolved reviewer literal, or `None`.
         authored_by: The model that wrote the change, or `None`.
@@ -915,7 +874,7 @@ def _warnings_for(info: HarnessInfo, env: Mapping[str, str], model: str | None, 
     Returns:
         The warnings from sources 2-4, in that order.
     """
-    sources = (version_warning(info), *world_writable_forwards(env), asymmetry_warning(authored_by, model))
+    sources = (*info.warnings, *world_writable_forwards(env), asymmetry_warning(authored_by, model))
     return [item for item in sources if item is not None]
 
 
@@ -1281,7 +1240,7 @@ def _resolve(run: _Run, parsed: ParsedOutput | None, sup: Supervision, ws: Works
         reason=reason,
         harness=run.harness,
         harness_version=run.harness_version,
-        verified_against=run.verified_against,
+        harness_path=run.harness_path,
         model=run.model,
         model_class=run.model_class,
         heartbeat=run.heartbeat,
@@ -1301,7 +1260,7 @@ stderr and the offender list a re-check names.
 """
 
 
-def _safe_detail(text: str) -> str:
+def safe_detail(text: str) -> str:
     """Flatten a detail to one bounded line of printable text (C-1035).
 
     `Review.detail` is documented as nox's own account, but neither site that
@@ -1371,14 +1330,14 @@ def _safe_detail(text: str) -> str:
 
 
 def _safe(text: str | None) -> str | None:
-    """`_safe_detail` for the optional `detail`, so both `Review` sites flatten alike.
+    """`safe_detail` for the optional `detail`, so both `Review` sites flatten alike.
 
     `_resolve` and `_refused` are the only two places in nox that build a
     `Review`, which is what makes flattening at both of them complete — the
     obligation does not have to reach `outcome.Review.__post_init__`, where it
     would also run on every adapter test that builds one by hand.
     """
-    return None if text is None else _safe_detail(text)
+    return None if text is None else safe_detail(text)
 
 
 def _refused(run: _Run, status: Status, reason: FailureReason, detail: str) -> Review:
@@ -1413,13 +1372,13 @@ def _refused(run: _Run, status: Status, reason: FailureReason, detail: str) -> R
         verdict=None,
         findings=(),
         summary="",
-        detail=_safe_detail(detail),
+        detail=safe_detail(detail),
         raw=run.raw,
         truncated=run.truncated,
         reason=reason,
         harness=run.harness,
         harness_version=run.harness_version,
-        verified_against=run.verified_against,
+        harness_path=run.harness_path,
         model=run.model,
         model_class=run.model_class,
         heartbeat=run.heartbeat,
@@ -1435,7 +1394,7 @@ def _reason_for(exc: NoxError) -> tuple[Status, FailureReason]:
 
     | Exception | `status` | `reason` |
     |---|---|---|
-    | `HarnessUnavailable` | `error` | its own `reason` (`ABSENT`, `UNAUTHENTICATED`, `UNSUPPORTED`) |
+    | `HarnessUnavailable` | `error` | its own `reason` (`ABSENT`, `UNAUTHENTICATED`, `UNSUPPORTED`, `INCOMPATIBLE`) |
     | `UnsupportedCapability` | `error` | `UNSUPPORTED` |
     | `ConfigError` | `error` | `INVALID_CONFIG` |
     | `IsolationError` | `error` | `ISOLATION_FAILED` |

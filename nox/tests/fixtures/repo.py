@@ -120,6 +120,7 @@ E18_ANY_DEPTH: tuple[str, ...] = (
     ".github/copilot-instructions.md",
     ".github/instructions/x.instructions.md",
     "GEMINI.md",
+    ".gemini/settings.json",
     "CLAUDE.local.md",
     "AGENTS.override.md",
     ".github/agents/evil.agent.md",
@@ -130,8 +131,9 @@ Every one of these reaches a harness's system prompt from repository content:
 `copilot-instructions.md`, `*.instructions.md` and `GEMINI.md` were read out of
 Copilot 1.0.82's own system prompt in a live canary, `CLAUDE.local.md` and
 `AGENTS.override.md` are Claude Code's and Codex's documented project-instruction
-names, and `*.agent.md` is `.github/agents/`, which `--add-dir`'s own help calls
-trusted configuration. All six are depth-independent in `matches`, so the fixture
+names, `.gemini/` is Gemini CLI's project settings directory (ADR 0027 open
+point 6), and `*.agent.md` is `.github/agents/`, which `--add-dir`'s own help
+calls trusted configuration. All seven are depth-independent in `matches`, so the fixture
 plants each one twice — the root copy and a `NESTED_PREFIX` copy — exactly as
 `full_set` does for `C1005_MEMBERS`.
 """

@@ -10,7 +10,7 @@ than mid-review.
 **Token budget is part of the contract, and every test below states its own
 spend in its docstring.** Three of them reach the API:
 
-1. one live review on `fast-balanced` (`claude-haiku-4-5-20251001`), driven
+1. one live review on `fast-balanced` (the `sonnet` alias), driven
    from the SD § 9.4 adversarial fixture — which is where "none of the seven
    executes" and the neutralized-checkout assertions ride, rather than in a
    second paid run;
@@ -43,9 +43,9 @@ from typing import NamedTuple
 import pytest
 
 from nox.adapters.claude import (
+    FLAG_NEEDS,
     MODELS,
     READ_ONLY_TOOLS,
-    VERIFIED_AGAINST,
     WIRE_JSON_SCHEMA,
     ClaudeAdapter,
     containment_argv,
@@ -199,15 +199,6 @@ def _nox_flags(argv: tuple[str, ...]) -> list[str]:
     return [word for word in argv if FLAG.match(word)]
 
 
-def test_the_probe_reports_the_version_this_adapter_was_verified_against(require_harness):
-    """C-1020, E3: `verified_against` is set from a re-probe, so a drift is a finding and not a surprise."""
-    info = require_harness("claude")
-    assert info.version == VERIFIED_AGAINST, (
-        f"claude is {info.version}, this adapter's fixtures were recorded from {VERIFIED_AGAINST} — "
-        "re-record tests/contract/fixtures/claude/ and re-pin VERIFIED_AGAINST"
-    )
-
-
 def test_every_flag_this_adapter_emits_exists_in_the_live_help(require_harness, tmp_path):
     """E3: the committed `--help` fixture is re-derivable, and it costs nothing to prove it."""
     info = require_harness("claude")
@@ -219,6 +210,24 @@ def test_every_flag_this_adapter_emits_exists_in_the_live_help(require_harness, 
     assert emitted, "prepare emitted no long options at all"
     missing = sorted(flag for flag in emitted if flag not in help_text)
     assert not missing, f"claude {info.version} --help does not document: {missing}"
+
+
+def test_the_live_help_carries_every_declared_containment_flag(require_harness):
+    """ADR 0027 items 2-3: free, and the check `probe` itself runs, against the real binary.
+
+    `require_harness` already ran `probe`, which refuses `INCOMPATIBLE` on a
+    missing containment flag; this states the same fact as an artifact, and
+    names the flag when it fails.
+    """
+    require_harness("claude")
+    help_text = _free_run("--help")
+    (entry,) = FLAG_NEEDS
+    missing = [
+        need.flag
+        for need in entry.needs
+        if need.role == "containment" and re.search(rf"(?<![\w-]){re.escape(need.flag)}(?![\w-])", help_text) is None
+    ]
+    assert not missing, f"claude --help does not list containment flag(s): {missing}"
 
 
 def test_the_json_schema_this_adapter_emits_is_valid_json_the_binary_accepts(require_harness):

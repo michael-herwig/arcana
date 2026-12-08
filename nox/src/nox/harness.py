@@ -1,6 +1,6 @@
 """The adapter protocol, the launch gate, and containment derivation.
 
-C-1007, C-1011 (the parse framework), C-1012, C-1013, C-1014, C-1020, C-1023,
+C-1007, C-1011 (the parse framework), C-1012, C-1013, C-1014, C-1023,
 C-1024, C-1025, C-1030 rule 6, C-1036, E3, E9a.
 
 This module is the join: wave 2 built the workspace, the runner, the config and
@@ -49,6 +49,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
+import re
 import shutil
 import string
 import sysconfig
@@ -58,9 +59,9 @@ from collections.abc import Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import ClassVar, Final, Protocol, cast, get_args
+from typing import ClassVar, Final, Literal, Protocol, cast, get_args
 
-from nox.capability import REQUIRED, Capability, Enforcement, Launcher, ModelClass, ModelSpec, ModelSpecT
+from nox.capability import REQUIRED, Capability, Enforcement, ModelClass, ModelSpec, ModelSpecT
 from nox.config import DENY_PATTERNS, ConfigError, HarnessConfig, matches_any
 from nox.liveness import Heartbeat, Liveness, TimeoutPolicy
 from nox.outcome import FailureReason, Finding, Mechanism, NoxError, Severity, Status, Verdict
@@ -80,7 +81,7 @@ class HarnessUnavailable(NoxError):
     names the dropped credential variables from `config.auth_hint`.
 
     Attributes:
-        reason: `ABSENT`, `UNAUTHENTICATED` or `UNSUPPORTED`.
+        reason: `ABSENT`, `UNAUTHENTICATED`, `UNSUPPORTED` or `INCOMPATIBLE`.
         detail: nox's own prose. Never harness output, and never an environment
             *value* (C-1035).
     """
@@ -202,6 +203,11 @@ DENIED_FLAGS: Final[frozenset[str]] = frozenset(
         # this adapter's `argv_evidence`; allowing it through passthrough would
         # invalidate the evidence without changing the argv nox derives from.
         "--no-pure",
+        # OpenCode 2.x — `--no-standalone` negates `--standalone` the way
+        # `--no-pure` negates `--pure`; `--server` connects to an existing
+        # server whose config never sees the env deny payload.
+        "--no-standalone",
+        "--server",
         # OpenCode — unpinned until WP7c verifies each name against its
         # committed `--help` fixture (E3). Over-denying passthrough is
         # fail-safe; a misspelling here is a refusal that never fires, not a
@@ -344,6 +350,8 @@ NEVER_EMITTED: Final[frozenset[str]] = frozenset(
         "--remote-export",
         "--connect",
         "--no-pure",
+        "--no-standalone",
+        "--server",
         "-C",
         # Claude Code 2.1.260, pinned against `fixtures/claude/help-2.1.260.txt`.
         # `-w/--worktree` is `-C`'s class — a DIFFERENT git worktree, so the
@@ -395,6 +403,11 @@ harness actually ends up in — which is why the refusal has to be by name here.
 The third class is `--share-gist` and the `--remote*` family: the session IS the
 diff under review, so one of those publishes it or hands an outside party the
 reviewer's controls, and neither enforcement axis is about egress at all.
+
+`--no-standalone` is `--no-pure`'s twin for 2.x (it would leave `--standalone`
+contiguous while the run reaches the shared service, which ignores the env deny
+payload), and `--server` sends the run to an existing server the payload never
+reaches.
 
 `--no-pure` is the second class again, in yargs' spelling: it negates `--pure`,
 which is the whole of OpenCode's `argv_evidence`, and derivation cannot see it
@@ -517,7 +530,7 @@ ASYMMETRY_NEGATIVE: Final[tuple[tuple[str, str], ...]] = (("claude-opus", "gpt-5
 **Model FAMILIES, and the generalization is untested** — say so wherever this
 is read. `ASYMMETRY_MEASURED` names the one pair the citation measured, and no
 shipped `MODELS` table resolves either half of it: the tables resolve
-`claude-haiku-4-5-20251001`, `claude-opus-5`, `gpt-5.6-luna`,
+`sonnet`, `opus`, `gpt-5.6-luna`,
 `github-copilot/gpt-5.6-luna` and `github-copilot/gpt-5.6-sol`, so an entry
 pinned to the measured ids matched nothing on any of the four harnesses and the
 warning could never fire. A
@@ -654,6 +667,43 @@ PROBE_GRACE_S: Final[float] = 5.0
 # ── Types an adapter declares ────────────────────────────────────────────────
 
 
+FlagRole = Literal["containment", "correctness"]
+"""Why an adapter needs a flag (ADR 0027 item 2).
+
+`containment`: without it the harness is not held (C-1007), so its absence from
+the live `--help` refuses the run as `INCOMPATIBLE`. `correctness`: the review
+still runs without it but may fail or behave differently, so its absence is a
+warning.
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class FlagNeed:
+    """One flag an adapter's argv relies on, and what its absence costs.
+
+    Attributes:
+        flag: The option exactly as the adapter emits it (`--tools`, `-p`).
+        role: `containment` refuses on absence, `correctness` warns.
+    """
+
+    flag: str
+    role: FlagRole
+
+
+@dataclass(frozen=True, slots=True)
+class SubcommandNeeds:
+    """The flags one spawned subcommand needs, matched against its live `--help`.
+
+    Attributes:
+        subcommand: The words before `--help` (`("exec",)`, `("run",)`); empty
+            for the root command.
+        needs: What that subcommand's argv relies on.
+    """
+
+    subcommand: tuple[str, ...]
+    needs: tuple[FlagNeed, ...]
+
+
 @dataclass(frozen=True, slots=True)
 class ContainmentPlan:
     """How THIS harness is stopped from writing to the repo or reaching the network.
@@ -718,29 +768,34 @@ class ContainmentPlan:
 
 @dataclass(frozen=True, slots=True)
 class HarnessInfo:
-    """What a probe established about one harness (C-1014, C-1020).
+    """What a probe established about one harness (C-1014, ADR 0027).
 
     Attributes:
         name: The `ADAPTERS` registry key.
         version: The probed version, or `None` when the harness ran but named
             no version.
-        verified_against: The version this adapter's fixtures were recorded
-            from — set from a re-probe with the `--help` committed as a
-            fixture, never copied from a document (E3). A mismatch warns and
-            continues; it never refuses (C-1020).
         capabilities: What the harness was established to support. Absence is
             the default and there is no permissive fallback to omit into.
         heartbeat_kind: Which C-1010 silence window applies.
-        launcher: How the binary is reached — a prefix for a harness with no
-            binary on `PATH`.
+        executable: The absolute realpath the probe resolved off the minimal
+            `PATH` (ADR 0027 item 9); what `authorize` spawns and what
+            `Review.harness_path` records.
+        warnings: Non-fatal advisories the probe raised, typically one per
+            missing correctness flag from `probe_flags`. `api.review()` appends
+            them to `Review.warnings`. Like every C-1035 warning they carry no
+            environment value and no `$HOME` path.
+        profile: The adapter-chosen dialect of a harness with more than one
+            live line (OpenCode: `"1"` or `"2"`), `None` for a single-profile
+            adapter (ADR 0027 item 10).
     """
 
     name: str
     version: str | None
-    verified_against: str
     capabilities: frozenset[Capability]
     heartbeat_kind: Liveness
-    launcher: Launcher
+    executable: str
+    warnings: tuple[str, ...] = ()
+    profile: str | None = None
 
     def __post_init__(self) -> None:
         """Refuse a `capabilities` set holding anything but parsed `Capability` members, and copy it.
@@ -759,7 +814,8 @@ class HarnessInfo:
         cheaper than teaching every comparison site to distrust its input.
 
         Raises:
-            ValueError: Any member is not a `Capability`.
+            ValueError: Any member is not a `Capability`, or `warnings` is not a
+                tuple of `str`.
         """
         # Cast to `object` rather than annotate: the hazard IS a caller whose
         # set does not hold what the annotation promises, so this is the one
@@ -770,6 +826,11 @@ class HarnessInfo:
         if unparsed:
             raise ValueError(f"capabilities must be parsed Capability members: {', '.join(unparsed)}")
         object.__setattr__(self, "capabilities", frozenset(self.capabilities))
+        advisories = cast("object", self.warnings)
+        if not isinstance(advisories, tuple) or not all(
+            isinstance(item, str) for item in cast("tuple[object, ...]", advisories)
+        ):
+            raise ValueError("warnings must be a tuple of str")
 
 
 @dataclass(frozen=True, slots=True)
@@ -787,8 +848,7 @@ class Launch:
     Attributes:
         argv: The harness-level argv — its subcommand, the policed passthrough
             and nox's own flags, in that order. `authorize` prepends the
-            resolved launcher and the absolute `argv[0]`, so an adapter never
-            spells either.
+            absolute `argv[0]`, so an adapter never spells it.
         env: Environment additions this harness's containment needs. Every key
             must appear in the plan's `env_evidence` with the same value.
         stdin_path: The prompt file to hand this harness on **stdin**, or
@@ -922,9 +982,13 @@ class Adapter(Protocol):
     and its evidence-backed error table — the three things nothing else can
     know.
 
-    Adding one is four steps with no core change: implement this protocol,
+    Adding one is three steps with no core change: implement this protocol,
     declare a `HarnessInfo` whose `capabilities` omit everything unverified,
-    pin `verified_against` from a probe, and add one `ADAPTERS` entry. A
+    and add one `ADAPTERS` entry. The probe declares the flags each spawned
+    subcommand needs (`SubcommandNeeds`, containment or correctness) and
+    passes them to `probe_flags`; a version floor (`check_floor`) is added only
+    for a known containment fix, and there is no pinned version to maintain
+    (ADR 0027 items 2, 3, 5). A
     `PASSTHROUGH_ALLOW` entry and a `CLASSIFY` table both default to empty,
     which means "refuse everything" and "resolve `indeterminate`" — an
     incomplete adapter is safe rather than permissive.
@@ -943,9 +1007,9 @@ class Adapter(Protocol):
     """The `ADAPTERS` registry key. Also the `PASSTHROUGH_ALLOW` key."""
 
     BINARY: ClassVar[str]
-    """The executable this harness is spawned as, before any launcher prefix.
+    """The executable name this harness is spawned as, resolved off the minimal `PATH`.
 
-    Declared rather than read off `HarnessInfo.launcher`, because the contract
+    Declared rather than read off `HarnessInfo.executable`, because the contract
     tier has to name the binary in its C-1037(2) failure message for a harness
     whose probe never returned a `HarnessInfo` at all.
     """
@@ -980,11 +1044,18 @@ class Adapter(Protocol):
     def probe(self, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str], cwd: Path) -> HarnessInfo:
         """Establish that this harness is present and usable (C-1014).
 
-        A real short invocation through the launcher — never `shutil.which`
+        A real short invocation of the resolved executable — never `shutil.which`
         alone, which cannot tell a binary that exists from one that runs.
 
         Never called directly on the review path: `probe_harness` is the one
         sanctioned route, and it is what mints `cwd`.
+
+        Order, fixed so containment is decided before credentials and
+        `nox doctor` shows `INCOMPATIBLE` without any login (ADR 0027): resolve
+        the executable (`ABSENT`), `--version`, `check_floor`, profile choice
+        (OpenCode), `probe_flags`, bogus-value probes, then the auth preflight
+        (`UNAUTHENTICATED`). `HarnessInfo.warnings` carries what `probe_flags`
+        returned.
 
         `cwd` is minted and removed by core (`probe_cwd`), not by the adapter:
         it is a fresh empty directory, because a `--version` is a harness
@@ -996,7 +1067,7 @@ class Adapter(Protocol):
 
         Args:
             runner: The process seam. The adapter never touches `subprocess`.
-            cfg: This harness's config, for its launcher prefix.
+            cfg: This harness's config.
             env: The C-1008 minimal environment, built once before this call.
             cwd: A fresh empty directory nox owns.
 
@@ -1004,8 +1075,7 @@ class Adapter(Protocol):
             What the probe established.
 
         Raises:
-            HarnessUnavailable: Absent, unauthenticated, or reachable only
-                through a launcher that escapes the process group (C-1009).
+            HarnessUnavailable: `ABSENT`, `INCOMPATIBLE` or `UNAUTHENTICATED`.
         """
         ...
 
@@ -1087,7 +1157,7 @@ class Adapter(Protocol):
           `(*subcommand, *police_passthrough(name, cfg.passthrough, nox_flags))`.
           Passthrough goes after the subcommand and before nox's own flags, so
           a last-wins harness resolves nox's containment flags and not the
-          repository's. The launcher and the absolute `argv[0]` are
+          repository's. The absolute `argv[0]` is
           `authorize`'s, not the adapter's.
         - emit every word of `plan.argv_evidence` contiguously, and every
           `plan.env_evidence` entry in `Launch.env`. Nothing else may go in
@@ -1385,16 +1455,11 @@ def resolve_executable(name: str, env: Mapping[str, str]) -> str:
     return str(Path(found).resolve())
 
 
-def launch_argv(launcher: Launcher, env: Mapping[str, str], *args: str) -> tuple[str, ...]:
+def launch_argv(binary: str, env: Mapping[str, str], *args: str) -> tuple[str, ...]:
     """Build a launch argv whose first word is a resolved absolute path.
 
-    With a launcher prefix the resolved word is the PREFIX's head, not the
-    harness binary: that is what `execve` actually runs, and the binary
-    following the wrapper's `--` is resolved by the wrapper under its own
-    rules.
-
     Args:
-        launcher: The binary and its prefix.
+        binary: A binary name, or an absolute path (which resolves to its realpath).
         env: The C-1008 minimal environment.
         *args: The harness-level arguments.
 
@@ -1404,8 +1469,7 @@ def launch_argv(launcher: Launcher, env: Mapping[str, str], *args: str) -> tuple
     Raises:
         HarnessUnavailable: The executable could not be resolved.
     """
-    argv = launcher.argv(*args)
-    return (resolve_executable(argv[0], env), *argv[1:])
+    return (resolve_executable(binary, env), *args)
 
 
 @contextlib.contextmanager
@@ -1597,7 +1661,7 @@ class _ProbeRunner:
 
 
 def probe_run(
-    runner: Runner, launcher: Launcher, env: Mapping[str, str], cwd: Path, *args: str, timeout_s: int
+    runner: Runner, binary: str, env: Mapping[str, str], cwd: Path, *args: str, timeout_s: int
 ) -> tuple[Supervision, tuple[str, ...]]:
     """Run one short probe invocation under `supervise` and collect its output (C-1014).
 
@@ -1623,7 +1687,7 @@ def probe_run(
 
     Args:
         runner: The process seam.
-        launcher: How the binary is reached.
+        binary: A binary name or an absolute path, resolved off the minimal `PATH`.
         env: The C-1008 minimal environment.
         cwd: The empty directory `probe_harness` minted.
         *args: The harness-level arguments.
@@ -1649,7 +1713,7 @@ def probe_run(
         return False
 
     supervision = supervise(
-        runner.spawn(Invocation(argv=launch_argv(launcher, env, *args), cwd=cwd, env=env)),
+        runner.spawn(Invocation(argv=launch_argv(binary, env, *args), cwd=cwd, env=env)),
         TimeoutPolicy.for_kind(Liveness.PROCESS_ONLY, min(timeout_s, int(PROBE_BUDGET_S))),
         Heartbeat(kind=Liveness.PROCESS_ONLY, last_activity_at=0.0, last_byte_at=0.0),
         collect,
@@ -1664,6 +1728,158 @@ def probe_run(
         # OPEN. The overflow and collector-failure breaks are the same shape.
         supervision = replace(supervision, exit_code=None)
     return supervision, tuple(collected)
+
+
+_ANSI_ESCAPE: Final[re.Pattern[str]] = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_VERSION_PREFIX: Final[re.Pattern[str]] = re.compile(r"\d+(?:\.\d+)*")
+
+
+_OPTION: Final[str] = r"-{1,2}[A-Za-z0-9][\w.-]*"
+_OPTION_VALUE: Final[str] = r"(?:[ =]?(?:<[^>\s]*>|\[[^\]]*\]|[A-Za-z][\w.|-]*))?"
+_OPTION_SPEC: Final[re.Pattern[str]] = re.compile(rf"{_OPTION}{_OPTION_VALUE}(?:(?:,\s*|\s+){_OPTION}{_OPTION_VALUE})*")
+"""One help line's option-spec: option tokens (short or long), each optionally followed by a value placeholder.
+
+`-c, --config <key=value>`, `--model, -m string`, `-w [=name]`,
+`--log-level <all|trace|debug>`, `--standalone`.
+"""
+_OPTION_NAME: Final[re.Pattern[str]] = re.compile(rf"(?<![\w-]){_OPTION}")
+_SPEC_END: Final[re.Pattern[str]] = re.compile(r"\s{2,}")
+
+
+def help_lists(help_text: str, flag: str) -> bool:
+    """Whether `help_text` declares `flag` as an option, in an option-spec position (ADR 0027 item 3).
+
+    A help line declares options when its first non-space text is a run of
+    option tokens: comma- or space-separated short/long forms, each optionally
+    followed by a value placeholder (`<x>`, `[=name]`, `string`, `choice`), and
+    then either the end of the line or a gap of two or more spaces before the
+    description. Everything else is prose, so `--print-logs`'s "require
+    --standalone" and a sentence reading "unless --tools names the set" do not
+    list the flag they mention. The token match is whole (`--tools` is not
+    `--tools-list`, `-p` is not `--print`). ANSI escapes are stripped first, and
+    a flag on a line of its own (copilot) matches as it does inline.
+
+    Shortcut: a prose line wrapped so it begins with a flag plus exactly one
+    word (`--tools names`) reads as an option-spec; upgrade by also requiring
+    the line to sit in an `Options` block if a vendor ever wraps that way.
+    """
+    for line in _ANSI_ESCAPE.sub("", help_text).splitlines():
+        spec = _SPEC_END.split(line.strip(), maxsplit=1)[0]
+        if spec.startswith("-") and _OPTION_SPEC.fullmatch(spec):
+            if flag in _OPTION_NAME.findall(spec):
+                return True
+    return False
+
+
+def probe_flags(
+    runner: Runner,
+    executable: str,
+    env: Mapping[str, str],
+    cwd: Path,
+    harness: str,
+    declared: Sequence[SubcommandNeeds],
+    *,
+    timeout_s: int,
+) -> tuple[str, ...]:
+    """Match each declared flag need against its subcommand's live `--help` (ADR 0027 items 2-3).
+
+    One `<executable> *subcommand --help` spawn per entry, through `probe_run`,
+    so it is bounded and reaped like every other probe spawn. Help matching
+    proves a flag is LISTED, not honoured: a CLI that ignores unknown input
+    additionally needs a bogus-value probe (item 4), which is the adapter's.
+
+    Args:
+        runner: The process seam (the probe's bounded runner).
+        executable: The resolved absolute path from the adapter's probe.
+        env: The C-1008 minimal environment.
+        cwd: The empty directory `probe_harness` minted.
+        harness: The registry key, for the messages.
+        declared: Per spawned subcommand, the flags it needs.
+        timeout_s: Wall clock for one help spawn, capped at `PROBE_BUDGET_S`.
+
+    Returns:
+        One warning per missing correctness flag. None carries an environment
+        value or a path.
+
+    Raises:
+        HarnessUnavailable: `INCOMPATIBLE`, naming harness, subcommand and every
+            missing containment flag; or because a help spawn did not exit 0, so
+            the flags could not be established (`exited N`, or `timed out or did
+            not complete` when `supervise` forced the outcome).
+    """
+    warnings: list[str] = []
+    refusals: list[str] = []
+    for entry in declared:
+        invoked = " ".join((harness, *entry.subcommand, "--help"))
+        supervision, lines = probe_run(runner, executable, env, cwd, *entry.subcommand, "--help", timeout_s=timeout_s)
+        if supervision.exit_code is None:
+            # Forced by `supervise` (clock, output cap, dead drain): the page is partial, so say so
+            # instead of letting the refusal read as a missing flag.
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"`{invoked}` timed out or did not complete within the probe budget, "
+                "so the flags this harness needs could not be established",
+            )
+        if supervision.exit_code != 0:
+            raise HarnessUnavailable(
+                FailureReason.INCOMPATIBLE,
+                f"`{invoked}` exited {supervision.exit_code}, so the flags this harness needs could not be established",
+            )
+        text = "\n".join(line.rstrip("\r\n") for line in lines)
+        missing = [need for need in entry.needs if not help_lists(text, need.flag)]
+        lacking = [need.flag for need in missing if need.role == "containment"]
+        if lacking:
+            refusals.append(f"`{invoked}` does not list the containment flag(s) {', '.join(lacking)}")
+        warnings.extend(
+            f"{harness}: `{invoked}` does not list {need.flag}; the review may fail or behave differently"
+            for need in missing
+            if need.role == "correctness"
+        )
+    if refusals:
+        raise HarnessUnavailable(
+            FailureReason.INCOMPATIBLE, f"{harness} is present but not usable: {'; '.join(refusals)}"
+        )
+    return tuple(warnings)
+
+
+def check_floor(harness: str, version: str | None, floor: tuple[int, ...] | None) -> None:
+    """Refuse a harness below a version floor that exists for a known containment fix (ADR 0027 item 5).
+
+    The only version comparison in nox. `floor is None` is no check at all: a
+    floor is added when a vendor ships a containment fix, never for drift.
+
+    Args:
+        harness: The registry key, for the message.
+        version: The probed version string, or `None`.
+        floor: The first release carrying the fix, or `None`.
+
+    Raises:
+        HarnessUnavailable: `INCOMPATIBLE` when `version` is `None`, has no
+            leading dotted-number prefix, is below `floor`, or is a `-` prerelease
+            of exactly `floor` (`0.169.0-alpha.1` precedes `0.169.0`, so it may
+            lack the fix). Fail closed: a floor nox cannot evaluate is a floor it
+            cannot claim is met. A prerelease of a higher version passes, and so
+            does a `+build` suffix: build metadata does not affect precedence.
+    """
+    if floor is None:
+        return
+    wanted = ".".join(str(part) for part in floor)
+    match = _VERSION_PREFIX.match(version) if version is not None else None
+    if match is None:
+        raise HarnessUnavailable(
+            FailureReason.INCOMPATIBLE,
+            f"{harness} reported no readable version, so nox cannot show it is at or above {wanted}, "
+            "the first release with a known containment fix",
+        )
+    found = tuple(int(part) for part in match.group().split("."))
+    padded = found + (0,) * (len(floor) - len(found))
+    prerelease_of_floor = padded == floor and match.string[match.end() :].startswith("-")
+    if padded < floor or prerelease_of_floor:
+        raise HarnessUnavailable(
+            FailureReason.INCOMPATIBLE,
+            f"{harness} {match.string.strip()} is below {wanted}, "
+            "the first release with a known containment fix; upgrade it",
+        )
 
 
 def probe_harness(adapter: Adapter, runner: Runner, cfg: HarnessConfig, env: Mapping[str, str]) -> HarnessInfo:
@@ -1696,15 +1912,14 @@ def probe_harness(adapter: Adapter, runner: Runner, cfg: HarnessConfig, env: Map
     Args:
         adapter: The selected adapter.
         runner: The process seam.
-        cfg: This harness's config, for its launcher prefix.
+        cfg: This harness's config.
         env: The C-1008 minimal environment, built once before this call.
 
     Returns:
         What the probe established.
 
     Raises:
-        HarnessUnavailable: Absent, unauthenticated, or reachable only through
-            a launcher that escapes the process group (C-1009).
+        HarnessUnavailable: `ABSENT`, `INCOMPATIBLE` or `UNAUTHENTICATED`.
     """
     bounded = _ProbeRunner(runner, budget=PROBE_BUDGET_S)
     with probe_cwd() as cwd:
@@ -1788,7 +2003,7 @@ def probe_digest(
     *,
     plan: ContainmentPlan,
     executable: str,
-    launcher: Launcher,
+    version: str | None,
     env: Mapping[str, str],
     config_reads: Sequence[Path],
 ) -> str:
@@ -1806,20 +2021,10 @@ def probe_digest(
     of them is a cache MISS rather than a stale pass:
 
     - the executable's realpath **and the hash of its bytes** — a harness
-      upgrade in place keeps the path. Under a launcher this factor is the
-      PREFIX's head (`ocx`), because that is what `execve` runs and what
-      `launch_argv` resolved; the harness binary behind the wrapper's `--` is
-      hashed by nothing here, so an in-place upgrade of a *wrapped* harness is
-      NOT a cache miss. The launcher prefix and the `CONFIG_READS` contents are
-      what move for that shape; the binary's own bytes are not, and this
-      function does not claim otherwise. **That blind spot is not a stale pass,
-      because `authorize` does not let this digest be reused across launches
-      when the launcher has a prefix** (CG1): the artifact an opaque wrapper
-      resolves is not addressable from here, so the answer is a per-launch
-      cache rather than a key pretending to cover something it cannot see;
+      upgrade in place keeps the path;
+    - the version string (ADR 0027 item 6), because a shim's hash does not
+      move when the tool behind it does;
     - the platform, because an OS sandbox is an OS behaviour;
-    - the launcher prefix, because the C-1009 session check is a property of
-      the wrapper as much as the binary;
     - the plan's argv and env evidence, because the probe proved *that*
       containment;
     - the minimal environment, because the probe ran under it;
@@ -1833,7 +2038,7 @@ def probe_digest(
     Args:
         plan: The adapter's claim, whose evidence is the containment key.
         executable: The resolved absolute path of what will be spawned.
-        launcher: The launcher, for its prefix.
+        version: The probed version string, `None` when the probe named none.
         env: The C-1008 minimal environment.
         config_reads: Already expanded by `config_read_paths`.
 
@@ -1848,10 +2053,8 @@ def probe_digest(
         "executable",
         executable,
         _content_digest(Path(executable)),
-        "launcher",
-        launcher.binary,
-        str(len(launcher.prefix)),
-        *launcher.prefix,
+        "version",
+        "-" if version is None else f"+{version}",
         "argv-evidence",
         str(len(plan.argv_evidence)),
         *plan.argv_evidence,
@@ -1886,12 +2089,6 @@ class ProbeCache:
     pass recorded under one machine state authorize a launch under another.
     Every factor that could change is already in the digest, so a process-local
     cache is exactly as sound and costs one probe per `review()`.
-
-    One exception, and it is the shape the digest cannot key: behind a
-    **launcher**, `authorize` hands derivation a fresh cache per launch (CG1).
-    An opaque wrapper resolves the harness itself, so no factor here moves when
-    the wrapped target does, and a record made under one target would speak for
-    another. Reuse is therefore for direct launches only.
 
     ponytail: in-memory, one probe per process. If the C-1040 probe's cost ever
     dominates a batch of reviews, the upgrade is a file under the user state
@@ -2239,8 +2436,6 @@ def authorize(
        channel, never the file.
     5. compute the digest and, when the plan claims an `os` axis and the digest
        is not already cached, run `adapter.sandbox_probe` and record a pass.
-       Behind a launcher the cache is per-launch, because `probe_digest` keys
-       on the wrapper and not on the harness the wrapper resolves (CG1).
     6. `derive_containment`, then `check_capabilities` on the DERIVED plan.
 
     Args:
@@ -2277,7 +2472,7 @@ def authorize(
             raise ConfigError(f"launch env: {name} has a credential shape and is never set by a launch (C-1008)")
         if name in NEVER_SET:
             raise ConfigError(f"launch env: {name} is a code-injection channel and is never set by a launch (C-1044)")
-    argv = launch_argv(info.launcher, ws.env, *launch.argv)
+    argv = launch_argv(info.executable, ws.env, *launch.argv)
     for word in argv:
         if _named_flag(word, NEVER_EMITTED) is not None:
             raise ConfigError(f"launch argv: {word} lifts a containment control and is never emitted (C-1023)")
@@ -2297,31 +2492,10 @@ def authorize(
     digest = probe_digest(
         plan=plan,
         executable=inv.argv[0],
-        launcher=info.launcher,
+        version=info.version,
         env=inv.env,
         config_reads=config_read_paths(adapter.CONFIG_READS, inv.env),
     )
-    if info.launcher.prefix:
-        # CG1: under a launcher the digest cannot see the harness it keys.
-        # `launch_argv` resolves the PREFIX's head, so `executable` and its
-        # content hash are the wrapper's (`ocx`) and stay identical across every
-        # in-place change to the wrapped target — the launcher's whole job is to
-        # resolve that itself, out of a store nox cannot name, let alone hash.
-        # A pass recorded under one wrapped harness would therefore authorize a
-        # launch of a different one at `os`, the one level whose entire price is
-        # that probe. A per-launch cache is the answer rather than a wider key:
-        # the artifact behind an opaque wrapper is not addressable from here, and
-        # keying on something that cannot see it is what produced this.
-        #
-        # It must be a fresh CACHE and not merely a forced re-probe:
-        # `derive_containment` reads `proven` off the cache, so a shared cache
-        # keeping the earlier record would stamp `os` from the previous launch
-        # even when the probe just run failed.
-        #
-        # ponytail: one probe per review for wrapped harnesses, none for the
-        # rest. The upgrade path is a launcher that can report the artifact it
-        # resolved — a digest is only worth keying on once something can.
-        cache = ProbeCache()
     if "os" in (plan.write_enforcement, plan.network_enforcement) and not cache.passing(digest):
         # Same wrapper as `probe_harness`, for the same reason: C-1040's probe is
         # adapter code that spawns, and `workspace()` removes `ws.path` at
@@ -2378,30 +2552,6 @@ def resolve_model(
     # substitution from the other class — the honest record is that the
     # harness chose.
     return (ModelSpecT.of(shipped) if shipped is not None else None), cfg.model
-
-
-def version_warning(info: HarnessInfo) -> str | None:
-    """Warn when the probed version is not the one this adapter was verified on (C-1020).
-
-    A warning and never a refusal: a harness that moved one patch release is
-    overwhelmingly likely to still work, and refusing would make every upgrade
-    an outage. What the warning buys is that a *silent* drift cannot be
-    mistaken for a verified run when the review it produced is weighed.
-
-    Args:
-        info: What the probe established.
-
-    Returns:
-        One warning naming both versions, or `None` when they match or the
-        probe named no version — an unknown version is not evidence of a
-        mismatch (C-1035 forbids inventing one).
-    """
-    if info.version is None or info.version == info.verified_against:
-        return None
-    return (
-        f"{info.name}: running {info.version}, verified against {info.verified_against} — "
-        "the adapter's fixtures were recorded from a different release (C-1020)"
-    )
 
 
 def _bare_model(spec: str) -> str:

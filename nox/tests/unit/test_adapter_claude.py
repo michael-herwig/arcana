@@ -6,9 +6,9 @@ S-1001, S-1007, S-1008, S-1009, and WP5's schema-drift carry-forward row.
 
 Every parse assertion is written against a stream RECORDED from the real
 binary (`tests/contract/fixtures/claude/`): the free fixtures — version, help,
-auth status — from 2.1.289, the review streams and the 401 ladder from 2.1.260,
+auth status — from 2.1.332, the review streams and the 401 ladder from 2.1.260,
 and the 429, whose live rate limit cannot be summoned to order, from 2.1.259
-(E30, and `VERIFIED_AGAINST` says why) — never against a shape invented here: the
+(E30) — never against a shape invented here: the
 401 fixture's terminal event reads `"subtype": "success"` while `"is_error"` is
 true, and an adapter keyed on `subtype` reports an authentication failure as a
 clean review. Only the untrusted-field normalization cases are synthetic, and
@@ -24,22 +24,26 @@ import re
 from collections.abc import Mapping
 from dataclasses import fields
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from nox import harness as harness_mod
+from nox.adapters import claude
 from nox.adapters.claude import (
     CONFIG_READS,
+    CORRECTNESS_FLAGS,
+    FLAG_NEEDS,
     MODELS,
     READ_ONLY_TOOLS,
-    VERIFIED_AGAINST,
+    VERSION_FLOOR,
     WIRE_JSON_SCHEMA,
     ClaudeAdapter,
     containment_argv,
     logged_out,
     parse_version,
 )
-from nox.capability import Capability, Launcher, ModelClass, ModelSpec, ModelSpecT
+from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
 from nox.config import ConfigError
 from nox.harness import (
     NEVER_EMITTED,
@@ -51,7 +55,6 @@ from nox.harness import (
     derive_containment,
     probe_harness,
     resolve_model,
-    version_warning,
 )
 from nox.liveness import Heartbeat, Liveness
 from nox.outcome import FailureReason
@@ -163,14 +166,16 @@ def _bin(tmp_path: Path, *names: str) -> Path:
     return directory
 
 
+FIXTURE_VERSION = "2.1.332"
+"""The release the free fixtures were recorded from; nothing compares it to a running binary."""
+
+
 def _info(**overrides):
     defaults = {
         "capabilities": frozenset(
             {Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY, Capability.STRUCTURED_OUTPUT}
         ),
-        "version": VERIFIED_AGAINST,
-        "verified_against": VERIFIED_AGAINST,
-        "launcher": Launcher(binary="claude"),
+        "version": FIXTURE_VERSION,
     }
     return info_for("claude", **{**defaults, **overrides})
 
@@ -219,13 +224,28 @@ def _run_index(argv: tuple[str, ...], run: tuple[str, ...]) -> int:
 
 def _probe_runner(
     *,
-    version_lines=("2.1.289 (Claude Code)",),
+    version_lines=("2.1.332 (Claude Code)",),
     version_exit: int = 0,
+    help_text: str | None = None,
+    help_exit: int = 0,
     auth_text: str | None = None,
     auth_exit: int = 0,
 ) -> FakeRunner:
-    auth = _fixture("auth-status-2.1.289.json") if auth_text is None else auth_text
-    return FakeRunner(FakeProcess(version_lines, version_exit), FakeProcess(auth.splitlines(), auth_exit))
+    """The probe's three spawns in order: `--version`, root `--help`, `auth status`."""
+    auth = _fixture("auth-status-2.1.332.json") if auth_text is None else auth_text
+    listing = _fixture("help-2.1.332.txt") if help_text is None else help_text
+    return FakeRunner(
+        FakeProcess(version_lines, version_exit),
+        FakeProcess(listing.splitlines(), help_exit),
+        FakeProcess(auth.splitlines(), auth_exit),
+    )
+
+
+def _help_without(*flags: str) -> str:
+    """The recorded help page with every line naming one of `flags` removed."""
+    return "\n".join(
+        line for line in _fixture("help-2.1.332.txt").splitlines() if not any(flag in line for flag in flags)
+    )
 
 
 class TrickleProcess:
@@ -469,7 +489,7 @@ def test_no_evidence_flag_has_a_second_spelling_the_evidence_run_omits():
     evidence = set(containment_argv(config()))
     groups = [
         tuple(word.strip() for word in match.group(1).split(","))
-        for match in ALIAS_LINE.finditer(_fixture("help-2.1.289.txt"))
+        for match in ALIAS_LINE.finditer(_fixture("help-2.1.332.txt"))
     ]
     assert groups, "the --help fixture parsed to no alias groups at all"
     for group in groups:
@@ -482,31 +502,31 @@ def test_no_evidence_flag_has_a_second_spelling_the_evidence_run_omits():
 # ---------------------------------------------------------------------------
 
 
-def test_the_fast_balanced_class_resolves_the_haiku_literal_with_no_effort():
-    """C-1030: a capability class, never a literal ID, and this is the one the live matrix drives."""
+def test_the_fast_balanced_class_resolves_the_sonnet_alias_with_no_effort():
+    """C-1030: a capability class, never a dated ID — the alias follows the vendor's current model."""
     spec, model_class = resolve_model(ClaudeAdapter.MODELS, config(model="fast-balanced"))
-    assert spec == ModelSpecT(model="claude-haiku-4-5-20251001", effort=None)
+    assert spec == ModelSpecT(model="sonnet", effort=None)
     assert model_class == "fast-balanced"
 
 
-def test_the_deep_reasoning_class_pairs_a_frontier_literal_with_an_effort_level():
+def test_the_deep_reasoning_class_pairs_the_opus_alias_with_an_effort_level():
     """C-1030: `--effort` is Claude Code's own reasoning knob, carried by the spec rather than the argv builder."""
     spec, model_class = resolve_model(ClaudeAdapter.MODELS, config(model="deep-reasoning"))
-    assert spec == ModelSpecT(model="claude-opus-5", effort="high")
+    assert spec == ModelSpecT(model="opus", effort="high")
     assert model_class == "deep-reasoning"
 
 
 def test_prepare_emits_the_model_literal_and_its_effort_level(tmp_path):
     """C-1030: the flags come from the shipped table, so no configured literal is needed to reach them."""
     launch, _ = _launch(tmp_path, config(model="deep-reasoning"))
-    assert _run_index(launch.argv, ("--model", "claude-opus-5")) >= 0
+    assert _run_index(launch.argv, ("--model", "opus")) >= 0
     assert _run_index(launch.argv, ("--effort", "high")) >= 0
 
 
 def test_prepare_emits_the_model_literal_without_an_effort_flag_when_the_spec_carries_none(tmp_path):
     """C-1030: `--effort` appears only when the spec has one — never as an invented default."""
     launch, _ = _launch(tmp_path, config(model="fast-balanced"))
-    assert _run_index(launch.argv, ("--model", "claude-haiku-4-5-20251001")) >= 0
+    assert _run_index(launch.argv, ("--model", "sonnet")) >= 0
     assert "--effort" not in launch.argv
 
 
@@ -552,13 +572,12 @@ def test_the_probe_establishes_the_version_capabilities_and_liveness_kind(tmp_pa
     runner = _probe_runner()
     info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
     assert info.name == "claude"
-    assert info.version == "2.1.289"
-    assert info.verified_against == VERIFIED_AGAINST
+    assert info.version == "2.1.332"
     assert info.heartbeat_kind is Liveness.SEMANTIC
     assert info.capabilities == frozenset(
         {Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY, Capability.STRUCTURED_OUTPUT}
     )
-    assert info.launcher == Launcher(binary="claude")
+    assert info.executable == str((tmp_path / "bin" / "claude").resolve())
 
 
 def test_the_probe_runs_version_first_in_the_empty_directory_nox_minted(tmp_path):
@@ -572,37 +591,130 @@ def test_the_probe_runs_version_first_in_the_empty_directory_nox_minted(tmp_path
     assert first.cwd.is_absolute()
     assert first.cwd != Path.cwd()
     assert not first.cwd.exists(), "the minted probe directory outlived the probe"
-    assert runner.spawned[1].cwd == first.cwd
+    assert [inv.argv[1:] for inv in runner.spawned] == [("--version",), ("--help",), ("auth", "status")]
+    assert {inv.cwd for inv in runner.spawned} == {first.cwd}
 
 
-def test_the_probe_reaches_the_binary_through_a_configured_launcher(tmp_path):
-    """C-1014: the launcher prefix is the config's and the binary is the adapter's — `launcher_for` joins them."""
-    directory = _bin(tmp_path, "claude", "ocx")
+def test_the_probe_records_the_realpath_it_resolved_off_the_minimal_path(tmp_path):
+    """ADR 0027 item 9: nox runs what PATH resolves, through a symlinked shim too, and records where that is."""
+    (tmp_path / "real").mkdir()
+    real = _bin(tmp_path / "real", "claude")
+    shims = tmp_path / "shims"
+    shims.mkdir()
+    (shims / "claude").symlink_to(real / "claude")
     runner = _probe_runner()
-    cfg = config(launcher=("ocx", "exec", "--"))
-    info = probe_harness(ClaudeAdapter(), runner, cfg, {"PATH": str(directory)})
-    assert info.launcher == Launcher(binary="claude", prefix=("ocx", "exec", "--"))
-    assert runner.spawned[0].argv[0] == str((directory / "ocx").resolve())
-    assert runner.spawned[0].argv[1:] == ("exec", "--", "claude", "--version")
+    info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(shims)})
+    assert info.executable == str((real / "claude").resolve())
+    assert {inv.argv[0] for inv in runner.spawned} == {info.executable}
 
 
-def test_a_version_line_naming_nothing_records_no_version_and_warns_about_nothing(tmp_path):
-    """C-1020, C-1035: an unknown version is `None`, never a mismatch nox invented."""
+def test_a_version_line_naming_nothing_is_incompatible_not_guessed(tmp_path):
+    """C-1035, ADR 0027 item 5: an unknown version is `None`, and a floor nox cannot evaluate is not met."""
+    assert parse_version("Claude Code") is None
     runner = _probe_runner(version_lines=("Claude Code",))
-    info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
-    assert info.version is None
-    assert version_warning(info) is None
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
 
 
-def test_a_drifted_version_warns_and_names_both_releases(tmp_path):
-    """C-1020: a warning, never a refusal — but a silent drift must not read as a verified run."""
-    runner = _probe_runner(version_lines=("9.9.9 (Claude Code)",))
+def test_a_release_below_the_containment_floor_is_incompatible_before_any_help_or_auth_spawn(tmp_path):
+    """ADR 0027 item 5: fixes to `--tools`/`--restricted` landed in 2.1.290, 2.1.295 and 2.1.316."""
+    assert VERSION_FLOOR == (2, 1, 316)
+    runner = _probe_runner(version_lines=("2.1.315 (Claude Code)",))
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert "2.1.316" in exc.value.detail
+    assert len(runner.spawned) == 1
+
+
+def test_the_floor_itself_passes(tmp_path):
+    runner = _probe_runner(version_lines=("2.1.316 (Claude Code)",))
     info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
-    assert info.version == "9.9.9"
-    warning = version_warning(info)
-    assert warning is not None
-    assert "9.9.9" in warning
-    assert VERIFIED_AGAINST in warning
+    assert info.version == "2.1.316"
+
+
+def test_the_recorded_help_carries_every_declared_flag():
+    """ADR 0027 item 2: the committed 2.1.332 page lists the whole declaration, so a clean probe has no warnings."""
+    declared = [need.flag for entry in FLAG_NEEDS for need in entry.needs]
+    assert declared
+    for flag in declared:
+        assert re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", _fixture("help-2.1.332.txt")), flag
+
+
+def test_a_clean_probe_carries_no_warnings(tmp_path):
+    runner = _probe_runner()
+    info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert info.warnings == ()
+
+
+@pytest.mark.parametrize(
+    "flag", ["--safe-mode", "--restricted", "--strict-mcp-config", "--permission-prompts", "--tools"]
+)
+def test_a_help_page_without_a_containment_flag_is_incompatible(tmp_path, flag):
+    """ADR 0027 items 2-3: a binary that no longer lists a containment flag cannot be shown to contain."""
+    runner = _probe_runner(help_text=_help_without(flag))
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+    assert flag in exc.value.detail
+    assert len(runner.spawned) == 2, "containment is decided before the auth preflight"
+
+
+def test_a_help_page_without_a_correctness_flag_warns_and_still_probes(tmp_path):
+    """ADR 0027 item 3: a missing `--json-schema` costs correctness, not containment."""
+    runner = _probe_runner(help_text=_help_without("--json-schema"))
+    info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert len(info.warnings) == 1
+    assert "--json-schema" in info.warnings[0]
+
+
+def test_a_help_spawn_that_fails_is_incompatible(tmp_path):
+    runner = _probe_runner(help_exit=1)
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_incompatible_is_reported_for_a_logged_out_harness_too(tmp_path):
+    """ADR 0027 item 12: `nox doctor` without credentials still shows INCOMPATIBLE."""
+    runner = _probe_runner(help_text=_help_without("--tools"), auth_text=json.dumps({"loggedIn": False}))
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+@pytest.mark.parametrize(
+    "cfg",
+    [
+        config(),
+        config(model="fast-balanced"),
+        config(model="deep-reasoning"),
+        config(tools_allowed=()),
+        config(tools_allowed=("Read",)),
+    ],
+    ids=["no-model", "fast", "deep", "no-tools", "one-tool"],
+)
+def test_every_long_option_prepare_emits_is_declared(tmp_path, cfg):
+    """ADR 0027 item 2: the declaration cannot drift from the argv."""
+    launch, _ = _launch(tmp_path, cfg)
+    declared = {need.flag for entry in FLAG_NEEDS for need in entry.needs}
+    emitted = {word for word in launch.argv if re.fullmatch(r"--[a-z][a-z0-9-]*", word)}
+    assert emitted <= declared, sorted(emitted - declared)
+
+
+def test_the_containment_flags_are_declared_as_containment_and_the_rest_as_correctness():
+    (entry,) = FLAG_NEEDS
+    assert entry.subcommand == ()
+    roles = {need.flag: need.role for need in entry.needs}
+    assert {flag for flag, role in roles.items() if role == "containment"} == {
+        "--safe-mode",
+        "--restricted",
+        "--strict-mcp-config",
+        "--permission-prompts",
+        "--tools",
+    }
+    assert {flag for flag, role in roles.items() if role == "correctness"} == set(CORRECTNESS_FLAGS)
 
 
 def test_a_logged_out_auth_status_refuses_before_a_review_begins(tmp_path):
@@ -638,22 +750,41 @@ def test_an_auth_status_shape_nox_cannot_read_is_not_evidence_of_a_missing_crede
     """C-1014: an availability preflight fails open — the review's own `classify` still catches a 401."""
     runner = _probe_runner(auth_text=auth_text)
     info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
-    assert info.version == "2.1.289"
+    assert info.version == "2.1.332"
 
 
 def test_a_non_zero_auth_status_does_not_resolve_absent(tmp_path):
     """C-1014: `--version` already established runnability, so a failed preflight is not an absent binary."""
     runner = _probe_runner(auth_exit=1)
     info = probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
-    assert info.version == "2.1.289"
+    assert info.version == "2.1.332"
 
 
-def test_a_binary_that_exists_and_cannot_run_is_absent(tmp_path):
-    """C-1014, S-1007: this is what makes the probe more than `shutil.which`."""
+def test_a_binary_that_resolves_but_exits_non_zero_on_version_is_incompatible_not_absent(tmp_path):
+    """C-1014, ADR 0027 item 3: present-but-broken is not `ABSENT`, which a consumer degrades to a skip."""
     runner = _probe_runner(version_exit=1)
     with pytest.raises(HarnessUnavailable) as exc:
         probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
-    assert exc.value.reason is FailureReason.ABSENT
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_version_spawn_that_times_out_is_incompatible_not_absent(tmp_path, monkeypatch):
+    """`exit_code is None` (the bound elapsed) is a binary that resolved and cannot answer, not an absent one."""
+    monkeypatch.setattr(claude, "probe_run", lambda *a, **k: (SimpleNamespace(exit_code=None), ()))
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), FakeRunner(), config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
+
+
+def test_a_node_banner_before_the_claude_line_does_not_stand_in_for_the_version(tmp_path):
+    """The parser is anchored on Claude Code's own `<version> (Claude Code)` line, never the first triple."""
+    noisy = "Node.js 22.3.0 deprecation notice\n2.1.315 (Claude Code)"
+    assert parse_version(noisy) == "2.1.315"
+    assert parse_version("Node.js 22.3.0\nClaude Code") is None
+    runner = _probe_runner(version_lines=("Node.js 22.3.0", "Claude Code"))
+    with pytest.raises(HarnessUnavailable) as exc:
+        probe_harness(ClaudeAdapter(), runner, config(), {"PATH": str(_bin(tmp_path, "claude"))})
+    assert exc.value.reason is FailureReason.INCOMPATIBLE
 
 
 def test_the_binary_is_absent_when_the_minimal_path_does_not_carry_it(tmp_path):
@@ -671,12 +802,12 @@ def test_the_sandbox_probe_refuses_in_one_line_because_this_adapter_claims_no_os
 
 def test_parse_version_reads_the_dotted_release_out_of_the_recorded_line():
     """E3: the version is read from the binary's own output, never copied from a document."""
-    assert parse_version(_fixture("version-2.1.289.txt")) == VERIFIED_AGAINST
+    assert parse_version(_fixture("version-2.1.332.txt")) == FIXTURE_VERSION
 
 
 def test_logged_out_reads_exactly_one_field_of_the_recorded_auth_object():
     """C-1035: the recorded fixture redacts the identity fields on purpose — only `loggedIn` is read."""
-    assert logged_out(_fixture("auth-status-2.1.289.json")) is False
+    assert logged_out(_fixture("auth-status-2.1.332.json")) is False
     assert logged_out(json.dumps({"loggedIn": True})) is False
     assert logged_out(json.dumps({"loggedIn": False})) is True
 
@@ -691,7 +822,7 @@ def test_an_advisory_line_ahead_of_the_auth_object_does_not_defeat_the_preflight
     """
     advisory = "⚠ claude.ai connectors are disabled because ANTHROPIC_API_KEY is set\n"
     assert logged_out(advisory + json.dumps({"loggedIn": False}, indent=2)) is True
-    assert logged_out(advisory + _fixture("auth-status-2.1.289.json")) is False
+    assert logged_out(advisory + _fixture("auth-status-2.1.332.json")) is False
     assert logged_out(advisory) is False
 
 
@@ -704,7 +835,8 @@ def test_a_probe_whose_output_arrives_in_chunks_is_read_whole_before_it_is_reape
     """
     auth = json.dumps({"loggedIn": False, "email": "NOX-SECRET-EMAIL@example.invalid"}, indent=2)
     runner = FakeRunner(
-        TrickleProcess(["2.1.289 (Claude Code)\n"]),
+        TrickleProcess(["2.1.332 (Claude Code)\n"]),
+        TrickleProcess(_fixture("help-2.1.332.txt").splitlines(keepends=True)),
         TrickleProcess(auth.splitlines(keepends=True)),
     )
     with pytest.raises(HarnessUnavailable) as exc:

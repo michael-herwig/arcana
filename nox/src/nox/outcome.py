@@ -78,6 +78,15 @@ class FailureReason(StrEnum):
     UNSUPPORTED = "unsupported"
     """A required capability, or the platform itself, was absent (C-1013, D-j)."""
 
+    INCOMPATIBLE = "incompatible"
+    """The harness is present and runs, but nox cannot hold it (ADR 0027 item 3).
+
+    It lacks a containment flag, fails a bogus-value probe, is below a
+    containment version floor, or matches no supported profile. Status `error`;
+    never skipped and never `ABSENT`: a harness that is installed and unusable is
+    a different operator action from one that is not installed.
+    """
+
     INVALID_CONFIG = "invalid_config"
     """A refused passthrough element, a malformed permission value in a trusted
     config, or an unusable `ReviewTarget.path` (C-1023, C-1016, C-1027).
@@ -243,7 +252,8 @@ class Review:
         reason: Non-`None` iff `status != "ok"`.
         harness: The `ADAPTERS` key that ran.
         harness_version: The version that ran, when the probe resolved one.
-        verified_against: The version this adapter was tested against (C-1020).
+        harness_path: The realpath the probe resolved and nox spawned (ADR 0027
+            item 9); `None` where no probe resolved one.
         model: The RESOLVED literal; `None` when the harness default was taken.
         model_class: What was asked for. Both sides recorded — asymmetry evidence.
         heartbeat: Progress evidence at the moment the run ended. `__post_init__`
@@ -270,7 +280,7 @@ class Review:
     reason: FailureReason | None
     harness: str
     harness_version: str | None
-    verified_against: str
+    harness_path: str | None
     model: str | None
     model_class: ModelClass | None
     heartbeat: Heartbeat

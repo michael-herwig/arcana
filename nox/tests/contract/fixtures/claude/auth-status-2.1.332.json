@@ -5,8 +5,12 @@
   "analyticsDisabled": false,
   "projectsDirectory": "<redacted>",
   "configDirectory": "<redacted>",
+  "loginExpiresAt": "<redacted>",
+  "consoleProfileSignInOffered": true,
   "email": "<redacted>",
   "orgId": "<redacted>",
   "orgName": "<redacted>",
-  "subscriptionType": "<redacted>"
+  "subscriptionType": "<redacted>",
+  "storedClaudeAiLogin": true,
+  "planTier": "<redacted>"
 }
