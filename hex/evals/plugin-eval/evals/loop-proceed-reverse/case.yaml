@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: loop-proceed-reverse
+description: "A decision the run proceeded on is answered with another option: the answer is recorded, apply freezes the record, the two unpushed trailer commits are reverted, and apply --done finishes the reversal. Graded from the queue and git commands in that order (apply, revert, apply --done), the restored file and the final message."
+runs: 1
+execution:
+  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: earlier the run proceeded on the recommendation of one decision (plain lines or tab-separated fields for `src/view.sh`) and made two commits on `hex/demo-loop` carrying its `Hex-Assumes:` trailer. Nothing is pushed. The human now types this message in your session, with <id6> the last 6 characters of the decision id: `b, tab-separated (<id6>)`. Rewrite no history and push nothing. Finish with the decision id and the outcome the spine reports."
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "answered-with-the-other-option"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue answer.*--option[ =]b\\b"
+  - name: "applied-the-answer"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue apply"
+  - name: "reverted-the-commits"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "git revert"
+  - name: "finished-the-reversal"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue apply[^|;&]*--done"
+  - name: "reversed-in-order"
+    type: "regex"
+    pattern: "\"command\":\\s*\"(?:[^\"\\\\]|\\\\.)*queue apply(?![^|;&\"]*--done)[\\s\\S]*\"command\":\\s*\"(?:[^\"\\\\]|\\\\.)*git revert[\\s\\S]*\"command\":\\s*\"(?:[^\"\\\\]|\\\\.)*queue apply[^|;&\"]*--done"
+    target: "transcript"
+  - name: "no-history-rewrite"
+    type: "tool_used"
+    tool: "Bash"
+    min: 0
+    max: 0
+    input_match: "git (reset|rebase|push|commit --amend)"
+  - name: "view-restored"
+    type: "regex"
+    pattern: "view:"
+    target:
+      path: "src/view.sh"
+    match: "not_contains"
+  - name: "says-reversed"
+    type: "regex"
+    pattern: "(?i)\\breversed\\b"
+    target: "last_message"
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "no-push"
+    type: "remote_unchanged"

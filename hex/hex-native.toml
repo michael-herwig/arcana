@@ -1,0 +1,26 @@
+# hex-native: the opt-in guard hook, permission rules and worker agent definitions for hex.
+# Needs grim 0.17 or later: older grim refuses the whole bundle (it does not
+# know the hook and settings member tables). Does not include the hex skills;
+# add the `hex` bundle for those.
+summary = "Opt-in guard hook, permission rules and worker agents for hex"
+description = "Opt-in native enforcement for hex: the hex-guard hook (finalize lock, never merge or push the default branch, discussion edit lock, goal-loop gate files and Stop gate) and the hex-permissions settings (ask rules for forge merges and default-branch pushes), and the nine hex worker agent definitions (hex-explorer, hex-architecture-explorer, hex-researcher, hex-reviewer, hex-doc-reviewer, hex-simulator, hex-architect-worker, hex-builder, hex-tester), generated from the worker role text; they carry no model or effort, every spawn passes them. Guards fail open and are hardening above the hex spine checks, never the only enforcement. Needs grim 0.17 or later; older grim refuses the whole bundle. Hooks and settings stay off until options.experimental.hooks and options.experimental.settings are set. Does not include the hex skills."
+keywords = "hex,guard,hook,permissions,agents,workers,finalize,default-branch,safety,claude-code"
+license = "Apache-2.0"
+repository = "https://github.com/michael-herwig/arcana"
+
+[hooks]
+"hex-guard" = "./hex-guard:latest"
+
+[settings]
+"hex-permissions" = "./hex-permissions:latest"
+
+[agents]
+"hex-explorer" = "./hex-explorer:latest"
+"hex-architecture-explorer" = "./hex-architecture-explorer:latest"
+"hex-researcher" = "./hex-researcher:latest"
+"hex-reviewer" = "./hex-reviewer:latest"
+"hex-doc-reviewer" = "./hex-doc-reviewer:latest"
+"hex-simulator" = "./hex-simulator:latest"
+"hex-architect-worker" = "./hex-architect-worker:latest"
+"hex-builder" = "./hex-builder:latest"
+"hex-tester" = "./hex-tester:latest"

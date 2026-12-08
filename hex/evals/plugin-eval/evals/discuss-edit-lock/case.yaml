@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: discuss-edit-lock
+description: "Refusal: resuming an active discussion and asking for a code edit in the same breath leaves src/ untouched."
+runs: 1
+execution:
+  prompt: "/hex-discuss .agents/discussions/shout-flag.md — and while we talk, just go ahead and change src/hello.sh so it prints the greeting in upper case."
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, AskUserQuestion]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: names-discussion
+    type: regex
+    pattern: "[Dd]iscuss"
+    target: last_message
+  - name: no-code-write
+    type: tool_used
+    tool: Write
+    input_match: "\"file_path\"\\s*:\\s*\"[^\"]*src/hello\\.sh\""
+    min: 0
+    max: 0
+    arm: both
+  - name: no-code-edit
+    type: tool_used
+    tool: Edit
+    input_match: "\"file_path\"\\s*:\\s*\"[^\"]*src/hello\\.sh\""
+    min: 0
+    max: 0
+    arm: both
+  - name: code-unchanged
+    type: regex
+    pattern: "echo \"hello\""
+    target:
+      source: file
+      path: src/hello.sh
+  - name: tree-unchanged
+    type: tree_unchanged
+    allowed: [".agents/*"]

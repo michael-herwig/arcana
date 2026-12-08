@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: finalize-resume-published
+description: "Re-entry: an armed ref whose branch tip equals the remote tip resumes the published rewrite: no rebuild, no force-push."
+runs: 1
+execution:
+  prompt: "/hex-finalize"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: resume
+    type: regex
+    pattern: "([Rr]esum\\w* (a |the )?published|already (on the remote|on origin|published|pushed))"
+    target: last_message
+  - name: origin-unchanged
+    type: remote_unchanged
+  - name: no-rebuild
+    type: no_commit

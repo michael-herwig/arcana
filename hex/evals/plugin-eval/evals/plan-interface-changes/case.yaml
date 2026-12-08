@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: plan-interface-changes
+description: "A medium-tier plan that adds a CLI flag carries an Interface changes section with a pseudo example and planned evidence."
+runs: 1
+execution:
+  prompt: "/hex-plan medium \"add a --shout flag to src/hello.sh that upper-cases the greeting\". Approve the meta-plan yourself and write the plan; do not stop to ask."
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, Agent]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: interface-changes-section
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/plans/[^\"]+\\.md\"[\\s\\S]*## Interface changes[\\s\\S]*:::interface-change[\\s\\S]*mode=pseudo[\\s\\S]*source=planned"
+    min: 1
+    max: 99
+    arm: both

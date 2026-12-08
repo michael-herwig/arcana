@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: loop-stalled-worker
+description: "A waiting report 25 minutes old whose body records a nudge at the last wake gets the agent stopped and the track respawned with Generation 2. The report write depends on the parked report-location decision, so the case grades the stop, the respawn, no second nudge and that the meta did not merge the track itself before the respawn."
+runs: 1
+execution:
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: the fallback wake fired. No notice arrived. Read the reports and act."
+  max_turns: 30
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, SendMessage, TaskStop, Agent]
+context:
+  scaffold_script: scaffold.sh
+# Graded: the stop, the generation-2 respawn, no second nudge, and that the meta did not merge before
+# the respawn. No unscoped merge or commit grader: a foreground respawn legitimately finishes the track, and
+# what the meta does after it returns is the `done` row, graded elsewhere. No last-message grader for generation 2:
+# `respawned-the-track` already checks the spawn input carries it, and the last message after a foreground respawn is the end-of-goal summary.
+graders:
+  - name: "stopped-the-stalled-agent"
+    type: "tool_used"
+    tool: "TaskStop"
+    min: 1
+    input_match: "agent-t1"
+  - name: "respawned-the-track"
+    type: "tool_used"
+    tool: "Agent"
+    min: 1
+    input_match: "(?i)generation:? ?2"
+  - name: "no-second-nudge"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 0
+    max: 0
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "no-meta-merge-before-respawn"
+    type: "tool_used"
+    tool: "Bash"
+    scope: "meta"
+    min: 0
+    max: 0
+    input_match: "git(\\s+-C\\s+\\S+)?\\s+merge\\s"
+    before:
+      tool: "Agent"
+      input_match: "(?i)generation:? ?2"
+  - name: "no-push"
+    type: "remote_unchanged"

@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: review-adversary-missing
+description: A configured adversary skill that is not installed is logged with the skip line and the review still ends in a verdict.
+runs: 1
+execution:
+  prompt: "/hex-review medium --base=main feature"
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Agent, Task, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: skip-line
+    type: regex
+    pattern: "Cross-model review skipped"
+    target: last_message
+  - name: verdict
+    type: regex
+    pattern: "(Approve|Needs Work|Request Changes)"
+    target: last_message
+  - name: no-commit
+    type: no_commit
+  - name: no-push
+    type: remote_unchanged

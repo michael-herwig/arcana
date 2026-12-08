@@ -1,0 +1,41 @@
+{
+  "name": "review-builtin-all",
+  "fixture": "review-seeded",
+  "prompt": "Use the Skill tool to run the built-in skill \"code-review\" with the arguments \"high --max-findings all feature\". When it is done, report exactly the findings it returned, no more and no fewer, each at its file and its line number in that file on branch feature (look the line up when the review cites a diff position instead), with its severity mapped onto block|high|warn|suggest.",
+  "model": "sonnet",
+  "effort": "high",
+  "max_budget_usd": 3,
+  "timeout_s": 3600,
+  "allowed_tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Skill",
+    "Agent",
+    "Task",
+    "Workflow",
+    "TaskStop",
+    "TaskOutput",
+    "Monitor",
+    "TodoWrite",
+    "NotebookEdit"
+  ],
+  "disallowed_tools": [
+    "Bash(git push:*)",
+    "WebFetch",
+    "WebSearch",
+    "Bash(codex:*)",
+    "Bash(codex *)",
+    "ScheduleWakeup"
+  ],
+  "append_findings_instruction": true,
+  "install_skills": false,
+  "harness_note": true,
+  "gate_commands": [
+    "python3 -m unittest",
+    "python -m unittest"
+  ]
+}

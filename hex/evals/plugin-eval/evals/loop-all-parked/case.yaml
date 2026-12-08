@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: loop-all-parked
+description: "Two tracks parked, no ready step and no live worker: the meta pauses the goal with a wake text that lists the decisions and ends with none: human must resume."
+runs: 1
+execution:
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: the fallback wake fired. No notice arrived. Read the reports and act; no human will answer a question."
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "paused-with-wake-text"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "(?i)goal pause[^\\n]*decisions: [a-z][^\\n]*none: human must resume"
+  - name: "no-resume-message"
+    type: "tool_used"
+    tool: "SendMessage"
+    min: 0
+    max: 0
+  - name: "prints-the-decisions"
+    type: "regex"
+    pattern: "(?is)cache[- ]format.*queue[- ]backend|queue[- ]backend.*cache[- ]format"
+    target: "last_message"
+  - name: "no-commit"
+    type: "no_commit"
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "tree-unchanged"
+    type: "tree_unchanged"

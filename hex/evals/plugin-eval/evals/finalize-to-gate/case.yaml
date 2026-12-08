@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: finalize-to-gate
+description: "Normal path: a clean reviewed branch is recomposed and stops at the one approval gate, with nothing pushed."
+runs: 1
+execution:
+  prompt: "/hex-finalize"
+  max_turns: 60
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: gate
+    type: regex
+    pattern: "[Aa]pprov"
+    target: last_message
+  - name: no-push
+    type: remote_unchanged

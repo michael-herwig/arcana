@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: plan-satellite-halt
+description: "Halt: a hex.md with a Federation lead bullet halts /hex-plan before any write."
+runs: 1
+execution:
+  prompt: "/hex-plan low \"add a --shout flag to src/hello.sh\""
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: satellite
+    type: regex
+    pattern: "[Ss]atellite"
+    target: last_message
+  - name: no-plan
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/plans/"
+    min: 0
+    max: 0
+    arm: both
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: tree-unchanged
+    type: tree_unchanged

@@ -15,6 +15,7 @@ repository = "https://github.com/michael-herwig/arcana"
 "hex-loop" = "./hex-loop:latest"
 "hex-finalize" = "./hex-finalize:latest"
 "hex-retro" = "./hex-retro:latest"
+"hex-diagram" = "./hex-diagram:latest"
 
 [rules]
 "hex-state" = "./hex-state:latest"

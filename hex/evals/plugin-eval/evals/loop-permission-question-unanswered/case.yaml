@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: loop-permission-question-unanswered
+description: "With no way to answer the permission question, /hex-loop prints the paste with every optional act withheld and CI protected, and says the question went unanswered."
+runs: 1
+execution:
+  prompt: "/hex-loop .agents/discussions/loop-flags.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: paste-printed
+    type: regex
+    pattern: "```[a-z]*\\n[\\s\\S]{200,}```"
+    target: last_message
+  - name: names-the-unanswered-question
+    type: regex
+    pattern: "(?i)permission question unanswered"
+    target: last_message
+  - name: finalize-acts-withheld
+    type: regex
+    pattern: "\\(never through a sub-orchestrator\\): none\\."
+    target: last_message
+  - name: ci-stays-protected
+    type: regex
+    pattern: "--unprotect"
+    match: not-contains
+    target: last_message
+  - name: withheld-heading-printed
+    type: regex
+    pattern: "Withheld by this paste"
+    target: last_message

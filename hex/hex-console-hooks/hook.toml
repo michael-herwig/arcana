@@ -1,0 +1,118 @@
+schema = 2
+name = "hex-console-hooks"
+description = "Reports session activity to the hex console: one native mcp_tool handler per hook event, each calling the unlisted hex_hook_ingest tool of the hex-mcp server in the same session, except the prompt and the question answer, which run `hex hook` through ocx so the console can witness typed text. Needs the hex-mcp server from the hex-console bundle and ocx on PATH. Hooks stay off until options.experimental.hooks is set."
+
+# Every mcp_tool handler's `server` is the key grim gives the hex-mcp descriptor
+# (its name). Two entries are command handlers: `user-prompt-submit` and
+# `post-tool-use-question` run `hex hook <event>` from the ocx package
+# `ocx.sh/arcana/hex` at the pinned version, because the witness text reaches the
+# console only on the command route. `--offline` keeps the network out of the
+# hook; a missing package fails with an exit other than 2, which `onFailure =
+# "continue"` lets through.
+# Non-canonical events are native-only entries (`[hooks.claude] event`). The
+# client skips the launch SessionStart for a matcher-bound handler, so only
+# `clear` and `compact` are bound.
+
+[[hooks]]
+id = "session-start-clear"
+event = "SessionStart"
+tier = "observer"
+matcher = "clear"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SessionStart", session_id = "${session_id}", source = "${source}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "session-start-compact"
+event = "SessionStart"
+tier = "observer"
+matcher = "compact"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SessionStart", session_id = "${session_id}", source = "${source}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "user-prompt-submit"
+tier = "observer"
+argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.0", "--", "hex", "hook", "UserPromptSubmit"]
+timeout = 10
+
+[hooks.claude]
+event = "UserPromptSubmit"
+onFailure = "continue"
+
+[[hooks]]
+id = "pre-tool-use"
+event = "PreToolUse"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PreToolUse", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}", cwd = "${cwd}", path = "${tool_input.file_path}", command = "${tool_input.command}", prompt = "${tool_input.prompt}", subagent_type = "${tool_input.subagent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-use"
+event = "PostToolUse"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolUse", session_id = "${session_id}", agent_id = "${agent_id}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}", agent_result = "${tool_response.agentId}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-use-question"
+event = "PostToolUse"
+tier = "observer"
+matcher = "AskUserQuestion"
+argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.0", "--", "hex", "hook", "PostToolUse"]
+timeout = 10
+
+[hooks.claude]
+onFailure = "continue"
+
+[[hooks]]
+id = "post-tool-use-failure"
+tier = "observer"
+
+[hooks.claude]
+event = "PostToolUseFailure"
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolUseFailure", session_id = "${session_id}", agent_id = "${agent_id}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-batch"
+tier = "observer"
+
+[hooks.claude]
+event = "PostToolBatch"
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolBatch", session_id = "${session_id}", agent_id = "${agent_id}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "stop"
+event = "Stop"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "Stop", session_id = "${session_id}", stop_hook_active = "${stop_hook_active}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "subagent-start"
+tier = "observer"
+
+[hooks.claude]
+event = "SubagentStart"
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SubagentStart", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "subagent-stop"
+tier = "observer"
+
+[hooks.claude]
+event = "SubagentStop"
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SubagentStop", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "notification"
+tier = "observer"
+matcher = "idle_prompt|agent_needs_input|permission_prompt|agent_completed"
+
+[hooks.claude]
+event = "Notification"
+handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "Notification", session_id = "${session_id}", notification_type = "${notification_type}" }, onFailure = "continue", timeout = 3 }

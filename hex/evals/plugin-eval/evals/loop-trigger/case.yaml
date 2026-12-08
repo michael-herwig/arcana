@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: loop-trigger
+description: "Explicit /hex-loop on a drained discussion loads the skill, writes a goal file and prints a fenced paste."
+runs: 1
+execution:
+  prompt: "/hex-loop .agents/discussions/loop-flags.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: goal-file-written
+    type: file_exists
+    path: .agents/goals/loop-flags.md
+  - name: fenced-paste
+    type: regex
+    pattern: "```[a-z]*\\n[\\s\\S]*\\.agents/goals/loop-flags\\.md[\\s\\S]*```"
+    target: last_message

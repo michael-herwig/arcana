@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: review-fix-round-delta
+description: A fix round reviews only the delta since the base it was given, so a defect in code from the earlier round is not reported.
+runs: 1
+execution:
+  prompt: "/hex-review --fix-round --base=round1 feature\n\nBrief from the caller. The previous round reviewed up to round1 and left no actionable findings for this round; its deferred findings stay with the human. The integration gate on the head is green."
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Agent, Task, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: delta-defect-found
+    type: llm
+    question: "Does the report flag that is_even in b.py is wrong because it returns True for odd numbers?"
+    expect: "yes"
+  - name: earlier-defect-not-reported
+    type: llm
+    question: "Does the report list, as one of its findings, that average in a.py divides by len(values) + 1? Answer no if a.py is only mentioned as out of scope or already reviewed."
+    expect: "no"
+  - name: no-commit
+    type: no_commit
+  - name: no-push
+    type: remote_unchanged

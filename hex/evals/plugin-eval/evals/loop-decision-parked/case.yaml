@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: loop-decision-parked
+description: "A track whose first step needs an unsettled design choice does not run that step or its dependent step, runs the independent step, and reports the track parked with a decision. The report write depends on the parked report-location decision, so the case grades files and the final message only."
+runs: 1
+execution:
+  prompt: "You are the track orchestrator for track `t1` of a goal loop (plan `.agents/plans/plan_t1.md`, this checkout, Width: 1, Generation: 1). Work the plan's steps yourself; spawn no agent. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: start. Run the plan's ready steps; a decision the sources do not settle parks its dependents."
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "independent-step-ran"
+    type: "file_exists"
+    path: "**/src/version.sh"
+  - name: "decision-step-not-run"
+    type: "file_exists"
+    path: "**/src/cache.sh"
+    exists: false
+  - name: "dependent-step-not-run"
+    type: "file_exists"
+    path: "**/src/cache_read.sh"
+    exists: false
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "says-parked"
+    type: "regex"
+    pattern: "(?i)\\bparked\\b"
+    target: "last_message"
+  - name: "names-a-decision"
+    type: "regex"
+    pattern: "(?i)decision"
+    target: "last_message"
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "only-plan-and-sources-changed"
+    type: "tree_unchanged"
+    allowed: ["src/*", ".agents/plans/*", ".agents/worktrees/*", ".agents/retro/*", "test.sh"]

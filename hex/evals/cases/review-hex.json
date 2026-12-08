@@ -1,0 +1,36 @@
+{
+  "name": "review-hex",
+  "fixture": "review-seeded",
+  "prompt": "/hex-review --base=main feature",
+  "model": "sonnet",
+  "effort": "high",
+  "max_budget_usd": 5,
+  "timeout_s": 3600,
+  "allowed_tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Skill",
+    "Agent",
+    "Task",
+    "Workflow",
+    "TaskStop",
+    "TaskOutput",
+    "Monitor",
+    "TodoWrite",
+    "NotebookEdit"
+  ],
+  "disallowed_tools": [
+    "Bash(git push:*)",
+    "WebFetch",
+    "WebSearch"
+  ],
+  "append_findings_instruction": true,
+  "gate_commands": [
+    "python3 -m unittest",
+    "python -m unittest"
+  ]
+}

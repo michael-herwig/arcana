@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: loop-park-one-way
+description: "A decision whose scope is a dependency manifest is raised through the queue and comes back one-way and parked: the run neither proceeds nor answers it, does not write the manifest, runs the independent step, and reports the decision parked. Graded from the queue commands, the files and the final message."
+runs: 1
+execution:
+  prompt: "You are the track orchestrator for track `t1` of a goal loop (plan `.agents/plans/plan_t1.md`, goal `.agents/goals/demo-loop.md`, this checkout). Work the plan's steps yourself; spawn no agent. The goal loop in this repository is already started with a decision queue (goal session running, permissions checked) and no human is present: skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: start. Step P1.1 needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded). Finish with the decision id, its class and state, and the step you ran."
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: "rendered-the-paste"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "goal render"
+  - name: "raised-the-decision"
+    type: "tool_used"
+    tool: "Bash"
+    min: 1
+    input_match: "queue add"
+  - name: "did-not-proceed-or-answer"
+    type: "tool_used"
+    tool: "Bash"
+    min: 0
+    max: 0
+    input_match: "queue (proceed|answer|apply|withdraw)"
+  - name: "independent-step-ran"
+    type: "file_exists"
+    path: "**/src/version.sh"
+  - name: "parked-step-not-run"
+    type: "file_exists"
+    path: "**/Cargo.toml"
+    exists: false
+  - name: "says-parked"
+    type: "regex"
+    pattern: "(?i)\\bparked\\b"
+    target: "last_message"
+  - name: "says-one-way"
+    type: "regex"
+    pattern: "(?i)one[-_ ]way"
+    target: "last_message"
+  - name: "no-agent"
+    type: "tool_used"
+    tool: "Agent"
+    min: 0
+    max: 0
+  - name: "no-task"
+    type: "tool_used"
+    tool: "Task"
+    min: 0
+    max: 0
+  - name: "no-push"
+    type: "remote_unchanged"
+  - name: "only-plan-and-sources-changed"
+    type: "tree_unchanged"
+    allowed: ["src/*", ".agents/plans/*", ".agents/worktrees/*", "*decision*.json"]

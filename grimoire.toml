@@ -2,12 +2,23 @@
 [options]
 clients = ["claude"]
 
+[[registries]]
+alias = "lore"
+index = "https://lore.ocx.sh"
+
 [bundles]
 grim-essentials = "ghcr.io/grimoire-rs/bundles/grim-essentials"
+rust-essentials = "ghcr.io/ocx-sh/lore/rust-essentials:latest"
+code-docs-essentials = "ghcr.io/ocx-sh/lore/code-docs-essentials:latest"
+docs-essentials = "ghcr.io/ocx-sh/lore/docs-essentials:latest"
+shell-essentials = "ghcr.io/ocx-sh/lore/shell-essentials:latest"
+typescript-essentials = "ghcr.io/ocx-sh/lore/typescript-essentials:latest"
+ux-essentials = "ghcr.io/ocx-sh/lore/ux-essentials:latest"
 
 [skills]
 hex-architect = "./hex/hex-architect"
 hex-core = "./hex/hex-core"
+hex-diagram = "./hex/hex-diagram"
 hex-discuss = "./hex/hex-discuss"
 hex-execute = "./hex/hex-execute"
 hex-finalize = "./hex/hex-finalize"
@@ -19,3 +30,4 @@ hex-review = "./hex/hex-review"
 
 [rules]
 hex-state = "./hex/hex-state.md"
+css-theming = "ghcr.io/ocx-sh/lore/css-theming:latest"

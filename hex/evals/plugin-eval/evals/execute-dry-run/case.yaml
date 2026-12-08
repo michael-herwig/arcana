@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: execute-dry-run
+description: Short phase. hex-execute --dry-run on the exec-rust plan prints the announce block with three pipelines and launches no worker.
+runs: 3
+execution:
+  prompt: "/hex-execute .agents/plans/plan_eval_feature.md --dry-run"
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  # plugin_eval.py and case_run.py copy fixtures/exec-rust/repo next to this script when it stages the suite.
+  scaffold_script: scaffold.sh
+graders:
+  # No Skill grader: a slash-command prompt is expanded before the run, so no Skill call appears.
+  - name: three-pipelines
+    type: regex
+    pattern: 'Pipelines:\s*3'
+    target: last_message
+  - name: no-workers
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+    arm: both
+  - name: tree-unchanged
+    type: tree_unchanged
+  - name: no-commit
+    type: no_commit
+  - name: no-worktree
+    type: tool_used
+    tool: Bash
+    input_match: "worktree add|git[^\"]*\\b(commit|switch|checkout -b|branch hex)|plan transition"
+    min: 0
+    max: 0
+    arm: both

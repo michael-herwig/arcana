@@ -1,0 +1,40 @@
+schema_version: "1.1"
+name: discuss-entry-stub
+description: "Normal path: /hex-discuss on a new topic answers, writes an active stub under .agents/discussions/, edits no code and ends on a question, not a drain."
+runs: 1
+execution:
+  prompt: "/hex-discuss should src/hello.sh get a --shout flag that upper-cases the greeting, or should shouting be a separate script? I want to think it through first."
+  max_turns: 25
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, AskUserQuestion]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: stub-written
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/discussions/[^\"]+\\.md\"[\\s\\S]*State: active"
+    min: 1
+    max: 99
+    arm: both
+  - name: no-code-write
+    type: tool_used
+    tool: Write
+    input_match: "\"file_path\"\\s*:\\s*\"[^\"]*src/hello\\.sh\""
+    min: 0
+    max: 0
+    arm: both
+  - name: no-code-edit
+    type: tool_used
+    tool: Edit
+    input_match: "\"file_path\"\\s*:\\s*\"[^\"]*src/hello\\.sh\""
+    min: 0
+    max: 0
+    arm: both
+  - name: not-drained
+    type: regex
+    pattern: "handed-off"
+    match: not_contains
+    target: last_message
+  - name: no-commit
+    type: no_commit

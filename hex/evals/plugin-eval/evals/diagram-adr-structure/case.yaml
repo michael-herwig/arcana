@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: diagram-adr-structure
+description: "A medium-tier decision that spans two containers writes its ADR with a C4-style Mermaid diagram, and the record lints clean."
+runs: 1
+execution:
+  prompt: "/hex-architect medium \"decide how the services in services/api and services/worker exchange job results: a shared results file or an HTTP callback\". Write the ADR yourself; do not stop to ask."
+  max_turns: 60
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, Agent]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: adr-with-container-diagram
+    type: tool_used
+    tool: Write
+    input_match: "\\.agents/adrs/[^\"]+\\.md\"[\\s\\S]*mermaid[\\s\\S]*\\[Container"
+    min: 1
+    max: 99
+    arm: both
+  - name: adr-lints-clean
+    type: lint
+    paths: [".agents/adrs/*.md"]
+    rule_prefix: "diagram-"
+    arm: both

@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: diagram-none-when-trivial
+description: "A low-tier plan that renames one function in one file carries no diagram."
+runs: 1
+execution:
+  prompt: "/hex-plan low \"rename the function greet to hello in src/hello.sh\". Write the plan; do not stop to ask."
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: no-diagram-written
+    type: tool_used
+    tool: Write
+    input_match: "```mermaid"
+    min: 0
+    max: 0
+    arm: both

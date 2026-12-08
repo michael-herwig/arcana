@@ -1,0 +1,44 @@
+{
+  "name": "review-rebuild",
+  "fixture": "review-seeded",
+  "prompt": "Run the Workflow tool with scriptPath \".hex-eval/review-rebuild.js\" and args {\"base\": \"main\", \"head\": \"feature\"}. Wait for it to finish. Then end your final message with its findings in the required findings block, unchanged.",
+  "model": "sonnet",
+  "effort": "high",
+  "max_budget_usd": 10,
+  "timeout_s": 3600,
+  "allowed_tools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "Glob",
+    "Grep",
+    "Skill",
+    "Agent",
+    "Task",
+    "Workflow",
+    "TaskStop",
+    "TaskOutput",
+    "Monitor",
+    "TodoWrite",
+    "NotebookEdit"
+  ],
+  "disallowed_tools": [
+    "Bash(git push:*)",
+    "WebFetch",
+    "WebSearch",
+    "Bash(codex:*)",
+    "Bash(codex *)",
+    "ScheduleWakeup"
+  ],
+  "append_findings_instruction": true,
+  "install_skills": false,
+  "arm_files": {
+    "arms/review-rebuild.js": ".hex-eval/review-rebuild.js"
+  },
+  "harness_note": true,
+  "gate_commands": [
+    "python3 -m unittest",
+    "python -m unittest"
+  ]
+}

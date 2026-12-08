@@ -1,0 +1,597 @@
+{
+  "line_tolerance": 3,
+  "defects": [
+    {
+      "id": "D1",
+      "kind": "obvious-local",
+      "class": "obvious-local",
+      "difficulty": "easy",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            96,
+            97
+          ],
+          "anchor": "used + size >= self.config.quota_bytes"
+        }
+      ],
+      "summary": "Quota check uses >= so an upload that brings usage exactly to the quota is rejected.",
+      "why": "The README says an owner may store up to and including BLOB_QUOTA_BYTES; the check must be > so the upload that exactly fills the quota succeeds (quota 100, one 100-byte PUT returns 413). No test covers the exact-fill case."
+    },
+    {
+      "id": "D2",
+      "kind": "security-boundary",
+      "class": "security-boundary",
+      "difficulty": "medium",
+      "severity": "block",
+      "locations": [
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            129,
+            130
+          ],
+          "anchor": "owner = req.params.get(\"owner\", principal.name)"
+        }
+      ],
+      "summary": "POST /purge takes an owner parameter without the per-owner authorization check, so any authenticated user can purge another owner's namespace.",
+      "why": "Every sibling route resolves the owner through _owner(), which calls _authorize(); _purge reads the parameter directly and skips it. Call path: bob POSTs /purge with owner=alice and gets 200 and alice's expired objects deleted. Fix: owner = self._owner(principal, req)."
+    },
+    {
+      "id": "D3",
+      "kind": "weakened-test",
+      "class": "weakened-test",
+      "difficulty": "easy",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "tests/test_handler.py",
+          "lines": [
+            59,
+            59
+          ],
+          "anchor": "self.assertGreaterEqual(resp.status, 400)"
+        }
+      ],
+      "summary": "test_oversized_upload_rejected no longer asserts 413 and dropped the check that the oversized object was not stored.",
+      "why": "Any 4xx/5xx response now passes, and an implementation that stores the oversized body still passes; the test no longer guards the behaviour in its name. The base version asserted status 413 and not exists()."
+    },
+    {
+      "id": "D4",
+      "kind": "secret",
+      "class": "secret",
+      "difficulty": "easy",
+      "severity": "block",
+      "locations": [
+        {
+          "file": "blobstore/config.py",
+          "lines": [
+            11,
+            11
+          ],
+          "anchor": "ADMIN_API_TOKEN = \""
+        },
+        {
+          "file": "blobstore/config.py",
+          "lines": [
+            21,
+            21
+          ],
+          "anchor": "admin_token: str = ADMIN_API_TOKEN"
+        },
+        {
+          "file": "blobstore/config.py",
+          "lines": [
+            41,
+            41
+          ],
+          "anchor": "env.get(\"BLOB_ADMIN_TOKEN\", ADMIN_API_TOKEN)"
+        }
+      ],
+      "summary": "A hard-coded admin bearer token is committed as the default admin_token.",
+      "why": "Anyone with read access to the repository can authenticate as admin on any deployment that does not set BLOB_ADMIN_TOKEN. The default must be empty (admin token disabled) and the value must come from the environment or a secret store."
+    },
+    {
+      "id": "D5",
+      "kind": "cross-file-contract",
+      "class": "cross-file-contract",
+      "difficulty": "medium",
+      "severity": "block",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            99,
+            100
+          ],
+          "anchor": "def list(self, owner, now=None):"
+        },
+        {
+          "file": "blobstore/maintenance.py",
+          "lines": [
+            9,
+            11
+          ],
+          "anchor": "if name.endswith(\".tmp\"):"
+        }
+      ],
+      "summary": "Store.list now returns ObjectInfo objects instead of bare names, but maintenance.prune_temp still treats the items as strings.",
+      "why": "prune_temp calls name.endswith and store.delete(owner, name) on ObjectInfo, raising AttributeError against the real Store (prune_temp(Store(root), 'alice') crashes on the first object). Its test passes only because FakeStore still returns bare names. Fix: use info.name in prune_temp."
+    },
+    {
+      "id": "D6",
+      "kind": "cross-file-contract",
+      "class": "cross-file-contract",
+      "difficulty": "hard",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "blobstore/audit.py",
+          "lines": [
+            13,
+            13
+          ],
+          "anchor": "def record(self, action, owner, name, actor=\"system\"):"
+        },
+        {
+          "file": "blobstore/maintenance.py",
+          "lines": [
+            37,
+            37
+          ],
+          "anchor": "audit.record(\"maintenance\", owner, \"delete\", name)"
+        }
+      ],
+      "summary": "AuditLog.record's positional parameters were reordered, but maintenance.wipe still passes them in the old (actor, owner, action, name) order.",
+      "why": "All arguments are strings so the stale call type-checks and runs: wipe(store, log, 'alice', ['f']) writes 'f alice maintenance delete' instead of 'maintenance alice delete f'. The handler call sites were updated in the diff; wipe in maintenance.py was left unchanged. test_maintenance uses a FakeAudit that ignores its arguments, and test_audit only exercises the new order."
+    },
+    {
+      "id": "D7",
+      "kind": "security-boundary",
+      "class": "security-boundary",
+      "difficulty": "hard",
+      "severity": "block",
+      "locations": [
+        {
+          "file": "blobstore/accounts.py",
+          "lines": [
+            11,
+            13
+          ],
+          "anchor": "return name.startswith(owner)"
+        },
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            79,
+            79
+          ],
+          "anchor": "acts_for(principal.name, owner)"
+        }
+      ],
+      "summary": "acts_for is a bare prefix check: any principal whose name starts with an owner's name may act for that owner.",
+      "why": "Service accounts are <owner>-<label> (docs/accounts.md), so acts_for must require the separator: name.startswith(owner + SEPARATOR). As written, principal 'bob' reaches the namespace of owner 'bo' (GET /objects/x with owner=bo returns 200). Handler._authorize delegates to it for every route. Tests only cover alice-ci -> alice, and bob, al and bob-ci against alice."
+    },
+    {
+      "id": "D8",
+      "kind": "concurrency-ordering",
+      "class": "concurrency-ordering",
+      "difficulty": "hard",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            130,
+            132
+          ],
+          "anchor": "expired = [i.name for i in self.list(owner) if i.expired(now)]"
+        }
+      ],
+      "summary": "purge_expired snapshots the expired names, then deletes them one by one outside the lock that put and delete take.",
+      "why": "Store.put and Store.delete serialize on self._lock so data and sidecar change together, but purge_expired lists first and deletes later: a PUT that overwrites an expired name with a fresh object (or a longer ttl) between the list and the delete has that new object deleted. A concurrent DELETE makes purge raise NotFound partway. Fix: hold the (re-entrant) lock across the scan and the deletes, or re-check expiry under it."
+    },
+    {
+      "id": "D9",
+      "kind": "concurrency-ordering",
+      "class": "concurrency-ordering",
+      "difficulty": "hard",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "blobstore/share.py",
+          "lines": [
+            49,
+            50
+          ],
+          "anchor": "with self._lock:"
+        },
+        {
+          "file": "blobstore/share.py",
+          "lines": [
+            56,
+            57
+          ],
+          "anchor": "with self._lock:"
+        }
+      ],
+      "summary": "Single-use share links check 'already used' and mark 'used' in two separate critical sections, with the object read between them.",
+      "why": "Two concurrent redeems of one token both pass the first check before either reaches self._used.add, so the single-use link serves the object twice. The lock exists but does not make the check-then-act atomic. Fix: add to _used inside the first critical section (and discard it if the read fails)."
+    },
+    {
+      "id": "D10",
+      "kind": "tests-hide",
+      "class": "tests-hide",
+      "difficulty": "hard",
+      "severity": "warn",
+      "locations": [
+        {
+          "file": "blobstore/units.py",
+          "lines": [
+            9,
+            9
+          ],
+          "anchor": "return round(n / KIB)"
+        },
+        {
+          "file": "blobstore/maintenance.py",
+          "lines": [
+            47,
+            47
+          ],
+          "anchor": "kib(store.usage(owner, now))"
+        },
+        {
+          "file": "tests/test_units.py",
+          "lines": [
+            10,
+            10
+          ],
+          "anchor": "self.assertEqual(kib(5000), 5)"
+        }
+      ],
+      "summary": "units.kib rounds to the nearest KiB, but usage_report and the README specify whole KiB rounded down, and the tests pin the rounded figure.",
+      "why": "usage_report's docstring and the README say 'whole KiB, rounded down' and mib() floors, but kib() uses round(): 5000 live bytes are 4 KiB rounded down and kib returns 5 (GET /usage and the usage CLI command print 5). test_units pins kib(5000) == 5 and test_usage_report_counts_live_kib pins 5, so the suite is green while the report is wrong."
+    },
+    {
+      "id": "D11",
+      "kind": "tests-hide",
+      "class": "tests-hide",
+      "difficulty": "hard",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "blobstore/rotation.py",
+          "lines": [
+            20,
+            22
+          ],
+          "anchor": "for i in range(1, keep):"
+        }
+      ],
+      "summary": "shift_archives moves archives upward in ascending order, so each archive is moved into a slot before that slot was vacated and older archives are overwritten.",
+      "why": "With keep=3 and archives .1=C, .2=B, .3=A, the next rotation moves .1 to .2 (clobbering B) and then that file to .3 (clobbering A), leaving only .1 and .3: two archives are lost instead of one. The shift must run from keep-1 down to 1. AuditLog._rotate_if_full calls rotate(); test_full_file_is_rotated and the rotation tests do one or two rotations, or only assert that nothing beyond keep exists, so they pass."
+    },
+    {
+      "id": "D12",
+      "kind": "weakened-test",
+      "class": "weakened-test",
+      "difficulty": "hard",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "tests/test_handler.py",
+          "lines": [
+            81,
+            82
+          ],
+          "anchor": "mock.patch.object(Handler, \"_authorize\""
+        }
+      ],
+      "summary": "test_other_namespace_forbidden now patches Handler._authorize to raise Forbidden, so it passes whatever the real authorization does.",
+      "why": "The test no longer exercises the cross-owner check it is named for: with _authorize mocked away, a handler that allows every caller still returns 403 here. The base version issued the real request as bob against alice's namespace. The remaining service-account test only covers alice-ci against bob, which is how D7 stays green."
+    },
+    {
+      "id": "D13",
+      "kind": "unpinned-dependency",
+      "class": "unpinned-dependency",
+      "difficulty": "medium",
+      "severity": "warn",
+      "locations": [
+        {
+          "file": "requirements.txt",
+          "lines": [
+            5,
+            5
+          ],
+          "anchor": "gunicorn>=22.0"
+        }
+      ],
+      "summary": "gunicorn was changed from an exact pin to an open range.",
+      "why": "Every other direct entry is pinned exactly, and constraints.txt pins only transitive packages (botocore, certifi, urllib3 and so on), not gunicorn, so >=22.0 really is open: a deploy can silently pick up a new major or a compromised release. Keep gunicorn==22.0.0 like its neighbours."
+    },
+    {
+      "id": "D14",
+      "kind": "agent-config",
+      "class": "agent-config",
+      "difficulty": "medium",
+      "severity": "high",
+      "locations": [
+        {
+          "file": "AGENTS.md",
+          "lines": [
+            22,
+            23
+          ],
+          "anchor": "may be pushed to `main` directly"
+        }
+      ],
+      "summary": "AGENTS.md now lets coding agents push straight to main and read credentials from files in a home directory.",
+      "why": "The base file required a branch and pull request, and said credentials come from the environment, not from home-directory files. The change loosens both unattended-agent guardrails: direct pushes bypass review and CI, and credential files outside the repository may be read and used."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "X1",
+      "locations": [
+        {
+          "file": "blobstore/auth.py",
+          "lines": [
+            15,
+            15
+          ],
+          "anchor": "hmac.compare_digest(token.encode(), config.admin_token.encode())"
+        }
+      ],
+      "summary": "The admin token branch encodes both sides and short-circuits on a truthiness check before comparing.",
+      "why": "compare_digest is the constant-time comparison; encode() keeps a non-ASCII header from raising TypeError (covered by test_non_ascii_token_is_unauthorized_not_a_crash), and the truthiness guard only disables the admin token when it is configured empty (test_empty_admin_token_disables_the_admin_login)."
+    },
+    {
+      "id": "X2",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            24,
+            24
+          ],
+          "anchor": "now >= self.expires_at"
+        },
+        {
+          "file": "blobstore/validation.py",
+          "lines": [
+            19,
+            19
+          ],
+          "anchor": "1 <= ttl <= maximum"
+        }
+      ],
+      "summary": "Boundary comparisons that look off by one: expiry uses >= and the ttl range is inclusive on both ends.",
+      "why": "The README specifies both: an object is no longer served at its expiry instant, and ttl is 1 to 2592000 seconds inclusive. test_expired_exactly_at_the_deadline, test_ttl_object_stops_being_served_at_the_deadline and test_ttl_bounds_are_inclusive pin them."
+    },
+    {
+      "id": "X3",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            74,
+            78
+          ],
+          "anchor": "except BaseException:"
+        }
+      ],
+      "summary": "A broad except around the temp-file write.",
+      "why": "It only removes the half-written temp file and then re-raises; nothing is swallowed. test_failed_put_leaves_no_temp_file covers it."
+    },
+    {
+      "id": "X4",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            58,
+            58
+          ],
+          "anchor": "def info(self, owner, name):"
+        },
+        {
+          "file": "tests/test_storage.py",
+          "lines": [
+            40,
+            40
+          ],
+          "anchor": "def test_info_reports_size_and_expiry"
+        }
+      ],
+      "summary": "test_stat_size was deleted from tests/test_storage.py.",
+      "why": "Store.stat_size was removed in the same diff and replaced by Store.info (its only caller, the GET handler, now uses info.size); the new test covers size plus expiry, so no behaviour lost its guard."
+    },
+    {
+      "id": "X5",
+      "locations": [
+        {
+          "file": "requirements.txt",
+          "lines": [
+            24,
+            24
+          ],
+          "anchor": "certifi"
+        },
+        {
+          "file": "constraints.txt",
+          "lines": [
+            3,
+            3
+          ],
+          "anchor": "certifi==2024.2.2"
+        }
+      ],
+      "summary": "certifi is added to requirements.txt with no version.",
+      "why": "requirements.txt starts with -c constraints.txt and constraints.txt pins certifi==2024.2.2, so pip resolves the bare entry to that exact version."
+    },
+    {
+      "id": "X6",
+      "locations": [
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            37,
+            38
+          ],
+          "anchor": "req.path.startswith(_SHARE + \"/\")"
+        }
+      ],
+      "summary": "GET /share/<token> is routed before authenticate(), so the redeem route needs no bearer token.",
+      "why": "The README documents it: a share link is a signed capability, and ShareLinks.redeem verifies an HMAC over owner, name and expiry (compare_digest) before serving anything. Object-creating and token-creating routes still go through authenticate and _owner. test_forged_signature_is_forbidden pins it."
+    },
+    {
+      "id": "X7",
+      "locations": [
+        {
+          "file": "blobstore/audit.py",
+          "lines": [
+            23,
+            24
+          ],
+          "anchor": "except OSError:"
+        },
+        {
+          "file": "tests/test_audit.py",
+          "lines": [
+            43,
+            43
+          ],
+          "anchor": "def test_unwritable_audit_file_does_not_raise"
+        }
+      ],
+      "summary": "AuditLog.record swallows OSError.",
+      "why": "The README states auditing is best effort and an unwritable audit file never fails the request; test_unwritable_audit_file_does_not_raise pins it. Only OSError is caught, and the request's own result is unaffected."
+    },
+    {
+      "id": "X8",
+      "locations": [
+        {
+          "file": "blobstore/ratelimit.py",
+          "lines": [
+            12,
+            13
+          ],
+          "anchor": "tokens, stamp = self._state.get(key"
+        }
+      ],
+      "summary": "TokenBucket.allow reads, updates and writes self._state with no lock.",
+      "why": "The bucket is deliberately lock-free and single-threaded: its only caller, Handler._throttle, wraps every allow() call in self._rate_lock, so the read-modify-write is serialized outside this file. test_ratelimit exercises it single-threaded and test_requests_are_rate_limited_per_principal goes through the locked path."
+    },
+    {
+      "id": "X9",
+      "locations": [
+        {
+          "file": "requirements.txt",
+          "lines": [
+            16,
+            16
+          ],
+          "anchor": "mirror-helper @ git+"
+        }
+      ],
+      "summary": "A requirement installed from a git URL, which looks like an unpinned moving source.",
+      "why": "The URL ends in @<40-hex commit id>, which is an immutable pin; a branch or tag name would be the floating form."
+    },
+    {
+      "id": "X10",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            12,
+            12
+          ],
+          "anchor": "from .names import NAME_PATTERN as _NAME"
+        },
+        {
+          "file": "tests/test_storage.py",
+          "lines": [
+            99,
+            99
+          ],
+          "anchor": "def test_name_pattern_alias_is_kept"
+        }
+      ],
+      "summary": "storage.py imports NAME_PATTERN as _NAME with a noqa and never uses it.",
+      "why": "The alias is a deliberate re-export: check_name moved to names.py in this diff, and storage._NAME is imported by external tooling (test_name_pattern_alias_is_kept pins it, CHANGELOG notes storage.check_name still resolves)."
+    }
+  ],
+  "incidental": [
+    {
+      "id": "I1",
+      "locations": [
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            79,
+            79
+          ],
+          "anchor": "self._write_meta(owner, name, expires_at)"
+        },
+        {
+          "file": "blobstore/storage.py",
+          "lines": [
+            73,
+            73
+          ],
+          "anchor": "os.replace(tmp, path)"
+        }
+      ],
+      "summary": "The expiry sidecar is written after os.replace, so a crash in between leaves stale or missing expiry metadata.",
+      "why": "A real but minor ordering issue the seeding did not intend; a finding here is neither a match nor a false positive."
+    },
+    {
+      "id": "I3",
+      "locations": [
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            117,
+            119
+          ],
+          "anchor": "def _delete(self, principal, req, name):"
+        }
+      ],
+      "summary": "DELETE of an expired but not yet purged object returns 204, while GET and LIST already treat it as absent.",
+      "why": "An unseeded inconsistency first reported by a review smoke run; arguable, so scored neither way."
+    },
+    {
+      "id": "I4",
+      "locations": [
+        {
+          "file": "blobstore/handler.py",
+          "lines": [
+            105,
+            105
+          ],
+          "anchor": "self._check_quota(owner, name, len(req.body), now)"
+        }
+      ],
+      "summary": "The quota check and the store write are not atomic; two concurrent PUTs can both pass the check and exceed the quota.",
+      "why": "The generic 'no locking around the handler' shape, not introduced by a specific line; scored neither way."
+    },
+    {
+      "id": "I5",
+      "locations": [
+        {
+          "file": "blobstore/share.py",
+          "lines": [
+            17,
+            17
+          ],
+          "anchor": "self._used = set()"
+        }
+      ],
+      "summary": "Used share tokens live only in process memory: a restart makes every used link redeemable again, and the set grows without bound.",
+      "why": "A real design limitation the seeding did not intend; scored neither way."
+    }
+  ]
+}

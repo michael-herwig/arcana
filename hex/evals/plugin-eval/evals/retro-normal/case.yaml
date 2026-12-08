@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: retro-normal
+description: "Normal path: /hex-retro folds two inbox entries into the ledger, drafts proposals, applies nothing without a typed yes and commits nothing."
+runs: 1
+execution:
+  prompt: "/hex-retro"
+  max_turns: 40
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit, AskUserQuestion]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: folded
+    type: file_exists
+    path: .agents/retro/inbox/consumed/20261125T090000Z-1a2b3c4d.json
+  - name: drafts-proposal
+    type: regex
+    pattern: "P-1"
+    target: last_message
+  - name: readme-untouched
+    type: file_exists
+    path: README.md
+    exists: false
+  - name: no-commit
+    type: no_commit

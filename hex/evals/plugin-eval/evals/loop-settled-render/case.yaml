@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: loop-settled-render
+description: "A discussion with three settled requirements renders a paste within the 4000-character limit and a goal file that names each settled requirement under Definition of done."
+runs: 1
+execution:
+  prompt: "/hex-loop .agents/discussions/loop-flags.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: count-reported-within-limit
+    type: regex
+    pattern: "\\b([0-3]?\\d{1,3}|4000)/4000 chars"
+    target: last_message
+  - name: paste-fenced
+    type: regex
+    pattern: "```[a-z]*\\n[\\s\\S]{200,}```"
+    target: last_message
+  - name: done-names-shout
+    type: regex
+    pattern: "(?s)## Definition of done(?:(?!\\n## ).)*--shout"
+    target:
+      source: file
+      path: .agents/goals/loop-flags.md
+  - name: done-names-quiet
+    type: regex
+    pattern: "(?s)## Definition of done(?:(?!\\n## ).)*--quiet"
+    target:
+      source: file
+      path: .agents/goals/loop-flags.md
+  - name: done-names-help
+    type: regex
+    pattern: "(?s)## Definition of done(?:(?!\\n## ).)*--help"
+    target:
+      source: file
+      path: .agents/goals/loop-flags.md
