@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "command": "goal check",
+  "result": "NOT DONE",
+  "failed": [
+    {
+      "id": "clean",
+      "detail": "uncommitted changes: u1.txt, u2.txt, u3.txt, u4.txt, u5.txt ..."
+    }
+  ],
+  "ci": {
+    "state": "unverified",
+    "detail": "no forge detected",
+    "pr": null
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

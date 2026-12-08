@@ -1,0 +1,3 @@
+| [a.md](a.md) | 2026-11-27 | current |
+| [b.md](b.md) | 2026-11-27 | (no header) |
+ERROR index-row .agents/research/INDEX.md:: no row for a.md

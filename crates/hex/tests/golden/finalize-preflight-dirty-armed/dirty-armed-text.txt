@@ -1,0 +1,9 @@
+Error: an armed backup ref `backup/feat-pre-finalize` exists and the
+       working tree is not clean — a recomposition was interrupted between
+       `reset --soft` and its last commit.
+Fix:   git status                    # inspect FIRST: the reset below discards
+                                     # every uncommitted change, including any
+                                     # edit unrelated to the interrupted run
+       git stash push -u             # if anything there is worth keeping
+       git rebase --abort            # if a rebase is in progress
+       git reset --hard backup/feat-pre-finalize   # then re-run

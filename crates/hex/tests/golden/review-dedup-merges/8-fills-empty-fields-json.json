@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 5,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "use y",
+      "anchor": "z",
+      "symbol": "s",
+      "evidence": "diff",
+      "actionable": true,
+      "fingerprint": "cf08a690499c6d62",
+      "sources": [
+        "finder",
+        "adversary"
+      ]
+    }
+  ],
+  "merged": 1,
+  "rejected": []
+}

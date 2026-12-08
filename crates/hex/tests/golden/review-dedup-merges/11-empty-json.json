@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [],
+  "merged": 0,
+  "rejected": []
+}

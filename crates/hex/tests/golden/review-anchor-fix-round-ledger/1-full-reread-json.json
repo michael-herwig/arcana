@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "full-reread",
+  "base_sha": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+  "head_sha": "f09c10da9a36d4519fcbd2bf59226ce0e47733d2",
+  "worktree": false,
+  "merge_base": "a5084eddfedb1116b74e203fc7e5c8385d1c7775",
+  "fallback_reason": null,
+  "reason": "delta 13 lines exceeds round 1's 1",
+  "files": 3,
+  "insertions": 14,
+  "deletions": 0,
+  "lines": 14,
+  "empty": false,
+  "paths": [
+    "a.txt",
+    "b.txt",
+    "c.txt"
+  ],
+  "range": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f..f09c10da9a36d4519fcbd2bf59226ce0e47733d2"
+}

@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "tiers.hex-plan.high.inherits",
+      "message": "Error: inherits 'high' in tiers.hex-plan.high is not a shipped tier other than itself. Fix: write one of low, medium, high, xhigh, max; the shipped baseline stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

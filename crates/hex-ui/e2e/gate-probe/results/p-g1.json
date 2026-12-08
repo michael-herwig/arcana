@@ -1,0 +1,986 @@
+{
+  "schema_version": 1,
+  "probe": "P-G1",
+  "question": "Does the adr_0033 pairing flow hold in chromium, firefox and webkit: *.localhost names, file:// opener, device key, cookie, restart, lost key and origin isolation?",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T13:12:34.486Z",
+  "image": "sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5",
+  "browsers": {
+    "chromium": "159.0.8154.6",
+    "firefox": "159.0",
+    "webkit": "27.2"
+  },
+  "opener": "simulated",
+  "cases": [
+    {
+      "id": "1-resolution:chromium",
+      "title": "hex-gate.localhost and s-<sid>.hex-gate.localhost resolve with no hosts entry (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "gate": {
+          "host_form": "hex-gate.localhost",
+          "status": 401,
+          "state": "unauthorized",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "session": {
+          "host_form": "s-<sid>.hex-gate.localhost",
+          "status": 401,
+          "state": "session-expired",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "literal_unregistered_sid": {
+          "host_form": "s-0123456789abcdef.hex-gate.localhost",
+          "status": 403,
+          "state": null,
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "hosts_file_has_hex_gate": false
+      },
+      "expected": "C-3312, C-3339: both names load in the browser through its own resolver, with no entry in /etc/hosts",
+      "pass": true
+    },
+    {
+      "id": "1-resolution:firefox",
+      "title": "hex-gate.localhost and s-<sid>.hex-gate.localhost resolve with no hosts entry (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "gate": {
+          "host_form": "hex-gate.localhost",
+          "status": 401,
+          "state": "unauthorized",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv4"
+          ],
+          "error": null
+        },
+        "session": {
+          "host_form": "s-<sid>.hex-gate.localhost",
+          "status": 401,
+          "state": "session-expired",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv4"
+          ],
+          "error": null
+        },
+        "literal_unregistered_sid": {
+          "host_form": "s-0123456789abcdef.hex-gate.localhost",
+          "status": 403,
+          "state": null,
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv4"
+          ],
+          "error": null
+        },
+        "hosts_file_has_hex_gate": false
+      },
+      "expected": "C-3312, C-3339: both names load in the browser through its own resolver, with no entry in /etc/hosts",
+      "pass": true
+    },
+    {
+      "id": "1-resolution:webkit",
+      "title": "hex-gate.localhost and s-<sid>.hex-gate.localhost resolve with no hosts entry (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "gate": {
+          "host_form": "hex-gate.localhost",
+          "status": 401,
+          "state": "unauthorized",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "session": {
+          "host_form": "s-<sid>.hex-gate.localhost",
+          "status": 401,
+          "state": "session-expired",
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "literal_unregistered_sid": {
+          "host_form": "s-0123456789abcdef.hex-gate.localhost",
+          "status": 403,
+          "state": null,
+          "skeleton_saw_host": true,
+          "families": [
+            "ipv6"
+          ],
+          "error": null
+        },
+        "hosts_file_has_hex_gate": false
+      },
+      "expected": "C-3312, C-3339: both names load in the browser through its own resolver, with no entry in /etc/hosts",
+      "pass": true
+    },
+    {
+      "id": "2-file-page:chromium",
+      "title": "file:// pairing page reaches POST /pair with no user action (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "post_pair_reached": true,
+        "origin": "null",
+        "sec_fetch_site": "cross-site",
+        "sec_fetch_mode": "navigate",
+        "host": "hex-gate.localhost",
+        "opener_page": "file",
+        "coop_stripped": false,
+        "via": "script",
+        "inline_script_ran": true,
+        "button_needed": false,
+        "states": [
+          "key-generating",
+          "paired"
+        ],
+        "error": null
+      },
+      "expected": "C-3317 step 2, C-3314: navigation to the file page submits POST /pair by script; the arriving Origin and Sec-Fetch-Site are recorded",
+      "pass": true
+    },
+    {
+      "id": "2-file-page:firefox",
+      "title": "file:// pairing page reaches POST /pair with no user action (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "post_pair_reached": true,
+        "origin": "null",
+        "sec_fetch_site": "cross-site",
+        "sec_fetch_mode": "navigate",
+        "host": "hex-gate.localhost",
+        "opener_page": "file",
+        "coop_stripped": false,
+        "via": "script",
+        "inline_script_ran": true,
+        "button_needed": false,
+        "states": [
+          "submitting",
+          "key-generating",
+          "checking",
+          "paired"
+        ],
+        "error": null
+      },
+      "expected": "C-3317 step 2, C-3314: navigation to the file page submits POST /pair by script; the arriving Origin and Sec-Fetch-Site are recorded",
+      "pass": true
+    },
+    {
+      "id": "2-file-page:webkit",
+      "title": "file:// pairing page reaches POST /pair with no user action (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "post_pair_reached": true,
+        "origin": "null",
+        "sec_fetch_site": "cross-site",
+        "sec_fetch_mode": "navigate",
+        "host": "localhost",
+        "opener_page": "file",
+        "coop_stripped": true,
+        "via": "script",
+        "inline_script_ran": true,
+        "button_needed": false,
+        "states": [
+          "submitting",
+          "key-generating",
+          "pair-done",
+          "checking",
+          "paired"
+        ],
+        "error": null
+      },
+      "expected": "C-3317 step 2, C-3314: navigation to the file page submits POST /pair by script; the arriving Origin and Sec-Fetch-Site are recorded. coop_stripped: true: the file page posts to /pair?nocoop=1, which answers like /pair minus Cross-Origin-Opener-Policy",
+      "pass": true
+    },
+    {
+      "id": "3-device-key:chromium",
+      "title": "non-extractable P-256 device key is generated, stored and read back (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "read_back": "ok",
+        "extractable": false,
+        "curve": "P-256",
+        "export_pkcs8": "rejected InvalidAccessError",
+        "read_ms": 1,
+        "persist": false,
+        "pair_states": [
+          "key-generating",
+          "paired"
+        ]
+      },
+      "expected": "C-3317 step 4, C-3321: generateKey extractable:false succeeds, exportKey(pkcs8) rejects, IndexedDB hex-gate round trip within 10 s; persist() raced against 2 s",
+      "pass": true
+    },
+    {
+      "id": "3-device-key:firefox",
+      "title": "non-extractable P-256 device key is generated, stored and read back (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "read_back": "ok",
+        "extractable": false,
+        "curve": "P-256",
+        "export_pkcs8": "rejected InvalidAccessError",
+        "read_ms": 92,
+        "persist": "unsettled",
+        "pair_states": [
+          "submitting",
+          "key-generating",
+          "checking",
+          "paired"
+        ]
+      },
+      "expected": "C-3317 step 4, C-3321: generateKey extractable:false succeeds, exportKey(pkcs8) rejects, IndexedDB hex-gate round trip within 10 s; persist() raced against 2 s",
+      "pass": true
+    },
+    {
+      "id": "3-device-key:webkit",
+      "title": "non-extractable P-256 device key is generated, stored and read back (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "read_back": "ok",
+        "extractable": false,
+        "curve": "P-256",
+        "export_pkcs8": "rejected InvalidAccessError",
+        "read_ms": 4,
+        "persist": false,
+        "pair_states": [
+          "submitting",
+          "key-generating",
+          "pair-done",
+          "checking",
+          "paired"
+        ]
+      },
+      "expected": "C-3317 step 4, C-3321: generateKey extractable:false succeeds, exportKey(pkcs8) rejects, IndexedDB hex-gate round trip within 10 s; persist() raced against 2 s",
+      "pass": true
+    },
+    {
+      "id": "4-cookie:chromium",
+      "title": "hex_gate cookie attributes and the hosts that carry it (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "hex_gate_cookies": 1,
+        "domain_is_pairing_host": true,
+        "pairing_host": "hex-gate.localhost",
+        "host_only": true,
+        "http_only": true,
+        "same_site": "Strict",
+        "secure": false,
+        "lifetime_days": 30,
+        "next_get_root_carried": true,
+        "session_host_status": 401,
+        "session_host_requests": 1,
+        "session_host_carried": false
+      },
+      "expected": "C-3318, C-3339: hex_gate for exactly the pairing host, HttpOnly, SameSite=Strict, no Secure, about 30 days; the next GET / carries it; the session host does not",
+      "pass": true
+    },
+    {
+      "id": "4-cookie:firefox",
+      "title": "hex_gate cookie attributes and the hosts that carry it (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "hex_gate_cookies": 1,
+        "domain_is_pairing_host": true,
+        "pairing_host": "hex-gate.localhost",
+        "host_only": true,
+        "http_only": true,
+        "same_site": "Strict",
+        "secure": false,
+        "lifetime_days": 30,
+        "next_get_root_carried": true,
+        "session_host_status": 401,
+        "session_host_requests": 2,
+        "session_host_carried": false
+      },
+      "expected": "C-3318, C-3339: hex_gate for exactly the pairing host, HttpOnly, SameSite=Strict, no Secure, about 30 days; the next GET / carries it; the session host does not",
+      "pass": true
+    },
+    {
+      "id": "4-cookie:webkit",
+      "title": "hex_gate cookie attributes and the hosts that carry it (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "hex_gate_cookies": 1,
+        "domain_is_pairing_host": true,
+        "pairing_host": "localhost",
+        "host_only": true,
+        "http_only": true,
+        "same_site": "Strict",
+        "secure": false,
+        "lifetime_days": 30,
+        "next_get_root_carried": true,
+        "session_host_status": 401,
+        "session_host_requests": 1,
+        "session_host_carried": false
+      },
+      "expected": "C-3318, C-3339: hex_gate for exactly the pairing host, HttpOnly, SameSite=Strict, no Secure, about 30 days; the next GET / carries it; the session host does not",
+      "pass": true
+    },
+    {
+      "id": "5-device-proof:chromium",
+      "title": "device proof signatures are 64 bytes for each purpose (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "purposes": {
+          "enter": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "consent": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "renew": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          }
+        }
+      },
+      "expected": "C-3321, C-002: ECDSA P-256 SHA-256 signature over the C-3321 message is 64 bytes (P1363) and verifies against the stored public key, for enter, consent and renew",
+      "pass": true
+    },
+    {
+      "id": "5-device-proof:firefox",
+      "title": "device proof signatures are 64 bytes for each purpose (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "purposes": {
+          "enter": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "consent": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "renew": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          }
+        }
+      },
+      "expected": "C-3321, C-002: ECDSA P-256 SHA-256 signature over the C-3321 message is 64 bytes (P1363) and verifies against the stored public key, for enter, consent and renew",
+      "pass": true
+    },
+    {
+      "id": "5-device-proof:webkit",
+      "title": "device proof signatures are 64 bytes for each purpose (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "purposes": {
+          "enter": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "consent": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          },
+          "renew": {
+            "signature_bytes": 64,
+            "verifies": true,
+            "stored_by_skeleton": true
+          }
+        }
+      },
+      "expected": "C-3321, C-002: ECDSA P-256 SHA-256 signature over the C-3321 message is 64 bytes (P1363) and verifies against the stored public key, for enter, consent and renew",
+      "pass": true
+    },
+    {
+      "id": "6-first-use:chromium",
+      "title": "user inputs from a fresh profile to the paired gate page (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "user_inputs": 0,
+        "inputs": [],
+        "opener": "navigation to the file:// page (not counted)",
+        "coop_stripped": false,
+        "reached_paired": true,
+        "elapsed_ms": 508
+      },
+      "expected": "C-3317 (the owner's condition): 0 simulated user inputs, at most 1 where case 2 needed the button",
+      "pass": true
+    },
+    {
+      "id": "6-first-use:firefox",
+      "title": "user inputs from a fresh profile to the paired gate page (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "user_inputs": 0,
+        "inputs": [],
+        "opener": "navigation to the file:// page (not counted)",
+        "coop_stripped": false,
+        "reached_paired": true,
+        "elapsed_ms": 585
+      },
+      "expected": "C-3317 (the owner's condition): 0 simulated user inputs, at most 1 where case 2 needed the button",
+      "pass": true
+    },
+    {
+      "id": "6-first-use:webkit",
+      "title": "user inputs from a fresh profile to the paired gate page (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "user_inputs": 0,
+        "inputs": [],
+        "opener": "navigation to the file:// page (not counted)",
+        "coop_stripped": true,
+        "reached_paired": true,
+        "elapsed_ms": 602
+      },
+      "expected": "C-3317 (the owner's condition): 0 simulated user inputs, at most 1 where case 2 needed the button. coop_stripped: true: the file page posts to /pair?nocoop=1, which answers like /pair minus Cross-Origin-Opener-Policy",
+      "pass": true
+    },
+    {
+      "id": "7-session-isolation:chromium",
+      "title": "session origin cannot reach the gate's storage and its cross-origin requests are refused (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "engine": "chromium",
+        "gate_host": "hex-gate.localhost",
+        "gate_host_same_site_as_sessions": true,
+        "control_same_origin_post": {
+          "status": 200,
+          "wrote_offer": true
+        },
+        "session_page_state": "session",
+        "indexeddb_databases": [],
+        "hex_gate_db_listed": false,
+        "hex_gate_db_empty_on_open": true,
+        "csp_page_fetch": {
+          "outcome": "TypeError",
+          "reached_skeleton": false
+        },
+        "cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "http://s-<sid>.hex-gate.localhost:7741",
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "cors",
+          "cookie_names": [
+            "hex_gate"
+          ],
+          "driver_status": null,
+          "offer_written": false,
+          "origin_is_session_origin": true,
+          "hex_gate_rode_along": true,
+          "refused": true
+        },
+        "no_cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "http://s-<sid>.hex-gate.localhost:7741",
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "no-cors",
+          "cookie_names": [
+            "hex_gate"
+          ],
+          "driver_status": null,
+          "offer_written": false,
+          "origin_is_session_origin": true,
+          "hex_gate_rode_along": true,
+          "refused": true
+        },
+        "websocket_to_sibling": {
+          "outcome": "error",
+          "arrived": true,
+          "origin_is_session_origin": true,
+          "sec_fetch_site": null,
+          "sec_fetch_mode": null,
+          "cookie_names": [],
+          "hex_gate_rode_along": false
+        }
+      },
+      "expected": "C-3314, C-3339, C-3340: on s-<sid>.hex-gate.localhost indexedDB lacks hex-gate; a credentialed fetch POST (cors and no-cors) to the gate origin and a WebSocket to a sibling session host arrive with Origin the session origin (Sec-Fetch-Site same-site where the gate host is hex-gate.localhost), and the skeleton's strict check refuses the POSTs",
+      "pass": true
+    },
+    {
+      "id": "7-session-isolation:firefox",
+      "title": "session origin cannot reach the gate's storage and its cross-origin requests are refused (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "engine": "firefox",
+        "gate_host": "hex-gate.localhost",
+        "gate_host_same_site_as_sessions": true,
+        "control_same_origin_post": {
+          "status": 200,
+          "wrote_offer": true
+        },
+        "session_page_state": "session",
+        "indexeddb_databases": [],
+        "hex_gate_db_listed": false,
+        "hex_gate_db_empty_on_open": true,
+        "csp_page_fetch": {
+          "outcome": "TypeError",
+          "reached_skeleton": false
+        },
+        "cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "http://s-<sid>.hex-gate.localhost:7741",
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "cors",
+          "cookie_names": [
+            "hex_gate"
+          ],
+          "driver_status": 403,
+          "offer_written": false,
+          "origin_is_session_origin": true,
+          "hex_gate_rode_along": true,
+          "refused": true
+        },
+        "no_cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "null",
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "no-cors",
+          "cookie_names": [
+            "hex_gate"
+          ],
+          "driver_status": 403,
+          "offer_written": false,
+          "origin_is_session_origin": false,
+          "hex_gate_rode_along": true,
+          "refused": true
+        },
+        "websocket_to_sibling": {
+          "outcome": "error",
+          "arrived": true,
+          "origin_is_session_origin": true,
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "websocket",
+          "cookie_names": [],
+          "hex_gate_rode_along": false
+        }
+      },
+      "expected": "C-3314, C-3339, C-3340: on s-<sid>.hex-gate.localhost indexedDB lacks hex-gate; a credentialed fetch POST (cors and no-cors) to the gate origin and a WebSocket to a sibling session host arrive with Origin the session origin (Sec-Fetch-Site same-site where the gate host is hex-gate.localhost), and the skeleton's strict check refuses the POSTs",
+      "pass": false
+    },
+    {
+      "id": "7-session-isolation:webkit",
+      "title": "session origin cannot reach the gate's storage and its cross-origin requests are refused (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "engine": "webkit",
+        "gate_host": "localhost",
+        "gate_host_same_site_as_sessions": false,
+        "control_same_origin_post": {
+          "status": 200,
+          "wrote_offer": true
+        },
+        "session_page_state": "session",
+        "indexeddb_databases": [],
+        "hex_gate_db_listed": false,
+        "hex_gate_db_empty_on_open": true,
+        "csp_page_fetch": {
+          "outcome": "TypeError",
+          "reached_skeleton": false
+        },
+        "cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "http://s-<sid>.hex-gate.localhost:7741",
+          "sec_fetch_site": "cross-site",
+          "sec_fetch_mode": "cors",
+          "cookie_names": [],
+          "driver_status": null,
+          "offer_written": false,
+          "origin_is_session_origin": true,
+          "hex_gate_rode_along": false,
+          "refused": true
+        },
+        "no_cors_post": {
+          "outcome": "TypeError",
+          "arrived": true,
+          "origin": "null",
+          "sec_fetch_site": "cross-site",
+          "sec_fetch_mode": "no-cors",
+          "cookie_names": [],
+          "driver_status": null,
+          "offer_written": false,
+          "origin_is_session_origin": false,
+          "hex_gate_rode_along": false,
+          "refused": true
+        },
+        "websocket_to_sibling": {
+          "outcome": "error",
+          "arrived": true,
+          "origin_is_session_origin": true,
+          "sec_fetch_site": "same-site",
+          "sec_fetch_mode": "websocket",
+          "cookie_names": [],
+          "hex_gate_rode_along": false
+        }
+      },
+      "expected": "C-3314, C-3339, C-3340: on s-<sid>.hex-gate.localhost indexedDB lacks hex-gate; a credentialed fetch POST (cors and no-cors) to the gate origin and a WebSocket to a sibling session host arrive with Origin the session origin (Sec-Fetch-Site same-site where the gate host is hex-gate.localhost), and the skeleton's strict check refuses the POSTs",
+      "pass": false
+    },
+    {
+      "id": "8-sibling-cookie:chromium",
+      "title": "Domain=hex-gate.localhost cookie set by a session host (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "set_status": 200,
+        "stored": true,
+        "stored_as": [
+          {
+            "domain": ".hex-gate.localhost",
+            "http_only": false,
+            "same_site": "Lax"
+          }
+        ],
+        "sent_to_gate_host": true,
+        "gate_host": "hex-gate.localhost",
+        "sent_to_setting_host": true,
+        "sent_to_other_session_host": true
+      },
+      "expected": "C-3314, C-3339: whether a Domain=hex-gate.localhost cookie set by a session host is stored, and sent to the gate host, is recorded; the case passes when both are measured",
+      "pass": true
+    },
+    {
+      "id": "8-sibling-cookie:firefox",
+      "title": "Domain=hex-gate.localhost cookie set by a session host (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "set_status": 200,
+        "stored": true,
+        "stored_as": [
+          {
+            "domain": ".hex-gate.localhost",
+            "http_only": false,
+            "same_site": "None"
+          }
+        ],
+        "sent_to_gate_host": true,
+        "gate_host": "hex-gate.localhost",
+        "sent_to_setting_host": true,
+        "sent_to_other_session_host": true
+      },
+      "expected": "C-3314, C-3339: whether a Domain=hex-gate.localhost cookie set by a session host is stored, and sent to the gate host, is recorded; the case passes when both are measured",
+      "pass": true
+    },
+    {
+      "id": "8-sibling-cookie:webkit",
+      "title": "Domain=hex-gate.localhost cookie set by a session host (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "set_status": 200,
+        "stored": true,
+        "stored_as": [
+          {
+            "domain": ".hex-gate.localhost",
+            "http_only": false,
+            "same_site": "Lax"
+          }
+        ],
+        "sent_to_gate_host": false,
+        "gate_host": "localhost",
+        "sent_to_setting_host": true,
+        "sent_to_other_session_host": true
+      },
+      "expected": "C-3314, C-3339: whether a Domain=hex-gate.localhost cookie set by a session host is stored, and sent to the gate host, is recorded; the case passes when both are measured",
+      "pass": true
+    },
+    {
+      "id": "9-policy:chromium",
+      "title": "device.js runs under the CSP and Trusted Types blocks a raw innerHTML write (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "csp_requires_trusted_types": true,
+        "device_js_ran": true,
+        "final_state": "paired",
+        "trusted_types_supported": true,
+        "trusted_types_enforced": true,
+        "raw_innerhtml": "TypeError",
+        "policy_created": "hex-morph",
+        "policy_innerhtml": "allowed"
+      },
+      "expected": "C-3314: the CSP carries require-trusted-types-for 'script', device.js still reaches paired, and a raw innerHTML string is blocked where the engine supports Trusted Types; support is recorded per engine",
+      "pass": true
+    },
+    {
+      "id": "9-policy:firefox",
+      "title": "device.js runs under the CSP and Trusted Types blocks a raw innerHTML write (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "csp_requires_trusted_types": true,
+        "device_js_ran": true,
+        "final_state": "paired",
+        "trusted_types_supported": true,
+        "trusted_types_enforced": true,
+        "raw_innerhtml": "TypeError",
+        "policy_created": "hex-morph",
+        "policy_innerhtml": "allowed"
+      },
+      "expected": "C-3314: the CSP carries require-trusted-types-for 'script', device.js still reaches paired, and a raw innerHTML string is blocked where the engine supports Trusted Types; support is recorded per engine",
+      "pass": true
+    },
+    {
+      "id": "9-policy:webkit",
+      "title": "device.js runs under the CSP and Trusted Types blocks a raw innerHTML write (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "csp_requires_trusted_types": true,
+        "device_js_ran": true,
+        "final_state": "paired",
+        "trusted_types_supported": true,
+        "trusted_types_enforced": true,
+        "raw_innerhtml": "TypeError",
+        "policy_created": "hex-morph",
+        "policy_innerhtml": "allowed"
+      },
+      "expected": "C-3314: the CSP carries require-trusted-types-for 'script', device.js still reaches paired, and a raw innerHTML string is blocked where the engine supports Trusted Types; support is recorded per engine",
+      "pass": true
+    },
+    {
+      "id": "10-restart:chromium",
+      "title": "restart: browser closed, skeleton killed and restarted, profile relaunched (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "old_pid": 2994941,
+        "new_pid": 3000125,
+        "skeleton_starts": 2,
+        "new_process": true,
+        "get_root_status": 200,
+        "get_root_cookie_carried": true,
+        "final_state": "paired",
+        "fresh_proof_verifies_against_stored_jwk": true,
+        "same_public_key": true,
+        "user_inputs": 0
+      },
+      "expected": "S-3302: GET / is authorised and a fresh device proof verifies against the stored JWK, with zero user inputs",
+      "pass": true
+    },
+    {
+      "id": "10-restart:firefox",
+      "title": "restart: browser closed, skeleton killed and restarted, profile relaunched (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "old_pid": 3000125,
+        "new_pid": 3012212,
+        "skeleton_starts": 3,
+        "new_process": true,
+        "get_root_status": 200,
+        "get_root_cookie_carried": true,
+        "final_state": "paired",
+        "fresh_proof_verifies_against_stored_jwk": true,
+        "same_public_key": true,
+        "user_inputs": 0
+      },
+      "expected": "S-3302: GET / is authorised and a fresh device proof verifies against the stored JWK, with zero user inputs",
+      "pass": true
+    },
+    {
+      "id": "10-restart:webkit",
+      "title": "restart: browser closed, skeleton killed and restarted, profile relaunched (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "old_pid": 3012212,
+        "new_pid": 3021988,
+        "skeleton_starts": 4,
+        "new_process": true,
+        "get_root_status": 200,
+        "get_root_cookie_carried": true,
+        "final_state": "paired",
+        "fresh_proof_verifies_against_stored_jwk": true,
+        "same_public_key": true,
+        "user_inputs": 0
+      },
+      "expected": "S-3302: GET / is authorised and a fresh device proof verifies against the stored JWK, with zero user inputs",
+      "pass": true
+    },
+    {
+      "id": "11-lost-key:chromium",
+      "title": "lost key: IndexedDB hex-gate deleted with the cookie valid (chromium)",
+      "engine": "chromium",
+      "observed": {
+        "indexeddb_delete": "deleted",
+        "lost_states": [
+          "checking",
+          "lost"
+        ],
+        "on_lost_path": true,
+        "coop_stripped": false,
+        "repair_clicks": 1,
+        "inputs": [
+          "click #repair"
+        ],
+        "repaired_states": [
+          "paired"
+        ],
+        "repaired": true,
+        "new_key_differs": true
+      },
+      "expected": "S-3325: /lost shows the one-button state and one click re-pairs",
+      "pass": true
+    },
+    {
+      "id": "11-lost-key:firefox",
+      "title": "lost key: IndexedDB hex-gate deleted with the cookie valid (firefox)",
+      "engine": "firefox",
+      "observed": {
+        "indexeddb_delete": "deleted",
+        "lost_states": [
+          "checking",
+          "lost"
+        ],
+        "on_lost_path": true,
+        "coop_stripped": false,
+        "repair_clicks": 1,
+        "inputs": [
+          "click #repair"
+        ],
+        "repaired_states": [
+          "submitting",
+          "key-generating",
+          "checking",
+          "paired"
+        ],
+        "repaired": true,
+        "new_key_differs": true
+      },
+      "expected": "S-3325: /lost shows the one-button state and one click re-pairs",
+      "pass": true
+    },
+    {
+      "id": "11-lost-key:webkit",
+      "title": "lost key: IndexedDB hex-gate deleted with the cookie valid (webkit)",
+      "engine": "webkit",
+      "observed": {
+        "indexeddb_delete": "deleted",
+        "lost_states": [
+          "checking",
+          "lost"
+        ],
+        "on_lost_path": true,
+        "coop_stripped": true,
+        "repair_clicks": 1,
+        "inputs": [
+          "click #repair"
+        ],
+        "repaired_states": [
+          "submitting",
+          "key-stored",
+          "paired"
+        ],
+        "repaired": true,
+        "new_key_differs": true
+      },
+      "expected": "S-3325: /lost shows the one-button state and one click re-pairs",
+      "pass": true
+    }
+  ],
+  "decision": "amend",
+  "amend": [
+    {
+      "contract": "adr_0033 C-3314",
+      "finding": "7-session-isolation:firefox: {\"engine\":\"firefox\",\"gate_host\":\"hex-gate.localhost\",\"gate_host_same_site_as_sessions\":true,\"control_same_origin_post\":{\"status\":200,\"wrote_offer\":true},\"session_page_state\":\"session\",\"indexeddb_databases\":[],\"hex_gate_db_listed\":false,\"hex_gate_db_empty_on_open\":true,\"csp_page_fetch\":{\"outcome\":\"TypeError\",\"reached_skeleton\":false},\"cors_post\":{\"outcome\":\"TypeError\",\"arrived\":true,\"origin\":\"http://s-<sid>.hex-gate.localhost:7741\",\"sec_fetch_site\":\"same-site\",\"sec_fetch_mode\":\"cors\",\"cookie_names\":[\"hex_gate\"],\"driver_status\":403,\"offer_written\":false,\"origin_is_se",
+      "proposal": "Amend adr_0033 C-3314 to the observed behaviour, or add the fallback this finding implies."
+    },
+    {
+      "contract": "adr_0033 C-3314",
+      "finding": "7-session-isolation:webkit: {\"engine\":\"webkit\",\"gate_host\":\"localhost\",\"gate_host_same_site_as_sessions\":false,\"control_same_origin_post\":{\"status\":200,\"wrote_offer\":true},\"session_page_state\":\"session\",\"indexeddb_databases\":[],\"hex_gate_db_listed\":false,\"hex_gate_db_empty_on_open\":true,\"csp_page_fetch\":{\"outcome\":\"TypeError\",\"reached_skeleton\":false},\"cors_post\":{\"outcome\":\"TypeError\",\"arrived\":true,\"origin\":\"http://s-<sid>.hex-gate.localhost:7741\",\"sec_fetch_site\":\"cross-site\",\"sec_fetch_mode\":\"cors\",\"cookie_names\":[],\"driver_status\":null,\"offer_written\":false,\"origin_is_session_origin\":true",
+      "proposal": "Amend adr_0033 C-3314 to the observed behaviour, or add the fallback this finding implies."
+    }
+  ],
+  "unverified_platforms": [
+    {
+      "platform": "macOS, Safari before 26",
+      "facts": [
+        "*.localhost does not resolve here, so the file page's localhost branch is untested in real Safari",
+        "file:// pairing page navigating to a COOP same-origin /pair response",
+        "1: *.localhost resolves with no hosts entry",
+        "2: the file:// page reaches POST /pair with no user action, and its Origin",
+        "3: the non-extractable key stores and reads back, and persist()",
+        "4: the hex_gate cookie attributes and the hosts that carry it",
+        "5: the device proof signature is 64 bytes and verifies",
+        "6: no user input between the opener and the paired page",
+        "7: session origin isolation",
+        "8: the sibling Domain= cookie",
+        "9: Trusted Types enforcement",
+        "10: a restarted skeleton still authorises the profile",
+        "11: the lost-key one-click repair"
+      ]
+    },
+    {
+      "platform": "macOS, Safari from 26",
+      "facts": [
+        "Playwright WebKit on Linux is not Safari: its network stack, ITP and storage policy differ",
+        "file:// pairing page navigating to a COOP same-origin /pair response",
+        "1: *.localhost resolves with no hosts entry",
+        "2: the file:// page reaches POST /pair with no user action, and its Origin",
+        "3: the non-extractable key stores and reads back, and persist()",
+        "4: the hex_gate cookie attributes and the hosts that carry it",
+        "5: the device proof signature is 64 bytes and verifies",
+        "6: no user input between the opener and the paired page",
+        "7: session origin isolation",
+        "8: the sibling Domain= cookie",
+        "9: Trusted Types enforcement",
+        "10: a restarted skeleton still authorises the profile",
+        "11: the lost-key one-click repair"
+      ]
+    },
+    {
+      "platform": "Windows",
+      "facts": [
+        "the file:// URL form, the 0600 pairing file and the system opener",
+        "1: *.localhost resolves with no hosts entry",
+        "2: the file:// page reaches POST /pair with no user action, and its Origin",
+        "3: the non-extractable key stores and reads back, and persist()",
+        "4: the hex_gate cookie attributes and the hosts that carry it",
+        "5: the device proof signature is 64 bytes and verifies",
+        "6: no user input between the opener and the paired page",
+        "7: session origin isolation",
+        "8: the sibling Domain= cookie",
+        "9: Trusted Types enforcement",
+        "10: a restarted skeleton still authorises the profile",
+        "11: the lost-key one-click repair"
+      ]
+    },
+    {
+      "platform": "WSL2 with a Windows browser",
+      "facts": [
+        "a pairing file in the WSL filesystem reached from a Windows browser, and loopback forwarding",
+        "1: *.localhost resolves with no hosts entry",
+        "2: the file:// page reaches POST /pair with no user action, and its Origin",
+        "3: the non-extractable key stores and reads back, and persist()",
+        "4: the hex_gate cookie attributes and the hosts that carry it",
+        "5: the device proof signature is 64 bytes and verifies",
+        "6: no user input between the opener and the paired page",
+        "7: session origin isolation",
+        "8: the sibling Domain= cookie",
+        "9: Trusted Types enforcement",
+        "10: a restarted skeleton still authorises the profile",
+        "11: the lost-key one-click repair"
+      ]
+    }
+  ],
+  "notes": "Skeleton on the host, loopback port 7741; browsers in the pinned image with --network host. *.localhost names resolved inside the browsers; the image hosts file has no hex-gate entry. The opener is simulated: the probe navigates to the pairing file the skeleton wrote. Playwright WebKit on Linux is not Safari. The Playwright WebKit driver hits an assertion on a file:// page navigating to a COOP same-origin response, so Chromium and Firefox were measured with COOP and WebKit without COOP (/pair?nocoop=1). User inputs to first paired page: chromium=0, firefox=0, webkit=0."
+}

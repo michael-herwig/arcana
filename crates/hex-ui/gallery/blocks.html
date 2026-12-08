@@ -1,0 +1,46 @@
+<section id="g-hex-tabs" aria-labelledby="g-hex-tabs-h">
+<h2 id="g-hex-tabs-h">hex-tabs</h2>
+<p>Two to eight panels, one shown at a time; without script every panel shows stacked. Tabs never answer a choice.</p>
+<hex-tabs id="x-gt">
+<div role="tablist" aria-label="Horizontal specimen">
+<button type="button" role="tab" id="gt-t1" aria-selected="true" aria-controls="gt-p1" data-act="tab">First</button>
+<button type="button" role="tab" id="gt-t2" aria-selected="false" aria-controls="gt-p2" tabindex="-1" data-act="tab">Second</button>
+<button type="button" role="tab" id="gt-t3" aria-selected="false" aria-controls="gt-p3" tabindex="-1" data-act="tab">Third</button>
+</div>
+<div role="tabpanel" id="gt-p1" aria-labelledby="gt-t1" tabindex="0"><p class="tab-title">First</p><p>Panel one.</p></div>
+<div role="tabpanel" id="gt-p2" aria-labelledby="gt-t2" tabindex="0"><p class="tab-title">Second</p><p>Panel two has the word zebrafinch.</p></div>
+<div role="tabpanel" id="gt-p3" aria-labelledby="gt-t3" tabindex="0"><p class="tab-title">Third</p><p>Panel three.</p></div>
+</hex-tabs>
+<hex-tabs id="x-gv">
+<div role="tablist" aria-label="Vertical specimen" aria-orientation="vertical">
+<button type="button" role="tab" id="gv-t1" aria-selected="true" aria-controls="gv-p1" data-act="tab">Alpha</button>
+<button type="button" role="tab" id="gv-t2" aria-selected="false" aria-controls="gv-p2" tabindex="-1" data-act="tab">Beta</button>
+</div>
+<div role="tabpanel" id="gv-p1" aria-labelledby="gv-t1" tabindex="0"><p class="tab-title">Alpha</p><p>Alpha panel.</p></div>
+<div role="tabpanel" id="gv-p2" aria-labelledby="gv-t2" tabindex="0"><p class="tab-title">Beta</p><p>Beta panel.</p></div>
+</hex-tabs>
+</section>
+<section id="g-hex-formats" aria-labelledby="g-hex-formats-h">
+<h2 id="g-hex-formats-h">hex-formats</h2>
+<p>One JSON, TOML or YAML source shown in all three formats; each derived panel states what the conversion lost.</p>
+</section>
+<section id="g-hex-compare" aria-labelledby="g-hex-compare-h">
+<h2 id="g-hex-compare-h">hex-compare</h2>
+<p>Two to four children side by side, or as a line diff when every child is a fence of one language.</p>
+</section>
+<section id="g-hex-matrix" aria-labelledby="g-hex-matrix-h">
+<h2 id="g-hex-matrix-h">hex-matrix</h2>
+<p>A weighted decision matrix with computed totals, a margin sentence and a check of the winner against the chosen option.</p>
+<hex-matrix id="x-gm">
+<label class="mx-diff"><input type="checkbox" data-act="matrix-diff"> Show only differences</label>
+<table>
+<caption>Specimen matrix</caption>
+<thead><tr><th scope="col">Criterion</th><th scope="col" class="num">Weight</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+<tbody>
+<tr><th scope="row">Speed</th><td class="num">0.50</td><td><span class="sc s4"><span class="bar"></span><span class="n">4</span></span></td><td><span class="sc s2"><span class="bar"></span><span class="n">2</span></span></td></tr>
+<tr data-same><th scope="row">Cost</th><td class="num">0.30</td><td><span class="sc s3"><span class="bar"></span><span class="n">3</span></span></td><td><span class="sc s3"><span class="bar"></span><span class="n">3</span></span></td></tr>
+<tr data-same><th scope="row">Risk</th><td class="num">0.20</td><td><span class="sc s5"><span class="bar"></span><span class="n">5</span></span></td><td><span class="sc s5"><span class="bar"></span><span class="n">5</span></span></td></tr>
+</tbody>
+</table>
+</hex-matrix>
+</section>

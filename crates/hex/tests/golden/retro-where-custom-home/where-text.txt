@@ -1,0 +1,9 @@
+{
+  "main": "<FIXTURE>/repo",
+  "toplevel": "<FIXTURE>/repo",
+  "home": "docs/retro/",
+  "inbox": "<FIXTURE>/repo/docs/retro/inbox",
+  "ledger": "<FIXTURE>/repo/docs/retro/ledger",
+  "reports": "<FIXTURE>/repo/docs/retro/reports",
+  "ignored": true
+}

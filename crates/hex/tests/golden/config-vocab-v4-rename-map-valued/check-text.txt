@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:13 [config-key] Error: unknown key 'models.fast-balanced.a'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides.

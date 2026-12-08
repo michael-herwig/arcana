@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "-i",
+    "main"
+  ],
+  "ok": false,
+  "refused": "git rebase option -i is not allowed",
+  "exit": 2
+}

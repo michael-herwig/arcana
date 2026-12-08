@@ -1,0 +1,2 @@
+Error: a live goal loop already runs goal.md
+Fix: finish or pause it there; this goal file cannot take over

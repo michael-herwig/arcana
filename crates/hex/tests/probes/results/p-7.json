@@ -1,0 +1,471 @@
+{
+  "schema_version": 1,
+  "probe": "P-7",
+  "question": "Does grim render a native mcp_tool handler for every console hook event, the claude.event overrides and an asyncRewake entry on Stop, and does each triggerable entry fire?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T11:38:59Z",
+  "method": "headless",
+  "runs": 1,
+  "observations": {
+    "server_key": "hex-probe-mcp",
+    "handler_server": "hex-probe-mcp",
+    "build_ok": true,
+    "release_ok": true,
+    "install_ok": true,
+    "async_rewake_rendered": true,
+    "events": [
+      {
+        "event": "SessionStart",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": false,
+        "fired_record": true
+      },
+      {
+        "event": "UserPromptSubmit",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "PreToolUse",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "PostToolUse",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "PostToolUseFailure",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "PostToolBatch",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "Stop",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "SubagentStart",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "SubagentStop",
+        "rendered": true,
+        "fired": true,
+        "fired_mcp_tool": true,
+        "fired_record": true
+      },
+      {
+        "event": "Notification",
+        "rendered": true,
+        "fired": false,
+        "fired_mcp_tool": false,
+        "fired_record": false
+      },
+      {
+        "event": "SessionStart:clear",
+        "rendered": true,
+        "fired": false,
+        "fired_mcp_tool": false,
+        "fired_record": false
+      },
+      {
+        "event": "SessionStart:compact",
+        "rendered": true,
+        "fired": false,
+        "fired_mcp_tool": false,
+        "fired_record": false
+      }
+    ],
+    "stream_hook_responses": {
+      "PostToolBatch": 6,
+      "PostToolUse": 6,
+      "PostToolUseFailure": 2,
+      "PreToolUse": 8,
+      "SessionStart": 1,
+      "Stop": 3,
+      "SubagentStart": 2,
+      "SubagentStop": 2,
+      "UserPromptSubmit": 2
+    },
+    "mcp_servers": [
+      [
+        "hex-probe-mcp",
+        "connected"
+      ]
+    ],
+    "session_exit": {
+      "code": 0,
+      "timed_out": false
+    },
+    "session_result": {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 4
+    },
+    "tool_uses": [
+      "Bash",
+      "Read",
+      "Agent",
+      "Bash"
+    ],
+    "grim_refusal": null,
+    "rendered_fragment": {
+      "PostToolUse": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude PostToolUse c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "agent_result": "${tool_response.agentId}",
+                "event": "PostToolUse",
+                "session_id": "${session_id}",
+                "tool_name": "${tool_name}",
+                "tool_use_id": "${tool_use_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "PreToolUse": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude PreToolUse c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "agent_type": "${agent_type}",
+                "command": "${tool_input.command}",
+                "cwd": "${cwd}",
+                "event": "PreToolUse",
+                "path": "${tool_input.file_path}",
+                "prompt": "${tool_input.prompt}",
+                "session_id": "${session_id}",
+                "subagent_type": "${tool_input.subagent_type}",
+                "tool_name": "${tool_name}",
+                "tool_use_id": "${tool_use_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "SessionStart": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude SessionStart c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            }
+          ],
+          "matcher": "*"
+        },
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "event": "SessionStart",
+                "session_id": "${session_id}",
+                "source": "${source}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "clear"
+        },
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "event": "SessionStart",
+                "session_id": "${session_id}",
+                "source": "${source}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "compact"
+        }
+      ],
+      "Stop": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude Stop c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "asyncRewake": true,
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude Stop a89933459b2d34043fae237520038d4f",
+              "timeout": 3600,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "event": "Stop",
+                "session_id": "${session_id}",
+                "stop_hook_active": "${stop_hook_active}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "Notification": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude Notification c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            }
+          ],
+          "matcher": "*"
+        },
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "event": "Notification",
+                "notification_type": "${notification_type}",
+                "session_id": "${session_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "idle_prompt|agent_needs_input|permission_prompt|agent_completed"
+        }
+      ],
+      "PostToolBatch": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude PostToolBatch c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "event": "PostToolBatch",
+                "session_id": "${session_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "PostToolUseFailure": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude PostToolUseFailure c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "event": "PostToolUseFailure",
+                "session_id": "${session_id}",
+                "tool_name": "${tool_name}",
+                "tool_use_id": "${tool_use_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "SubagentStart": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude SubagentStart c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "agent_type": "${agent_type}",
+                "event": "SubagentStart",
+                "session_id": "${session_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "SubagentStop": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude SubagentStop c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "agent_id": "${agent_id}",
+                "agent_type": "${agent_type}",
+                "event": "SubagentStop",
+                "session_id": "${session_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ],
+      "UserPromptSubmit": [
+        {
+          "hooks": [
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "command": "<run>/grim-home/hooks/grim-hook claude UserPromptSubmit c8fa590e773b89df9dd8a71a74071db6",
+              "timeout": 5,
+              "type": "command"
+            },
+            {
+              "com.grimoire.managed": "hook-dispatcher",
+              "input": {
+                "event": "UserPromptSubmit",
+                "prompt_id": "${prompt_id}",
+                "session_id": "${session_id}",
+                "v": 1
+              },
+              "onFailure": "continue",
+              "server": "hex-probe-mcp",
+              "timeout": 3,
+              "tool": "hex_hook_ingest",
+              "type": "mcp_tool"
+            }
+          ],
+          "matcher": "*"
+        }
+      ]
+    }
+  },
+  "pass": true,
+  "decision": "mcp_tool",
+  "estimate": false,
+  "unverified_platforms": [],
+  "cost": {
+    "sessions": 1,
+    "usd_cap": 1.0,
+    "wall_s": 108
+  },
+  "notes": "1 headless session, cap 1 USD, model sonnet; the handlers name server hex-probe-mcp, grim wrote key Some(\"hex-probe-mcp\")."
+}

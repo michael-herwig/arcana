@@ -1,0 +1,2 @@
+[block] key.pem:1 secret — A private-key sits on an added line; remove it and rotate the credential.
+1 finding(s): secret 1

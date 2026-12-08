@@ -1,0 +1,7 @@
+Error: this repo is a federation satellite (key `arcana`) for active
+       plan(s) `plan_a`, `plan_b`; /hex-finalize is single-repo, and this
+       branch may be a row in the lead's `Repos:` ledger.
+Fix:   finalize this branch by hand — the recomposition and the push are
+       yours until federated finalize exists. Keep a backup ref before
+       the rewrite and pin your own `--force-with-lease`. Do not re-run
+       from the lead; that finalizes the lead's own branch, not this one.

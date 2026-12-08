@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "worktree add",
+  "pipeline": "P2",
+  "branch": "hex/p--p2",
+  "path": "<FIXTURE>/repo/.agents/worktrees/p2",
+  "base": null,
+  "feature": "hex/p",
+  "created": false,
+  "updated": false,
+  "error": "dependency P1 is not complete"
+}

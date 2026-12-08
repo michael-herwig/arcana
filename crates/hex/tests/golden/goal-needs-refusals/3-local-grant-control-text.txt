@@ -1,0 +1,2 @@
+Error: a grant holds a control character or a newline
+Fix: pass each grant as one line of plain text

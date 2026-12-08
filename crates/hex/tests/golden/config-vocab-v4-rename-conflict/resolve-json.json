@@ -1,0 +1,152 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": 4,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard": {
+      "value": "other",
+      "source": "legacy",
+      "line": 13,
+      "note": "read from models.fast-balanced (vocabulary v4)"
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "workflows": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    }
+  },
+  "warnings": [
+    {
+      "key": "models.standard",
+      "line": 13,
+      "message": "Error: duplicate key 'models.standard' declared as both nested and flat. Fix: keep one spelling; the later one (line 13) was used.",
+      "check": "config-key",
+      "level": "error"
+    }
+  ],
+  "announcements": [
+    "models.fast-balanced as models.standard read (vocabulary v4); the block is not rewritten."
+  ],
+  "classes": {
+    "light": {
+      "model": "haiku",
+      "effort": "low",
+      "source": "example",
+      "line": null
+    },
+    "standard": {
+      "model": "other",
+      "effort": "medium",
+      "source": "block",
+      "line": 13
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

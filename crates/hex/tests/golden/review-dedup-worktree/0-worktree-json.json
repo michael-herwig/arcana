@@ -1,0 +1,76 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 2,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "edited",
+      "remediation": "",
+      "anchor": "return x",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "5bd2889c9a4eed77",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/new.py",
+      "line": 2,
+      "class": "security",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "untracked",
+      "remediation": "",
+      "anchor": "pass",
+      "symbol": "fresh",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "e8a6a96b3c428fe7",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "ignored.py",
+      "line": 2,
+      "class": "test",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "ignored",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "3cef1d607b7015c0",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 99,
+      "class": "docs",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "past the end",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "1a3a6fe6c734ff57",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": []
+}

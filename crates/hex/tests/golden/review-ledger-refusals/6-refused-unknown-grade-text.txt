@@ -1,0 +1,2 @@
+Error: unknown fingerprint nope
+Fix: list fingerprints with review ledger

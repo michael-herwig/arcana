@@ -1,0 +1,2 @@
+ERROR constitution-words hex/DESIGN.md: 5001 words, cap 5000
+kb lint: 1 errors, 0 warnings

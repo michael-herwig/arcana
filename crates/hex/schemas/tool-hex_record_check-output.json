@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RecordCheckOutput",
+  "description": "Output of `hex_record_check`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "type": {
+      "description": "The record's type.",
+      "$ref": "#/$defs/RecordType"
+    },
+    "findings": {
+      "description": "The findings, at most `limit`.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      }
+    },
+    "total": {
+      "description": "How many findings there are.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "truncated": {
+      "description": "True when `total` exceeds the findings returned.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "findings",
+    "total",
+    "truncated"
+  ],
+  "$defs": {
+    "RecordType": {
+      "description": "The type of a record.",
+      "oneOf": [
+        {
+          "description": "A plan.",
+          "type": "string",
+          "const": "plan"
+        },
+        {
+          "description": "An architecture decision record.",
+          "type": "string",
+          "const": "adr"
+        },
+        {
+          "description": "A discussion.",
+          "type": "string",
+          "const": "discussion"
+        },
+        {
+          "description": "A goal.",
+          "type": "string",
+          "const": "goal"
+        },
+        {
+          "description": "A research record.",
+          "type": "string",
+          "const": "research"
+        },
+        {
+          "description": "A spec.",
+          "type": "string",
+          "const": "spec"
+        },
+        {
+          "description": "A branch's black-box review record.",
+          "type": "string",
+          "const": "review"
+        },
+        {
+          "description": "Any other Markdown file.",
+          "type": "string",
+          "const": "generic"
+        }
+      ]
+    },
+    "Finding": {
+      "description": "One problem found in a record's directives.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "1-based line of the directive.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "directive": {
+          "description": "The directive's name.",
+          "type": "string"
+        },
+        "class": {
+          "description": "What is wrong.",
+          "$ref": "#/$defs/FindingClass"
+        },
+        "message": {
+          "description": "One sentence naming the fault.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "Slug of the lint rule that fired; absent when no rule names the fault.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "description": "Whether the finding fails the check; absent means `error`.",
+          "$ref": "#/$defs/Severity",
+          "default": "error"
+        }
+      },
+      "required": [
+        "line",
+        "directive",
+        "class",
+        "message"
+      ]
+    },
+    "FindingClass": {
+      "description": "The kind of a directive finding.",
+      "oneOf": [
+        {
+          "description": "The directive name is not in the manifest.",
+          "type": "string",
+          "const": "unknown_directive"
+        },
+        {
+          "description": "An attribute is not in the manifest.",
+          "type": "string",
+          "const": "unknown_attribute"
+        },
+        {
+          "description": "An attribute value has the wrong type.",
+          "type": "string",
+          "const": "bad_type"
+        },
+        {
+          "description": "A required attribute is missing.",
+          "type": "string",
+          "const": "missing_attribute"
+        },
+        {
+          "description": "An id is used twice.",
+          "type": "string",
+          "const": "duplicate_id"
+        },
+        {
+          "description": "An id uses a reserved prefix.",
+          "type": "string",
+          "const": "reserved_id"
+        },
+        {
+          "description": "A directive stands where it is not allowed.",
+          "type": "string",
+          "const": "misplaced"
+        },
+        {
+          "description": "A forbidden key such as `class`, `style` or `on*`.",
+          "type": "string",
+          "const": "forbidden_key"
+        },
+        {
+          "description": "A directive in running text.",
+          "type": "string",
+          "const": "inline_directive"
+        }
+      ]
+    },
+    "Severity": {
+      "description": "How a finding counts: an error fails the check, a warning is listed only.",
+      "oneOf": [
+        {
+          "description": "Fails the check.",
+          "type": "string",
+          "const": "error"
+        },
+        {
+          "description": "Listed; does not fail the check.",
+          "type": "string",
+          "const": "warning"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

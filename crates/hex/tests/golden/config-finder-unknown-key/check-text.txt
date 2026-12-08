@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-key] Error: unknown key 'finder.skil'. Fix: did you mean 'finder.skill'? Valid 'finder' keys: skill, high, xhigh.

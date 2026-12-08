@@ -1,0 +1,2 @@
+Error: protected entry 'a"b' is not a safe repo-relative path
+Fix: use repo-relative paths without `..`, quotes or control characters

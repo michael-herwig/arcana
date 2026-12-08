@@ -1,0 +1,13 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "add",
+    "-A"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "head_after": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "stdout": "",
+  "stderr": ""
+}

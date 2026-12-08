@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "branch",
+  "base_sha": "353a35a174c258e0e0102ce7d2e427c1bdb759f8",
+  "head_sha": "e812e9740e647268e91069a9a6a5bb9ec0b76c32",
+  "worktree": false,
+  "merge_base": "353a35a174c258e0e0102ce7d2e427c1bdb759f8",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 1,
+  "insertions": 2,
+  "deletions": 0,
+  "lines": 2,
+  "empty": false,
+  "paths": [
+    "a.txt"
+  ],
+  "range": "353a35a174c258e0e0102ce7d2e427c1bdb759f8..e812e9740e647268e91069a9a6a5bb9ec0b76c32"
+}

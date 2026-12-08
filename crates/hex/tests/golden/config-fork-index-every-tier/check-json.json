@@ -1,0 +1,48 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 25,
+      "key": "perspectives.always[2].phase",
+      "message": "Error: unknown phase 'Nonexistent' in perspectives.always[2].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 42,
+      "key": "tiers.hex-plan.high.counts.Nope",
+      "message": "Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for the fork .agents/workflows/fork.md are Discover, Classify, Design, Decompose, Review, Triage."
+    }
+  ],
+  "warnings": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 19,
+      "key": "perspectives.always[0].phase",
+      "message": "Error: phase 'Research' in perspectives.always[0].phase was removed by workflow fork .agents/workflows/fork.md. Fix: drop the rule or restore the phase in the fork; the rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 38,
+      "key": "tiers.hex-plan.high.counts.Research",
+      "message": "Error: phase 'Research' in tiers.hex-plan.high.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 48,
+      "key": "tiers.hex-plan.medium.counts.Research",
+      "message": "Error: phase 'Research' in tiers.hex-plan.medium.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored."
+    }
+  ],
+  "counts": {
+    "errors": 2,
+    "warnings": 3
+  }
+}

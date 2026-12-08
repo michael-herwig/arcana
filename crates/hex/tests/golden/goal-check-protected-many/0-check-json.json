@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "command": "goal check",
+  "result": "NOT DONE",
+  "failed": [
+    {
+      "id": "protected",
+      "detail": "changed since base: src/f1.txt, src/f2.txt, src/f3.txt, src/f4.txt, src/f5.txt"
+    }
+  ],
+  "ci": {
+    "state": "unverified",
+    "detail": "no forge detected",
+    "pr": null
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

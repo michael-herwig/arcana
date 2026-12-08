@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [] (block, line 11)
+  warning: [config-role] Error: unknown role 'wizard' in perspectives.always[0]. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md; this rule was ignored.
+  warning: [config-role] Error: unknown role 'wizard:focus' in perspectives.always[1]. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md; this rule was ignored.

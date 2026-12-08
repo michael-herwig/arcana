@@ -1,0 +1,6 @@
+armed ok
+tree skipped
+diff FAIL (warning): patch-ids differ (the base moved)
+authors FAIL: missing: ['Hex Fixture <fixture@hex.invalid>']; unexpected: []
+no-fixups ok
+trailers ok

@@ -1,0 +1,11 @@
+ERROR research-index .agents/research/nodate.md: not listed in INDEX.md
+ERROR research-index .agents/research/noheader.md: not listed in INDEX.md
+ERROR research-index .agents/research/nonisodate.md: not listed in INDEX.md
+ERROR research-header .agents/research/nostatus.md: missing header field Expires
+ERROR research-header .agents/research/nostatus.md: missing header field Status
+ERROR research-header .agents/research/nostatus.md: missing header field Supersedes
+ERROR research-header .agents/research/nostatus.md: missing header field Feeds
+ERROR research-header .agents/research/stamp.md: missing header field Expires
+ERROR research-header .agents/research/stamp.md: missing header field Supersedes
+ERROR research-header .agents/research/stamp.md: missing header field Feeds
+kb lint: 10 errors, 0 warnings

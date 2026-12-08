@@ -1,0 +1,50 @@
+graph TD
+    W0["Contract wave: verb registry, shared infrastructure, test kit extensions, contract tests"]
+    subgraph W1["Wave 1 — parallel"]
+        T2P1[T2P1 kb]
+        T2P2[T2P2 agents]
+        T2P3[T2P3 config]
+        T2P4[T2P4 forge]
+        T2P5[T2P5 plan]
+    end
+    subgraph W2["Wave 2 — parallel"]
+        T2P6[T2P6 finalize]
+        T2P7[T2P7 doctor]
+        T2P8[T2P8 width]
+        T2P9[T2P9 worktree]
+    end
+    subgraph W3["Wave 3"]
+        T2P10[T2P10 brief, next, announce]
+    end
+    subgraph W4["Wave 4 — parallel"]
+        T2P11[T2P11 goal]
+        T2P12[T2P12 handoff]
+    end
+    subgraph W5["Wave 5"]
+        T2P13[T2P13 review]
+    end
+    subgraph W6["Wave 6 — parallel"]
+        T2P14[T2P14 retro]
+        T2P15[T2P15 guard]
+    end
+    W0 --> T2P1 & T2P2 & T2P3 & T2P4 & T2P5
+    T2P4 --> T2P6
+    T2P3 --> T2P7
+    T2P4 --> T2P7
+    T2P3 --> T2P8
+    T2P5 --> T2P8
+    T2P5 --> T2P9
+    T2P2 --> T2P10
+    T2P3 --> T2P10
+    T2P8 --> T2P10
+    T2P9 --> T2P10
+    T2P4 --> T2P11
+    T2P7 --> T2P11
+    T2P10 --> T2P11
+    T2P10 --> T2P12
+    T2P5 --> T2P13
+    T2P9 --> T2P13
+    T2P10 --> T2P13
+    T2P11 --> T2P13
+    T2P13 --> T2P14
+    T2P13 --> T2P15

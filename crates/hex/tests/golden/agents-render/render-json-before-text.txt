@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "command": "agents render",
+  "out": "<FIXTURE>/repo/out2",
+  "files": [
+    "hex-architect-worker.md",
+    "hex-architecture-explorer.md",
+    "hex-builder.md",
+    "hex-doc-reviewer.md",
+    "hex-explorer.md",
+    "hex-researcher.md",
+    "hex-reviewer.md",
+    "hex-simulator.md",
+    "hex-tester.md"
+  ]
+}

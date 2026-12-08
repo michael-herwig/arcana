@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-role] Error: unknown role 'bad role' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/bad role.md.
+  warning: [config-value] Error: key 'models.overrides.' is a map, not a value. Fix: write a single value; the default stands.
+  warning: [config-role] Error: unknown role 'a:b:c' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/a:b:c.md.

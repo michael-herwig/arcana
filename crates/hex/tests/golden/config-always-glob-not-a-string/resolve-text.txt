@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [] (block, line 11)
+  warning: [config-value] Error: glob 5 in perspectives.always[0].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob ['a', 'b c'] in perspectives.always[1].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob [1, None] in perspectives.always[2].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.

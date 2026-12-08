@@ -1,0 +1,67 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {
+    "ee24f95cb6652299": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ],
+      "status": "oscillating",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        3
+      ],
+      "persistent": false,
+      "reopened": 1,
+      "seen": 3,
+      "graded": false
+    },
+    "3022920b3d6000a3": {
+      "file": "src/a.py",
+      "line": 9,
+      "class": "test",
+      "severity": "high",
+      "source": "adversary",
+      "summary": "gamma has no test",
+      "remediation": "",
+      "anchor": "return 2",
+      "symbol": "gamma",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "3022920b3d6000a3",
+      "sources": [
+        "adversary"
+      ],
+      "status": "fixed",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        2
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    }
+  },
+  "rounds": []
+}

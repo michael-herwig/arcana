@@ -1,0 +1,47 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 10,
+      "key": "zzz",
+      "message": "Error: unknown key 'zzz'. Fix: remove it. Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "limit.loop-rounds",
+      "message": "Error: unknown key 'limit.loop-rounds'. Fix: did you mean 'limits.loop-rounds'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "models.fast",
+      "message": "Error: unknown key 'models.fast'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "perspective.never",
+      "message": "Error: unknown key 'perspective.never'. Fix: did you mean 'perspectives.never'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 17,
+      "key": "model",
+      "message": "Error: unknown key 'model'. Fix: did you mean 'models'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 5,
+    "warnings": 0
+  }
+}

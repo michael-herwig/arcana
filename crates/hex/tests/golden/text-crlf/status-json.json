@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": "p",
+      "source": "pointer",
+      "line": 5
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": {
+      "value": "github",
+      "host": null,
+      "line": 7,
+      "valid": true
+    },
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [
+    {
+      "path": "p/a.md",
+      "state": "planning",
+      "line": 3,
+      "tier": "high",
+      "next": "go",
+      "federated": false,
+      "pipelines": 1,
+      "pipeline_status": {
+        "merged": 1
+      }
+    },
+    {
+      "path": "p/lone-cr.md",
+      "state": "planning",
+      "line": 1,
+      "tier": "low",
+      "next": "n",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    }
+  ],
+  "open_plans": [
+    "p/a.md",
+    "p/lone-cr.md"
+  ],
+  "active_plan_pointers": [
+    {
+      "path": "p/a.md",
+      "line": 11,
+      "exists": true
+    }
+  ],
+  "discussions": [
+    {
+      "path": ".agents/discussions/a.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [
+    {
+      "path": ".agents/goals/g.md",
+      "source": "s",
+      "done": 1,
+      "open": 1
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "a9b971fbb3392bad7d0c775a32d9112ac538cef7",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 2,
+    "open_plans": 2,
+    "discussions": 1,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 1,
+    "worktrees": 1
+  }
+}

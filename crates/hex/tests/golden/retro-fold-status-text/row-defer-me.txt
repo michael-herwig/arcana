@@ -1,0 +1,23 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "declined_at": "2026-12-06T16:18:53Z",
+  "due": "2099-01-01",
+  "entries": [],
+  "expires": "2099-06-01",
+  "first_seen": null,
+  "fixed": null,
+  "folded_at": null,
+  "folds": 0,
+  "id": "defer-me",
+  "kind": "pitfall",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "alice",
+  "scope": "harness",
+  "severity": null,
+  "status": "deferred",
+  "title": "A row",
+  "v": 1,
+  "versions": []
+}

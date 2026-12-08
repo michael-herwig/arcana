@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review ledger",
+  "error": "\"\" is not a severity",
+  "fix": "use block, high, warn or suggest"
+}

@@ -1,0 +1,13 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 11,
+  "evidence": "session s1",
+  "kind": "slow",
+  "scope": "unknown",
+  "source": "trajectory",
+  "tell": "paired tool_use/tool_result timing in the transcript",
+  "ts": "2026-01-01T10:42:00Z",
+  "v": 1,
+  "version": "pin1",
+  "what": "`python3.11` spent 11 min of tool-busy time"
+}

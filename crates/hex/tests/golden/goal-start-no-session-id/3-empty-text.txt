@@ -1,0 +1,2 @@
+Error: no session id
+Fix: pass --session or set $CLAUDE_CODE_SESSION_ID

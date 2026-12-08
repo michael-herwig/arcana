@@ -1,0 +1,26 @@
+graph TD
+    subgraph W1["Wave 1 — parallel"]
+        WP1[WP1 rename]
+        WP5[WP5 template rows]
+    end
+    subgraph W2["Wave 2"]
+        WP2[WP2 protocol DAG]
+    end
+    subgraph W3["Wave 3 — parallel · MVP = Option B after this wave"]
+        WP3[WP3 execute Schedule]
+        WP4[WP4 phrasing sweep]
+    end
+    subgraph W4["Wave 4"]
+        WP7[WP7 coordinator atomic]
+    end
+    subgraph W5["Wave 5 — parallel"]
+        WP8[WP8 models row]
+        WP9[WP9 execute recursion]
+    end
+    WP1 --> WP2 --> WP3 --> WP7
+    WP2 --> WP4 --> WP7
+    WP5 --> WP4
+    WP1 --> WP8
+    WP7 --> WP8
+    WP3 --> WP9
+    WP7 --> WP9

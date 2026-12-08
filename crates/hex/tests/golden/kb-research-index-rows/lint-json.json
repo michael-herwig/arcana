@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-index",
+      "path": ".agents/research/unlisted.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/INDEX.md",
+      "line": 8,
+      "message": "INDEX.md links missing file gone.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/INDEX.md",
+      "line": 9,
+      "message": "INDEX.md links missing file sub/x.md"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 5,
+    "expires": {
+      "date": 0,
+      "na": 5,
+      "trigger": 0
+    }
+  }
+}

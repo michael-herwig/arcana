@@ -1,0 +1,3 @@
+width: 1 (free)
+  bounds: items 2, preference 1, cores -, ram -, disk -
+  bound by: preference

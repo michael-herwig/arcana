@@ -1,0 +1,2 @@
+Error: no armed backup ref `backup/feat-pre-finalize`: there is no original series to compare with.
+Fix:   run the series check between the recompose and the inert rename, while the ref is armed.

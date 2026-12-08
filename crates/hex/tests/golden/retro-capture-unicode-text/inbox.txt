@@ -1,0 +1,4 @@
+.gitignore
+20261206T161855Z-8a47c010.json
+consumed/
+rejected/

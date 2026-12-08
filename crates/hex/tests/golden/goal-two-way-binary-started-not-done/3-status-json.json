@@ -1,0 +1,121 @@
+{
+  "ok": true,
+  "command": "goal status",
+  "session": {
+    "v": 1,
+    "session_id": "s1",
+    "goal_file": "goal.md",
+    "state": "running",
+    "protected": [],
+    "base": "78e244e4eb6d6691293515b263eef61533e09fc9",
+    "dod_sha": "7857b85a28e189c1c16819ab684020807c75fca32245738b29886753ea276d47",
+    "started": "2026-12-06T16:17Z",
+    "queue": 1,
+    "doors_sha": "721ad4fd2075c5e8a2716dc793cc9dfe049e1a3e596f36145c1deaf46a70d63a",
+    "doors": [
+      {
+        "rule": "dep.manifest",
+        "globs": [
+          "**/Cargo.toml",
+          "**/package.json",
+          "**/pyproject.toml",
+          "**/setup.py",
+          "**/go.mod",
+          "**/Gemfile",
+          "**/ocx.toml",
+          "**/grimoire.toml",
+          "**/requirements*.txt"
+        ]
+      },
+      {
+        "rule": "dep.lock",
+        "globs": [
+          "**/*.lock",
+          "**/package-lock.json",
+          "**/pnpm-lock.yaml",
+          "**/go.sum"
+        ]
+      },
+      {
+        "rule": "build.config",
+        "globs": [
+          "**/build.rs",
+          "**/.cargo/config.toml",
+          "**/.npmrc"
+        ]
+      },
+      {
+        "rule": "ci.config",
+        "globs": [
+          ".github/workflows/**",
+          ".gitlab-ci.yml",
+          ".gitlab/ci/**",
+          ".circleci/**",
+          ".travis.yml",
+          "azure-pipelines.yml",
+          ".azure-pipelines/**",
+          "Jenkinsfile",
+          ".buildkite/**",
+          "bitbucket-pipelines.yml",
+          ".drone.yml",
+          ".woodpecker.yml",
+          ".woodpecker/**",
+          ".forgejo/workflows/**",
+          ".gitea/workflows/**",
+          "appveyor.yml",
+          ".appveyor.yml",
+          ".cirrus.yml"
+        ]
+      },
+      {
+        "rule": "gate.files",
+        "globs": [
+          "Taskfile.yml",
+          "taskfiles/**",
+          ".pre-commit-config.yaml",
+          ".githooks/**"
+        ]
+      },
+      {
+        "rule": "agent.config",
+        "globs": [
+          ".claude/**",
+          ".mcp.json",
+          "**/CLAUDE.md",
+          "**/AGENTS.md",
+          ".agents/memory/hex.md"
+        ]
+      },
+      {
+        "rule": "iface.schema",
+        "globs": [
+          "**/*.proto",
+          "**/*.schema.json",
+          "**/openapi.*",
+          "**/migrations/**"
+        ]
+      },
+      {
+        "rule": "licence",
+        "globs": [
+          "**/LICENSE*",
+          "**/COPYING*",
+          "**/NOTICE*"
+        ]
+      }
+    ],
+    "preauthorised": [],
+    "last_check": {
+      "at": "2026-12-06T16:17Z",
+      "result": "NOT DONE",
+      "failed": [
+        "ticks"
+      ],
+      "ci": "unverified"
+    }
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

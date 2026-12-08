@@ -1,0 +1,9 @@
+C4Container
+  title Console containers
+  Person(dev, "Developer")
+  System_Ext(agent, "Coding agent")
+  System_Boundary(hex, "hex") {
+    Container(mcp, "hex mcp", "Rust", "MCP server and console")
+  }
+  Rel(agent, mcp, "MCP", "stdio")
+  Rel(dev, mcp, "Answers", "HTTP")

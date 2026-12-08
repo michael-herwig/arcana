@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.artifact-loop-rounds = 9 (block, line 11)

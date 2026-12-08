@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.always[0]",
+      "message": "Error: unknown role 'wizard' in perspectives.always[0]. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md; this rule was ignored."
+    },
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "perspectives.always[1]",
+      "message": "Error: unknown role 'wizard:focus' in perspectives.always[1]. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md; this rule was ignored."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

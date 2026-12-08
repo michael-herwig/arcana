@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'finder.skxig'. Fix: did you mean 'finder.xhigh'? Valid 'finder' keys: skill, high, xhigh.

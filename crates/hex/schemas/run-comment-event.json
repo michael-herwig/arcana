@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommentEvent",
+  "description": "One immutable comment event, stored as its own file named by the action id.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "id": {
+      "description": "The action id: a ULID prefixed `c`.",
+      "type": "string"
+    },
+    "thread": {
+      "description": "The thread: `t` and the ULID of its root event.",
+      "type": "string"
+    },
+    "kind": {
+      "description": "What the event does.",
+      "$ref": "#/$defs/CommentKind"
+    },
+    "record": {
+      "description": "Repo-relative path of the record.",
+      "type": "string"
+    },
+    "anchor": {
+      "description": "The anchor; set on a root comment only.",
+      "type": "object",
+      "properties": {
+        "rev": {
+          "description": "SHA-256 of the record bytes the anchor was made against.",
+          "type": "string"
+        },
+        "proj_version": {
+          "description": "Version of the projection rules.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "block": {
+          "description": "Key of the block holding the selection.",
+          "type": "string"
+        },
+        "quote": {
+          "description": "The selected text with its context.",
+          "$ref": "#/$defs/Quote"
+        },
+        "pos": {
+          "description": "The span in the block's projection.",
+          "$ref": "#/$defs/Pos"
+        },
+        "part": {
+          "description": "The element the comment is on, written by the server from its parts\nindex; absent on an anchor made before element comments.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnchorPart"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rev",
+        "proj_version",
+        "block",
+        "quote",
+        "pos"
+      ]
+    },
+    "body": {
+      "description": "Markdown without directives, at most 4,000 characters.",
+      "type": "string"
+    },
+    "author": {
+      "description": "Who wrote it.",
+      "$ref": "#/$defs/Author"
+    },
+    "credential": {
+      "description": "What vouches for it.",
+      "$ref": "#/$defs/CommentCredential"
+    },
+    "worktree": {
+      "description": "Worktree it was made in.",
+      "type": "string"
+    },
+    "branch": {
+      "description": "Branch it was made on.",
+      "type": "string"
+    },
+    "created": {
+      "description": "RFC 3339 UTC time.",
+      "type": "string"
+    },
+    "to": {
+      "description": "The receiver the server resolved for a human event: a session id or\n`none`. Absent on an event made before receivers.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "thread",
+    "kind",
+    "record",
+    "anchor",
+    "body",
+    "author",
+    "credential",
+    "worktree",
+    "branch",
+    "created"
+  ],
+  "$defs": {
+    "CommentKind": {
+      "description": "What a comment event does to its thread.",
+      "oneOf": [
+        {
+          "description": "Opens a thread; carries the anchor.",
+          "type": "string",
+          "const": "comment"
+        },
+        {
+          "description": "Answers in an open thread.",
+          "type": "string",
+          "const": "reply"
+        },
+        {
+          "description": "Marks the thread resolved.",
+          "type": "string",
+          "const": "resolve"
+        },
+        {
+          "description": "Marks the thread open again.",
+          "type": "string",
+          "const": "reopen"
+        },
+        {
+          "description": "Takes the comment back while its inbox item is still pending.",
+          "type": "string",
+          "const": "withdraw"
+        }
+      ]
+    },
+    "Quote": {
+      "description": "The quoted text of an anchor and its surroundings.",
+      "type": "object",
+      "properties": {
+        "exact": {
+          "description": "The selected text.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Up to 32 characters before it.",
+          "type": "string"
+        },
+        "suffix": {
+          "description": "Up to 32 characters after it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exact",
+        "prefix",
+        "suffix"
+      ]
+    },
+    "Pos": {
+      "description": "A span in a block's projection text, in UTF-16 code units.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "description": "First code unit.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end": {
+          "description": "One past the last code unit.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "AnchorPart": {
+      "description": "The part of a record an anchor sits on.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "A `data-c` key: an id, or `<block key>/<path>`.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the element is.",
+          "type": "string"
+        },
+        "label": {
+          "description": "At most 80 characters.",
+          "type": "string"
+        },
+        "fp": {
+          "description": "The first 8 hex digits of the SHA-256 of the part's text after NFC and whitespace collapse.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "First and last source line at the anchor's `rev`; a placement hint.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "trail": {
+          "description": "The ancestors, record first, at most 8.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrailEntry"
+          }
+        },
+        "whole": {
+          "description": "True for a comment on the element, false for a selection inside it.",
+          "type": "boolean"
+        },
+        "ord": {
+          "description": "1-based place among the parent's parts of this kind.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "label",
+        "fp",
+        "lines",
+        "trail",
+        "whole"
+      ]
+    },
+    "TrailEntry": {
+      "description": "One ancestor of a part, record to parent.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "The ancestor's key.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it is.",
+          "type": "string"
+        },
+        "label": {
+          "description": "At most 80 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "label"
+      ]
+    },
+    "Author": {
+      "description": "Who wrote a comment event.",
+      "oneOf": [
+        {
+          "description": "The person at the browser.",
+          "type": "string",
+          "const": "human"
+        },
+        {
+          "description": "The agent.",
+          "type": "string",
+          "const": "agent"
+        }
+      ]
+    },
+    "CommentCredential": {
+      "description": "The credential recorded on a comment event.",
+      "oneOf": [
+        {
+          "description": "A browser holding the session cookie.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "A paired browser.",
+          "type": "string",
+          "const": "paired"
+        },
+        {
+          "description": "The agent through a tool call.",
+          "type": "string",
+          "const": "agent"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

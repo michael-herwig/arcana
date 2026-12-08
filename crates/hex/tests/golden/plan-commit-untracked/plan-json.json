@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "command": "plan commit",
+  "plan": ".agents/plans/p.md",
+  "branch": "feat",
+  "committed": [],
+  "skipped": [
+    {
+      "path": ".agents/plans/p.md",
+      "reason": "untracked: stays uncommitted"
+    },
+    {
+      "path": ".agents/memory/hex.md",
+      "reason": "untracked: stays uncommitted"
+    }
+  ],
+  "sha": null
+}

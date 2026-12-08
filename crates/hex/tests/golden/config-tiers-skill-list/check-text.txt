@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: tiers.hex-plan must be a map of tiers. Fix: nest the tier names under it.

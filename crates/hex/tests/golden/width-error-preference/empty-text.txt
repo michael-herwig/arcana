@@ -1,0 +1,1 @@
+width: --preference must be 'auto' or an integer >= 1

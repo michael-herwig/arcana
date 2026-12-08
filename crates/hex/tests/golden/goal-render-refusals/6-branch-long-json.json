@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal render",
+  "error": "branch 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' is not a usable branch name",
+  "fix": "pass --branch with a valid git branch name"
+}

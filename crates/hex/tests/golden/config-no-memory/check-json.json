@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "config check",
+  "memory": null,
+  "errors": [],
+  "warnings": [],
+  "counts": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

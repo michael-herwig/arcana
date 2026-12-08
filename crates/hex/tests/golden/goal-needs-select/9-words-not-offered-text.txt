@@ -1,0 +1,2 @@
+Error: words:1 is not an option of this list
+Fix: pick ids from `goal needs goal.md` that are offered (ask: true) or client items

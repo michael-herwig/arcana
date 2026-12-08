@@ -1,0 +1,4 @@
+ERROR research-index .agents/research/unlisted.md: not listed in INDEX.md
+ERROR research-index .agents/research/INDEX.md:8: INDEX.md links missing file gone.md
+ERROR research-index .agents/research/INDEX.md:9: INDEX.md links missing file sub/x.md
+kb lint: 3 errors, 0 warnings

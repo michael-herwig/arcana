@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "models.fast-balanced",
+      "message": "Error: unknown key 'models.fast-balanced'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "models.deep-reasoning",
+      "message": "Error: unknown key 'models.deep-reasoning'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

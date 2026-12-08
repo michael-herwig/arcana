@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConsolePrefs",
+  "description": "`console-prefs.json` in the user state directory.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "theme": {
+      "description": "Colour scheme.",
+      "$ref": "#/$defs/Theme"
+    },
+    "shortcuts": {
+      "description": "Whether single-key shortcuts are on.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "theme",
+    "shortcuts"
+  ],
+  "$defs": {
+    "Theme": {
+      "description": "Colour scheme preference.",
+      "oneOf": [
+        {
+          "description": "Light.",
+          "type": "string",
+          "const": "light"
+        },
+        {
+          "description": "Dark.",
+          "type": "string",
+          "const": "dark"
+        },
+        {
+          "description": "Follow the system.",
+          "type": "string",
+          "const": "system"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

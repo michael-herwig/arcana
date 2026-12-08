@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:12 [workflow-1] Error: duplicate Phase id 'discover' (first at line 7). Fix: keep one row per phase.

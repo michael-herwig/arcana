@@ -1,0 +1,10 @@
+graph TD
+    W0["Contract wave: probe, tracks.md, test_loop_text.py"]
+    subgraph W1["Wave 1 — parallel"]
+        P1[P1 goal-prompt]
+        P2[P2 references and DESIGN]
+        P3[P3 execute and plan]
+        P4[P4 hex-loop skill]
+        P5[P5 eval cases]
+    end
+    W0 --> P1 & P2 & P3 & P4 & P5

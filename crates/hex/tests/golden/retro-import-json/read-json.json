@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-6ab9f1eb.json",
+      "entry": {
+        "artifact": "project",
+        "kind": "pitfall",
+        "scope": "project",
+        "source": "seed",
+        "tell": "the observable tell",
+        "ts": "2026-01-01T00:00:00Z",
+        "v": 1,
+        "what": "what happened"
+      }
+    },
+    {
+      "file": "20260102T030405Z-015f7e6b.json",
+      "entry": {
+        "artifact": "project",
+        "kind": "pitfall",
+        "scope": "project",
+        "source": "seed",
+        "tell": "the observable tell",
+        "ts": "2026-01-02T03:04:05+00:00",
+        "v": 1,
+        "what": "what happened"
+      }
+    },
+    {
+      "file": "20260103T000000Z-2f5052c9.json",
+      "entry": {
+        "artifact": "project",
+        "kind": "pitfall",
+        "scope": "project",
+        "source": "seed",
+        "tell": "the observable tell",
+        "ts": "2026-01-03T00:00:00.500Z",
+        "v": 1,
+        "what": "what happened"
+      }
+    }
+  ],
+  "skipped": []
+}

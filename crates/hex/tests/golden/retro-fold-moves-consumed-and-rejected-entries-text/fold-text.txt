@@ -1,0 +1,7 @@
+{
+  "at": "2026-12-06T16:18:54Z",
+  "rows": [],
+  "consumed": 1,
+  "rejected": 2,
+  "expired": []
+}

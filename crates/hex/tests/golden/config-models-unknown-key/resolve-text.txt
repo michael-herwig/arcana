@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.light = "y" (block, line 12)
+  warning: [config-key] Error: unknown key 'models.fast'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides.

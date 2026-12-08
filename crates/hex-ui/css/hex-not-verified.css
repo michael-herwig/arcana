@@ -1,0 +1,16 @@
+@layer hex {
+  /* A warning panel: the word "Not verified" heads it, the brass edge only helps. */
+  hex-not-verified {
+    display: block;
+    margin: var(--sp-4) 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--brass);
+    background: var(--brass-wash);
+  }
+
+  hex-not-verified .nv-head {
+    margin: 0 0 var(--sp-2);
+    color: var(--brass);
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+  }
+}

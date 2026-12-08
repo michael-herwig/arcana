@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate version result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "version",
+    "protocol",
+    "api_gate",
+    "envelope"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "version"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "protocol": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The control protocol range, lowest then highest."
+    },
+    "api_gate": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The gate interface range the daemon relays, lowest then highest."
+    },
+    "envelope": {
+      "const": 1
+    }
+  },
+  "additionalProperties": false
+}

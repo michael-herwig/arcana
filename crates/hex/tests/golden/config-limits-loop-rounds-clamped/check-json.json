@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "limits.loop-rounds",
+      "message": "limits.loop-rounds: 3 is above the ceiling and was clamped to 2."
+    }
+  ],
+  "counts": {
+    "errors": 0,
+    "warnings": 1
+  }
+}

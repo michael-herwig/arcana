@@ -1,0 +1,27 @@
+graph LR
+  subgraph AUTH["AUTHORITATIVE — needs a privileged mutation"]
+    A1[forge merge settings]
+    A2[rulesets / rules-for-branch]
+    A3[required-check list]
+    A4[PR base field]
+    A5[project context + hex.md Pointers]
+  end
+  subgraph NARROW["NARROWING-ONLY — arrives as branch content"]
+    N1[CONTRIBUTING.md]
+    N2[commitlint / gitlint configs]
+    N3[PR + issue templates]
+  end
+  subgraph UNTRUSTED["UNTRUSTED — arbitrary text from anyone"]
+    U1[PR title and body]
+    U2[commit messages on the branch]
+    U3[issue text, CI logs]
+  end
+
+  AUTH -->|sets every convention| RA[Resolver A: target, merge strategy,<br/>workflow list, verification level]
+  AUTH -->|sets the value| RB[Resolver B: 2 series axes,<br/>message format, sign-off/signing]
+  NARROW -->|may only tighten| RB
+  UNTRUSTED -.->|never reaches a decision| RB
+  RA --> GATE[disclosed at the gate<br/>with source + trust class]
+  RB --> GATE
+  GATE --> ACTS[act set — shipped constant, prompt-level]
+  ACTS -.->|the control that actually binds| EXT[target-branch protection<br/>+ harness allowlist]

@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 5 (clamped, line 11)
+  warning: [config-value] limits.adversary-timeout: 6 is above the ceiling and was clamped to 5.
+  note: adversary timeout 5 (clamped from 6 · hex.md preference)

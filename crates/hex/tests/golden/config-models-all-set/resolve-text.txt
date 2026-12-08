@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.deep = "claude-opus-4-5" (block, line 14)
+  models.light = "claude-haiku-4-5" (block, line 11)
+  models.standard = "claude-sonnet-4-5" (block, line 12)
+  models.standard-high = "claude-sonnet-4-5" (block, line 13)

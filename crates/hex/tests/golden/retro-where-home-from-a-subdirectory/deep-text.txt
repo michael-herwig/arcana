@@ -1,0 +1,9 @@
+{
+  "main": "<FIXTURE>/repo",
+  "toplevel": "<FIXTURE>/repo",
+  "home": "pkg-retro/",
+  "inbox": "<FIXTURE>/repo/pkg-retro/inbox",
+  "ledger": "<FIXTURE>/repo/pkg-retro/ledger",
+  "reports": "<FIXTURE>/repo/pkg-retro/reports",
+  "ignored": true
+}

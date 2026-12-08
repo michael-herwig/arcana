@@ -1,0 +1,33 @@
+{
+  "name": "hex-ui-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.23.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24.23.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "build": "esbuild web/index.ts --bundle --format=esm --target=es2022 --minify --legal-comments=none --outfile=assets/hex.js && esbuild web/elements/hex-diagram.ts --bundle --format=esm --target=es2022 --minify --legal-comments=none --outfile=assets/hex-diagram.js && esbuild \"web/gate/*.ts\" --bundle --format=esm --target=es2022 --minify --legal-comments=none --outdir=assets --entry-names=gate-[name] && esbuild css/index.css --bundle --minify-whitespace --minify-identifiers --legal-comments=none --outfile=assets/hex.css && esbuild css/hex-diagram.css --minify-whitespace --minify-identifiers --legal-comments=none --outfile=assets/hex-diagram.css",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint --max-warnings 0 .",
+    "test:unit": "node --test \"web/**/*.test.ts\"",
+    "gates": "node scripts/outside-layers.mjs assets/hex.css && node scripts/literal-colours.mjs assets/hex.css && node scripts/dark-parity.mjs assets/hex.css",
+    "check": "npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run gates",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

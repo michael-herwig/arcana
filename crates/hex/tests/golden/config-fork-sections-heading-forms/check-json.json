@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": 36,
+      "message": "Error: required phase 'Decompose' has no non-empty '## Phase: Decompose' section. Fix: write the section."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

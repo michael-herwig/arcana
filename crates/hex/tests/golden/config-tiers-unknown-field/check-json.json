@@ -1,0 +1,33 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plan.high.count.Discover.explorer",
+      "message": "Error: unknown key 'tiers.hex-plan.high.count.Discover.explorer'. Fix: did you mean 'tiers.hex-plan.high.counts.Discover.explorer'? Valid tier keys: inherits, counts, overlays."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "tiers.hex-plan.high.overlay",
+      "message": "Error: unknown key 'tiers.hex-plan.high.overlay'. Fix: did you mean 'tiers.hex-plan.high.overlays'? Valid tier keys: inherits, counts, overlays."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 17,
+      "key": "tiers.hex-plan.high.zzz",
+      "message": "Error: unknown key 'tiers.hex-plan.high.zzz'. Fix: remove it. Valid tier keys: inherits, counts, overlays."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 3,
+    "warnings": 0
+  }
+}

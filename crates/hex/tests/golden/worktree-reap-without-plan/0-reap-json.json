@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "command": "worktree reap",
+  "removed": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p1",
+      "branch": "hex/p--p1"
+    },
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p4",
+      "branch": "hex/p--p4"
+    }
+  ],
+  "kept": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/qq",
+      "branch": "hex/q--p1",
+      "reason": "feature branch hex/q missing"
+    }
+  ],
+  "marked": []
+}

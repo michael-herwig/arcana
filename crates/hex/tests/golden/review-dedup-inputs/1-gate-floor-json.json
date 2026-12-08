@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 10,
+      "class": "secret",
+      "severity": "block",
+      "source": "gate",
+      "summary": "floored to block",
+      "remediation": "",
+      "anchor": "g1",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "b8dda1bcaa626a1e",
+      "sources": [
+        "gate"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 20,
+      "class": "test",
+      "severity": "warn",
+      "source": "gate",
+      "summary": "floored to warn",
+      "remediation": "",
+      "anchor": "g2",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "29f3c29532e2bc0e",
+      "sources": [
+        "gate"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 30,
+      "class": "test",
+      "severity": "high",
+      "source": "gate",
+      "summary": "kept high",
+      "remediation": "",
+      "anchor": "g3",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "83e1bd9087816188",
+      "sources": [
+        "gate"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": []
+}

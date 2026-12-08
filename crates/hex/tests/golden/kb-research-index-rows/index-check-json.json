@@ -1,0 +1,57 @@
+{
+  "ok": false,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "a.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "b.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "c.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "d.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "unlisted.md",
+      "date": "2026-11-27",
+      "status": "record"
+    }
+  ],
+  "errors": [
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 12,
+      "message": "a.md: Date has 'duplicate', header says '2026-11-27'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 12,
+      "message": "a.md: Status has 'row', header says 'current'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 10,
+      "message": "d.md: Date has 'a\\\\|b', header says '2026-11-27'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for unlisted.md"
+    }
+  ]
+}

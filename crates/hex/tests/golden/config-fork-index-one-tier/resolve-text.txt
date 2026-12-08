@@ -1,0 +1,7 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "reviewer:security", "when": null, "skills": ["hex-plan"], "phase": "Research", "line": 15}, {"role": "explorer", "when": null, "skills": ["hex-plan"], "phase": "Triage", "line": 18}, {"role": "explorer", "when": null, "skills": null, "phase": "Research", "line": 24}, {"role": "explorer", "when": null, "skills": ["hex-plan"], "phase": "Discover", "line": 26}] (block, line 14)
+  tiers = {"hex-plan": {"high": {"inherits": null, "counts": {"Triage.explorer": 2, "Discover.explorer": 3}, "overlays": {}}, "medium": {"inherits": null, "counts": {"Research.explorer": 1}, "overlays": {}}}} (block, line 29)
+  workflows = {"hex-plan": {"high": ".agents/workflows/fork.md"}} (block, line 10)
+  warning: [config-value] Error: unknown phase 'Nonexistent' in perspectives.always[2].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.
+  warning: [config-value] Error: phase 'Research' in tiers.hex-plan.high.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored.
+  warning: [config-value] Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for the fork .agents/workflows/fork.md are Discover, Classify, Design, Decompose, Review, Triage.

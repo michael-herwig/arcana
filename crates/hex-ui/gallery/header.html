@@ -1,0 +1,39 @@
+<section id="g-hex-record-header" aria-labelledby="g-hex-record-header-h">
+<h2 id="g-hex-record-header-h">hex-record-header</h2>
+<p>The header of a record shows its title, type, status, date, breadcrumb and readouts. The needs-you readout links to the inbox.</p>
+<div class="panel" id="ex-record-header-panel">
+<div class="panel-head"><h3>Plan header</h3></div>
+<hex-record-header id="ex-record-header" data-path="records/example.md">
+<nav aria-label="Breadcrumb">
+<ol>
+<li><a href="#g-hex-record-header">Plans</a></li>
+<li aria-current="page">hex web console</li>
+</ol>
+</nav>
+<h4>hex web console</h4>
+<p><span class="chip">plan</span> <hex-pill state="active" data-s="active">Running</hex-pill> <span>Updated 2026-12-05</span></p>
+<dl>
+<dt>Merged</dt><dd data-readout="merged">3</dd>
+<dt>Active</dt><dd data-readout="active">2</dd>
+<dt>Failed</dt><dd data-readout="failed">1</dd>
+<dt>Needs you</dt><dd data-readout="needs-you"><a class="chip chip-ask" href="#g-hex-inbox">2 need you</a></dd>
+<dt>Elapsed</dt><dd data-readout="elapsed">02:14:09</dd>
+</dl>
+</hex-record-header>
+</div>
+<div class="panel" id="ex-record-strip-panel">
+<div class="panel-head"><h3>Header strip</h3></div>
+<div class="strip" id="ex-record-strip" data-proj="skip"><a class="chip chip-ask" href="#g-hex-inbox">Needs you: 2</a> <button type="button" class="btn btn-g" data-act="contents.open">Contents</button> <span class="chip">Provisional</span> <span class="chip door">One-way door</span> <span class="chip">Supersedes: 0029</span> <a class="chip" href="#g-hex-thread">Comments &middot; 3 open</a> <span class="pill" data-s="info">Amended 2026-12-05</span> <details class="note"><summary>Status note</summary><p>Provisional until the probe passes.</p></details><p class="banner" role="note">Superseded by 0035</p></div>
+</div>
+</section>
+<section id="g-hex-activity" aria-labelledby="g-hex-activity-h">
+<h2 id="g-hex-activity-h">hex-activity</h2>
+<p>The activity badge shows an agent and its current tool. It updates in place and is never announced.</p>
+<div class="panel" id="ex-activity-panel">
+<div class="panel-head"><h3>Badges</h3></div>
+<ul>
+<li><hex-activity id="ex-activity-active" data-s="active" data-agent="ag-2"><span data-field="agent">builder</span> <span data-field="tool">Edit hex-shell.ts</span></hex-activity></li>
+<li><hex-activity id="ex-activity-idle" data-s="idle" data-agent="ag-3"><span data-field="agent">reviewer</span> <span data-field="tool">idle</span></hex-activity></li>
+</ul>
+</div>
+</section>

@@ -1,0 +1,3 @@
+State: PLAN-EXECUTING
+Decision: Resume /hex-execute .agents/plans/p.md (1 failed pipelines)
+Evidence: plans_open=1, pipelines_failed=1, pipelines_pending=0, pipelines_merged=0, discussions_locking=0, armed_refs=0, inert_refs=0, worktrees=1, goals_open=0

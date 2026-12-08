@@ -1,0 +1,50 @@
+graph TD
+    subgraph W1["Wave 1 — parallel (file-disjoint)"]
+        WP9[WP9 arcana audit item]
+        WP1[WP1 scaffold + leaf types]
+    end
+    subgraph W2["Wave 2 — parallel (file-disjoint)"]
+        WP2[WP2 workspace + fixtures — THE spike]
+        WP3[WP3 runner]
+        WP4[WP4 config + env]
+        WP5[WP5 prompt]
+    end
+    subgraph W3["Wave 3"]
+        WP6[WP6 harness + containment + contract gate]
+    end
+    subgraph W4["Wave 4 — widest"]
+        WP7a[WP7a claude]
+        WP7b[WP7b codex + sandbox probe]
+        WP7c[WP7c opencode via launcher]
+        WP7d[WP7d copilot]
+        WP8[WP8 api + cli + log]
+    end
+    subgraph W5["Wave 5"]
+        WP10[WP10 skill + release]
+    end
+    subgraph W6["Wave 6"]
+        WP11[WP11 assembly proof]
+    end
+    WP1 --> WP2
+    WP1 --> WP3
+    WP1 --> WP4
+    WP1 --> WP5
+    WP2 --> WP6
+    WP3 --> WP6
+    WP4 --> WP6
+    WP5 --> WP6
+    WP6 --> WP7a
+    WP6 --> WP7b
+    WP6 --> WP7c
+    WP6 --> WP7d
+    WP6 --> WP8
+    WP7a --> WP10
+    WP7b --> WP10
+    WP7c --> WP10
+    WP7d --> WP10
+    WP8 --> WP10
+    WP9 --> WP11
+    WP12[WP12 manual N x N matrix]
+    WP10 --> WP12
+    WP7d --> WP12
+    WP10 --> WP11

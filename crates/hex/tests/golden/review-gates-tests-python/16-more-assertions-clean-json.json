@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [],
+  "counts": {},
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/6a1534954615-c154432577cb"
+}

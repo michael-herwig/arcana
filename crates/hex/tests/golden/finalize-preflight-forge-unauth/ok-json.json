@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": true
+    },
+    {
+      "id": "has-commits",
+      "passed": true
+    },
+    {
+      "id": "not-satellite",
+      "passed": true
+    },
+    {
+      "id": "fetch",
+      "passed": true
+    },
+    {
+      "id": "pin-ancestor",
+      "passed": true
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "github",
+    "host": null,
+    "repo": null,
+    "source": "pointer"
+  },
+  "probe": {
+    "cli": "gh",
+    "present": true,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": 1
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "local_sha": "e6d2f94e223f64a3a4dd6e669d0db5d28d202c56",
+  "pin": "e6d2f94e223f64a3a4dd6e669d0db5d28d202c56",
+  "target_sha": "1b2f554073d2d1ba7cc6d707657d307281bd7f8e",
+  "remote_branch": "present"
+}

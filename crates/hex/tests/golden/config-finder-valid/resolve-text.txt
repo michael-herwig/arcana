@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  finder = {"skill": "sweep", "high": "--depth 2", "xhigh": "--depth=3 --wide_x.y-z"} (block, line 10)

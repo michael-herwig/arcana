@@ -1,0 +1,13 @@
+{
+  "ok": false,
+  "command": "plan args",
+  "plan": ".agents/plans/e-duplicate.md",
+  "errors": [
+    {
+      "check": "plan-deps",
+      "path": ".agents/plans/e-duplicate.md",
+      "line": 13,
+      "message": "duplicate pipeline id P1"
+    }
+  ]
+}

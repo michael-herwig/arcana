@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-a/SKILL.md",
+      "line": null,
+      "message": "1 contract id mentions that no test or eval reads, cap 0: C-424 (line 7)"
+    },
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-a/references/deep.md",
+      "line": null,
+      "message": "1 contract id mentions that no test or eval reads, cap 0: C-777 (line 1)"
+    },
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-a/references/sub/deeper.md",
+      "line": null,
+      "message": "1 contract id mentions that no test or eval reads, cap 0: S-900 (line 1)"
+    },
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-state.md",
+      "line": null,
+      "message": "1 contract id mentions that no test or eval reads, cap 0: C-998 (line 4)"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-a": {
+        "lines": 7,
+        "tokens": 45,
+        "description_chars": 1,
+        "bare_never": 0
+      }
+    },
+    "rule_lines": 1,
+    "contract_ids": 4,
+    "constitution_words": 5
+  }
+}

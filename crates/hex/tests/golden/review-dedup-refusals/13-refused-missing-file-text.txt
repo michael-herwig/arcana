@@ -1,0 +1,2 @@
+Error: cannot read findings from nope.json: [Errno 2] No such file or directory: 'nope.json'
+Fix: pass a JSON array in a file, or - for stdin

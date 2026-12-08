@@ -1,0 +1,2 @@
+Error: --ledger and --call go together
+Fix: pass both, or neither

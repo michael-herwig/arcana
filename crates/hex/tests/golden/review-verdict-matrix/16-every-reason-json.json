@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Needs Work",
+  "reasons": [
+    "1 finding(s) at high or warn",
+    "a deterministic gate is red",
+    "the review did not converge",
+    "no review source completed"
+  ],
+  "counts": {
+    "block": 0,
+    "high": 1,
+    "warn": 0,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 0,
+    "dropped": 0,
+    "oscillating": 0,
+    "by_source": {
+      "finder": 1
+    }
+  },
+  "fixed": [],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Needs Work (1 finding(s) at high or warn; a deterministic gate is red; the review did not converge; no review source completed)",
+    "Findings: block 0 \u00b7 high 1 \u00b7 warn 0 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 0",
+    "Gate: red \u00b7 Convergence: unconverged \u00b7 Sources completed: 0",
+    "Finder: none",
+    "Adversary: 0 of 0 ran",
+    "- src/a.py:8 \u2014 \"finding 00000000000000c1\" (finder)"
+  ]
+}

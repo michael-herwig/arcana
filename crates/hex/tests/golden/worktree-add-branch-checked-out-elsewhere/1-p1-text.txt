@@ -1,0 +1,1 @@
+worktree add: refused: git worktree add failed: fatal: 'hex/p--p1' is already used by worktree at '<FIXTURE>/elsewhere'

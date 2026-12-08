@@ -1,0 +1,49 @@
+@layer hex {
+  hex-matrix {
+    display: block;
+    margin: var(--sp-4) 0;
+  }
+
+  hex-matrix .mx-diff {
+    display: block;
+    margin-bottom: var(--sp-2);
+    font-size: var(--fs-1);
+  }
+
+  hex-matrix :is(.mx-lead, .mx-cols, .mx-outcome) {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-2);
+  }
+
+  hex-matrix tr[hidden] {
+    display: none;
+  }
+
+  /* The bar is a width in steps of the score; the number stays beside it. */
+  hex-matrix .sc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  hex-matrix .bar {
+    width: calc(var(--p, 0) * 1.2ch);
+    height: 6px;
+    background: var(--cyan-fill);
+  }
+
+  hex-matrix .s1 { --p: 1; }
+  hex-matrix .s2 { --p: 2; }
+  hex-matrix .s3 { --p: 3; }
+  hex-matrix .s4 { --p: 4; }
+  hex-matrix .s5 { --p: 5; }
+  hex-matrix .s6 { --p: 6; }
+  hex-matrix .s7 { --p: 7; }
+  hex-matrix .s8 { --p: 8; }
+  hex-matrix .s9 { --p: 9; }
+  hex-matrix .s10 { --p: 10; }
+
+  hex-matrix [data-chosen] {
+    border-inline: 2px solid var(--brass);
+  }
+}

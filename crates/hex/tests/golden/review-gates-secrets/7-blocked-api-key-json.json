@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "llm.py",
+      "line": 1,
+      "summary": "A api-key sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1 @@\n+x = \"sk-a\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "x = \"sk-a\u2026\"",
+      "fingerprint": "524bdc9871654180"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-5350a759bde8"
+}

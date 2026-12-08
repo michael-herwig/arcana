@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IdleProbe",
+  "description": "`idle-probe.json`: the measured idle rung of one client version.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "client": {
+      "description": "Client name.",
+      "type": "string"
+    },
+    "client_version": {
+      "description": "Client version the probe ran against.",
+      "type": "string"
+    },
+    "platform": {
+      "description": "Platform the probe ran on.",
+      "type": "string"
+    },
+    "run_at": {
+      "description": "RFC 3339 UTC time of the run.",
+      "type": "string"
+    },
+    "candidates": {
+      "description": "Per candidate: `asyncRewake`, `wait_call`, `socket`, `channel`.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/ProbeCandidate"
+      }
+    },
+    "chosen": {
+      "description": "The rung to build.",
+      "$ref": "#/$defs/IdleRung"
+    }
+  },
+  "required": [
+    "client",
+    "client_version",
+    "platform",
+    "run_at",
+    "candidates",
+    "chosen"
+  ],
+  "$defs": {
+    "ProbeCandidate": {
+      "description": "What one probed idle rung did.",
+      "type": "object",
+      "properties": {
+        "pass": {
+          "description": "Whether it met its pass rule.",
+          "type": "boolean"
+        },
+        "runs": {
+          "description": "Runs made.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "wakes": {
+          "description": "Runs that woke the idle session.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "latency_ms_p95": {
+          "description": "95th percentile of the wake latency in milliseconds.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "default": null
+        },
+        "notes": {
+          "description": "Free text.",
+          "type": "string",
+          "default": ""
+        }
+      },
+      "required": [
+        "pass",
+        "runs",
+        "wakes"
+      ]
+    },
+    "IdleRung": {
+      "description": "The idle rung the console builds.",
+      "oneOf": [
+        {
+          "description": "A `Stop` command hook with `asyncRewake` waits and exits 2.",
+          "type": "string",
+          "const": "asyncRewake"
+        },
+        {
+          "description": "A blocking `hex_console_wait` tool call.",
+          "type": "string",
+          "const": "wait_call"
+        },
+        {
+          "description": "No idle rung; input waits for the next tool call or prompt.",
+          "type": "string",
+          "const": "none"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

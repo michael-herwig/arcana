@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo/.claude/settings.local.json: permissions.allow is not a list
+Fix: fix that file, then re-run

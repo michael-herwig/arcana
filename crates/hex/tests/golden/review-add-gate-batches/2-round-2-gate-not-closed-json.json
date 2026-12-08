@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Request Changes",
+  "reasons": [
+    "1 finding(s) at block",
+    "1 finding(s) at high or warn"
+  ],
+  "counts": {
+    "block": 1,
+    "high": 0,
+    "warn": 1,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 0,
+    "dropped": 0,
+    "oscillating": 0,
+    "by_source": {
+      "gate": 1,
+      "finder": 1
+    }
+  },
+  "fixed": [],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Request Changes (1 finding(s) at block; 1 finding(s) at high or warn)",
+    "Findings: block 1 \u00b7 high 0 \u00b7 warn 1 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 0",
+    "Gate: none \u00b7 Convergence: none \u00b7 Sources completed: 1",
+    "Finder: none",
+    "Adversary: 0 of 0 ran",
+    "- src/a.py:4 \u2014 \"A aws-access-key sits on an added line; remove it and rotate the credential.\" (gate)",
+    "- src/a.py:4 \u2014 \"y is computed twice\" (finder)"
+  ]
+}

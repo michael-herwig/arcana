@@ -1,0 +1,9 @@
+{
+  "ok": false,
+  "command": "finalize route",
+  "halt": {
+    "id": "detached",
+    "error": "Error: HEAD is detached: there is no branch to route.",
+    "fix": "Fix:   git switch <branch>, then re-run."
+  }
+}

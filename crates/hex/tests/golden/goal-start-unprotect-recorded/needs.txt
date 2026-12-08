@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "goal_file": "goal.md",
+  "at": "2026-12-06T16:17Z",
+  "unprotect": [
+    ".github/workflows/"
+  ],
+  "client": {
+    "allow-rule": "stop",
+    "commit": "stop",
+    "driver": "stop",
+    "mode": "stop",
+    "guard": "stop"
+  }
+}

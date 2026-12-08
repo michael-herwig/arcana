@@ -1,0 +1,10 @@
+config check: 6 error(s), 3 warning(s)
+  error .agents/workflows/fork.md:7 [workflow-5] Error: Count '0' in phase Discover is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:10 [workflow-5] Error: Count 'x' in phase Decompose is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:11 [workflow-5] Error: Count '' in phase Review is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:13 [workflow-5] Error: phase 'Extra2' has Count '—' but Roles are set. Fix: set Roles to '—' or write an integer Count.
+  error .agents/workflows/fork.md:15 [workflow-5] Error: Count '1.5' in phase Extra4 is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:16 [workflow-5] Error: Count '-1' in phase Extra5 is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  warning .agents/workflows/fork.md:8 [workflow-5] Error: Count '1-3' in phase Classify is a range, not a count. Fix: write one integer; 1 was used.
+  warning .agents/workflows/fork.md:9 [workflow-5] Error: Count '2 – 4' in phase Design is a range, not a count. Fix: write one integer; 2 was used.
+  warning .agents/workflows/fork.md:14 [workflow-5] Error: Count '3—5' in phase Extra3 is a range, not a count. Fix: write one integer; 3 was used.

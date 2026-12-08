@@ -1,0 +1,1 @@
+{"v": 2, "session_id": "s", "goal_file": "goal.md", "state": "running", "protected": [], "base": "HEAD", "dod_sha": "x"}

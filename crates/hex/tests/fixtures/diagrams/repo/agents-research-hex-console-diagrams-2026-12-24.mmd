@@ -1,0 +1,10 @@
+flowchart LR
+  accTitle: Diagram rendering path
+  accDescr: Source passes the gate, the engine lays it out, our emitter writes SVG, and the page shows it.
+  src["Mermaid source"] --> gate{"Gate passes?"}
+  gate -->|no| pill["Source and pill"]
+  gate -->|yes| eng["Engine: parse and layout"]
+  eng --> ir{"IR within caps?"}
+  ir -->|no| pill
+  ir -->|yes| emit["Own emitter: SVG and labels"]
+  emit --> page["Page shows it"]

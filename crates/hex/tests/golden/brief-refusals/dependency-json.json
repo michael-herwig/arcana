@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "command": "brief",
+  "step": "P2.1",
+  "pipeline": "P2",
+  "worktree": "<FIXTURE>/repo/.agents/worktrees/p2",
+  "branch": "hex/p--p2",
+  "files": [
+    "b/",
+    "b/x1.rs",
+    "b/x2.rs"
+  ],
+  "reason": "dependencies not complete: P1",
+  "text": "hex brief refused: dependencies not complete: P1\nReturn {\"status\": \"done|failed|infeasible|blocked\", \"sha\": \"<commit sha, or empty>\", \"note\": \"<one paragraph>\"} with status \"blocked\" and this reason as the note."
+}

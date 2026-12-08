@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "budget-rule",
+      "path": "hex/hex-state.md",
+      "line": null,
+      "message": "rule body is 30 lines, cap 10; over the cap at lines 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, ..."
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {},
+    "rule_lines": 30,
+    "contract_ids": 0
+  }
+}

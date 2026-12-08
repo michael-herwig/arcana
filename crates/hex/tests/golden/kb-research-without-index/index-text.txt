@@ -1,0 +1,2 @@
+| [a.md](a.md) | 2026-11-27 | current |
+| [b.md](b.md) | 2026-11-27 | (no header) |

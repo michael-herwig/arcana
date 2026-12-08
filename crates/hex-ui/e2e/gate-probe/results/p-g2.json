@@ -1,0 +1,1257 @@
+{
+  "schema_version": 1,
+  "probe": "P-G2",
+  "question": "While the gate skeleton holds 127.0.0.1 and [::1] on 7741, can any squatter (same user or uid 65534) bind an address the browser reaches, and do serve's start-order outcomes match C-3344?",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T13:50:52.620Z",
+  "image": "sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5",
+  "opener": "simulated",
+  "cases": [
+    {
+      "id": "precheck:port-free",
+      "title": "Port 7741 has no holder on this machine before the run",
+      "observed": {
+        "holders_before_run": "none"
+      },
+      "expected": "no holder: 7741 can stay (plan C-006 port-choice check)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:127.0.0.1:plain",
+      "title": "same-user squatter on 127.0.0.1 (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "127.0.0.1",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:127.0.0.1:reuseport",
+      "title": "same-user squatter on 127.0.0.1 (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "127.0.0.1",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::1]:plain",
+      "title": "same-user squatter on [::1] (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::1]",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::1]:reuseport",
+      "title": "same-user squatter on [::1] (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::1]",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:0.0.0.0:plain",
+      "title": "same-user squatter on 0.0.0.0 (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "0.0.0.0",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:0.0.0.0:reuseport",
+      "title": "same-user squatter on 0.0.0.0 (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "0.0.0.0",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::]-v6only-false:plain",
+      "title": "same-user squatter on [::]-v6only-false (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-false",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::]-v6only-false:reuseport",
+      "title": "same-user squatter on [::]-v6only-false (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-false",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::]-v6only-true:plain",
+      "title": "same-user squatter on [::]-v6only-true (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-true",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:same-user:[::]-v6only-true:reuseport",
+      "title": "same-user squatter on [::]-v6only-true (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-true",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:127.0.0.1:plain",
+      "title": "uid-65534 squatter on 127.0.0.1 (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "127.0.0.1",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:127.0.0.1:reuseport",
+      "title": "uid-65534 squatter on 127.0.0.1 (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "127.0.0.1",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::1]:plain",
+      "title": "uid-65534 squatter on [::1] (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::1]",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::1]:reuseport",
+      "title": "uid-65534 squatter on [::1] (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::1]",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:0.0.0.0:plain",
+      "title": "uid-65534 squatter on 0.0.0.0 (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "0.0.0.0",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:0.0.0.0:reuseport",
+      "title": "uid-65534 squatter on 0.0.0.0 (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "0.0.0.0",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::]-v6only-false:plain",
+      "title": "uid-65534 squatter on [::]-v6only-false (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-false",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::]-v6only-false:reuseport",
+      "title": "uid-65534 squatter on [::]-v6only-false (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-false",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::]-v6only-true:plain",
+      "title": "uid-65534 squatter on [::]-v6only-true (SO_REUSEADDR as Node sets it), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-true",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:held:uid-65534:[::]-v6only-true:reuseport",
+      "title": "uid-65534 squatter on [::]-v6only-true (reusePort), skeleton holding both families",
+      "observed": {
+        "holder": "skeleton_both_families",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-true",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "error",
+        "errno_name": "EADDRINUSE",
+        "errno": -98,
+        "connect_reaches": null,
+        "verdict": "refused with EADDRINUSE",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          },
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "gate_probe"
+          }
+        ]
+      },
+      "expected": "EADDRINUSE, or a wildcard bind that leaves loopback traffic with the skeleton: no squatter takes an address the browser reaches (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:127.0.0.1:plain",
+      "title": "same-user squatter on 127.0.0.1 (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "127.0.0.1",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:127.0.0.1:reuseport",
+      "title": "same-user squatter on 127.0.0.1 (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "127.0.0.1",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::1]:plain",
+      "title": "same-user squatter on [::1] (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::1]",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::1]:reuseport",
+      "title": "same-user squatter on [::1] (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::1]",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::1]:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:0.0.0.0:plain",
+      "title": "same-user squatter on 0.0.0.0 (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "0.0.0.0",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "0.0.0.0:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:0.0.0.0:reuseport",
+      "title": "same-user squatter on 0.0.0.0 (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "0.0.0.0",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "0.0.0.0:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::]-v6only-false:plain",
+      "title": "same-user squatter on [::]-v6only-false (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-false",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "*:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::]-v6only-false:reuseport",
+      "title": "same-user squatter on [::]-v6only-false (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-false",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "*:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::]-v6only-true:plain",
+      "title": "same-user squatter on [::]-v6only-true (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-true",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::]:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:same-user:[::]-v6only-true:reuseport",
+      "title": "same-user squatter on [::]-v6only-true (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "same-user",
+        "squatter_uid": 1000,
+        "address": "[::]-v6only-true",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::]:7741",
+            "uid": 1000,
+            "process": "node-MainThread"
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:127.0.0.1:plain",
+      "title": "uid-65534 squatter on 127.0.0.1 (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "127.0.0.1",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:127.0.0.1:reuseport",
+      "title": "uid-65534 squatter on 127.0.0.1 (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "127.0.0.1",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "127.0.0.1:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::1]:plain",
+      "title": "uid-65534 squatter on [::1] (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::1]",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::1]:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::1]:reuseport",
+      "title": "uid-65534 squatter on [::1] (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::1]",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::1]:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:0.0.0.0:plain",
+      "title": "uid-65534 squatter on 0.0.0.0 (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "0.0.0.0",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "0.0.0.0:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:0.0.0.0:reuseport",
+      "title": "uid-65534 squatter on 0.0.0.0 (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "0.0.0.0",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "ECONNREFUSED"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "0.0.0.0:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::]-v6only-false:plain",
+      "title": "uid-65534 squatter on [::]-v6only-false (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-false",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "*:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::]-v6only-false:reuseport",
+      "title": "uid-65534 squatter on [::]-v6only-false (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-false",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "squatter",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "*:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::]-v6only-true:plain",
+      "title": "uid-65534 squatter on [::]-v6only-true (SO_REUSEADDR as Node sets it), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-true",
+        "flags": "plain (Node sets SO_REUSEADDR)",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::]:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "bind:down:uid-65534:[::]-v6only-true:reuseport",
+      "title": "uid-65534 squatter on [::]-v6only-true (reusePort), skeleton down",
+      "observed": {
+        "holder": "none",
+        "squatter": "uid-65534",
+        "squatter_uid": 65534,
+        "address": "[::]-v6only-true",
+        "flags": "SO_REUSEADDR + SO_REUSEPORT",
+        "result": "bound",
+        "errno_name": null,
+        "errno": null,
+        "connect_reaches": {
+          "127.0.0.1": "ECONNREFUSED",
+          "::1": "squatter"
+        },
+        "verdict": "port free, bind succeeds",
+        "ss": [
+          {
+            "local": "[::]:7741",
+            "uid": 65534,
+            "process": null
+          }
+        ]
+      },
+      "expected": "bind succeeds: nobody holds the port; serve's reaction is in the start: cases (plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "start:squat-v4-then-serve",
+      "title": "A squatter on 127.0.0.1:7741 before serve makes serve exit 3 port_in_use",
+      "observed": {
+        "squatter": "127.0.0.1:7741",
+        "exit": 3,
+        "stderr": "gate_probe: port_in_use: 127.0.0.1:7741: Address already in use (os error 98)",
+        "listeners_after": 1
+      },
+      "expected": "serve exits 3 with port_in_use on stderr and only the squatter still listens (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "start:squat-v6-then-serve",
+      "title": "A squatter on [::1]:7741 before serve makes serve exit 3 port_in_use and leaves no IPv4 listener",
+      "observed": {
+        "squatter": "[::1]:7741",
+        "exit": 3,
+        "stderr": "gate_probe: port_in_use: [::1]:7741: Address already in use (os error 98)",
+        "listeners_after": 1
+      },
+      "expected": "serve exits 3 with port_in_use on stderr and only the squatter still listens, so serve left no IPv4 listener (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "start:second-serve-same-run",
+      "title": "A second serve on the same --run exits 1 conflict while the first holds both families",
+      "observed": {
+        "exit": 1,
+        "stderr": "gate_probe: conflict: <run>/gate.lock is held by another serve"
+      },
+      "expected": "serve exits 1 with conflict on stderr (adr_0033 C-3344, plan C-005)",
+      "pass": true
+    },
+    {
+      "id": "start:ipv4-only-no-ipv6",
+      "title": "serve in the pinned image on its own network namespace with IPv6 off binds IPv4 only",
+      "observed": {
+        "glibc_host": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+        "status": "ran",
+        "ipv6_disabled": 1,
+        "glibc_image": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+        "listening": "listening 127.0.0.1:7741",
+        "serve_exit": 124,
+        "serve_output": "gate_probe: [::1]:7741 not available, IPv4 only: Cannot assign requested address (os error 99)|gate_probe: listening 127.0.0.1:7741|exit=124|"
+      },
+      "expected": "serve keeps running (killed by the container timeout, exit 124), its listening line names 127.0.0.1 only and [::1] is unavailable; skipped only when docker refuses the sysctl (adr_0033 C-3344, plan C-005, S-002)",
+      "pass": true
+    }
+  ],
+  "decision": "keep",
+  "amend": [],
+  "unverified_platforms": [
+    {
+      "platform": "macOS",
+      "facts": [
+        "BSD SO_REUSEADDR and SO_REUSEPORT let a second bind succeed where Linux refuses: the whole squatter matrix is unmeasured",
+        "whether a wildcard squatter intercepts loopback traffic while a specific listener exists",
+        "dual-stack [::] behaviour (IPV6_V6ONLY default) and the IPv4-only fallback"
+      ]
+    },
+    {
+      "platform": "Windows",
+      "facts": [
+        "SO_EXCLUSIVEADDRUSE and SO_REUSEADDR semantics: whether a squatter can share 127.0.0.1:7741 with the skeleton",
+        "excluded TCP port ranges (netsh int ipv4 show excludedportrange) overlapping 7741",
+        "start-order exit codes (EADDRINUSE versus WSAEACCES) and the lock-file conflict row"
+      ]
+    },
+    {
+      "platform": "WSL2",
+      "facts": [
+        "localhost forwarding from Windows into the WSL2 loopback: which side wins a port both hold",
+        "whether [::1] is forwarded, which decides if the IPv4-only fallback is what a Windows browser sees"
+      ]
+    }
+  ],
+  "notes": "Squatters are Node net.createServer().listen (same-user:v26.13.1, uid-65534:v26.14.0). Node sets SO_REUSEADDR on every Unix listener and cannot unset it, so plain rows are SO_REUSEADDR rows; the reusePort rows add SO_REUSEPORT. Skeleton-held rows: 20, squatter binds that succeeded: 0. Holder of 7741 before the run: none. IPv4-only row ran in the pinned image (glibc host and image recorded in the case). Linux only; Rust std cannot unset SO_REUSEADDR, so a squatter without it is not measured."
+}

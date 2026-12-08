@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "command": "review ledger",
+  "ledger": "<FIXTURE>/repo/.git/hex/review/ledger/k.json",
+  "findings": [],
+  "rounds": []
+}

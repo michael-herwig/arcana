@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "tiers.hex-plan.high.counts.Discover",
+      "message": "Error: count key 'Discover' in tiers.hex-plan.high.counts has no role. Fix: write <Phase>.<role[:focus]>: <int>."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

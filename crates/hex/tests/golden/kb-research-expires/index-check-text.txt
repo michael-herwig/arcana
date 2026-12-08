@@ -1,0 +1,27 @@
+| [a.md](a.md) | 2026-11-27 | current |
+| [b.md](b.md) | 2026-11-27 | record |
+| [c.md](c.md) | 2026-11-27 | current |
+| [d.md](d.md) | 2026-11-27 | current |
+| [e.md](e.md) | 2026-11-27 | current |
+| [f.md](f.md) | 2026-11-27 | current |
+| [g.md](g.md) | 2026-11-27 | current |
+| [h.md](h.md) | 2026-11-27 | current |
+| [i.md](i.md) | 2026-11-27 | current (x) |
+| [j.md](j.md) | 2026-11-27 | (no header) |
+| [k.md](k.md) | 2026-11-27 | current |
+| [l.md](l.md) | 2026-10-01 | current |
+| [m.md](m.md) | 2026-11-27 | current |
+| [n.md](n.md) | 2026-11-27 | current |
+ERROR index-row .agents/research/INDEX.md:: no row for a.md
+ERROR index-row .agents/research/INDEX.md:: no row for b.md
+ERROR index-row .agents/research/INDEX.md:: no row for c.md
+ERROR index-row .agents/research/INDEX.md:: no row for d.md
+ERROR index-row .agents/research/INDEX.md:: no row for e.md
+ERROR index-row .agents/research/INDEX.md:: no row for f.md
+ERROR index-row .agents/research/INDEX.md:: no row for g.md
+ERROR index-row .agents/research/INDEX.md:: no row for h.md
+ERROR index-row .agents/research/INDEX.md:: no row for i.md
+ERROR index-row .agents/research/INDEX.md:: no row for k.md
+ERROR index-row .agents/research/INDEX.md:: no row for l.md
+ERROR index-row .agents/research/INDEX.md:: no row for m.md
+ERROR index-row .agents/research/INDEX.md:: no row for n.md

@@ -1,0 +1,6 @@
+NOT DONE
+- clean: uncommitted changes: u1.txt, u2.txt, u3.txt, u4.txt, u5.txt ...
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

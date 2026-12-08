@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "reviewer:security", "when": "src/**", "skills": null, "phase": null, "line": 13}] (block, line 12)
+  perspectives.never = [] (block, line 15)
+  perspectives.security-sensitive-paths = "none" (block, line 11)
+  warning: [config-security] Error: never [reviewer:security] refused — src/** matched, contradicting security-sensitive-paths: none. Fix: narrow the always rule's when: glob, or drop the attestation and the never entry.

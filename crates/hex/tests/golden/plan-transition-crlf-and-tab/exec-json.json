@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": "review",
+  "to": "executing",
+  "changed": true,
+  "legal": [
+    "review"
+  ]
+}

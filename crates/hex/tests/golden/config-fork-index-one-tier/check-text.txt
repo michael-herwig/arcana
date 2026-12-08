@@ -1,0 +1,4 @@
+config check: 2 error(s), 1 warning(s)
+  error .agents/memory/hex.md:21 [config-value] Error: unknown phase 'Nonexistent' in perspectives.always[2].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.
+  error .agents/memory/hex.md:38 [config-value] Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for the fork .agents/workflows/fork.md are Discover, Classify, Design, Decompose, Review, Triage.
+  warning .agents/memory/hex.md:34 [config-value] Error: phase 'Research' in tiers.hex-plan.high.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored.

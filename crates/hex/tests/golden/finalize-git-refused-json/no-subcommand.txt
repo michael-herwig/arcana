@@ -1,0 +1,7 @@
+{
+  "command": "finalize git",
+  "argv": [],
+  "ok": false,
+  "refused": "no git subcommand given",
+  "exit": 2
+}

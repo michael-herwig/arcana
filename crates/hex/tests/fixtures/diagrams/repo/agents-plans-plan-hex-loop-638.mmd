@@ -1,0 +1,16 @@
+graph TD
+    subgraph W1["Wave 1 — parallel, file-disjoint"]
+        WP1[WP 1 — hex-loop skill]
+        WP2[WP 2 — goal template + hex-init]
+        WP3[WP 3 — hex-core + finalize C-805a]
+        WP4[WP 4 — discuss drain + architect row]
+        WP5[WP 5 — roster + DESIGN + CHANGELOG]
+    end
+    subgraph W2["Wave 2"]
+        WP6[WP 6 — dogfood round-trip]
+    end
+    WP1 --> WP6
+    WP2 --> WP6
+    WP3 --> WP6
+    WP4 --> WP6
+    WP5 --> WP6

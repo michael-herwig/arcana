@@ -1,0 +1,6 @@
+ERROR adr-status .agents/adrs/adr_0003_none.md: no Status line
+ERROR adr-status .agents/adrs/adr_0004_bad.md:3: Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+ERROR adr-status .agents/adrs/adr_0005_empty.md:3: Status '' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+ERROR adr-status .agents/adrs/adr_0006_lower.md:3: Status 'accepted' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+ERROR adr-status .agents/adrs/adr_0013_formfeed.md:2: Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+kb lint: 5 errors, 0 warnings

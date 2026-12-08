@@ -1,0 +1,6 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 3 (block, line 14)
+  limits.loop-rounds = 1 (block, line 12)
+  models.deep = "it's # kept" (block, line 18)
+  models.light = "claude # not a comment" (block, line 16)
+  models.standard = "a#b" (block, line 17)

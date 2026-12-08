@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: 'limits' must be a map. Fix: nest its keys under it; defaults stand.

@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plan.high.counts.Nope",
+      "message": "Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

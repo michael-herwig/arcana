@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [],
+  "warnings": [],
+  "counts": {
+    "errors": 0,
+    "warnings": 0
+  }
+}

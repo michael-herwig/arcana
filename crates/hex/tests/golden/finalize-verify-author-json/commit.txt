@@ -1,0 +1,17 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "commit",
+    "-q",
+    "-m",
+    "feat: squashed\n\nCo-authored-by: Eve <eve@example.test>",
+    "--author",
+    "Mallory <mallory@example.test>"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "head_after": "6f2c634a4d124d04eeb1cab64798ec06a188c222",
+  "stdout": "",
+  "stderr": ""
+}

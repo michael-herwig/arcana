@@ -1,0 +1,14 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "--abort"
+  ],
+  "ok": false,
+  "exit": 1,
+  "head_before": "f06ddfedd798b223fdd8a38ced66016807a4c770",
+  "head_after": "f06ddfedd798b223fdd8a38ced66016807a4c770",
+  "git_exit": 128,
+  "stdout": "",
+  "stderr": "fatal: No rebase in progress?\n"
+}

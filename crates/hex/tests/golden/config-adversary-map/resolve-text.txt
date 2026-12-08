@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: key 'adversary' is a map, not a value. Fix: write a single value; the default stands.

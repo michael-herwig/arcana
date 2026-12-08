@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.never = ["simulator"] (block, line 11)
+  warning: [config-never-spec] Error: never [reviewer:spec] refused — the traceability check is a contract gate. Fix: drop the entry.

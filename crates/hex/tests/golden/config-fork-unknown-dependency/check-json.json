@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-2",
+      "path": ".agents/workflows/fork.md",
+      "line": 9,
+      "message": "Error: phase 'Design' depends on unknown phase 'Missing'. Fix: name a declared Phase id."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

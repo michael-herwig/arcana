@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: glob {'a': 'b'} in perspectives.always[0].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.

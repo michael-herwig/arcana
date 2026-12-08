@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'imde'. Fix: did you mean 'models'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.

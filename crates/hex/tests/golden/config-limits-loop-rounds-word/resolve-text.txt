@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: limits.loop-rounds 'x' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands.

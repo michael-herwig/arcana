@@ -1,0 +1,3 @@
+width: 2 (build)
+  bounds: items 5, preference 2, cores 12000000, ram 49397888, disk 30830238
+  bound by: preference

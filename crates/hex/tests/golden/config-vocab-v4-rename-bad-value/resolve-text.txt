@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v4, reader v6)
+  warning: [config-value] Error: models.standard must be a model name string. Fix: write the literal model name; unset stands.

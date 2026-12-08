@@ -1,0 +1,2 @@
+| [a.md](a.md) | 2026-11-27 | current |
+ERROR index-row docs/research/INDEX.md:: no row for a.md

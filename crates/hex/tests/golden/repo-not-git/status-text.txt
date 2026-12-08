@@ -1,0 +1,7 @@
+root: <FIXTURE>/repo
+memory: .agents/memory/hex.md
+branch: (detached or not a git repo)
+edit lock: LOCKED by .agents/discussions/a-active.md
+finalize lock: none
+open plans: docs/plans/a.md
+counts: plans=1, open_plans=1, discussions=2, locking_discussions=1, armed_refs=0, inert_refs=0, goals=1, worktrees=0

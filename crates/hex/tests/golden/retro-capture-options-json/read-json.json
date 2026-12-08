@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "file": "20261206T161907Z-d2c3f494.json",
+      "entry": {
+        "artifact": "project",
+        "evidence": "see log",
+        "kind": "defect",
+        "proposed_change": "Do x",
+        "scope": "project",
+        "severity": "medium",
+        "tell": "t",
+        "ts": "2026-12-06T16:19:07Z",
+        "v": 1,
+        "what": "w"
+      }
+    }
+  ],
+  "skipped": []
+}

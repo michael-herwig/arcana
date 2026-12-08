@@ -1,0 +1,1 @@
+refused: the bare --force flag is forbidden

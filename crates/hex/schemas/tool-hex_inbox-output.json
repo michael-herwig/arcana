@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxOutput",
+  "description": "Output of `hex_inbox`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "items": {
+      "description": "The items.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InboxRow"
+      }
+    },
+    "frame": {
+      "description": "The frame of the item asked for by `id`.",
+      "type": "string"
+    },
+    "total": {
+      "description": "How many items match.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    },
+    "truncated": {
+      "description": "True when more items follow.",
+      "type": "boolean"
+    },
+    "next_cursor": {
+      "description": "The cursor of the next page.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "items",
+    "frame",
+    "total",
+    "truncated",
+    "next_cursor"
+  ],
+  "$defs": {
+    "InboxRow": {
+      "description": "One row of the inbox listing.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The item id.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it carries.",
+          "$ref": "#/$defs/InboxKind"
+        },
+        "record": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "anchor_id": {
+          "description": "The anchor id the input points at.",
+          "type": "string"
+        },
+        "credential": {
+          "description": "What vouches for it.",
+          "$ref": "#/$defs/Credential"
+        },
+        "state": {
+          "description": "Where it is in its life.",
+          "$ref": "#/$defs/InboxState"
+        },
+        "created": {
+          "description": "RFC 3339 creation time.",
+          "type": "string"
+        },
+        "handed_off_at": {
+          "description": "RFC 3339 time of the hand-off.",
+          "type": "string"
+        },
+        "chars": {
+          "description": "Length of the body in characters.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "context": {
+          "description": "What a comment on an element is about: the record and its revision, the element with its\ntrail, source and neighbours, and the page route and what the page showed (unverified).\nAbsent on other items."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "record",
+        "anchor_id",
+        "credential",
+        "state",
+        "created",
+        "handed_off_at",
+        "chars"
+      ]
+    },
+    "InboxKind": {
+      "description": "What an inbox item carries.",
+      "oneOf": [
+        {
+          "description": "A root comment.",
+          "type": "string",
+          "const": "comment"
+        },
+        {
+          "description": "A human reply in an open thread.",
+          "type": "string",
+          "const": "reply"
+        },
+        {
+          "description": "A pressed button.",
+          "type": "string",
+          "const": "press"
+        },
+        {
+          "description": "A submitted choice.",
+          "type": "string",
+          "const": "choice"
+        },
+        {
+          "description": "An answer to a decision card.",
+          "type": "string",
+          "const": "decision_answer"
+        }
+      ]
+    },
+    "Credential": {
+      "description": "What vouches for a piece of human input.",
+      "oneOf": [
+        {
+          "description": "A browser holding the session cookie; the origin is unverified.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "A browser paired through the gate.",
+          "type": "string",
+          "const": "paired"
+        },
+        {
+          "description": "A signed consent record.",
+          "type": "string",
+          "const": "signed"
+        }
+      ]
+    },
+    "InboxState": {
+      "description": "Where an inbox item is in its life.",
+      "oneOf": [
+        {
+          "description": "Waiting for a boundary.",
+          "type": "string",
+          "const": "pending"
+        },
+        {
+          "description": "Returned in a hook output.",
+          "type": "string",
+          "const": "handed_off"
+        },
+        {
+          "description": "The agent confirmed it.",
+          "type": "string",
+          "const": "acknowledged"
+        },
+        {
+          "description": "The human took it back.",
+          "type": "string",
+          "const": "withdrawn"
+        },
+        {
+          "description": "Pending for over 7 days.",
+          "type": "string",
+          "const": "expired"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

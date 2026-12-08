@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "agent-config",
+      "class": "config",
+      "severity": "warn",
+      "file": "CLAUDE.md",
+      "line": 0,
+      "summary": "Agent configuration was deleted; review it as code that steers an agent.",
+      "evidence": "@@ -1 +0,0 @@\n-# base",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "deleted CLAUDE.md",
+      "fingerprint": "2f6389c7108e4206"
+    }
+  ],
+  "counts": {
+    "agent-config": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/fa0f7c40b5e6-7051b3d4a3a7"
+}

@@ -1,0 +1,10 @@
+# Goal
+
+Source: plans/x.md · Updated: 2026-12-01
+
+## Definition of done
+
+- [x] first
+- [x] second
+Checked: 2026-12-06T16:18Z DONE by <HEX> goal check (ci: unverified)
+Checked: 2026-12-06T16:18Z DONE by <HEX> goal check (ci: unverified)

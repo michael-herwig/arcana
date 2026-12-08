@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.deep = "tab\tnew\nline" (block, line 14)
+  models.light = "haiku" (block, line 11)
+  models.standard = "sonnet \"x\" \u00e9\\" (block, line 12)
+  models.standard-high = "single 'quoted'" (block, line 13)

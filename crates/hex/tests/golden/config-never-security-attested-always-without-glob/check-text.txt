@@ -1,0 +1,2 @@
+config check: 0 error(s), 1 warning(s)
+  warning .agents/memory/hex.md:14 [config-security] never [reviewer:security] honoured under the security-sensitive-paths: none attestation.

@@ -1,0 +1,6 @@
+NOT DONE
+- ci: checks on the PR head are red
+ci: red (checks on the PR head are red)
+budget: none
+deadline: none
+spend: not measured by the spine

@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "command": "finalize route",
+  "branch": "feat",
+  "armed": true,
+  "local": "eca713fea7fc33cbf31cc0305aadf7650d30e5bd",
+  "remote": "eca713fea7fc33cbf31cc0305aadf7650d30e5bd",
+  "pr": {
+    "number": 3,
+    "base": "main",
+    "draft": true,
+    "auto_merge": false,
+    "state": "OPEN",
+    "url": "https://example.test/mr/3"
+  },
+  "run": null,
+  "full_suite": null,
+  "published_rewrite": true,
+  "start": "RESUME_PUBLISHED",
+  "step": "DISPATCH",
+  "rung": "full",
+  "acts": [
+    "dispatch-and-read",
+    "pull-request"
+  ],
+  "gate_required": true,
+  "runs": []
+}

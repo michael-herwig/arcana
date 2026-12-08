@@ -1,0 +1,1381 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ServerEnvelope",
+  "description": "A server event with its envelope.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of the envelope.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "seq": {
+      "description": "1 on `welcome`, then up by 1 per event; for gap detection only.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schema_version",
+    "seq"
+  ],
+  "oneOf": [
+    {
+      "description": "The first event of a connection.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "welcome"
+        },
+        "data": {
+          "$ref": "#/$defs/Welcome"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "The answer to one subscription.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "snapshot"
+        },
+        "data": {
+          "$ref": "#/$defs/Snapshot"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A record's blocks changed.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "record.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/RecordChanged"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A record was removed.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "record.removed"
+        },
+        "data": {
+          "$ref": "#/$defs/RecordRemoved"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A plan's live state.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "plan.state"
+        },
+        "data": {
+          "$ref": "#/$defs/PlanStateData"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "An agent started or stopped.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "agent"
+        },
+        "data": {
+          "$ref": "#/$defs/AgentEvent"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "One tool event.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "activity"
+        },
+        "data": {
+          "$ref": "#/$defs/ActivityEvent"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "The session's state.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "session"
+        },
+        "data": {
+          "$ref": "#/$defs/SessionEvent"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A new or changed inbox item, without its body.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "inbox.item"
+        },
+        "data": {
+          "$ref": "#/$defs/InboxItemPublic"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A comment event.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "comment"
+        },
+        "data": {
+          "$ref": "#/$defs/CommentPush"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A thread changed state.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "thread.state"
+        },
+        "data": {
+          "$ref": "#/$defs/ThreadStateEvent"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A decision record, passed through with its own `schema_version`.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "decision"
+        },
+        "data": true
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "A message for the page.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "notice"
+        },
+        "data": {
+          "$ref": "#/$defs/Notice"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    }
+  ],
+  "$defs": {
+    "Welcome": {
+      "description": "`welcome`: the first event of a connection.",
+      "type": "object",
+      "properties": {
+        "server": {
+          "description": "The server.",
+          "$ref": "#/$defs/ServerInfo"
+        }
+      },
+      "required": [
+        "server"
+      ]
+    },
+    "ServerInfo": {
+      "description": "What the server tells a client about itself in `welcome`.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The hex version.",
+          "type": "string"
+        },
+        "session_id": {
+          "description": "The Claude session id once known.",
+          "type": "string"
+        },
+        "idle_rung": {
+          "description": "The idle rung in use.",
+          "$ref": "#/$defs/IdleRung"
+        },
+        "read_only": {
+          "description": "True when the console refuses input.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "session_id",
+        "idle_rung",
+        "read_only"
+      ]
+    },
+    "IdleRung": {
+      "description": "The idle rung the console builds.",
+      "oneOf": [
+        {
+          "description": "A `Stop` command hook with `asyncRewake` waits and exits 2.",
+          "type": "string",
+          "const": "asyncRewake"
+        },
+        {
+          "description": "A blocking `hex_console_wait` tool call.",
+          "type": "string",
+          "const": "wait_call"
+        },
+        {
+          "description": "No idle rung; input waits for the next tool call or prompt.",
+          "type": "string",
+          "const": "none"
+        }
+      ]
+    },
+    "Snapshot": {
+      "description": "`snapshot`: the answer to one subscription.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "description": "The topic.",
+          "$ref": "#/$defs/Topic"
+        },
+        "key": {
+          "description": "The key, `\"\"` for a topic without one.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The topic's revision now.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seq_head": {
+          "description": "The connection's last `seq` before this snapshot; the client drops queued events up to it.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "state": {
+          "description": "The full state, unless `unchanged` or `refetch`."
+        },
+        "unchanged": {
+          "description": "True when the client's `rev` matches.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "refetch": {
+          "description": "True when the state is too large for a frame: fetch it over HTTP.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "topic",
+        "key",
+        "seq_head"
+      ]
+    },
+    "Topic": {
+      "description": "What a client can subscribe to.",
+      "oneOf": [
+        {
+          "description": "One record, keyed by its repo-relative path.",
+          "type": "string",
+          "const": "record"
+        },
+        {
+          "description": "The comments of one record, keyed by its path.",
+          "type": "string",
+          "const": "comments"
+        },
+        {
+          "description": "One plan, keyed by its path.",
+          "type": "string",
+          "const": "plan"
+        },
+        {
+          "description": "The session's inbox; no key.",
+          "type": "string",
+          "const": "inbox"
+        },
+        {
+          "description": "The session lane of the activity; no key.",
+          "type": "string",
+          "const": "activity"
+        },
+        {
+          "description": "The session's state; no key.",
+          "type": "string",
+          "const": "session"
+        }
+      ]
+    },
+    "RecordChanged": {
+      "description": "`record.changed`: a record's blocks changed.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "SHA-256 of the new bytes.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Every block key in document order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blocks": {
+          "description": "The changed blocks only.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockUpdate"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "rev",
+        "order",
+        "blocks"
+      ]
+    },
+    "BlockUpdate": {
+      "description": "One changed block of a record.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "The block's key.",
+          "type": "string"
+        },
+        "html": {
+          "description": "The block's server HTML.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "html"
+      ]
+    },
+    "RecordRemoved": {
+      "description": "`record.removed`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "PlanStateData": {
+      "description": "`plan.state`: the live state of a plan.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "Hash of this data.",
+          "type": "string"
+        },
+        "pipelines": {
+          "description": "Pipeline id to state.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/WorkState"
+          }
+        },
+        "steps": {
+          "description": "Step id to state.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/StepStatus"
+          }
+        },
+        "critical_path": {
+          "description": "Pipeline ids on the critical path.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "path",
+        "rev",
+        "pipelines",
+        "steps",
+        "critical_path"
+      ]
+    },
+    "WorkState": {
+      "description": "A work item's state: the pill vocabulary plus `merged`, which shows as done.",
+      "oneOf": [
+        {
+          "description": "Not started.",
+          "type": "string",
+          "const": "pending"
+        },
+        {
+          "description": "An agent works on it.",
+          "type": "string",
+          "const": "active"
+        },
+        {
+          "description": "Finished.",
+          "type": "string",
+          "const": "done"
+        },
+        {
+          "description": "Failed.",
+          "type": "string",
+          "const": "failed"
+        },
+        {
+          "description": "Waits on a dependency.",
+          "type": "string",
+          "const": "blocked"
+        },
+        {
+          "description": "Set aside.",
+          "type": "string",
+          "const": "parked"
+        },
+        {
+          "description": "A status the console does not interpret.",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "Merged; shown as done.",
+          "type": "string",
+          "const": "merged"
+        }
+      ]
+    },
+    "StepStatus": {
+      "description": "The state of one step and its agent.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The step's state.",
+          "$ref": "#/$defs/WorkState"
+        },
+        "agent": {
+          "description": "The agent working on it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state"
+      ]
+    },
+    "AgentEvent": {
+      "description": "`agent`: an agent started or stopped.",
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "description": "The agent's id.",
+          "type": "string"
+        },
+        "agent_type": {
+          "description": "The agent's type.",
+          "type": "string"
+        },
+        "step": {
+          "description": "The step it works on.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pipeline": {
+          "description": "The pipeline it works on.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phase": {
+          "description": "Started or stopped.",
+          "$ref": "#/$defs/AgentPhase"
+        }
+      },
+      "required": [
+        "agent_id",
+        "agent_type",
+        "phase"
+      ]
+    },
+    "AgentPhase": {
+      "description": "Whether an agent started or stopped.",
+      "oneOf": [
+        {
+          "description": "The agent started.",
+          "type": "string",
+          "const": "started"
+        },
+        {
+          "description": "The agent stopped.",
+          "type": "string",
+          "const": "stopped"
+        }
+      ]
+    },
+    "ActivityEvent": {
+      "description": "`activity`: one tool event.",
+      "type": "object",
+      "properties": {
+        "tool_use_id": {
+          "description": "The tool call's id.",
+          "type": "string"
+        },
+        "agent_id": {
+          "description": "The agent that ran it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "description": "The step it belongs to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tool_name": {
+          "description": "The tool's name.",
+          "type": "string"
+        },
+        "phase": {
+          "description": "Started, finished or failed.",
+          "$ref": "#/$defs/ToolPhase"
+        },
+        "summary": {
+          "description": "The path or first command line, cut to 200 characters with secrets replaced.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_use_id",
+        "tool_name",
+        "phase",
+        "summary"
+      ]
+    },
+    "ToolPhase": {
+      "description": "Where a tool call is.",
+      "oneOf": [
+        {
+          "description": "The tool started.",
+          "type": "string",
+          "const": "started"
+        },
+        {
+          "description": "The tool finished.",
+          "type": "string",
+          "const": "finished"
+        },
+        {
+          "description": "The tool failed.",
+          "type": "string",
+          "const": "failed"
+        }
+      ]
+    },
+    "SessionEvent": {
+      "description": "`session`: the session's state.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "Working, idle or waiting.",
+          "$ref": "#/$defs/SessionState"
+        },
+        "idle_rung": {
+          "description": "The idle rung in use.",
+          "$ref": "#/$defs/IdleRung"
+        },
+        "bound": {
+          "description": "True when the server holds its session.",
+          "type": "boolean"
+        },
+        "last_hook_seen": {
+          "description": "RFC 3339 time of the last hook call.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "idle_rung",
+        "bound",
+        "last_hook_seen"
+      ]
+    },
+    "SessionState": {
+      "description": "What the session is doing.",
+      "oneOf": [
+        {
+          "description": "A prompt or tool event is in flight.",
+          "type": "string",
+          "const": "working"
+        },
+        {
+          "description": "The agent stopped.",
+          "type": "string",
+          "const": "idle"
+        },
+        {
+          "description": "The client waits for input.",
+          "type": "string",
+          "const": "waiting"
+        }
+      ]
+    },
+    "InboxItemPublic": {
+      "description": "An inbox item as published on the socket: everything but the body.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The action id that created it.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it carries.",
+          "$ref": "#/$defs/InboxKind"
+        },
+        "record": {
+          "description": "Repo-relative path of the record it concerns.",
+          "type": "string"
+        },
+        "anchor_id": {
+          "description": "Anchor id the input points at.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "thread": {
+          "description": "Thread of a comment or reply.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "control": {
+          "description": "Control id of a press or choice.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "description": "Selected values of a choice.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "decision": {
+          "description": "Decision id of a decision answer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class": {
+          "description": "Class of the answered decision.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "proposal": {
+          "description": "True when the answer is an unattested proposal.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "credential": {
+          "description": "What vouches for it.",
+          "$ref": "#/$defs/Credential"
+        },
+        "created": {
+          "description": "RFC 3339 UTC creation time.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Where it is in its life.",
+          "$ref": "#/$defs/InboxState"
+        },
+        "handed_off_at": {
+          "description": "When it was handed off.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rung": {
+          "description": "The boundary of the last hand-off.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rung"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offers": {
+          "description": "How often it was offered.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "record",
+        "credential",
+        "created",
+        "state"
+      ]
+    },
+    "InboxKind": {
+      "description": "What an inbox item carries.",
+      "oneOf": [
+        {
+          "description": "A root comment.",
+          "type": "string",
+          "const": "comment"
+        },
+        {
+          "description": "A human reply in an open thread.",
+          "type": "string",
+          "const": "reply"
+        },
+        {
+          "description": "A pressed button.",
+          "type": "string",
+          "const": "press"
+        },
+        {
+          "description": "A submitted choice.",
+          "type": "string",
+          "const": "choice"
+        },
+        {
+          "description": "An answer to a decision card.",
+          "type": "string",
+          "const": "decision_answer"
+        }
+      ]
+    },
+    "Credential": {
+      "description": "What vouches for a piece of human input.",
+      "oneOf": [
+        {
+          "description": "A browser holding the session cookie; the origin is unverified.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "A browser paired through the gate.",
+          "type": "string",
+          "const": "paired"
+        },
+        {
+          "description": "A signed consent record.",
+          "type": "string",
+          "const": "signed"
+        }
+      ]
+    },
+    "InboxState": {
+      "description": "Where an inbox item is in its life.",
+      "oneOf": [
+        {
+          "description": "Waiting for a boundary.",
+          "type": "string",
+          "const": "pending"
+        },
+        {
+          "description": "Returned in a hook output.",
+          "type": "string",
+          "const": "handed_off"
+        },
+        {
+          "description": "The agent confirmed it.",
+          "type": "string",
+          "const": "acknowledged"
+        },
+        {
+          "description": "The human took it back.",
+          "type": "string",
+          "const": "withdrawn"
+        },
+        {
+          "description": "Pending for over 7 days.",
+          "type": "string",
+          "const": "expired"
+        }
+      ]
+    },
+    "Rung": {
+      "description": "The boundary a hand-off used.",
+      "oneOf": [
+        {
+          "description": "Between tool calls.",
+          "type": "string",
+          "const": "r1"
+        },
+        {
+          "description": "At a user prompt.",
+          "type": "string",
+          "const": "r2"
+        },
+        {
+          "description": "At a stop.",
+          "type": "string",
+          "const": "r3"
+        },
+        {
+          "description": "While idle.",
+          "type": "string",
+          "const": "r4"
+        },
+        {
+          "description": "In the output of a spine call.",
+          "type": "string",
+          "const": "floor"
+        }
+      ]
+    },
+    "CommentPush": {
+      "description": "A comment event as pushed: the event and where its anchor now sits.",
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "description": "Version of this record.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 1
+        },
+        "id": {
+          "description": "The action id: a ULID prefixed `c`.",
+          "type": "string"
+        },
+        "thread": {
+          "description": "The thread: `t` and the ULID of its root event.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the event does.",
+          "$ref": "#/$defs/CommentKind"
+        },
+        "record": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "anchor": {
+          "description": "The anchor; set on a root comment only.",
+          "type": "object",
+          "properties": {
+            "rev": {
+              "description": "SHA-256 of the record bytes the anchor was made against.",
+              "type": "string"
+            },
+            "proj_version": {
+              "description": "Version of the projection rules.",
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            "block": {
+              "description": "Key of the block holding the selection.",
+              "type": "string"
+            },
+            "quote": {
+              "description": "The selected text with its context.",
+              "$ref": "#/$defs/Quote"
+            },
+            "pos": {
+              "description": "The span in the block's projection.",
+              "$ref": "#/$defs/Pos"
+            },
+            "part": {
+              "description": "The element the comment is on, written by the server from its parts\nindex; absent on an anchor made before element comments.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AnchorPart"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "rev",
+            "proj_version",
+            "block",
+            "quote",
+            "pos"
+          ]
+        },
+        "body": {
+          "description": "Markdown without directives, at most 4,000 characters.",
+          "type": "string"
+        },
+        "author": {
+          "description": "Who wrote it.",
+          "$ref": "#/$defs/Author"
+        },
+        "credential": {
+          "description": "What vouches for it.",
+          "$ref": "#/$defs/CommentCredential"
+        },
+        "worktree": {
+          "description": "Worktree it was made in.",
+          "type": "string"
+        },
+        "branch": {
+          "description": "Branch it was made on.",
+          "type": "string"
+        },
+        "created": {
+          "description": "RFC 3339 UTC time.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The receiver the server resolved for a human event: a session id or\n`none`. Absent on an event made before receivers.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "anchor_state": {
+          "description": "Where the thread's anchor sits in the current record.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnchorState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "thread",
+        "kind",
+        "record",
+        "anchor",
+        "body",
+        "author",
+        "credential",
+        "worktree",
+        "branch",
+        "created"
+      ]
+    },
+    "CommentKind": {
+      "description": "What a comment event does to its thread.",
+      "oneOf": [
+        {
+          "description": "Opens a thread; carries the anchor.",
+          "type": "string",
+          "const": "comment"
+        },
+        {
+          "description": "Answers in an open thread.",
+          "type": "string",
+          "const": "reply"
+        },
+        {
+          "description": "Marks the thread resolved.",
+          "type": "string",
+          "const": "resolve"
+        },
+        {
+          "description": "Marks the thread open again.",
+          "type": "string",
+          "const": "reopen"
+        },
+        {
+          "description": "Takes the comment back while its inbox item is still pending.",
+          "type": "string",
+          "const": "withdraw"
+        }
+      ]
+    },
+    "Quote": {
+      "description": "The quoted text of an anchor and its surroundings.",
+      "type": "object",
+      "properties": {
+        "exact": {
+          "description": "The selected text.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Up to 32 characters before it.",
+          "type": "string"
+        },
+        "suffix": {
+          "description": "Up to 32 characters after it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exact",
+        "prefix",
+        "suffix"
+      ]
+    },
+    "Pos": {
+      "description": "A span in a block's projection text, in UTF-16 code units.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "description": "First code unit.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end": {
+          "description": "One past the last code unit.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ]
+    },
+    "AnchorPart": {
+      "description": "The part of a record an anchor sits on.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "A `data-c` key: an id, or `<block key>/<path>`.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the element is.",
+          "type": "string"
+        },
+        "label": {
+          "description": "At most 80 characters.",
+          "type": "string"
+        },
+        "fp": {
+          "description": "The first 8 hex digits of the SHA-256 of the part's text after NFC and whitespace collapse.",
+          "type": "string"
+        },
+        "lines": {
+          "description": "First and last source line at the anchor's `rev`; a placement hint.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            },
+            {
+              "type": "integer",
+              "format": "uint32",
+              "minimum": 0
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "trail": {
+          "description": "The ancestors, record first, at most 8.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrailEntry"
+          }
+        },
+        "whole": {
+          "description": "True for a comment on the element, false for a selection inside it.",
+          "type": "boolean"
+        },
+        "ord": {
+          "description": "1-based place among the parent's parts of this kind.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "label",
+        "fp",
+        "lines",
+        "trail",
+        "whole"
+      ]
+    },
+    "TrailEntry": {
+      "description": "One ancestor of a part, record to parent.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "The ancestor's key.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What it is.",
+          "type": "string"
+        },
+        "label": {
+          "description": "At most 80 characters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "kind",
+        "label"
+      ]
+    },
+    "Author": {
+      "description": "Who wrote a comment event.",
+      "oneOf": [
+        {
+          "description": "The person at the browser.",
+          "type": "string",
+          "const": "human"
+        },
+        {
+          "description": "The agent.",
+          "type": "string",
+          "const": "agent"
+        }
+      ]
+    },
+    "CommentCredential": {
+      "description": "The credential recorded on a comment event.",
+      "oneOf": [
+        {
+          "description": "A browser holding the session cookie.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "A paired browser.",
+          "type": "string",
+          "const": "paired"
+        },
+        {
+          "description": "The agent through a tool call.",
+          "type": "string",
+          "const": "agent"
+        }
+      ]
+    },
+    "AnchorState": {
+      "description": "How far an anchor could be placed in the current record.",
+      "oneOf": [
+        {
+          "description": "Found at its stored place or by its exact text.",
+          "type": "string",
+          "const": "anchored"
+        },
+        {
+          "description": "Found by a fuzzy match.",
+          "type": "string",
+          "const": "fuzzy"
+        },
+        {
+          "description": "Not found; shown under its block or at the record top.",
+          "type": "string",
+          "const": "orphaned"
+        }
+      ]
+    },
+    "ThreadStateEvent": {
+      "description": "`thread.state`: a thread opened or resolved.",
+      "type": "object",
+      "properties": {
+        "thread": {
+          "description": "The thread id.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Open or resolved.",
+          "$ref": "#/$defs/ThreadState"
+        },
+        "anchor_state": {
+          "description": "Where the thread's anchor sits in the current record.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnchorState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "thread",
+        "state"
+      ]
+    },
+    "ThreadState": {
+      "description": "The fold of a thread's events.",
+      "oneOf": [
+        {
+          "description": "Open.",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Resolved.",
+          "type": "string",
+          "const": "resolved"
+        }
+      ]
+    },
+    "Notice": {
+      "description": "`notice`: a message for the page.",
+      "type": "object",
+      "properties": {
+        "level": {
+          "description": "Info or warn.",
+          "$ref": "#/$defs/NoticeLevel"
+        },
+        "message": {
+          "description": "The message.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "message"
+      ]
+    },
+    "NoticeLevel": {
+      "description": "How loudly a notice speaks.",
+      "oneOf": [
+        {
+          "description": "For information.",
+          "type": "string",
+          "const": "info"
+        },
+        {
+          "description": "Something needs attention.",
+          "type": "string",
+          "const": "warn"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

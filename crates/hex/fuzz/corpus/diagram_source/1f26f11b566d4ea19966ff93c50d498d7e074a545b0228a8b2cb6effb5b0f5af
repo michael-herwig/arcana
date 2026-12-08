@@ -1,0 +1,70 @@
+graph TD
+    W0["Contract wave: crate and deps, paths, gate::proto, invocation, test kit, console seams, hex-ui gate scaffolding, page server"]
+    subgraph W1["Wave 1 — parallel (7)"]
+        L1[L1 verify, trust, pin, audit reader]
+        D2[D2 control, registry, session client]
+        D3[D3 origin]
+        D4[D4 key, signing, log writer]
+        T7P1[T7P1 pairing]
+        S1[S1 turn witness]
+        M4[M4 console decisions]
+    end
+    subgraph W2["Wave 2 — parallel (7)"]
+        D1[D1 lifecycle]
+        R1[R1 relay]
+        O1[O1 overview, entry]
+        C1[C1 consent click, confirm view]
+        M2[M2 session routes, input]
+        L4[L4 queue signed answers]
+        G1[G1 guard rule I, doctor]
+    end
+    subgraph W3["Wave 3 — parallel (4)"]
+        M1[M1 registration, healthz]
+        D6[D6 command surface]
+        M3[M3 consent receipt, heads, latch]
+        L3[L3 consent verbs]
+    end
+    subgraph W4["Wave 4 — parallel"]
+        X1[X1 e2e and threat suite]
+        K1[K1 packaging]
+    end
+    W0 --> L1 & D2 & D3 & D4 & T7P1 & S1 & M4
+    D2 --> D1
+    D3 --> D1
+    D4 --> D1
+    D2 --> R1
+    D3 --> R1
+    D4 --> R1
+    T7P1 --> R1
+    D2 --> O1
+    D3 --> O1
+    T7P1 --> O1
+    D2 --> C1
+    D3 --> C1
+    D4 --> C1
+    T7P1 --> C1
+    L1 --> M2
+    M4 --> M2
+    L1 --> L4
+    S1 --> L4
+    L1 --> G1
+    L1 --> M1
+    D1 --> M1
+    L1 --> D6
+    D1 --> D6
+    T7P1 --> D6
+    L1 --> M3
+    L4 --> M3
+    M2 --> M3
+    L1 --> L3
+    L4 --> L3
+    R1 --> X1
+    O1 --> X1
+    C1 --> X1
+    M1 --> X1
+    M3 --> X1
+    S1 --> X1
+    L3 --> X1
+    G1 --> X1
+    D6 --> X1
+    D6 --> K1

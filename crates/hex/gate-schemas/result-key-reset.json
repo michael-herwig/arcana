@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate key reset result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "old_kid",
+    "kid",
+    "trust_seq",
+    "dry_run"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "key reset"
+    },
+    "old_kid": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "description": "The key that was, or with --dry-run would be, revoked."
+    },
+    "kid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The new key; null with --dry-run, which makes none."
+    },
+    "trust_seq": {
+      "type": "integer",
+      "description": "The trust file's sequence number after the reset."
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "True when nothing was changed."
+    }
+  },
+  "additionalProperties": false
+}

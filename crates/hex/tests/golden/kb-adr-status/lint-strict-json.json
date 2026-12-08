@@ -1,0 +1,48 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0003_none.md",
+      "line": null,
+      "message": "no Status line"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0004_bad.md",
+      "line": 3,
+      "message": "Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0005_empty.md",
+      "line": 3,
+      "message": "Status '' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0006_lower.md",
+      "line": 3,
+      "message": "Status 'accepted' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0013_formfeed.md",
+      "line": 2,
+      "message": "Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 14,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

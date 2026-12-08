@@ -1,0 +1,151 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [
+    {
+      "path": ".agents/plans/in-agents.md",
+      "state": "planning",
+      "line": 1,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    }
+  ],
+  "open_plans": [
+    ".agents/plans/in-agents.md"
+  ],
+  "active_plan_pointers": [
+    {
+      "path": "docs/at-root.md",
+      "line": 9,
+      "exists": true
+    },
+    {
+      "path": "plans/in-agents.md",
+      "line": 10,
+      "exists": true
+    },
+    {
+      "path": "plans/missing.md",
+      "line": 11,
+      "exists": false
+    },
+    {
+      "path": "",
+      "line": 12,
+      "exists": false
+    },
+    {
+      "path": "docs/",
+      "line": 13,
+      "exists": false
+    },
+    {
+      "path": "memory/hex.md",
+      "line": 14,
+      "exists": true
+    },
+    {
+      "path": "",
+      "line": 15,
+      "exists": false
+    },
+    {
+      "path": "plans/in-agents.md",
+      "line": 16,
+      "exists": true
+    },
+    {
+      "path": "plans/in-agents.md",
+      "line": 19,
+      "exists": true
+    }
+  ],
+  "discussions": [],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "491089c6b8f296ca6c6a2a0d3f9269e4d8d9bf7f",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 1,
+    "open_plans": 1,
+    "discussions": 0,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

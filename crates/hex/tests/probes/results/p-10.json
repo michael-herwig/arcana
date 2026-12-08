@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "probe": "P-10",
+  "question": "Does the leaf pass find directives in lists, blockquotes and CRLF files, with no hit in code, and survive comrak's hostile block_directive input?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-06T05:24:55Z",
+  "method": "offline",
+  "runs": 32,
+  "observations": {
+    "fixtures": 32,
+    "misses": [],
+    "false_hits": [],
+    "panics": 0,
+    "max_ms": 104.070334,
+    "rerun": {
+      "colon-in-label": {
+        "pass": true,
+        "found": "Scan { directives: [Directive { line: 1, form: Container, name: \"callout\", label: Some(\"a: b\"), attrs: {\"#\": \"c\"} }], errors: [] }; outline [(0, \"callout\")]"
+      },
+      "colon-in-attribute": {
+        "pass": true,
+        "found": "Scan { directives: [Directive { line: 1, form: Container, name: \"callout\", label: None, attrs: {\"kind\": \"tip\", \"title\": \"a: b\"} }], errors: [] }; outline [(0, \"callout\")]"
+      },
+      "fence-info-quoted-space": {
+        "pass": true,
+        "found": "[\"toml {#rung-cfg title=\\\"hex.md › console\\\" hl=2}\"]"
+      },
+      "nest-2-choice-option": {
+        "pass": true,
+        "found": "[(0, \"choice\"), (1, \"option\"), (1, \"option\")]"
+      },
+      "nest-3-choice-option-preview": {
+        "pass": true,
+        "found": "[(0, \"choice\"), (1, \"option\"), (2, \"compare\"), (1, \"option\")]"
+      }
+    }
+  },
+  "pass": true,
+  "decision": "leaf_pass",
+  "estimate": false,
+  "unverified_platforms": [
+    "macos",
+    "windows"
+  ],
+  "cost": {
+    "sessions": 0,
+    "usd_cap": 0.0,
+    "wall_s": 0
+  },
+  "notes": "comrak 1.3.0 block_directive for containers, paragraph leaf pass; misses: []; false_hits: []; re-run: colon-in-label pass, colon-in-attribute pass, fence-info-quoted-space pass, nest-2-choice-option pass, nest-3-choice-option-preview pass."
+}

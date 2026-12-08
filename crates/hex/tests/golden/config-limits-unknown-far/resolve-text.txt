@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'limits.zzz'. Fix: remove it. Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout.

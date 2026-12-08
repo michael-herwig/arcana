@@ -1,0 +1,15 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "reset",
+    "--hard",
+    "nosuchrev"
+  ],
+  "ok": false,
+  "exit": 1,
+  "head_before": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "head_after": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "git_exit": 128,
+  "stdout": "",
+  "stderr": "fatal: ambiguous argument 'nosuchrev': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+}

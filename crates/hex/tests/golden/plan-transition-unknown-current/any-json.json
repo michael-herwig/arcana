@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": "wip",
+  "to": "planning",
+  "changed": false,
+  "legal": [],
+  "error": "current State 'wip' is not one of planning, plan-approved, executing, review, landing, done; fix it by hand"
+}

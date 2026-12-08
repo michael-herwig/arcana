@@ -1,0 +1,384 @@
+@layer hex {
+  /* Typed-view parts: prose, tables, code blocks, chips, empty and loading, tabs. */
+
+  /* prose */
+  .prose {
+    padding: var(--sp-5) var(--sp-6) var(--sp-6);
+    font-size: var(--fs-3);
+    line-height: var(--lh-3);
+  }
+
+  .prose > * {
+    max-width: 74ch;
+  }
+
+  .prose :is(p, ul, ol, blockquote) {
+    margin: 0 0 var(--sp-4);
+  }
+
+  .prose :is(ul, ol) {
+    padding-left: var(--sp-6);
+  }
+
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose blockquote {
+    padding-left: var(--sp-4);
+    color: var(--ink-2);
+    border-left: 3px solid var(--line-2);
+  }
+
+  .prose :not(pre) > code,
+  td > code {
+    padding: 0 4px;
+    font-size: 0.88em;
+    background: var(--sunk);
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+  }
+
+  .prose :is(h2, h3) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: var(--sp-6) 0 var(--sp-3);
+    font: 600 var(--fs-4) / 1.2 var(--font-display);
+  }
+
+  /* tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-1);
+  }
+
+  caption {
+    padding: 6px 10px;
+    text-align: left;
+    color: var(--ink-2);
+  }
+
+  th {
+    padding: 6px 10px;
+    font: 600 var(--fs-1) / 1.3 var(--font-sans);
+    color: var(--ink-2);
+    text-align: left;
+    border-bottom: 1px solid var(--line-2);
+    white-space: nowrap;
+  }
+
+  /* A long unbroken path or identifier in a cell would widen the table past the page, and body clips what overflows sideways. */
+  td > code {
+    overflow-wrap: anywhere;
+  }
+
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+
+  tbody tr:hover :is(td, th) {
+    background: var(--panel-2);
+  }
+
+  :is(th, td).num {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* code blocks */
+  .code {
+    margin: var(--sp-4) 0;
+    background: var(--sunk);
+    border: 1px solid var(--line);
+  }
+
+  .code figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: 3px 4px 3px 10px;
+    font: var(--fs-1) / 1.4 var(--font-mono);
+    color: var(--ink-2);
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .code pre {
+    margin: 0;
+    padding: var(--sp-3) 0;
+    overflow-x: auto;
+    font: var(--fs-1) / 1.55 var(--font-mono);
+    counter-reset: ln;
+  }
+
+  .code .line {
+    display: block;
+    padding-right: var(--sp-4);
+  }
+
+  .code .line::before {
+    counter-increment: ln;
+    content: counter(ln);
+    display: inline-block;
+    width: 34px;
+    margin-right: var(--sp-4);
+    padding-right: var(--sp-3);
+    text-align: right;
+    color: var(--ink-3);
+    border-right: 1px solid var(--line);
+  }
+
+  /* The sign is in the text; colour is the second cue. */
+  .code .line[data-diff="del"] {
+    color: var(--fail);
+    background: color-mix(in srgb, var(--fail) 10%, transparent);
+  }
+
+  .code .line[data-diff="add"] {
+    color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 10%, transparent);
+  }
+
+  /* task lists */
+  .tasklist {
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    list-style: none;
+  }
+
+  /* A rendered item holds inline runs (strong, code, text) after the box: a flex row would squeeze each run into its own zero-width item, so the box floats beside the content instead. */
+  .tasklist li {
+    display: flow-root;
+    min-height: 24px;
+  }
+
+  .tasklist li > input {
+    float: inline-start;
+    margin: 0.3em var(--sp-3) 0 0;
+  }
+
+  /* A link alone in its list item is a target of its own, not a link in a sentence: it gets the 24px floor. */
+  :is(nav[aria-label="Contents"], main section > ul) li > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  /* heading copy-link */
+  .heading-link {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    font: 600 var(--fs-2) / 1 var(--font-mono);
+    color: var(--ink-2);
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: var(--r-1);
+    opacity: 0;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6):hover > .heading-link,
+  .heading-link:focus-visible {
+    opacity: 1;
+  }
+
+  @media (pointer: coarse) {
+    .heading-link {
+      opacity: 1;
+    }
+  }
+
+  /* empty and loading */
+  .empty {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 28px var(--sp-5);
+    font-size: var(--fs-2);
+    text-align: center;
+    color: var(--ink-2);
+    border: 1px dashed var(--line-2);
+  }
+
+  .empty > :first-child {
+    font-size: var(--fs-3);
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .empty p {
+    margin: 0;
+    max-width: 46ch;
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-5);
+    color: var(--ink-2);
+  }
+
+  .loading::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 1.5px solid currentcolor;
+    border-right-color: transparent;
+    border-radius: 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .loading::before {
+      animation: hex-spin 0.8s linear infinite;
+    }
+  }
+
+  /* tabs */
+  .tabs [role="tablist"] {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabs [role="tab"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--hit);
+    margin-bottom: -1px;
+    padding: 0 12px;
+    font: 500 var(--fs-2) / 1 var(--font-sans);
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  .tabs [role="tab"]:hover {
+    color: var(--ink);
+  }
+
+  .tabs [role="tab"][aria-selected="true"] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  /* A hidden until-found panel keeps no padding: its box would stay non-empty, so it would still count as shown. */
+  .tabs [role="tabpanel"]:not([hidden]) {
+    padding: var(--sp-4);
+  }
+
+  @media (forced-colors: active) {
+    .tabs [role="tab"][aria-selected="true"] {
+      border-bottom-color: Highlight;
+    }
+  }
+
+  /* typed record views: cards (the server marks the heading), discussion items, definition-of-done rows */
+  /* Placed after .prose headings: both are (0,1,1) and the later rule wins. */
+  :is(h1, h2, h3, h4, h5, h6)[data-card] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--line-2);
+  }
+
+  [data-card="contract"] {
+    border-inline-start-color: var(--cyan);
+  }
+
+  /* The pill says "chosen"; the brass edge and wash are the second cue. */
+  [data-card][data-chosen] {
+    background: var(--brass-wash);
+    border-color: var(--brass);
+  }
+
+  [data-card] > [data-proj="skip"] {
+    margin-inline-start: auto;
+  }
+
+  li[data-status] {
+    list-style: none;
+  }
+
+  li[data-status="tentative"] {
+    color: var(--ink-2);
+  }
+
+  li[data-status] > [data-proj="skip"] {
+    margin-inline-end: var(--sp-2);
+  }
+
+  li[data-s] {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    list-style: none;
+  }
+
+  li[data-s] > input[type="checkbox"] {
+    margin: 0;
+    accent-color: var(--c);
+  }
+
+  li[data-s="done"] {
+    color: var(--ink-2);
+  }
+
+  progress {
+    appearance: none;
+    width: 96px;
+    height: 8px;
+    vertical-align: middle;
+    background: var(--sunk);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-0);
+  }
+
+  progress::-webkit-progress-bar {
+    background: var(--sunk);
+  }
+
+  progress::-webkit-progress-value {
+    background: var(--cyan-fill);
+  }
+
+  progress::-moz-progress-bar {
+    background: var(--cyan-fill);
+  }
+
+  @media (forced-colors: active) {
+    [data-card] {
+      border-color: CanvasText;
+    }
+
+    progress {
+      border-color: CanvasText;
+    }
+
+    progress::-webkit-progress-value {
+      background: Highlight;
+    }
+
+    progress::-moz-progress-bar {
+      background: Highlight;
+    }
+  }
+}

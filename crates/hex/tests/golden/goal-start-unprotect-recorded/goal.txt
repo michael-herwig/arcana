@@ -1,0 +1,12 @@
+# Goal
+
+Source: plans/x.md · Updated: 2026-12-01
+
+## Definition of done
+
+- [x] first
+- [x] second
+
+## Context
+
+The release job in .github/workflows must change.

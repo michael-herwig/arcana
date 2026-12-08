@@ -1,0 +1,10 @@
+description = "Probe kit: the hex probe MCP server (hex_hook_ingest and probe_wait) over stdio, backed by the built probe-server example. Throwaway; installed only into a probe project."
+summary = "Hex console probe server"
+
+# The probe project exports HEX_PROBE_BIN (the built example), HEX_PROBE_LOG
+# and HEX_PROBE_SPOOL before it starts claude; the client expands them.
+[server]
+transport = "stdio"
+command = "${HEX_PROBE_BIN}"
+args = ["serve", "--log", "${HEX_PROBE_LOG}"]
+env = { HEX_PROBE_SPOOL = "${HEX_PROBE_SPOOL}" }

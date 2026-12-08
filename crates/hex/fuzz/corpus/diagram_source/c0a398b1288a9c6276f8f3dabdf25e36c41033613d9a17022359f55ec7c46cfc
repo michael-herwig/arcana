@@ -1,0 +1,50 @@
+graph TD
+    W0["Contract wave: deps, shared types, plumbing, schemas, fixtures, contract tests"]
+    subgraph W1["Wave 1 — 9 parallel"]
+        T5P1[T5P1 render]
+        T5P2[T5P2 layout]
+        T5P3[T5P3 records]
+        T5P4[T5P4 anchor, comments]
+        T5P5[T5P5 inbox]
+        T5P6[T5P6 activity]
+        T5P7[T5P7 http]
+        T5P8[T5P8 grim artifacts]
+        T5C[T5C client changes from the T3 review]
+    end
+    subgraph W2["Wave 2 — 5 parallel"]
+        T5P9[T5P9 views]
+        T5P10[T5P10 ws]
+        T5P11[T5P11 mcp, server]
+        T5P12[T5P12 hook]
+        T5P13[T5P13 spine floor]
+    end
+    subgraph W3["Wave 3"]
+        T5P14[T5P14 e2e and gates]
+    end
+    W0 --> T5P1 & T5P2 & T5P3 & T5P4 & T5P5 & T5P6 & T5P7 & T5P8
+    T5P1 --> T5P9
+    T5P2 --> T5P9
+    T5P3 --> T5P9
+    T5P4 --> T5P9
+    T5P1 --> T5P10
+    T5P4 --> T5P10
+    T5P5 --> T5P10
+    T5P5 --> T5P9
+    T5P6 --> T5P9
+    T5C --> T5P9
+    T5P1 --> T5P11
+    T5P3 --> T5P11
+    T5P4 --> T5P11
+    T5P5 --> T5P11
+    T5P6 --> T5P11
+    T5P7 --> T5P11
+    T5P5 --> T5P12
+    T5P6 --> T5P12
+    T5P7 --> T5P12
+    T5P5 --> T5P13
+    T5P8 --> T5P14
+    T5P9 --> T5P14
+    T5P10 --> T5P14
+    T5P11 --> T5P14
+    T5P12 --> T5P14
+    T5P13 --> T5P14

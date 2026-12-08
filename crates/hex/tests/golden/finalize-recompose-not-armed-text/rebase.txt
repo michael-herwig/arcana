@@ -1,0 +1,3 @@
+Error: no armed backup ref `backup/feat-pre-finalize` exists: refusing to rewrite history before
+       the recovery anchor is armed.
+Fix:   <HEX> finalize arm   # then re-run the recompose step

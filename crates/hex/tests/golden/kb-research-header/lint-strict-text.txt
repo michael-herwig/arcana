@@ -1,0 +1,28 @@
+ERROR research-index .agents/research/Z.md: not listed in INDEX.md
+ERROR research-index .agents/research/a.md: not listed in INDEX.md
+ERROR research-index .agents/research/b.md: not listed in INDEX.md
+ERROR research-index .agents/research/c.md: not listed in INDEX.md
+ERROR research-index .agents/research/d.md: not listed in INDEX.md
+ERROR research-index .agents/research/e.md: not listed in INDEX.md
+ERROR research-index .agents/research/f.md: not listed in INDEX.md
+ERROR research-index .agents/research/g.md: not listed in INDEX.md
+ERROR research-index .agents/research/h.md: not listed in INDEX.md
+ERROR research-index .agents/research/i.md: not listed in INDEX.md
+ERROR research-index .agents/research/j.md: not listed in INDEX.md
+ERROR research-index .agents/research/k.md: not listed in INDEX.md
+ERROR research-index .agents/research/l.md: not listed in INDEX.md
+ERROR research-index .agents/research/m.md: not listed in INDEX.md
+ERROR research-index .agents/research/n.md: not listed in INDEX.md
+ERROR research-index .agents/research/o.md: not listed in INDEX.md
+ERROR research-index .agents/research/p.md: not listed in INDEX.md
+ERROR research-index .agents/research/q.md: not listed in INDEX.md
+ERROR research-index .agents/research/r.md: not listed in INDEX.md
+ERROR research-header .agents/research/b.md: missing header field Expires
+ERROR research-header .agents/research/b.md: missing header field Status
+ERROR research-header .agents/research/b.md: missing header field Supersedes
+ERROR research-header .agents/research/b.md: missing header field Feeds
+ERROR research-header .agents/research/c.md:3: Status 'wip' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale
+ERROR research-header .agents/research/d.md:3: Status '' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale
+ERROR research-header .agents/research/f.md:3: Status 'wip' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale
+ERROR research-header .agents/research/o.md: missing header field Status
+kb lint: 27 errors, 0 warnings

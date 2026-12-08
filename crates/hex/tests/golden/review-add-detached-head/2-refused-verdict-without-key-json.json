@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review verdict",
+  "error": "HEAD is detached, so there is no default ledger key",
+  "fix": "pass --ledger KEY"
+}

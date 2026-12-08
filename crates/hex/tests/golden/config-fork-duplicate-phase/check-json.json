@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-1",
+      "path": ".agents/workflows/fork.md",
+      "line": 12,
+      "message": "Error: duplicate Phase id 'discover' (first at line 7). Fix: keep one row per phase."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,4 @@
+state: stranded (0 steps left)
+width: 0 (bound by items)
+failed: P1
+stranded: P2 (blocked by P1)

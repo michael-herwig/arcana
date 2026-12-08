@@ -1,0 +1,2 @@
+[warn] requirements.txt:1 dependency-loosened — requests was an exact pin (==2.31.0) and is now >=2.31.0.
+1 finding(s): dependency-loosened 1

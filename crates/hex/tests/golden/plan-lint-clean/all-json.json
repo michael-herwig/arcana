@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "plan lint",
+  "errors": [],
+  "warnings": [],
+  "counts": {
+    "plans": 1,
+    "pipelines": 2
+  }
+}

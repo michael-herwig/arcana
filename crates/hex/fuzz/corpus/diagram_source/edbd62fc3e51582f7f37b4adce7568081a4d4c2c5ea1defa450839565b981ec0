@@ -1,0 +1,30 @@
+graph TD
+  subgraph W1["Wave 1"]
+    WP1["WP 1 · protocol.md<br/>§ Worker coordination · L · panel"]
+    WP2["WP 2 · resources.md (new)<br/>+ SKILL + config + memory · L · panel"]
+    WP3["WP 3 · workers.md · S · light"]
+    WP4["WP 4 · hex-init audit + template · M · light"]
+  end
+  subgraph W2["Wave 2"]
+    WP5["WP 5 · protocol.md<br/>remaining sections · L · panel"]
+    WP6["WP 6 · coordinator.md + builder.md<br/>+ models.md · L · panel"]
+  end
+  subgraph W3["Wave 3"]
+    WP7["WP 7 · hex-execute SKILL + tiers · M · light"]
+  end
+  subgraph W4["Wave 4"]
+    WP8["WP 8 · release + DESIGN round 18 · M · panel · full"]
+  end
+  WP1 --> WP5
+  WP1 --> WP6
+  WP1 --> WP7
+  WP2 --> WP7
+  WP5 --> WP7
+  WP6 --> WP7
+  WP1 --> WP8
+  WP2 --> WP8
+  WP3 --> WP8
+  WP4 --> WP8
+  WP5 --> WP8
+  WP6 --> WP8
+  WP7 --> WP8

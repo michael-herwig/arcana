@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:13 [config-value] Error: limits.artifact-loop-rounds '0' is not an integer >= 1. Fix: write a whole number from 1 up; the default (1) stands.

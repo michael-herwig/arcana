@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.loop-rounds = 1 (block, line 10)
+  warning: [config-value] Error: key 'limits' is declared as both a scalar and a map. Fix: keep one shape; the map was kept and the scalar (line 11) dropped.

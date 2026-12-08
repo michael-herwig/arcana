@@ -1,0 +1,15 @@
+{
+  "env": {
+    "A": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(ls *)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "deny": [
+      "Read(x)"
+    ]
+  }
+}

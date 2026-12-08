@@ -1,0 +1,7 @@
+.github/workflows/ci.yml
+README.md
+config/settings.py
+docs/guide.md
+src/deep/y.py
+src/x.py
+tests/test_x.py

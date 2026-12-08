@@ -1,0 +1,37 @@
+graph TD
+    W0["Contract wave: verbs registered, rundir, ulid, glob, session reader, record types, loop fixtures, probe divergences"]
+    subgraph W1["Wave 1 — parallel"]
+        T6BQ1[T6BQ1 store, fold, list, show, proceed, park]
+        T6BQ4[T6BQ4 track verbs]
+        T6BQ5[T6BQ5 statusline and spend]
+        T6BQ7[T6BQ7 config v7]
+    end
+    subgraph W2["Wave 2 — parallel"]
+        T6BQ2[T6BQ2 class]
+        T6BQ3[T6BQ3 answers]
+        T6BQ11[T6BQ11 handoff and kb]
+        T6BQ12[T6BQ12 guard rule H]
+    end
+    subgraph W3["Wave 3"]
+        T6BQ6[T6BQ6 ledger, late answers, check, add]
+    end
+    subgraph W4["Wave 4 — parallel"]
+        T6BQ8[T6BQ8 worktree commit]
+        T6BQ9[T6BQ9 next, brief, width]
+        T6BQ10[T6BQ10 goal]
+    end
+    W0 --> T6BQ1 & T6BQ4 & T6BQ5 & T6BQ7
+    T6BQ7 --> T6BQ2
+    T6BQ1 --> T6BQ3
+    T6BQ4 --> T6BQ11
+    T6BQ1 --> T6BQ12
+    T6BQ1 --> T6BQ6
+    T6BQ2 --> T6BQ6
+    T6BQ3 --> T6BQ6
+    T6BQ4 --> T6BQ6
+    T6BQ6 --> T6BQ8
+    T6BQ6 --> T6BQ9
+    T6BQ6 --> T6BQ10
+    T6BQ2 --> T6BQ10
+    T6BQ4 --> T6BQ10
+    T6BQ5 --> T6BQ10

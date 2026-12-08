@@ -1,0 +1,72 @@
+@layer hex {
+  /* hex-decision: open, proceeded, answered and expired decisions. */
+  hex-decision {
+    display: block;
+    margin: var(--sp-4) 0;
+    padding: 10px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--c, var(--mute));
+  }
+
+  hex-decision p {
+    margin: 0 0 8px;
+  }
+
+  hex-decision .glyph {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+    color: var(--ink);
+  }
+
+  hex-decision .glyph::before {
+    color: var(--c);
+  }
+
+  hex-decision [role="group"]:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+  }
+
+  /* An answered decision keeps its answer line; the buttons have done their work. */
+  hex-decision[data-s="answered"] [role="group"] {
+    display: none;
+  }
+
+  hex-decision [data-field="answer"] {
+    color: var(--ink-2);
+  }
+
+  /* The word and the mark sit on a filled button, so they take its text colour. */
+  hex-decision .btn .rec {
+    color: inherit;
+    font: 600 var(--fs-1) / 1 var(--font-sans);
+  }
+
+  hex-decision .note {
+    margin: 8px 0 0;
+    padding: 6px 8px;
+    color: var(--ink);
+    background: var(--sunk);
+    border-inline-start: 2px solid var(--brass);
+  }
+
+  /* A one-way decision is ratified on the gate's page; answer buttons never show. */
+  hex-decision[data-class="one_way"] [role="group"] {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    hex-decision {
+      border-color: CanvasText;
+    }
+
+    hex-decision .btn .rec::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}

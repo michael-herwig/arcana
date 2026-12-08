@@ -1,0 +1,219 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [
+    {
+      "path": ".agents/discussions/a-handed-off.md",
+      "state": "handed-off \u2192 architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/b-parked.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/c-no-state.md",
+      "state": null,
+      "state_word": null,
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/d-line15.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/e-line16.md",
+      "state": null,
+      "state_word": null,
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/f-nbsp.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/g-double-space.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/h-updated.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/i-plan.md",
+      "state": "handed-off \u2192 plan",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/j-blank.md",
+      "state": "",
+      "state_word": null,
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/k-indented.md",
+      "state": null,
+      "state_word": null,
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/l-lowercase.md",
+      "state": null,
+      "state_word": null,
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/m-first-wins.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/n-active-word.md",
+      "state": "active (resumed)",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/o-activeish.md",
+      "state": "inactive",
+      "state_word": "inactive",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/p-middot.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/q-tight-middot.md",
+      "state": "active\u00b7Updated",
+      "state_word": "active\u00b7Updated",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/r-trailing-space.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "8529bb3c7a060ddc5af9923d77fbbda785206a77",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 18,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "command": "worktree merge-order",
+  "feature": null,
+  "order": [],
+  "chains": [],
+  "errors": [
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/none.md",
+      "line": null,
+      "message": "plan file not found"
+    }
+  ]
+}

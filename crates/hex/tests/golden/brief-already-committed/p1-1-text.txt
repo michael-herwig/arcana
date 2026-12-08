@@ -1,0 +1,1 @@
+hex brief: step P1.1 is already committed (8e74d54eb1b7a673beb335d4108cb44c5d5f9104). Return {"status": "done", "sha": "8e74d54eb1b7a673beb335d4108cb44c5d5f9104", "note": "already committed"} and do nothing else.

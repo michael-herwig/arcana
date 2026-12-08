@@ -1,0 +1,14 @@
+classDiagram
+  accTitle: Record model with notes
+  accDescr: A record holds blocks; two notes explain the model.
+  class Record {
+    +path: String
+    +blocks() Vec~Block~
+  }
+  class Block {
+    <<interface>>
+    +id() String
+  }
+  Record "1" *-- "many" Block
+  note for Record "One Markdown file under .agents"
+  note "Blocks keep their ids across edits"

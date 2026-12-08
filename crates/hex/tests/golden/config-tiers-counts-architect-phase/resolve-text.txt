@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  tiers = {"hex-architect": {"medium": {"inherits": null, "counts": {"Reason & Design.architect": 1}, "overlays": {}}}} (block, line 10)

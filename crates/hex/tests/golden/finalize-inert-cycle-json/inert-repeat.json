@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "finalize inert",
+  "branch": "feat",
+  "from": "backup/feat-pre-finalize",
+  "to": "backup/feat-80e59b2",
+  "sha": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "changed": true,
+  "command_line": "git branch -m backup/feat-pre-finalize backup/feat-80e59b2"
+}

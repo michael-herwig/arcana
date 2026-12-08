@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "builder", "when": null, "skills": null, "phase": null, "line": 12}] (block, line 11)
+  warning: [config-key] Error: unknown key 'perspectives.always[0].whenn'. Fix: valid rule keys: role, when, skills, phase.

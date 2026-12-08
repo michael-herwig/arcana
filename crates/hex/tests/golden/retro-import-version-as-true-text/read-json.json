@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-6ab9f1eb.json",
+      "entry": {
+        "artifact": "project",
+        "kind": "pitfall",
+        "scope": "project",
+        "source": "seed",
+        "tell": "the observable tell",
+        "ts": "2026-01-01T00:00:00Z",
+        "v": 1,
+        "what": "what happened"
+      }
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,153 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "budget-description",
+      "path": "hex/hex-folded/SKILL.md",
+      "line": 2,
+      "message": "description is 1199 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-literal/SKILL.md",
+      "line": 2,
+      "message": "description is 1199 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-long/SKILL.md",
+      "line": 3,
+      "message": "description is 1025 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-loop/SKILL.md",
+      "line": 3,
+      "message": "description is 301 characters, cap 300"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-quoted/SKILL.md",
+      "line": 3,
+      "message": "description is 1025 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-single/SKILL.md",
+      "line": 3,
+      "message": "description is 1025 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/hex-spaces/SKILL.md",
+      "line": 3,
+      "message": "description is 1201 characters, cap 1024"
+    },
+    {
+      "check": "budget-description",
+      "path": "hex/agents/long.md",
+      "line": 3,
+      "message": "description is 1025 characters, cap 1024"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-exact": {
+        "lines": 5,
+        "tokens": 265,
+        "description_chars": 1024,
+        "bare_never": 0
+      },
+      "hex-folded": {
+        "lines": 6,
+        "tokens": 309,
+        "description_chars": 1199,
+        "bare_never": 0
+      },
+      "hex-keep": {
+        "lines": 7,
+        "tokens": 12,
+        "description_chars": 3,
+        "bare_never": 0
+      },
+      "hex-literal": {
+        "lines": 6,
+        "tokens": 309,
+        "description_chars": 1199,
+        "bare_never": 0
+      },
+      "hex-long": {
+        "lines": 5,
+        "tokens": 265,
+        "description_chars": 1025,
+        "bare_never": 0
+      },
+      "hex-loop": {
+        "lines": 5,
+        "tokens": 84,
+        "description_chars": 301,
+        "bare_never": 0
+      },
+      "hex-loopok": {
+        "lines": 5,
+        "tokens": 84,
+        "description_chars": 300,
+        "bare_never": 0
+      },
+      "hex-nodesc": {
+        "lines": 4,
+        "tokens": 6,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-nofront": {
+        "lines": 2,
+        "tokens": 261,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-quoted": {
+        "lines": 5,
+        "tokens": 266,
+        "description_chars": 1025,
+        "bare_never": 0
+      },
+      "hex-single": {
+        "lines": 5,
+        "tokens": 266,
+        "description_chars": 1025,
+        "bare_never": 0
+      },
+      "hex-spaces": {
+        "lines": 5,
+        "tokens": 310,
+        "description_chars": 1201,
+        "bare_never": 0
+      },
+      "hex-unclosed": {
+        "lines": 3,
+        "tokens": 262,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-wide": {
+        "lines": 5,
+        "tokens": 159,
+        "description_chars": 600,
+        "bare_never": 0
+      }
+    },
+    "contract_ids": 0
+  }
+}

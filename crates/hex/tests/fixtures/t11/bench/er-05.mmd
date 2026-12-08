@@ -1,0 +1,34 @@
+erDiagram
+    %% ladder: 5 entities of three attributes, 7 relationships
+    E0 {
+        string a
+        string b
+        string c
+    }
+    E1 {
+        string a
+        string b
+        string c
+    }
+    E2 {
+        string a
+        string b
+        string c
+    }
+    E3 {
+        string a
+        string b
+        string c
+    }
+    E4 {
+        string a
+        string b
+        string c
+    }
+    E0 ||--o{ E1 : r0
+    E1 ||--o{ E2 : r1
+    E2 ||--o{ E3 : r2
+    E3 ||--o{ E4 : r3
+    E4 ||--o{ E0 : r4
+    E0 ||--o{ E2 : r5
+    E1 ||--o{ E0 : r6

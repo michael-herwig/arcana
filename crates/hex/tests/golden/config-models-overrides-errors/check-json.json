@@ -1,0 +1,40 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "models.overrides.wizard",
+      "message": "Error: unknown role 'wizard' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "models.overrides.reviewer",
+      "message": "Error: 'huge' is not a model class. Fix: use one of light, standard, standard-high, deep; this override was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "models.overrides.builder",
+      "message": "Error: '3' is not a model class. Fix: use one of light, standard, standard-high, deep; this override was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "models.overrides.architect",
+      "message": "Error: key 'models.overrides.architect' is a map, not a value. Fix: write a single value; the default stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 4,
+    "warnings": 0
+  }
+}

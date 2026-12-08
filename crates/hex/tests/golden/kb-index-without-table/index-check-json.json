@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "a.md",
+      "date": "2026-11-27",
+      "status": "current"
+    }
+  ],
+  "errors": [
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for a.md"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+plan commit: nothing to commit
+  skipped .agents/plans/p.md: untracked: stays uncommitted
+  skipped .agents/memory/hex.md: untracked: stays uncommitted

@@ -1,0 +1,27 @@
+route	request path (raw, as sent)	expect	why
+r	/r/paths/ok.md	allow	regular md under root
+r	/r/paths/sub/nested.md	allow	nested regular md
+f	/f/paths/pic.svg	allow	image, content type from extension
+r	/r/paths/notes.txt	refuse	not .md
+f	/f/paths/notes.txt	refuse	not an image extension
+r	/r/paths/%2e%2e/ok.md	refuse	encoded dot-dot segment
+r	/r/paths/../ok.md	refuse	dot-dot segment
+r	/r/paths%2Fok.md	refuse	encoded separator
+r	/r/paths%5Cok.md	refuse	encoded backslash
+r	/r/paths\ok.md	refuse	backslash
+r	/r/paths/ok.md%00	refuse	NUL
+r	/r/paths/ok.md::$DATA	refuse	colon (NTFS stream)
+r	/r/paths/C:/ok.md	refuse	colon
+r	/r/PATHS~1/ok.md	refuse	tilde followed by a digit (8.3 name)
+r	/r/paths//ok.md	refuse	empty segment
+r	/r/%252e%252e/ok.md	not-found	decoded once: a literal %2e%2e segment, not a dot-dot, no such file
+r	/r/paths/link-to-ok.md	refuse	symlink to a regular file
+r	/r/paths/link-outside.md	refuse	symlink out of the root
+r	/r/paths/link-dir/nested.md	refuse	path through a symlinked directory
+f	/f/paths/link-pic.svg	refuse	symlink image
+r	/r/paths/missing.md	not-found	absent file
+r	/r/.git/HEAD	refuse	under .git/ (also not .md)
+r	/r/.git/notes.md	refuse	built at test time: md file under .git/
+r	/r/paths/ignored.md	refuse	built at test time: file git ignores
+r	/r/paths/fifo.md	refuse	built at test time: non-regular file
+r	/r/paths/	refuse	directory

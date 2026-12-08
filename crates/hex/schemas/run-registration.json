@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registration",
+  "description": "`console/servers/<server id>.json`: how a hook, the spine or the gate finds a live server.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "server_id": {
+      "description": "The server's id.",
+      "type": "string"
+    },
+    "epoch": {
+      "description": "A ULID string naming this run of the server.",
+      "type": "string"
+    },
+    "pid": {
+      "description": "The server's process id.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "ancestry": {
+      "description": "Up to 8 ancestor processes.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ancestor"
+      }
+    },
+    "port": {
+      "description": "The loopback port.",
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "hook_secret": {
+      "description": "The secret command hooks send in `X-Hex-Hook`.",
+      "type": "string"
+    },
+    "worktree": {
+      "description": "The worktree root.",
+      "type": "string"
+    },
+    "common_dir": {
+      "description": "The git common directory.",
+      "type": "string"
+    },
+    "session_id": {
+      "description": "The Claude session id once known.",
+      "type": "string"
+    },
+    "client": {
+      "description": "The client, once it has initialised.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClientInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "started": {
+      "description": "RFC 3339 UTC start time.",
+      "type": "string"
+    },
+    "api": {
+      "description": "Interface versions.",
+      "$ref": "#/$defs/ApiVersions"
+    }
+  },
+  "required": [
+    "server_id",
+    "epoch",
+    "pid",
+    "ancestry",
+    "port",
+    "hook_secret",
+    "worktree",
+    "common_dir",
+    "session_id",
+    "started",
+    "api"
+  ],
+  "$defs": {
+    "Ancestor": {
+      "description": "One process of a server's ancestry.",
+      "type": "object",
+      "properties": {
+        "pid": {
+          "description": "The process id.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "start_time": {
+          "description": "Start time in seconds since the epoch, to tell a reused pid.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "pid",
+        "start_time"
+      ]
+    },
+    "ClientInfo": {
+      "description": "The client that started the server.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Client name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Client version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ]
+    },
+    "ApiVersions": {
+      "description": "Versions of the three interfaces a server speaks.",
+      "type": "object",
+      "properties": {
+        "ws": {
+          "description": "WebSocket protocol.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "hook": {
+          "description": "Hook ingest.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "gate": {
+          "description": "Gate routes.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ws",
+        "hook",
+        "gate"
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

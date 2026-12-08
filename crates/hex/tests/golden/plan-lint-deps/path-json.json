@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-deps",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "duplicate pipeline id P4"
+    },
+    {
+      "check": "plan-deps",
+      "path": ".agents/plans/p.md",
+      "line": 13,
+      "message": "pipeline P2 depends on unknown 'P9'"
+    }
+  ],
+  "warnings": [
+    {
+      "check": "plan-wave",
+      "path": ".agents/plans/p.md",
+      "line": 14,
+      "message": "pipeline P3: Wave 2, computed 3"
+    }
+  ],
+  "counts": {
+    "plans": 1,
+    "pipelines": 5
+  }
+}

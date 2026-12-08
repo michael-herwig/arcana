@@ -1,0 +1,6 @@
+Verdict: Needs Work (1 finding(s) at high or warn)
+Findings: block 0 · high 0 · warn 1 · suggest 0 · ungraded 0 · deferred 1
+Gate: none · Convergence: none · Sources completed: 1
+Finder: none
+Adversary: 0 of 0 ran
+- src/a.py:5 — "name the result" (finder)

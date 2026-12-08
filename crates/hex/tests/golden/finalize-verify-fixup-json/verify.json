@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "command": "finalize verify-series",
+  "branch": "feat",
+  "target": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "armed": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "checks": [
+    {
+      "id": "armed",
+      "passed": true
+    },
+    {
+      "id": "tree",
+      "passed": null
+    },
+    {
+      "id": "diff",
+      "passed": true
+    },
+    {
+      "id": "authors",
+      "passed": true
+    },
+    {
+      "id": "no-fixups",
+      "passed": false,
+      "detail": "subjects: ['fixup! feat: squashed']"
+    },
+    {
+      "id": "trailers",
+      "passed": true
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "pyproject.toml",
+      "line": 10,
+      "summary": "django was an exact pin (==4.2.0) and is now ~4.2.",
+      "evidence": "@@ -7,4 +7,4 @@ dependencies = [\n [tool.poetry.dependencies]\n python = \"^3.9\"\n requests = \"2.31.0\"\n-django = \"==4.2.0\"\n+django = \"~4.2\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "django = \"~4.2\"",
+      "fingerprint": "349a0123cf44c80e"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-42ff00a8c018"
+}

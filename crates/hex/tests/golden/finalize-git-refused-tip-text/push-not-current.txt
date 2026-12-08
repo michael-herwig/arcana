@@ -1,0 +1,1 @@
+refused: only the branch finalize runs on may be pushed (`feat`), not `other`

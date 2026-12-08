@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "command": "plan lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "plan-marks",
+      "path": ".agents/plans/p.md",
+      "line": null,
+      "message": "3 pipelines marked hard (P1, P2, P3); at most one in four"
+    }
+  ],
+  "counts": {
+    "plans": 1,
+    "pipelines": 8
+  }
+}

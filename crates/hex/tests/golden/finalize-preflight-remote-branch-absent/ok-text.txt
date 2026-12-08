@@ -1,0 +1,1 @@
+preflight ok: feat onto main (trunk), rung local-only, pin none

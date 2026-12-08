@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "command": "worktree reap",
+  "removed": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p1",
+      "branch": "hex/p--p1"
+    }
+  ],
+  "kept": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p4",
+      "branch": "hex/p--p4",
+      "reason": "incomplete: steps not done"
+    }
+  ],
+  "marked": [
+    "P1"
+  ]
+}

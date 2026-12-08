@@ -1,0 +1,124 @@
+<section id="g-trade-offs" aria-labelledby="g-trade-offs-h">
+<h2 id="g-trade-offs-h">trade-offs</h2>
+<p>A list of Effect, Pro, Con, Cost, Risk, Neutral, Consequence and Touches items, each with a glyph and its lead word, in authored order.</p>
+</section>
+<section id="g-explorer" aria-labelledby="g-explorer-h">
+<h2 id="g-explorer-h">explorer</h2>
+<p>A choice as a list of options beside one panel per option: a radio group while open, view-only vertical tabs once answered.</p>
+</section>
+<section id="g-outcome" aria-labelledby="g-outcome-h">
+<h2 id="g-outcome-h">outcome</h2>
+<p>The card for the decision outcome: the chosen option linked to its panel, the rationale and the option's first preview.</p>
+</section>
+<section id="g-ledger" aria-labelledby="g-ledger-h">
+<h2 id="g-ledger-h">ledger</h2>
+<p>The consequences as Gains, Costs and Risks columns, with the confirmation and reversibility rows.</p>
+</section>
+<section id="g-contract-card" aria-labelledby="g-contract-card-h">
+<h2 id="g-contract-card-h">contract-card</h2>
+<p>One card per contract with its coverage line, and one row per scenario with a test pill.</p>
+</section>
+<section id="g-clarify" aria-labelledby="g-clarify-h">
+<h2 id="g-clarify-h">clarify</h2>
+<p>An open question with a recommended answer as a small choice: accept the recommendation or write another answer.</p>
+<div class="panel" id="ex-clarify-panel" data-path="records/adr-clarify.md">
+<div class="panel-head"><h3>Two open markers</h3></div>
+<section class="derived overview" id="ex-clarify-decisions" data-proj="skip" aria-labelledby="ex-clarify-decisions-h">
+<h2 id="ex-clarify-decisions-h" tabindex="-1">Decisions in this record</h2>
+<table><caption>Questions that wait for you</caption><thead><tr><th scope="col">Question</th><th scope="col">State</th><th scope="col">Answer</th></tr></thead><tbody>
+<tr><th scope="row"><a href="#ex-clarify-1">Clarify: does the console show the rung as none or hide the wake row?</a></th><td><span class="state"><span aria-hidden="true">&#9670;</span> Needs you</span></td><td>rec. show none</td></tr>
+<tr><th scope="row"><a href="#ex-clarify-2">Clarify: which timeout does the wait call use?</a></th><td><span class="state"><span aria-hidden="true">&#9670;</span> Needs you</span></td><td>rec. 9 seconds</td></tr>
+</tbody></table>
+<footer><a href="#ex-adr-comments">0 open threads</a> <button type="button" class="btn btn-g" data-act="clarify.accept-all" data-count="2">Accept all 2 recommendations</button></footer>
+</section>
+<hex-choice id="ex-clarify-1" class="clarify" data-block="ex-clarify-1" data-proj="skip" data-q="does-the-console-show-the-rung-as-none-or-hide-the-wake-row" data-sig="a1"><form data-act="choose"><fieldset><legend>Clarify: does the console show the rung as none or hide the wake row?</legend><div class="ex"><div class="list"><hex-option value="accept" recommended id="ex-clarify-1-1"><label><kbd aria-hidden="true" data-proj="skip">1</kbd> <input type="radio" name="ex-clarify-1" value="accept"> <span class="ttl">Accept recommendation: show none</span> <span class="rec">recommended</span></label></hex-option><div class="other-row" id="ex-clarify-1-other"><label><input type="radio" name="ex-clarify-1" value="other"> <span class="ttl" data-proj="skip">Other, explain</span></label></div><div class="bar"><span class="pick" data-proj="skip">Your pick: none</span> <button type="submit" class="btn btn-p" data-proj="skip">Send</button> <button type="button" class="btn" data-act="accept" data-value="accept" data-proj="skip">Accept (a)</button></div></div><div class="view"><p class="cap" data-proj="skip">Showing the recommended option. Not picked.</p><section class="panel" id="ex-clarify-1-1-panel" role="region" aria-labelledby="ex-clarify-1-1-h" data-opt="accept"><h3 id="ex-clarify-1-1-h">Accept recommendation: show none</h3><p class="summary">the owner sees why nothing wakes.</p></section><section class="panel other" id="ex-clarify-1-other-panel" role="region" aria-labelledby="ex-clarify-1-other-h" data-opt="other"><h3 id="ex-clarify-1-other-h" data-proj="skip">Other, explain</h3><label for="ex-clarify-1-other-note" data-proj="skip">Your answer in words</label><textarea id="ex-clarify-1-other-note" name="note" rows="4" maxlength="2000"></textarea></section></div></div></fieldset></form></hex-choice>
+<hex-choice id="ex-clarify-2" class="clarify" data-block="ex-clarify-2" data-proj="skip" data-q="which-timeout-does-the-wait-call-use" data-sig="b1"><form data-act="choose"><fieldset><legend>Clarify: which timeout does the wait call use?</legend><div class="ex"><div class="list"><hex-option value="accept" recommended id="ex-clarify-2-1"><label><kbd aria-hidden="true" data-proj="skip">1</kbd> <input type="radio" name="ex-clarify-2" value="accept"> <span class="ttl">Accept recommendation: 9 seconds</span> <span class="rec">recommended</span></label></hex-option><div class="other-row" id="ex-clarify-2-other"><label><input type="radio" name="ex-clarify-2" value="other"> <span class="ttl" data-proj="skip">Other, explain</span></label></div><div class="bar"><span class="pick" data-proj="skip">Your pick: none</span> <button type="submit" class="btn btn-p" data-proj="skip">Send</button> <button type="button" class="btn" data-act="accept" data-value="accept" data-proj="skip">Accept (a)</button></div></div><div class="view"><p class="cap" data-proj="skip">Showing the recommended option. Not picked.</p><section class="panel" id="ex-clarify-2-1-panel" role="region" aria-labelledby="ex-clarify-2-1-h" data-opt="accept"><h3 id="ex-clarify-2-1-h">Accept recommendation: 9 seconds</h3></section><section class="panel other" id="ex-clarify-2-other-panel" role="region" aria-labelledby="ex-clarify-2-other-h" data-opt="other"><h3 id="ex-clarify-2-other-h" data-proj="skip">Other, explain</h3><label for="ex-clarify-2-other-note" data-proj="skip">Your answer in words</label><textarea id="ex-clarify-2-other-note" name="note" rows="4" maxlength="2000"></textarea></section></div></div></fieldset></form></hex-choice>
+</div>
+</section>
+<section id="g-timeline" aria-labelledby="g-timeline-h">
+<h2 id="g-timeline-h">timeline</h2>
+<p>The amendments and changelog rows of a record, newest first.</p>
+</section>
+<section id="g-decisions" aria-labelledby="g-decisions-h">
+<h2 id="g-decisions-h">decisions</h2>
+<p>The overview of every question a record holds, each with a state word and mark, an answer and a link to where it is decided.</p>
+</section>
+<section id="g-slot-ruler" aria-labelledby="g-slot-ruler-h">
+<h2 id="g-slot-ruler-h">slot-ruler</h2>
+<p>One link per template slot of an ADR, in template order, each with a glyph and a state word.</p>
+</section>
+<section id="g-slot-empty" aria-labelledby="g-slot-empty-h">
+<h2 id="g-slot-empty-h">slot-empty</h2>
+<p>The placeholder for a required slot that is not filled: its instruction and a button that asks the agent to fill it.</p>
+</section>
+<section id="g-contract-index" aria-labelledby="g-contract-index-h">
+<h2 id="g-contract-index-h">contract-index</h2>
+<p>The table that opens the Contracts slot: id, title, group, coverage and scenario count.</p>
+<div class="panel" id="ex-nav-panel">
+<article id="ex-nav-record" class="adr-page" data-topic="record" data-path="records/adr-nav.md" data-key="records/adr-nav.md">
+<div class="strip"><button type="button" class="btn" data-act="contents.open" data-proj="skip">Contents</button></div>
+<h2 id="ex-nav-context">Context</h2>
+<p>The slots of this record are its second level headings.</p>
+<h2 id="ex-nav-contracts">Contracts</h2>
+<section class="derived contract-index" data-block="derived-contract-index" data-proj="skip" role="region" aria-label="Nav contract index" tabindex="0"><p><button type="button" class="btn btn-g" data-act="groups.open-all">Open all groups</button></p></section>
+<section class="derived contracts" data-block="derived-contracts" data-proj="skip" aria-label="Nav contract cards">
+<details class="group"><summary>Alpha group (2 contracts)</summary><article class="contract-card" id="ex-nav-c-1"><h3>C-1 First rule</h3></article><article class="contract-card" id="ex-nav-c-2"><h3>C-2 Second rule</h3></article></details>
+<details class="group"><summary>Beta group (1 contract)</summary><article class="contract-card" id="ex-nav-c-3"><h3>C-3 Third rule</h3></article></details>
+</section>
+<h2 id="ex-nav-scenarios">Scenarios</h2>
+<section class="derived scenarios" data-block="derived-scenarios" data-proj="skip" aria-label="Nav scenario rows">
+<article class="scenario-row" id="ex-nav-s-1"><h3>S-1</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-2"><h3>S-2</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-3"><h3>S-3</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-4"><h3>S-4</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-5"><h3>S-5</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-6"><h3>S-6</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-7"><h3>S-7</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-8"><h3>S-8</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-9"><h3>S-9</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-10"><h3>S-10</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-11"><h3>S-11</h3><p>Given a record</p></article>
+<article class="scenario-row" id="ex-nav-s-12"><h3>S-12</h3><p>Given a record</p></article>
+<details><summary>Show all 13 scenarios</summary><article class="scenario-row" id="ex-nav-s-13"><h3>S-13</h3><p>Given a record</p></article></details>
+</section>
+<h2 id="ex-nav-changelog">Changelog</h2>
+<p>The last slot.</p>
+</article>
+</div>
+</section>
+<section id="g-adr-page" aria-labelledby="g-adr-page-h">
+<h2 id="g-adr-page-h">adr-page</h2>
+<p>The example ADR page in its one column: header, strip, decisions overview, slot ruler and the slots in authored order.</p>
+<div class="panel" id="ex-adr-panel">
+<article id="ex-adr" class="adr-page" data-path="records/adr-example.md" data-topic="record" data-key="records/adr-example.md">
+<hex-record-header id="ex-adr-header" data-path="records/adr-example.md">
+<nav aria-label="Breadcrumb"><ol><li><a href="#g-adr-page">Records</a></li><li aria-current="page">ADR: idle wake rung for the console</li></ol></nav>
+<h3>ADR: idle wake rung for the console</h3>
+<p><span class="chip">adr</span> <hex-pill state="pending" data-s="pending">Proposed</hex-pill> <span>Updated 2026-12-06</span></p>
+<dl><dt>Needs you</dt><dd data-readout="needs-you"><a class="chip chip-ask" href="#g-hex-inbox">2 need you</a></dd><dt>Date</dt><dd>2026-12-05</dd><dt>Deciders</dt><dd>the owner, /hex-architect</dd></dl>
+</hex-record-header>
+<div class="strip" data-proj="skip"><a class="chip chip-ask" href="#ex-adr-decisions">Needs you: 2</a> <button type="button" class="btn btn-g" data-act="contents.open">Contents</button> <span class="chip door">Two-way door</span> <span class="chip">Related: 0030 (amends C-3055 and C-3059)</span> <a class="chip" href="#ex-adr-comments">Comments &middot; 0 open</a> <span class="pill" data-s="info">Amended 2026-12-05</span></div>
+<h2 id="ex-adr-title">ADR: idle wake rung for the console</h2>
+<section class="derived overview" id="ex-adr-decisions" data-proj="skip" aria-labelledby="ex-adr-decisions-h"><h2 id="ex-adr-decisions-h" tabindex="-1">Decisions in this record</h2><table><caption>Questions that wait for you</caption><thead><tr><th scope="col">Question</th><th scope="col">State</th><th scope="col">Answer</th></tr></thead><tbody><tr><th scope="row"><a href="#ex-adr-rung">Which idle wake rung does the console use in v1?</a></th><td><span class="state"><span aria-hidden="true">&#9670;</span> Needs you</span></td><td>rec. I2 wait call</td></tr><tr><th scope="row"><a href="#ex-adr-fallback">On a platform with no passing run, what is idle_rung?</a></th><td><span class="state"><span aria-hidden="true">&#9670;</span> Needs you</span></td><td>rec. None</td></tr></tbody></table><details><summary>Decided here: 2 (agent defaults: 2)</summary><table><caption>Decided and defaulted questions</caption><thead><tr><th scope="col">Question</th><th scope="col">State</th><th scope="col">Answer</th></tr></thead><tbody><tr><th scope="row"><a href="#ex-adr-sub">Wake row</a></th><td><span class="state"><span aria-hidden="true">&#9675;</span> Agent default</span></td><td>shown as none</td></tr><tr><th scope="row"><a href="#ex-adr-sub">Probe cadence</a></th><td><span class="state"><span aria-hidden="true">&#9675;</span> Agent default</span></td><td>each client upgrade</td></tr></tbody></table></details><footer><a href="#ex-adr-comments">0 open threads</a></footer></section>
+<nav class="derived slots" data-proj="skip" aria-label="Slots"><details open><summary>Slots: 4 filled, 1 not filled</summary><ol><li><a href="#ex-adr-context">Context</a> <span aria-hidden="true">&#10003;</span> <span class="word">filled</span></li><li><a href="#ex-adr-options">Considered Options</a> <span aria-hidden="true">&#10003;</span> <span class="word">filled</span></li><li><a href="#ex-adr-outcome">Decision Outcome</a> <span aria-hidden="true">&#10003;</span> <span class="word">filled</span></li><li><a href="#ex-adr-slot-validation">Validation</a> <span aria-hidden="true">&#9675;</span> <span class="word">not filled</span></li><li><a href="#ex-adr-changelog">Changelog</a> <span aria-hidden="true">&#10003;</span> <span class="word">filled</span></li></ol></details></nav>
+<h2 id="ex-adr-context">Context</h2>
+<p>P-1 failed: no wake in 10 runs. The hook launcher of grim never exits 2 and discards stderr, so an <code>asyncRewake</code> entry cannot wake a session. P-2 passed: 10 of 10 wakes and 10 of 10 re-arms, p95 84 ms against 5 s, and the console reads the result before it shows any rung to the owner.</p>
+<h2 id="ex-adr-options">Considered Options</h2>
+<hex-choice id="ex-adr-rung" data-key="ex-adr-rung" tabindex="-1" label="Which idle wake rung does the console use in v1?"><form data-act="choose"><fieldset><legend>Which idle wake rung does the console use in v1?</legend><div class="ex"><div class="list"><hex-option value="i1" effort="M" door="two-way" id="ex-adr-rung-1"><label><kbd aria-hidden="true" data-proj="skip">1</kbd> <input type="radio" name="ex-adr-rung" value="i1" aria-describedby="ex-adr-rung-1-sum"> <span class="ttl">I1 Stop hook rewake</span> <span class="sum" id="ex-adr-rung-1-sum" data-proj="skip">A Stop hook exits 2 and its stderr wakes the idle session.</span> <span class="chip" data-proj="skip">Effort M</span></label></hex-option><hex-option value="i2" recommended effort="S" door="two-way" id="ex-adr-rung-2"><label><kbd aria-hidden="true" data-proj="skip">2</kbd> <input type="radio" name="ex-adr-rung" value="i2" aria-describedby="ex-adr-rung-2-sum"> <span class="ttl">I2 wait call</span> <span class="sum" id="ex-adr-rung-2-sum" data-proj="skip">The model holds one wait call open; a new inbox item ends it.</span> <span class="rec">recommended</span> <span class="chip" data-proj="skip">Effort S</span></label></hex-option><div class="other-row" id="ex-adr-rung-other"><label><input type="radio" name="ex-adr-rung" value="other"> <span class="ttl" data-proj="skip">Other, explain</span></label></div><div class="bar"><span class="pick" data-proj="skip">Your pick: none</span> <button type="submit" class="btn btn-p" data-proj="skip">Send</button> <button type="button" class="btn" data-act="accept" data-value="i2" data-proj="skip">Accept I2 wait call (a)</button></div></div><div class="view"><p class="cap" data-proj="skip">Showing the recommended option. Not picked.</p><section class="panel" id="ex-adr-rung-1-panel" role="region" aria-labelledby="ex-adr-rung-1-h" data-opt="i1"><h3 id="ex-adr-rung-1-h">I1 Stop hook rewake</h3><p class="summary">A Stop hook exits 2 and its stderr wakes the idle session.</p><section class="facet f-con"><h4 data-proj="skip">Costs</h4><ul><li>P-1 had no wake in 10 runs; blocked on a grim change.</li></ul></section></section><section class="panel" id="ex-adr-rung-2-panel" role="region" aria-labelledby="ex-adr-rung-2-h" data-opt="i2"><h3 id="ex-adr-rung-2-h">I2 wait call</h3><p class="summary">The model holds one wait call open; a new inbox item ends it.</p><section class="facet f-effect"><h4 data-proj="skip">What changes for you</h4><ul><li>an idle session answers within one second of an inbox item.</li></ul></section><div class="pv" role="region" tabindex="0" aria-label="Preview of I2 wait call"><figure class="code"><figcaption data-proj="skip"><span class="title">hex.md</span> <span class="lang">toml</span> <span class="count">2 lines</span></figcaption><div class="scroll" role="region" tabindex="0" aria-label="Code: hex.md, toml, 2 lines"><pre><code class="language-toml"><span class="l">[console]
+</span><span class="l hl">idle_rung = &quot;wait_call&quot;
+</span></code></pre></div></figure></div><section class="facet f-pro"><h4 data-proj="skip">Gains</h4><ul><li>P-2 woke 10 of 10 runs and re-armed 10 of 10.</li></ul></section></section><section class="panel other" id="ex-adr-rung-other-panel" role="region" aria-labelledby="ex-adr-rung-other-h" data-opt="other"><h3 id="ex-adr-rung-other-h" data-proj="skip">Other, explain</h3><label for="ex-adr-rung-other-note" data-proj="skip">Your answer in words</label><textarea id="ex-adr-rung-other-note" name="note" rows="4" maxlength="2000"></textarea></section></div></div></fieldset></form></hex-choice>
+<hex-choice id="ex-adr-fallback" data-key="ex-adr-fallback" tabindex="-1" label="On a platform with no passing run, what is idle_rung?"><form data-act="choose"><fieldset><legend>On a platform with no passing run, what is idle_rung?</legend><div class="ex"><div class="list"><hex-option value="a" recommended id="ex-adr-fallback-1"><label><kbd aria-hidden="true" data-proj="skip">1</kbd> <input type="radio" name="ex-adr-fallback" value="a"> <span class="ttl">None</span> <span class="rec">recommended</span></label></hex-option><hex-option value="b" id="ex-adr-fallback-2"><label><kbd aria-hidden="true" data-proj="skip">2</kbd> <input type="radio" name="ex-adr-fallback" value="b"> <span class="ttl">Wait call</span></label></hex-option><div class="bar"><span class="pick" data-proj="skip">Your pick: none</span> <button type="submit" class="btn btn-p" data-proj="skip">Send</button> <button type="button" class="btn" data-act="accept" data-value="a" data-proj="skip">Accept None (a)</button></div></div><div class="view"><p class="cap" data-proj="skip">Showing the recommended option. Not picked.</p><section class="panel" id="ex-adr-fallback-1-panel" role="region" aria-labelledby="ex-adr-fallback-1-h" data-opt="a"><h3 id="ex-adr-fallback-1-h">None</h3><p class="summary">The row reads none.</p></section><section class="panel" id="ex-adr-fallback-2-panel" role="region" aria-labelledby="ex-adr-fallback-2-h" data-opt="b"><h3 id="ex-adr-fallback-2-h">Wait call</h3><p class="summary">The row tries the wait call anyway.</p></section></div></div></fieldset></form></hex-choice>
+<h2 id="ex-adr-outcome">Decision Outcome</h2>
+<section class="derived outcome" data-proj="skip"><h3>Recommended option</h3><p><a href="#ex-adr-rung">I2 wait call</a></p><div class="option-card"><strong>I2 wait call</strong> The model holds one wait call open; a new inbox item ends it.</div><p>Rationale: It is the only rung with a passing probe and needs no change in grim.</p></section>
+<h3 id="ex-adr-consequences">Consequences</h3>
+<section class="derived ledger" data-proj="skip"><div class="col"><h3>Gains</h3><ul><li>No client flag and no grim change: v1 ships on Linux now.</li></ul></div><div class="col"><h3>Costs</h3><ul><li>The <code>Stop</code> <code>asyncRewake</code> entry is not built in v1.</li></ul></div><div class="col"><h3>Risks</h3><ul><li>A client newer than 2.1.337 may change the 120 s move.</li></ul></div><p class="check">Confirmation: P-2 re-run on each client upgrade.</p></section>
+<h2 id="ex-adr-sub">Sub-choices</h2>
+<table><thead><tr><th scope="col">Axis</th><th scope="col">Chosen</th><th scope="col">Rejected, with reason</th></tr></thead><tbody><tr><td>Wake row</td><td>shown as none</td><td>hidden, the owner cannot see why</td></tr><tr><td>Probe cadence</td><td>each client upgrade</td><td>each run, too slow</td></tr></tbody></table>
+<section class="derived slot-ph" id="ex-adr-slot-validation" tabindex="-1" data-proj="skip"><h2>Validation</h2><span class="pill" data-s="pending">Not filled</span><p>List the checks that prove the decision holds.</p><button type="button" class="btn btn-g" data-act="slot.fill" data-kind="slot" data-target="ex-adr-slot-validation" data-body="Please fill the Validation slot.">Ask the agent to fill</button></section>
+<h2 id="ex-adr-changelog">Changelog</h2>
+<section class="derived timeline" data-proj="skip" aria-label="Timeline"><ol><li><time>2026-12-05</time> Amendment: contract decisions <span class="author">/hex-architect</span></li><li><time>2026-12-05</time> Created <span class="author">the owner</span></li></ol></section>
+<h2 id="ex-adr-comments">Comments</h2>
+<p>No comments yet.</p>
+</article>
+</div>
+</section>

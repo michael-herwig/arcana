@@ -1,0 +1,2 @@
+Error: protected entry 'C:x' is not a safe repo-relative path
+Fix: use repo-relative paths without `..`, quotes or control characters

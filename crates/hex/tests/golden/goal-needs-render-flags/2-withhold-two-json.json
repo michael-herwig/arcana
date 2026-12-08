@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "command": "goal needs",
+  "goal_file": "goal.md",
+  "grants": [
+    {
+      "id": "act:force-push",
+      "group": "grants",
+      "label": "Force-push with lease to the one feature branch.",
+      "state": "withheld",
+      "how": "carried by the paste; withheld with render --withhold force-push",
+      "risk": "rewrites the remote history of that one branch; the lease refuses a branch that moved",
+      "ask": false,
+      "recommended": false
+    },
+    {
+      "id": "act:pr",
+      "group": "grants",
+      "label": "Create or update the one pull request of that branch.",
+      "state": "granted",
+      "how": "carried by the paste; withheld with render --withhold pr",
+      "risk": "publishes the branch for others to see",
+      "ask": true,
+      "recommended": true
+    },
+    {
+      "id": "act:ready",
+      "group": "grants",
+      "label": "Flip that pull request from draft to ready.",
+      "state": "granted",
+      "how": "carried by the paste; withheld with render --withhold ready",
+      "risk": "asks reviewers in and starts the ready-only checks",
+      "ask": true,
+      "recommended": true
+    },
+    {
+      "id": "act:dispatch",
+      "group": "grants",
+      "label": "Dispatch the documented release-grade workflows.",
+      "state": "withheld",
+      "how": "carried by the paste; withheld with render --withhold dispatch",
+      "risk": "spends CI minutes on a deep verification run",
+      "ask": false,
+      "recommended": false
+    },
+    {
+      "id": "issues",
+      "group": "grants",
+      "label": "Open issues on this repository for deferrals and follow-ups.",
+      "state": "withheld",
+      "how": "render --issues (the `issues: on` hint or your words)",
+      "risk": "creates public issues on this repository",
+      "ask": true,
+      "recommended": false
+    }
+  ],
+  "client": [
+    {
+      "id": "allow-rule",
+      "group": "client",
+      "label": "Run the hex spine script without a prompt.",
+      "state": "missing",
+      "how": "add `Bash(<HEX> *)` to permissions.allow in .claude/settings.local.json",
+      "risk": "lets the session run this one script; a wildcard before its path would also run a copy in a checked-out PR",
+      "ask": true,
+      "recommended": true,
+      "rules": [
+        "Bash(<HEX> *)"
+      ],
+      "stop": "running the hex spine"
+    },
+    {
+      "id": "commit",
+      "group": "client",
+      "label": "Stage and commit the goal file and each step without a prompt.",
+      "state": "missing",
+      "how": "add `Bash(git add *)` and `Bash(git commit *)` to permissions.allow in .claude/settings.local.json",
+      "risk": "lets the session create commits in this repository, on the feature branch the paste names",
+      "ask": true,
+      "recommended": true,
+      "rules": [
+        "Bash(git add *)",
+        "Bash(git commit *)"
+      ],
+      "stop": "git add and git commit"
+    },
+    {
+      "id": "driver",
+      "group": "client",
+      "label": "Run the hex-drive workflow without a prompt.",
+      "state": "missing",
+      "how": "add `Workflow(hex-drive)` to permissions.allow in .claude/settings.local.json",
+      "risk": "lets the session start the shipped driver workflow",
+      "ask": true,
+      "recommended": true,
+      "rules": [
+        "Workflow(hex-drive)"
+      ],
+      "stop": "starting Workflow(hex-drive)"
+    },
+    {
+      "id": "mode",
+      "group": "client",
+      "label": "Start the session in an unattended permission mode.",
+      "state": "unknown",
+      "how": "start the client with its unattended mode (Claude Code: --permission-mode, or permissions.defaultMode in a settings file); it cannot be written from here",
+      "risk": "every tool call outside the allow rules runs without a prompt in that mode",
+      "ask": false,
+      "recommended": false,
+      "rules": [],
+      "stop": "any tool call outside the allow rules"
+    },
+    {
+      "id": "guard",
+      "group": "client",
+      "label": "Keep the loop going with the Stop gate of hex-guard.",
+      "state": "unknown",
+      "how": "armed: the paste is a bare pointer; otherwise the paste is a /goal line judged on the transcript",
+      "risk": "the Stop gate blocks the session from ending before `goal check` prints DONE",
+      "ask": false,
+      "recommended": false,
+      "rules": [],
+      "stop": null
+    }
+  ]
+}

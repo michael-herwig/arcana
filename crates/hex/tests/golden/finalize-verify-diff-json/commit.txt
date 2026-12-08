@@ -1,0 +1,16 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "commit",
+    "-q",
+    "-m",
+    "feat: partial",
+    "b.txt"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "head_after": "ff058694af1e36c5477048f2a7dd9fad8266f2e7",
+  "stdout": "",
+  "stderr": ""
+}

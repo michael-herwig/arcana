@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-value] Error: adversary must be a skill name, a list of skill names, or 'none'. Fix: write one of those; the per-tier default stands.

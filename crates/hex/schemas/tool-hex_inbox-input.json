@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxInput",
+  "description": "Input of `hex_inbox`.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "One item; the other filters are ignored.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "state": {
+      "description": "The state to list; default `pending`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InboxStateFilter"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "limit": {
+      "description": "Page size, 1 to 50; default 20.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 1,
+      "maximum": 50,
+      "default": null
+    },
+    "cursor": {
+      "description": "Where the previous page ended.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "$defs": {
+    "InboxStateFilter": {
+      "description": "Which items `hex_inbox` lists.",
+      "oneOf": [
+        {
+          "description": "Waiting for a boundary.",
+          "type": "string",
+          "const": "pending"
+        },
+        {
+          "description": "Handed off and not yet acknowledged.",
+          "type": "string",
+          "const": "handed_off"
+        },
+        {
+          "description": "Acknowledged.",
+          "type": "string",
+          "const": "acknowledged"
+        },
+        {
+          "description": "Every state.",
+          "type": "string",
+          "const": "all"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

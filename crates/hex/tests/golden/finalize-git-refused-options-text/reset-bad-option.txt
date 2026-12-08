@@ -1,0 +1,1 @@
+refused: git reset option --merge is not allowed

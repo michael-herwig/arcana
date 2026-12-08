@@ -1,0 +1,71 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 13,
+      "message": "pipelines P1 and P2 overlap in repo .: a/ ~ a/b.rs"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "pipelines P1 and P5 overlap in repo .: a/ ~ ."
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "pipelines P2 and P5 overlap in repo .: a/b.rs ~ ."
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: ./c/** ~ c/*, c/d ~ c/*"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "pipelines P3 and P5 overlap in repo .: ./c/** ~ ., c/d ~ ."
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "pipelines P4 and P5 overlap in repo .: c/* ~ ."
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 17,
+      "message": "pipelines P5 and P6 overlap in repo .: . ~ x.rs, . ~ y.rs, . ~ z.rs"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 18,
+      "message": "pipelines P5 and P7 overlap in repo .: . ~ x.rs, . ~ y.rs, . ~ z.rs ..."
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 19,
+      "message": "pipelines P5 and P8 overlap in repo .: . ~ q.rs"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/p.md",
+      "line": 18,
+      "message": "pipelines P6 and P7 overlap in repo .: x.rs, y.rs, z.rs"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 1,
+    "pipelines": 8
+  }
+}

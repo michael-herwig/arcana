@@ -1,0 +1,3 @@
+State: FINALIZE-ARMED
+Decision: Re-enter /hex-finalize on main, or release the lock: git branch -m backup/main-pre-finalize backup/main-02fe489
+Evidence: plans_open=2, pipelines_failed=0, pipelines_pending=0, pipelines_merged=0, discussions_locking=1, armed_refs=1, inert_refs=0, worktrees=1, goals_open=0

@@ -1,0 +1,5 @@
+config check: 4 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: unknown tier 'bogus' in workflows.hex-plan.bogus. Fix: valid tiers are low, medium, high, xhigh, max.
+  error .agents/memory/hex.md:13 [config-value] Error: unknown skill 'nosuchskill' in workflows. Fix: valid skills are hex-plan, hex-review, hex-architect.
+  error .agents/memory/hex.md:15 [config-value] Error: unknown tier 'ultra' in workflows.hex-review.ultra. Fix: valid tiers are low, medium, high, xhigh, max.
+  error .agents/memory/hex.md:16 [config-value] Error: workflows.hex-review.low names no readable file ('w'). Fix: point it at an existing workflow file; the shipped tier file stands.

@@ -1,0 +1,6 @@
+config check: 5 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-key] Error: unknown key 'zzz'. Fix: remove it. Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.
+  error .agents/memory/hex.md:12 [config-key] Error: unknown key 'limit.loop-rounds'. Fix: did you mean 'limits.loop-rounds'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.
+  error .agents/memory/hex.md:14 [config-key] Error: unknown key 'models.fast'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides.
+  error .agents/memory/hex.md:16 [config-key] Error: unknown key 'perspective.never'. Fix: did you mean 'perspectives.never'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.
+  error .agents/memory/hex.md:17 [config-key] Error: unknown key 'model'. Fix: did you mean 'models'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.

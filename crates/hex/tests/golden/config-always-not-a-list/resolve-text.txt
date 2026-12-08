@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: perspectives.always must be a list of rule objects. Fix: write `- role: ...` items; the default [] stands.

@@ -1,0 +1,5 @@
+ERROR budget-skill hex/hex-both/SKILL.md: 21003 lines, budget 500; about 26254 tokens, budget 5000
+ERROR budget-skill hex/hex-lines/SKILL.md: 501 lines, budget 500
+ERROR budget-skill hex/hex-lines-over/SKILL.md: 502 lines, budget 500
+ERROR budget-skill hex/hex-tokens-over/SKILL.md: about 5005 tokens, budget 5000
+kb lint: 4 errors, 0 warnings

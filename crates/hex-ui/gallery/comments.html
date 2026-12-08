@@ -1,0 +1,154 @@
+<section id="g-hex-thread" aria-labelledby="g-hex-thread-h">
+<h2 id="g-hex-thread-h">hex-thread</h2>
+<p>A comment is an anchor mark in the text and a thread beside it. Anchor marks are open, focused or resolved, and their text match is anchored, approximate or orphaned. A thread is open, your turn, agent reading or resolved; the page derives your turn and agent reading from who wrote the last message.</p>
+<div class="panel" id="ex-thread-record" data-path="records/example.md" data-topic="record" data-key="records/example.md" data-rev="9f2c41d7a0b3">
+<div class="panel-head"><h3>Anchors and threads</h3></div>
+<p data-block="ex-thread-block" data-key="ex-thread-block">The console reads <a class="anchor" id="ex-anchor-1" href="#ex-thread-1" data-thread="t1" data-s="open" data-anchor="anchored"><span class="sr-only" data-proj="skip">Comment 1: </span>every record<sup data-proj="skip" aria-hidden="true">1</sup></a> from disk, keeps <a class="anchor" id="ex-anchor-2" href="#ex-thread-2" data-thread="t2" data-s="resolved" data-anchor="fuzzy"><span class="sr-only" data-proj="skip">Comment 2: </span>one live socket<sup data-proj="skip" aria-hidden="true">2</sup></a> per page and replays <a class="anchor" id="ex-anchor-4" href="#ex-thread-4" data-thread="t4" data-s="open" data-anchor="anchored" data-focus><span class="sr-only" data-proj="skip">Comment 4: </span>missed events<sup data-proj="skip" aria-hidden="true">4</sup></a> after a reconnect.</p>
+<hex-thread id="ex-thread-1" role="group" aria-labelledby="ex-thread-1-h" tabindex="-1" data-thread="t1" data-s="open" data-anchor="anchored">
+<div class="head"><span class="num" aria-hidden="true">1</span><h4 id="ex-thread-1-h">Comment 1</h4><span class="pill" data-s="open" data-field="state">your turn</span></div>
+<blockquote>every record</blockquote>
+<ol>
+<li data-author="human" data-id="c1"><strong data-field="author">You</strong> <span data-field="text">Does this include archived records?</span></li>
+<li data-author="agent" data-id="c2"><strong data-field="author">Agent</strong> <span data-field="text">No. Archived records are skipped.</span></li>
+</ol>
+<hex-composer data-thread="t1">
+<form data-act="comment.reply">
+<label for="ex-thread-1-reply">Reply to comment 1</label>
+<textarea id="ex-thread-1-reply" name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve">Resolve comment 1</button>
+<button type="button" class="btn btn-g" data-act="thread.reopen" hidden>Reopen comment 1</button>
+</div>
+</hex-thread>
+<hex-thread id="ex-thread-2" role="group" aria-labelledby="ex-thread-2-h" tabindex="-1" data-thread="t2" data-s="resolved" data-anchor="fuzzy">
+<div class="head"><span class="num" aria-hidden="true">2</span><h4 id="ex-thread-2-h">Comment 2</h4><span class="pill" data-s="resolved" data-field="state">resolved</span></div>
+<blockquote>one live socket</blockquote>
+<ol>
+<li data-author="human" data-id="c3"><strong data-field="author">You</strong> <span data-field="text">Say one per tab.</span></li>
+<li data-author="agent" data-id="c4"><strong data-field="author">Agent</strong> <span data-field="text">Changed to one per page.</span></li>
+</ol>
+<hex-composer data-thread="t2" hidden>
+<form data-act="comment.reply">
+<label for="ex-thread-2-reply">Reply to comment 2</label>
+<textarea id="ex-thread-2-reply" name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve" hidden>Resolve comment 2</button>
+<button type="button" class="btn btn-g" data-act="thread.reopen">Reopen comment 2</button>
+</div>
+</hex-thread>
+<hex-thread id="ex-thread-3" role="group" aria-labelledby="ex-thread-3-h" tabindex="-1" data-thread="t3" data-s="running" data-anchor="orphaned">
+<div class="head"><span class="num" aria-hidden="true">3</span><h4 id="ex-thread-3-h">Comment 3</h4><span class="pill" data-s="running" data-field="state">agent reading</span></div>
+<blockquote>the old index</blockquote>
+<ol>
+<li data-author="human" data-id="c5"><strong data-field="author">You</strong> <span data-field="text">Drop this sentence.</span></li>
+</ol>
+<hex-composer data-thread="t3">
+<form data-act="comment.reply">
+<label for="ex-thread-3-reply">Reply to comment 3</label>
+<textarea id="ex-thread-3-reply" name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve">Resolve comment 3</button>
+<button type="button" class="btn btn-g" data-act="thread.reopen" hidden>Reopen comment 3</button>
+</div>
+</hex-thread>
+<hex-thread id="ex-thread-4" role="group" aria-labelledby="ex-thread-4-h" tabindex="-1" data-thread="t4" data-s="running" data-anchor="anchored" data-focus>
+<div class="head"><span class="num" aria-hidden="true">4</span><h4 id="ex-thread-4-h">Comment 4</h4><span class="pill" data-s="running" data-field="state">agent reading</span></div>
+<blockquote>missed events</blockquote>
+<ol>
+<li data-author="human" data-id="c6"><strong data-field="author">You</strong> <span data-field="text">State the replay window.</span></li>
+</ol>
+<hex-composer data-thread="t4">
+<form data-act="comment.reply">
+<label for="ex-thread-4-reply">Reply to comment 4</label>
+<textarea id="ex-thread-4-reply" name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve">Resolve comment 4</button>
+<button type="button" class="btn btn-g" data-act="thread.reopen" hidden>Reopen comment 4</button>
+</div>
+</hex-thread>
+<hex-thread id="ex-thread-5" role="group" aria-labelledby="ex-thread-5-h" tabindex="-1" data-thread="t5" data-s="open" data-anchor="anchored">
+<div class="head"><span class="num" aria-hidden="true">5</span><h4 id="ex-thread-5-h">Comment 5</h4><span class="pill" data-s="open" data-field="state">open</span></div>
+<blockquote>from disk</blockquote>
+<ol></ol>
+<hex-composer data-thread="t5">
+<form data-act="comment.reply">
+<label for="ex-thread-5-reply">Reply to comment 5</label>
+<textarea id="ex-thread-5-reply" name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve">Resolve comment 5</button>
+<button type="button" class="btn btn-g" data-act="thread.reopen" hidden>Reopen comment 5</button>
+</div>
+</hex-thread>
+<template data-template="thread-message"><li data-author="human"><strong data-field="author"></strong> <span data-field="text"></span></li></template>
+<template data-template="thread"><hex-thread role="group" tabindex="-1" data-s="open" data-anchor="anchored">
+<div class="head"><span class="num" aria-hidden="true"></span><h4></h4><span class="pill" data-s="open" data-field="state">open</span></div>
+<blockquote></blockquote>
+<ol></ol>
+<hex-composer>
+<form data-act="comment.reply">
+<label></label>
+<textarea name="body" maxlength="4000"></textarea>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions"><button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button></div>
+</form>
+</hex-composer>
+<div class="actions">
+<button type="button" class="btn btn-g" data-act="thread.resolve"></button>
+<button type="button" class="btn btn-g" data-act="thread.reopen" hidden></button>
+</div>
+</hex-thread></template>
+</div>
+</section>
+<section id="g-hex-composer" aria-labelledby="g-hex-composer-h">
+<h2 id="g-hex-composer-h">hex-composer</h2>
+<p>Selecting text in a record block shows a Comment button; the button or <kbd>c</kbd> opens the composer with the selection quoted. <kbd>Ctrl</kbd> + <kbd>Enter</kbd> sends.</p>
+<div class="panel" id="ex-composer-panel" data-path="records/other.md" data-topic="record" data-key="records/other.md" data-rev="51be0c9a77d2">
+<div class="panel-head"><h3>Composer</h3></div>
+<p id="ex-composer-text" data-block="ex-composer-block" data-key="ex-composer-block">Select <em>any words</em> in this paragraph and the Comment button appears beside them.</p>
+<hex-composer id="ex-composer" data-c-skip>
+<form data-act="comment.create" role="region" aria-label="Comment" hidden>
+<nav aria-label="Target" data-field="target"><ol></ol></nav>
+<blockquote data-field="quote"></blockquote>
+<label for="ex-composer-body">Comment</label>
+<textarea id="ex-composer-body" name="body" maxlength="4000"></textarea>
+<label for="ex-composer-lines" data-field="lines-label" hidden>Line or range</label>
+<input id="ex-composer-lines" name="lines" data-field="lines" autocomplete="off" hidden>
+<label for="ex-composer-to">Send to</label>
+<select id="ex-composer-to" name="to" data-field="to">
+<option value="none" selected>Note on the record (no agent)</option>
+</select>
+<p data-field="no-session">No live session. The thread stays on the record; any console of this clone that opens the record shows it.</p>
+<details data-field="agent-gets">
+<summary>What the agent gets</summary>
+<p data-field="preview"></p>
+</details>
+<p data-field="hint">Select text and press c to comment on it. With nothing selected, c turns on comment mode: arrow keys move, Enter comments, Escape leaves.</p>
+<p data-field="notice" role="alert" hidden></p>
+<div class="actions">
+<button type="submit" class="btn btn-p">Send <kbd>Ctrl</kbd> + <kbd>Enter</kbd></button>
+<button type="button" class="btn btn-g" data-act="comment.close">Close</button>
+</div>
+</form>
+</hex-composer>
+</div>
+</section>

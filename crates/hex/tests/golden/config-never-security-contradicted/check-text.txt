@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:15 [config-security] Error: never [reviewer:security] refused — src/** matched, contradicting security-sensitive-paths: none. Fix: narrow the always rule's when: glob, or drop the attestation and the never entry.

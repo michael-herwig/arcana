@@ -1,0 +1,39 @@
+{
+  "ok": false,
+  "command": "finalize verify-series",
+  "branch": "feat",
+  "target": "18689e302fcbe0536ec97c54d7f6b3d27d26e71c",
+  "armed": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "checks": [
+    {
+      "id": "armed",
+      "passed": true
+    },
+    {
+      "id": "tree",
+      "passed": null
+    },
+    {
+      "id": "diff",
+      "passed": false,
+      "warning": true,
+      "detail": "patch-ids differ (the base moved)"
+    },
+    {
+      "id": "authors",
+      "passed": false,
+      "detail": "missing: ['Hex Fixture <fixture@hex.invalid>']; unexpected: []"
+    },
+    {
+      "id": "no-fixups",
+      "passed": true
+    },
+    {
+      "id": "trailers",
+      "passed": true
+    }
+  ],
+  "warnings": [
+    "diff"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxAckInput",
+  "description": "Input of `hex_inbox_ack`.",
+  "type": "object",
+  "properties": {
+    "ids": {
+      "description": "The item ids to acknowledge, 1 to 50.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "maxItems": 50
+    }
+  },
+  "required": [
+    "ids"
+  ],
+  "x-schema-version": 1
+}

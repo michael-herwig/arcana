@@ -1,0 +1,5 @@
+ERROR plan-columns .agents/plans/p.md:10: missing column 'Depends on'
+ERROR plan-columns .agents/plans/p.md:10: missing column 'Status'
+WARN plan-columns .agents/plans/p.md:10: missing column 'Wave'
+WARN plan-columns .agents/plans/p.md:10: missing column 'Marks'
+plan lint: FAILED (1 plans, 1 pipelines, 2 errors, 2 warnings)

@@ -1,0 +1,24 @@
+name = "@mermaid-js/tiny"
+version = "1.0.0"
+sha256 = "00"
+
+[[package]]
+name = "mermaid"
+version = "1.0.0"
+licence = "MIT"
+inlined = true
+evidence = "the bundle is the tiny build of mermaid 1.0.0"
+
+[[package]]
+name = "alpha"
+version = "1.0.0"
+licence = "MIT"
+inlined = true
+evidence = "licence banner"
+
+[[package]]
+name = "gamma"
+version = "3.0.0"
+licence = "Unlicense"
+inlined = false
+evidence = "no licence banner"

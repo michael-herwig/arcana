@@ -1,0 +1,23 @@
+# Plan
+
+## Status
+
+- State: landing
+- Tier: high
+- Next:     /hex-execute .agents/plans/p.md
+- Reviewed: 56a26d959b9cce3370b467bd5604ee3aeaa3df4b
+- Updated: 2026-12-01
+
+## Pipelines
+
+| Pipeline | Repo | Scope | Expected Files | Wave | Depends on | Marks | Status |
+|----------|------|-------|----------------|------|------------|-------|--------|
+| P1 | `.` | [Covers C-001] | `a/` | 1 | — | | merged |
+| P2 | `.` | [Covers C-001] | `b/` | 2 | P1 | | merged |
+
+### Pipeline steps
+
+- [ ] **Step P1.1:** work
+  - Files: `a/`
+- [ ] **Step P2.1:** work
+  - Files: `b/`

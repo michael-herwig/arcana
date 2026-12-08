@@ -1,0 +1,150 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": null,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "workflows": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    }
+  },
+  "warnings": [
+    {
+      "key": "perspectives.security-sensitive-paths",
+      "line": 11,
+      "message": "Error: security-sensitive-paths '['none']' is not the literal 'none'. Fix: write 'none' to attest the project has no security-sensitive path, or drop the key.",
+      "check": "config-value",
+      "level": "error"
+    }
+  ],
+  "announcements": [],
+  "classes": {
+    "light": {
+      "model": "haiku",
+      "effort": "low",
+      "source": "example",
+      "line": null
+    },
+    "standard": {
+      "model": "sonnet",
+      "effort": "medium",
+      "source": "example",
+      "line": null
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

@@ -1,0 +1,4 @@
+Error: this is an agent worktree (`<FIXTURE>/wt`), not the primary
+       checkout. Finalizing here would rewrite a branch this session did
+       not open.
+Fix:   cd <FIXTURE>/repo && git switch side   # then re-run

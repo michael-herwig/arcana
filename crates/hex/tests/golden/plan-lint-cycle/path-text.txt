@@ -1,0 +1,4 @@
+ERROR plan-cycle .agents/plans/p.md:12: dependency cycle: P1 -> P2 -> P1
+ERROR plan-cycle .agents/plans/p.md:14: dependency cycle: P3 -> P3
+ERROR plan-cycle .agents/plans/p.md:15: dependency cycle: P4 -> P5 -> P6 -> P4
+plan lint: FAILED (1 plans, 6 pipelines, 3 errors, 0 warnings)

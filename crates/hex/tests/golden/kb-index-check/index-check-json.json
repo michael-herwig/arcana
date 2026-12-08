@@ -1,0 +1,112 @@
+{
+  "ok": false,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "both.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "date.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "nodate.md",
+      "date": "(no header)",
+      "status": "record"
+    },
+    {
+      "file": "noheader.md",
+      "date": "(no header)",
+      "status": "(no header)"
+    },
+    {
+      "file": "nonisodate.md",
+      "date": "soon",
+      "status": "record"
+    },
+    {
+      "file": "nostatus.md",
+      "date": "2026-11-27",
+      "status": "(no header)"
+    },
+    {
+      "file": "ok.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "short.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "stamp.md",
+      "date": "2026-11-27",
+      "status": "current - fine"
+    },
+    {
+      "file": "status.md",
+      "date": "2026-11-27",
+      "status": "current"
+    }
+  ],
+  "errors": [
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 8,
+      "message": "both.md: Date has '2026-01-01', header says '2026-11-27'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 8,
+      "message": "both.md: Status has 'record', header says 'current'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 6,
+      "message": "date.md: Date has '2026-11-20', header says '2026-11-27'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for nodate.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for nonisodate.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 9,
+      "message": "short.md: Date has '', header says '2026-11-27'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 9,
+      "message": "short.md: Status has '', header says 'current'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 11,
+      "message": "stamp.md: Status has 'current', header says 'current - fine'"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": 7,
+      "message": "status.md: Status has 'record', header says 'current'"
+    }
+  ]
+}

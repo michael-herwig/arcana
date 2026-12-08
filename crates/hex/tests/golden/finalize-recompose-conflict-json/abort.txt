@@ -1,0 +1,13 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "--abort"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "18689e302fcbe0536ec97c54d7f6b3d27d26e71c",
+  "head_after": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "stdout": "",
+  "stderr": ""
+}

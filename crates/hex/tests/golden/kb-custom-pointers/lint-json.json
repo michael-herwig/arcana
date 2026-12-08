@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "adr-status",
+      "path": "docs/adr/adr_0001_x.md",
+      "line": 3,
+      "message": "Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    },
+    {
+      "check": "plan-state",
+      "path": "docs/plans/p.md",
+      "line": 1,
+      "message": "State 'wobbly' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "research-index",
+      "path": "docs/research/a.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 1,
+    "plans": 1,
+    "plans_without_state": 0,
+    "research": 1,
+    "expires": {
+      "date": 1,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

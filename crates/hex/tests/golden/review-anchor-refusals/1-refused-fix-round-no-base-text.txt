@@ -1,0 +1,2 @@
+Error: --fix-round needs --base, the sha the previous round reviewed
+Fix: pass --base <the previous round's head sha>

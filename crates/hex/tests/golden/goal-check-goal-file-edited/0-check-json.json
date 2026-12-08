@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "goal check",
+  "result": "NOT DONE",
+  "failed": [
+    {
+      "id": "dod",
+      "detail": "the Definition of done changed since start"
+    },
+    {
+      "id": "clean",
+      "detail": "uncommitted changes: goal.md"
+    }
+  ],
+  "ci": {
+    "state": "unverified",
+    "detail": "no forge detected",
+    "pr": null
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

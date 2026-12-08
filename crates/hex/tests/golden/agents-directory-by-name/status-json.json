@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "command": "agents",
+  "roles": {
+    "explorer": {
+      "name": "hex-explorer",
+      "path": null,
+      "current": false
+    },
+    "architecture-explorer": {
+      "name": "hex-architecture-explorer",
+      "path": null,
+      "current": false
+    },
+    "researcher": {
+      "name": "hex-researcher",
+      "path": null,
+      "current": false
+    },
+    "reviewer": {
+      "name": "hex-reviewer",
+      "path": null,
+      "current": false
+    },
+    "doc-reviewer": {
+      "name": "hex-doc-reviewer",
+      "path": null,
+      "current": false
+    },
+    "simulator": {
+      "name": "hex-simulator",
+      "path": null,
+      "current": false
+    },
+    "architect": {
+      "name": "hex-architect-worker",
+      "path": null,
+      "current": false
+    },
+    "builder": {
+      "name": "hex-builder",
+      "path": null,
+      "current": false
+    },
+    "tester": {
+      "name": "hex-tester",
+      "path": null,
+      "current": false
+    }
+  },
+  "installed": 0,
+  "current": 0
+}

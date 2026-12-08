@@ -1,0 +1,23 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-critical-path",
+      "path": ".agents/plans/a-none.md",
+      "line": 10,
+      "message": "no `**Critical path:**` line for 2 pipelines"
+    },
+    {
+      "check": "plan-critical-path",
+      "path": ".agents/plans/d-in-prose.md",
+      "line": 10,
+      "message": "no `**Critical path:**` line for 2 pipelines"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 4,
+    "pipelines": 7
+  }
+}

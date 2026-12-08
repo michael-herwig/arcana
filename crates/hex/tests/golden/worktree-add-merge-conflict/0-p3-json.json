@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "worktree add",
+  "pipeline": "P3",
+  "branch": "hex/p--p3",
+  "path": "<FIXTURE>/repo/.agents/worktrees/p3",
+  "base": "be7b867da44f07f558a93b5e645cfd7c0e37db90",
+  "feature": "hex/p",
+  "created": true,
+  "updated": false,
+  "error": "merge of P2 into P3 failed: conflicts in shared.txt"
+}

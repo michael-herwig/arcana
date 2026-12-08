@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Approve",
+  "reasons": [
+    "no gating findings"
+  ],
+  "counts": {
+    "block": 0,
+    "high": 0,
+    "warn": 0,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 0,
+    "dropped": 0,
+    "oscillating": 0,
+    "by_source": {}
+  },
+  "fixed": [],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Approve (no gating findings)",
+    "Findings: block 0 \u00b7 high 0 \u00b7 warn 0 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 0",
+    "Gate: none \u00b7 Convergence: none \u00b7 Sources completed: 1",
+    "Finder: none",
+    "Adversary: 0 of 0 ran",
+    "Plan: .agents/plans/p.md done -> done (State is done, not executing or review: nothing written)"
+  ],
+  "plan": {
+    "plan": ".agents/plans/p.md",
+    "from": "done",
+    "to": "done",
+    "wrote": [],
+    "note": "State is done, not executing or review: nothing written"
+  }
+}

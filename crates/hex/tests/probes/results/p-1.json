@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "probe": "P-1",
+  "question": "Does an asyncRewake Stop hook wake an idle interactive session from a spool file within 5 s at 30 s and 300 s idle, with the marker once, and does a 60 s waiter time out quietly?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T14:53:38Z",
+  "method": "tmux",
+  "runs": 11,
+  "observations": {
+    "lengths": {
+      "30": {
+        "runs": 5,
+        "wakes": 0,
+        "latency_ms": [],
+        "marker_counts": [],
+        "latency_assistant_ms": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "latency_record_ms": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "raw_marker_counts": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "load_1m_at_wake": [
+          69.23,
+          47.14,
+          64.21,
+          99.18,
+          37.2
+        ],
+        "wall_s": [
+          185,
+          184,
+          185,
+          185,
+          184
+        ],
+        "run_notes": [
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ]
+        ],
+        "stage_wall_s": 958
+      },
+      "300": {
+        "runs": 5,
+        "wakes": 0,
+        "latency_ms": [],
+        "marker_counts": [],
+        "latency_assistant_ms": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "latency_record_ms": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "raw_marker_counts": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "load_1m_at_wake": [
+          55.71,
+          32.64,
+          11.73,
+          2.98,
+          75.16
+        ],
+        "wall_s": [
+          455,
+          454,
+          453,
+          453,
+          453
+        ],
+        "run_notes": [
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ],
+          [
+            "the woken turn sent no Stop in time",
+            "the marker never reached the transcript"
+          ]
+        ],
+        "stage_wall_s": 2276
+      }
+    },
+    "latency_ms": null,
+    "latency_method": "transcript_marker_line_minus_spool_rename",
+    "timeout_exit_code": 0,
+    "timeout_turn_started": false,
+    "timeout_detail": {
+      "exit_code": 0,
+      "exit_after_s": 60.316131693,
+      "session_waiter_gone_after_stop_s": 60.664,
+      "turn_started": false,
+      "notes": [],
+      "load_1m": 21.6,
+      "wall_s": 88
+    },
+    "grim_hook_direct_run": [
+      "code=Some(0)",
+      "stderr=grim-hook: warning: hex-probe-hooks/idle-wait exited with exit status: 2 and wrote no answer; no verdict"
+    ]
+  },
+  "pass": false,
+  "decision": "fail",
+  "estimate": false,
+  "unverified_platforms": [
+    "macos",
+    "windows"
+  ],
+  "cost": {
+    "sessions": 11,
+    "usd_cap": 0.0,
+    "wall_s": 3322
+  },
+  "notes": "11 interactive sessions (sonnet, 600 s wall cap each, no budget flag in the TUI; spend not visible). Latency is the first transcript line holding the marker minus the unix time just after the spool rename; latency_assistant_ms (first assistant line after it) and latency_record_ms (first UserPromptSubmit record) are alongside. marker_counts count the marker as the console frame's body line; raw_marker_counts count every occurrence. Waiter timeout was idle + 120 s. 1-minute load at each wake: 30 s Array [Number(69.23), Number(47.14), Number(64.21), Number(99.18), Number(37.2)], 300 s Array [Number(55.71), Number(32.64), Number(11.73), Number(2.98), Number(75.16)]. Timeout: standalone waiter exit Some(0) after Some(Number(60.316131693)) s, session waiter gone Some(Number(60.664)) s after Stop, turn started false. p95 limit 5000 ms."
+}

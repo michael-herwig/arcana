@@ -1,0 +1,16 @@
+# Fixtures where the source reader's outline differs from Mermaid's parsed
+# model (oracle/model.mjs) for a cause outside the reader. `reader_differential`
+# in console_t11_reader.rs reads this file. `differs` names every aspect
+# that differs: ids, labels, edges, rows, counts. A listed fixture that
+# differs in any other set of aspects fails, so a fixed one fails until its
+# entry goes.
+
+[[difference]]
+fixture = "diagrams/docs/class-13.mmd"
+differs = ["edges"]
+cause = "Mermaid renames a lollipop interface end to a generated id (interface0, interface1, ...) by position; the reader keeps the name the source writes."
+
+[[difference]]
+fixture = "diagrams/docs/class-14.mmd"
+differs = ["edges"]
+cause = "Mermaid renames a lollipop interface end to a generated id (interface0, interface1, ...) by position; the reader keeps the name the source writes."

@@ -1,0 +1,12 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "a",
+    "b",
+    "c"
+  ],
+  "ok": false,
+  "refused": "git rebase takes at most an upstream and a branch",
+  "exit": 2
+}

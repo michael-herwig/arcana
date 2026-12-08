@@ -1,0 +1,6 @@
+armed ok
+tree skipped
+diff FAIL: patch-ids differ
+authors ok
+no-fixups ok
+trailers ok

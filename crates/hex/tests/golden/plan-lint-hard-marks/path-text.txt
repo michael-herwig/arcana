@@ -1,0 +1,2 @@
+WARN plan-marks .agents/plans/p.md: 3 pipelines marked hard (P1, P2, P3); at most one in four
+plan lint: ok (1 plans, 8 pipelines, 0 errors, 1 warnings)

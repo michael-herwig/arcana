@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "command": "width",
+  "error": "--preference must be 'auto' or an integer >= 1"
+}

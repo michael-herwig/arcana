@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "file": "20261206T161853Z-4a8c8fed.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "kind": "slow",
+        "scope": "harness",
+        "tell": "line one\nline two",
+        "ts": "2026-12-06T16:18:53Z",
+        "v": 1,
+        "what": "caf\u00e9 \u2713 \ud83d\ude00 na\u00efve"
+      }
+    }
+  ],
+  "skipped": []
+}

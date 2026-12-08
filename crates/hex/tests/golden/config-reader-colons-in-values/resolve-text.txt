@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.deep = "http://host:80/x" (block, line 13)
+  models.light = "a: b" (block, line 11)
+  models.standard = "c: d" (block, line 12)

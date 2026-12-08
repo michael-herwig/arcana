@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "next --driver",
+  "errors": [
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/p.md",
+      "line": null,
+      "message": "no pipeline table"
+    }
+  ]
+}

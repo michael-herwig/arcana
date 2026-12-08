@@ -1,0 +1,7 @@
+{
+  "written": 7,
+  "span_min": 74.5,
+  "degraded": [
+    "transcript shape: 1 file(s) with unrecognised records (record versions: 2.0.9)"
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "mode": "loop",
+  "proposals": [
+    {
+      "id": "ten",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "eleven",
+      "protected": [],
+      "outside": [],
+      "size": "large",
+      "route": "large"
+    },
+    {
+      "id": "zero",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "two-files",
+      "protected": [],
+      "outside": [],
+      "size": "large",
+      "route": "large"
+    },
+    {
+      "id": "one-file-twice",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "dot-segments",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "upper-backslash",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "sibling-source",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "prefix-sibling",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "outside",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "retro-skill",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "retro-nested",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "retro-as-file",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "preferences",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-padded",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-long-s",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "other-anchor",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "unicode-\u00e9",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    }
+  ],
+  "brief": "Protected gate files \u2014 hex-core/references/finalize.md, hex-core/references/protocol.md, hex-core/references/severity.md, hex-core/references/adversary.md, hex-core/references/loop.md, hex-core/references/verify.md, hex-loop/assets/goal-prompt.md, hex-state.md \u2014 and every file below a directory hex-core/scripts, hex-core/workflows, hex-guard, evals are routed candidate and deferred, whatever the size, even inside an allow-listed directory; a proposal with one such target is candidate whole. A retro proposal may be applied or routed in-loop only when every target path lies inside a path-sourced skill or rule source directory (`grim status --format json` item `source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred."
+}

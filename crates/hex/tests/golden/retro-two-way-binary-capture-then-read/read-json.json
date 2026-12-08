@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "file": "20261206T161910Z-20b57a87.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "kind": "pitfall",
+        "scope": "harness",
+        "tell": "exit 1 with no output",
+        "ts": "2026-12-06T16:19:10Z",
+        "v": 1,
+        "what": "a tool call failed"
+      }
+    }
+  ],
+  "skipped": []
+}

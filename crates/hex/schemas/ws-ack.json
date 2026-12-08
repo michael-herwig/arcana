@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ack",
+  "description": "The server's answer to one client action.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of the envelope.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "type": {
+      "description": "Always `ack`.",
+      "$ref": "#/$defs/AckType"
+    },
+    "re": {
+      "description": "The action id this answers.",
+      "type": "string"
+    },
+    "ok": {
+      "description": "True when the action took effect.",
+      "type": "boolean"
+    },
+    "outcome": {
+      "description": "Applied, not applied or unknown.",
+      "$ref": "#/$defs/AckOutcome"
+    },
+    "data": {
+      "description": "Result data of the action."
+    },
+    "error": {
+      "description": "The failure, when `ok` is false.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorObject"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "re",
+    "ok",
+    "outcome"
+  ],
+  "$defs": {
+    "AckType": {
+      "description": "The constant `type` of an ack.",
+      "oneOf": [
+        {
+          "description": "An ack.",
+          "type": "string",
+          "const": "ack"
+        }
+      ]
+    },
+    "AckOutcome": {
+      "description": "What an ack says happened.",
+      "oneOf": [
+        {
+          "description": "The effect is in place; a repeat has no second effect.",
+          "type": "string",
+          "const": "applied"
+        },
+        {
+          "description": "Nothing changed; safe to resend.",
+          "type": "string",
+          "const": "not_applied"
+        },
+        {
+          "description": "The store is unreadable.",
+          "type": "string",
+          "const": "unknown"
+        }
+      ]
+    },
+    "ErrorObject": {
+      "description": "The error object as it appears on the wire.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "The failure class.",
+          "$ref": "#/$defs/ErrorClass"
+        },
+        "retryable": {
+          "description": "Whether the same call can succeed later.",
+          "type": "boolean"
+        },
+        "retry_after_seconds": {
+          "description": "Seconds to wait before retrying, set for `rate_limited`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "message": {
+          "description": "What went wrong, in one sentence.",
+          "type": "string"
+        },
+        "hint": {
+          "description": "What to do about it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "class",
+        "retryable",
+        "message"
+      ]
+    },
+    "ErrorClass": {
+      "description": "The nine failure classes. A slug is never reused with another meaning.",
+      "oneOf": [
+        {
+          "description": "A schema or cross-field rule failed.",
+          "type": "string",
+          "const": "invalid_input"
+        },
+        {
+          "description": "The record, thread or item does not exist.",
+          "type": "string",
+          "const": "not_found"
+        },
+        {
+          "description": "The credential is missing or wrong.",
+          "type": "string",
+          "const": "unauthorized"
+        },
+        {
+          "description": "The client's view is stale; it must refresh first.",
+          "type": "string",
+          "const": "conflict"
+        },
+        {
+          "description": "A limit was hit; retry after `retry_after_seconds`.",
+          "type": "string",
+          "const": "rate_limited"
+        },
+        {
+          "description": "A render or wait deadline passed.",
+          "type": "string",
+          "const": "timeout"
+        },
+        {
+          "description": "There is no console, no git repository or no binding yet.",
+          "type": "string",
+          "const": "unavailable"
+        },
+        {
+          "description": "The console is read-only, the tool is removed by a flag, or the path is forbidden.",
+          "type": "string",
+          "const": "policy"
+        },
+        {
+          "description": "A fault; it is logged.",
+          "type": "string",
+          "const": "internal"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

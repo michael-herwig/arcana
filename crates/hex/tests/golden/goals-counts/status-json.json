@@ -1,0 +1,135 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [
+    {
+      "path": ".agents/goals/a-mixed.md",
+      "source": "plans/x.md",
+      "done": 2,
+      "open": 2
+    },
+    {
+      "path": ".agents/goals/b-no-source.md",
+      "source": null,
+      "done": 1,
+      "open": 0
+    },
+    {
+      "path": ".agents/goals/c-no-dod.md",
+      "source": "only a source",
+      "done": 0,
+      "open": 0
+    },
+    {
+      "path": ".agents/goals/d-heading-ends.md",
+      "source": "s",
+      "done": 1,
+      "open": 1
+    },
+    {
+      "path": ".agents/goals/e-empty-dod.md",
+      "source": null,
+      "done": 0,
+      "open": 0
+    },
+    {
+      "path": ".agents/goals/f-source-middot.md",
+      "source": "a\u00b7b",
+      "done": 1,
+      "open": 0
+    },
+    {
+      "path": ".agents/goals/g-lowercase-heading.md",
+      "source": null,
+      "done": 0,
+      "open": 0
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "424089f5497b7f8ae6c572ff98fe12a436e652c1",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 0,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 7,
+    "worktrees": 1
+  }
+}

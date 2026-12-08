@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "command": "finalize inert",
+  "branch": "feat",
+  "sha": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "command_line": "git branch -m backup/feat-pre-finalize backup/feat-80e59b2",
+  "from": "backup/feat-pre-finalize",
+  "to": "backup/feat-80e59b2",
+  "halt": {
+    "id": "inert-collision",
+    "error": "Error: cannot release the lock: `backup/feat-80e59b2` already exists and points at\n       8be7c9f7f1b9a623330c97dea4464eb95afc5d51, not at 80e59b22996c679fad4d8ee0ded8572146177804. A foreign ref occupies the inert name.",
+    "fix": "Fix:   git rev-parse backup/feat-pre-finalize backup/feat-80e59b2   # inspect both refs\n       git branch -m backup/feat-80e59b2 backup/feat-80e59b2-stray   # move the stray name aside by hand\n       git branch -m backup/feat-pre-finalize backup/feat-80e59b2   # then run the rename yourself"
+  }
+}

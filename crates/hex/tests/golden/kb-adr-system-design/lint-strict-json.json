@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0021_b_system_design.md",
+      "line": 3,
+      "message": "Status Proposed does not mirror adr_0021_b.md (Accepted)"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0023_d_system_design.md",
+      "line": 3,
+      "message": "Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded"
+    },
+    {
+      "check": "adr-status",
+      "path": ".agents/adrs/adr_0024_e.md",
+      "line": null,
+      "message": "no Status line"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 10,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

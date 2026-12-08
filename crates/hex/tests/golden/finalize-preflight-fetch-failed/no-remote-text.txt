@@ -1,0 +1,5 @@
+Error: the pre-flight fetch of `origin/feat` and `origin/main`
+       failed: "fatal: 'origin' does not appear to be a git repository fatal: Could not read from remote repository. Please make sure yo…". With no fetched target there is nothing
+       trustworthy to rebase onto.
+Fix:   restore remote access, then re-run. The local target ref is not a
+       fallback — a stale base publishes commits the remote has never seen.

@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "finalize verify-series",
+  "branch": "feat",
+  "target": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "checks": [
+    {
+      "id": "armed",
+      "passed": false
+    }
+  ],
+  "warnings": [],
+  "halt": {
+    "id": "not-armed",
+    "error": "Error: no armed backup ref `backup/feat-pre-finalize`: there is no original series to compare with.",
+    "fix": "Fix:   run the series check between the recompose and the inert rename, while the ref is armed."
+  }
+}

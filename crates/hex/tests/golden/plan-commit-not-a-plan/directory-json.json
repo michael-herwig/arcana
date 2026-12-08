@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan commit",
+  "plan": null,
+  "branch": "feat",
+  "committed": [],
+  "skipped": [],
+  "sha": null,
+  "error": ".agents/plans is not a plan file (no `- State:` line in its first 40 lines)"
+}

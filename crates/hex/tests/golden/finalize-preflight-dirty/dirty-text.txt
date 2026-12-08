@@ -1,0 +1,2 @@
+Error: the working tree is not clean (1 path: `stray0.txt`).
+Fix:   git status   # inspect, then commit or stash what belongs to this work, and re-run

@@ -1,0 +1,12 @@
+flowchart TB
+  accTitle: Console containers
+  accDescr: The agent talks MCP to hex mcp, which serves the page.
+  dev["Developer [Person]"]:::human
+  agent["Coding agent [Software System]"]:::agent
+  subgraph hex["hex (single binary)"]
+    mcp["hex mcp [Container: Rust]"]
+    web["Console page [Container: HTML, SVG]"]
+  end
+  agent -->|"MCP over stdio"| mcp
+  mcp -->|"HTTP and WebSocket"| web
+  dev -->|"reads, answers"| web

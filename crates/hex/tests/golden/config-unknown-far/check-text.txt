@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-key] Error: unknown key 'zzz'. Fix: remove it. Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.

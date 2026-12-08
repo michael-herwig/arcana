@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 1,
+      "class": "quality",
+      "severity": "block",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "x = 1",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "025b32bd0dafcf22",
+      "sources": [
+        "finder",
+        "seat:docs",
+        "adversary",
+        "gate"
+      ]
+    }
+  ],
+  "merged": 4,
+  "rejected": []
+}

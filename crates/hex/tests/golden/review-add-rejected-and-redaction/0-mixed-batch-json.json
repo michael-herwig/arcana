@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "command": "review add",
+  "ledger": "<FIXTURE>/repo/.git/hex/review/ledger/k.json",
+  "added": [
+    "ee24f95cb6652299",
+    "1a820aab17dc2c4c"
+  ],
+  "merged": [],
+  "persistent": [],
+  "oscillating": [],
+  "rejected": [
+    {
+      "index": 1,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 3,
+      "error": "a finding is a JSON object"
+    },
+    {
+      "index": 4,
+      "error": "line must be an integer >= 0"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: security-sensitive-paths 'None' is not the literal 'none'. Fix: write 'none' to attest the project has no security-sensitive path, or drop the key.

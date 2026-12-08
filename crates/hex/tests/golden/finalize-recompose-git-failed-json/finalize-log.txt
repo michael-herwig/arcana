@@ -1,0 +1,1 @@
+{"ts": "2026-12-06T16:17:57Z", "argv": ["reset", "--soft", "nosuchrev"], "exit": 128, "head_before": "418d6b4ab8d1c5a2b51abd90418c99b315215c54", "head_after": "418d6b4ab8d1c5a2b51abd90418c99b315215c54"}

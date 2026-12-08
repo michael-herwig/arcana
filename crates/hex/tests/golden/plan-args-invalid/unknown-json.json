@@ -1,0 +1,13 @@
+{
+  "ok": false,
+  "command": "plan args",
+  "plan": ".agents/plans/b-unknown.md",
+  "errors": [
+    {
+      "check": "plan-deps",
+      "path": ".agents/plans/b-unknown.md",
+      "line": 12,
+      "message": "pipeline P1 depends on unknown 'P7'"
+    }
+  ]
+}

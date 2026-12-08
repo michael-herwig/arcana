@@ -1,0 +1,23 @@
+# Plan
+
+## Status
+
+- State: executing
+- Tier: high
+- Feature-branch: feat
+- Next: /hex-execute plan.md
+- Updated: 2026-12-01
+
+## Pipelines
+
+| Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
+|----------|-------|----------------|------|------------|-------|--------|
+| P1 | [Covers C-001] | `a/` | 1 | — | | merged |
+| P4 | [Covers C-001] | `d/` | 1 | — | | pending |
+
+### Pipeline steps
+
+- [ ] **Step P1.1:** work
+  - Files: `a/`
+- [ ] **Step P4.1:** work
+  - Files: `d/`

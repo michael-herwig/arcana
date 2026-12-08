@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "maps.py",
+      "line": 1,
+      "summary": "A google-api-key sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1 @@\n+x = \"AIza\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "x = \"AIza\u2026\"",
+      "fingerprint": "e124866b5a43834c"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-c77f4526f3bc"
+}

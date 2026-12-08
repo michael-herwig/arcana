@@ -1,0 +1,4 @@
+ERROR plan-state .agents/plans/a-unknown.md:5: State 'frozen' is not one of planning, plan-approved, executing, review, landing, done
+ERROR plan-state .agents/plans/b-landing.md:5: State landing needs a Repo column (federated plans only)
+ERROR plan-state .agents/plans/c-nostate.md: no `- State:` line in the first 40 lines
+plan lint: FAILED (4 plans, 4 pipelines, 3 errors, 0 warnings)

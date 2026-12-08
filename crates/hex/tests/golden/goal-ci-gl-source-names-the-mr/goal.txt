@@ -1,0 +1,8 @@
+# Goal
+
+Source: https://gitlab.com/o/r/-/merge_requests/7 · Updated: 2026-12-01
+
+## Definition of done
+
+- [x] first
+- [x] second

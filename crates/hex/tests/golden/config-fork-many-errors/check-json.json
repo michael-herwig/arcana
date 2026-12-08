@@ -1,0 +1,90 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-1",
+      "path": ".agents/workflows/fork.md",
+      "line": 6,
+      "message": "Error: duplicate Phase id 'discover' (first at line 5). Fix: keep one row per phase."
+    },
+    {
+      "check": "workflow-2",
+      "path": ".agents/workflows/fork.md",
+      "line": 5,
+      "message": "Error: phase 'Discover' depends on unknown phase 'Nowhere'. Fix: name a declared Phase id."
+    },
+    {
+      "check": "workflow-3",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: dependency cycle Review -> Review (each phase depends on the next). Fix: remove one edge."
+    },
+    {
+      "check": "workflow-4",
+      "path": ".agents/workflows/fork.md",
+      "line": 5,
+      "message": "Error: role 'wizard' in phase 'Discover' is not in workers.md's role index and has no .agents/workers/wizard.md. Fix: use a known role or add the persona file."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 5,
+      "message": "Error: Count '0' in phase Discover is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: Count 'q' in phase Review is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Decompose' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: required phase 'Review' has no non-empty '## Phase: Review' section. Fix: write the section."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title."
+    },
+    {
+      "check": "workflow-7",
+      "path": ".agents/workflows/fork.md",
+      "line": 5,
+      "message": "Error: the Gate of phase 'Discover' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point."
+    },
+    {
+      "check": "workflow-7",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: the Gate of phase 'Review' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 13,
+    "warnings": 0
+  }
+}

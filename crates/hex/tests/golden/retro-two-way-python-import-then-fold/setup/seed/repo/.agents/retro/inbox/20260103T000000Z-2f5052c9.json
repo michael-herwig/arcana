@@ -1,0 +1,10 @@
+{
+  "artifact": "project",
+  "kind": "pitfall",
+  "scope": "project",
+  "source": "seed",
+  "tell": "the observable tell",
+  "ts": "2026-01-03T00:00:00.500Z",
+  "v": 1,
+  "what": "what happened"
+}

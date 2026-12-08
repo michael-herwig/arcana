@@ -1,0 +1,1 @@
+refused: git rebase option -i is not allowed

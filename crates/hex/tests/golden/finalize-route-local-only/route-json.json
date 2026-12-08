@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "command": "finalize route",
+  "branch": "feat",
+  "armed": true,
+  "local": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "remote": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "pr": null,
+  "run": null,
+  "full_suite": null,
+  "published_rewrite": true,
+  "start": "RESUME_PUBLISHED",
+  "step": "DISPATCH",
+  "rung": "local-only",
+  "acts": [
+    "dispatch-and-read",
+    "pull-request"
+  ],
+  "gate_required": true,
+  "runs": []
+}

@@ -1,0 +1,5 @@
+ERROR research-index .agents/research/a.md: not listed in INDEX.md
+ERROR research-header .agents/research/a.md: missing header field Expires
+ERROR research-header .agents/research/a.md: missing header field Supersedes
+ERROR research-header .agents/research/a.md: missing header field Feeds
+kb lint: 4 errors, 0 warnings

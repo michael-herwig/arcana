@@ -1,0 +1,39 @@
+<section id="g-hex-relations" aria-labelledby="g-hex-relations-h">
+<h2 id="g-hex-relations-h">hex-relations</h2>
+<p>The records a record or pipeline is tied to, as a list grouped by edge verb or as a trace back to its reasons.</p>
+<div class="panel" id="ex-relations-panel">
+<div class="panel-head"><h3>List and trace</h3></div>
+<hex-relations id="ex-relations">
+<ul>
+<li><strong>Decided from</strong> <a href="#g-hex-records">ADR: probe contracts</a> <hex-pill state="done" data-s="done">Accepted</hex-pill></li>
+<li><strong>Informed by</strong> <a href="#g-hex-records">Research: probe runners</a></li>
+</ul>
+<p><a href="#ex-trace">Trace this pipeline</a></p>
+<aside id="ex-trace" class="rec-trace" aria-label="Trace">
+<ol>
+<li>Pipeline Q5: ready</li>
+<li>Plan: probe runner</li>
+<li>Contracts: C-101</li>
+<li>ADR: probe contracts</li>
+<li>Source discussion: no link recorded</li>
+</ol>
+</aside>
+</hex-relations>
+</div>
+</section>
+<section id="g-hex-records" aria-labelledby="g-hex-records-h">
+<h2 id="g-hex-records-h">hex-records</h2>
+<p>The records overview: a Needs you strip, filter links, program groups with a pipeline strip per plan, and the rest of the records.</p>
+<div class="panel" id="ex-records-panel">
+<div class="panel-head"><h3>Overview</h3></div>
+<hex-records id="ex-records" data-count="Showing 2 of 2">
+<section class="rec-needs" aria-label="Needs you"><ul><li><strong>1</strong> ADRs to review</li><li><strong>0</strong> plans to approve</li></ul></section>
+<input type="search" class="rec-q" data-act="records.filter" data-records-filter aria-label="Filter by title or path" aria-keyshortcuts="/" placeholder="Filter by title or path" maxlength="200">
+<ul class="rec-rows">
+<li id="rec-plan-probe" class="rec-row" data-path=".agents/plans/plan_probe.md"><a href="#g-hex-records">Plan: probe runner</a> <span class="rec-kind">plan</span> <hex-pill state="active" data-s="active">executing</hex-pill>
+<ol class="rec-pipes" aria-label="Pipelines in wave order"><li class="rec-cell rec-ready" data-wave="1"><a href="#ex-trace" data-trace>Q5</a> <span class="rec-state">ready</span></li></ol></li>
+<li id="rec-adr-probe" class="rec-row" data-path=".agents/adrs/adr_0101_probe_contracts.md"><a href="#g-hex-records">ADR: probe contracts</a> <span class="rec-kind">adr</span> <hex-pill state="pending" data-s="pending">Proposed</hex-pill></li>
+</ul>
+</hex-records>
+</div>
+</section>

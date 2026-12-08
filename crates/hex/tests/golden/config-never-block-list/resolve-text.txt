@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.never = ["tester", "simulator:adversarial"] (block, line 11)

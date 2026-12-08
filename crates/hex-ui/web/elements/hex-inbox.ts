@@ -1,0 +1,249 @@
+import { registerAction } from "../core/actions.ts";
+import { announce, clearFailure, reportFailure } from "../core/announce.ts";
+import { HexElement } from "../core/element.ts";
+import { bindKeys } from "../core/keymap.ts";
+import { onAck, onEvent, send } from "../core/socket.ts";
+
+// The inbox item states of the record, and the decision words the rows show.
+const STATE: Readonly<Record<string, string>> = {
+  pending: "open",
+  open: "open",
+  handed_off: "proceeded",
+  proceeded: "proceeded",
+  acknowledged: "answered",
+  answered: "answered",
+  expired: "expired",
+};
+
+const ROW = "li[data-key]";
+const PANEL = '[role="tabpanel"]';
+
+function titleCase(word: string): string {
+  return word.slice(0, 1).toUpperCase() + word.slice(1);
+}
+
+function text(data: object, key: string): string | undefined {
+  const value: unknown = Reflect.get(data, key);
+  return typeof value === "string" ? value : undefined;
+}
+
+export class HexInbox extends HexElement {
+  #unbind: (() => void) | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A morph move disconnects and reconnects; the keys must follow, once.
+    this.#unbind ??= this.#bind();
+  }
+
+  disconnectedCallback(): void {
+    this.#unbind?.();
+    this.#unbind = undefined;
+  }
+
+  #bind(): () => void {
+    const move = (step: number) => (event: KeyboardEvent) => this.#move(step, event);
+    return bindKeys(this, [
+      { keys: "j", label: "Next inbox row", run: move(1) },
+      { keys: "k", label: "Previous inbox row", run: move(-1) },
+      { keys: "ArrowDown", label: "Next inbox row", run: move(1) },
+      { keys: "ArrowUp", label: "Previous inbox row", run: move(-1) },
+      { keys: "f", label: "Next inbox filter", run: () => this.#cycle() },
+      ...["1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "x"].map((key) => ({
+        keys: key,
+        label: key === "a" ? "Accept the decision" : key === "x" ? "Reverse the decision" : `Pick option ${key}`,
+        run: (event: KeyboardEvent) => this.#forward(event),
+      })),
+    ]);
+  }
+
+  protected override upgrade(): void {
+    const first = this.#current() ?? this.querySelector<HTMLElement>(ROW);
+    this.select(first ?? undefined, "none");
+    this.refresh();
+  }
+
+  #rows(): HTMLElement[] {
+    // A panel the tabs part hides reads `hidden === "until-found"`, never `true`; match the attribute.
+    return [...this.querySelectorAll<HTMLElement>(ROW)].filter((row) => row.closest(`${PANEL}[hidden]`) === null);
+  }
+
+  #current(): HTMLElement | undefined {
+    return this.querySelector<HTMLElement>(`${ROW} > a[aria-current="true"]`)?.closest<HTMLElement>(ROW) ?? undefined;
+  }
+
+  // Marks one row current and shows only its detail; `focus` moves focus to the row link or the detail.
+  select(row: HTMLElement | undefined, focus: "row" | "detail" | "none"): void {
+    for (const other of this.querySelectorAll<HTMLElement>(ROW)) {
+      const link = other.querySelector("a");
+      if (other === row) link?.setAttribute("aria-current", "true");
+      else link?.removeAttribute("aria-current");
+    }
+    const key = row?.dataset["key"];
+    let detail: HTMLElement | undefined;
+    for (const pane of this.querySelectorAll<HTMLElement>("[data-detail]")) {
+      pane.hidden = pane.dataset["detail"] !== key;
+      if (!pane.hidden) detail = pane;
+    }
+    if (focus === "row") row?.querySelector("a")?.focus();
+    else if (focus === "detail") detail?.focus();
+  }
+
+  // Counts, empty states and a visible current row follow whatever the rows did.
+  refresh(): void {
+    for (const tab of this.querySelectorAll<HTMLElement>('[role="tab"]')) {
+      const panelId = tab.getAttribute("aria-controls");
+      const panel = panelId === null ? null : document.getElementById(panelId);
+      if (panel === null) continue;
+      const count = panel.querySelectorAll(ROW).length;
+      const badge = tab.querySelector(".badge");
+      if (badge !== null) badge.textContent = String(count);
+      const empty = panel.querySelector<HTMLElement>("[data-empty]");
+      if (empty !== null) empty.hidden = count > 0;
+    }
+    const current = this.#current();
+    if (current === undefined || !this.#rows().includes(current)) this.select(this.#rows()[0], "none");
+  }
+
+  #move(step: number, event: KeyboardEvent): boolean {
+    const target = event.target;
+    const inDetail = target instanceof Element && target.closest("[data-detail]") !== null;
+    if (inDetail && !(target instanceof HTMLElement && target.hasAttribute("data-detail"))) return false;
+    const rows = this.#rows();
+    if (rows.length === 0) return false;
+    const focused = target instanceof Element ? target.closest<HTMLElement>(ROW) : null;
+    const from = rows.indexOf(focused ?? this.#current() ?? rows[0] ?? document.body);
+    const next = rows[Math.min(rows.length - 1, Math.max(0, from + step))];
+    this.select(next, "row");
+    return true;
+  }
+
+  #cycle(): boolean {
+    const tabs = [...this.querySelectorAll<HTMLElement>('[role="tab"]')];
+    if (tabs.length < 2) return false;
+    const index = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    const next = tabs[(index + 1) % tabs.length];
+    next?.click();
+    next?.focus();
+    return true;
+  }
+
+  // The decision binds its own keys inside itself; from the rows and the detail pane they are replayed on it.
+  #forward(event: KeyboardEvent): boolean {
+    const decision = this.querySelector<HTMLElement>("[data-detail]:not([hidden]) hex-decision");
+    if (decision === null || (event.target instanceof Node && decision.contains(event.target))) return false;
+    return !decision.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, bubbles: true, cancelable: true }));
+  }
+
+  #find(key: string): HTMLElement | undefined {
+    return [...this.querySelectorAll<HTMLElement>(ROW)].find((row) => row.dataset["key"] === key);
+  }
+
+  #setState(row: HTMLElement, state: string): void {
+    row.dataset["s"] = state;
+    const glyph = row.querySelector<HTMLElement>(".glyph");
+    if (glyph !== null) {
+      glyph.dataset["s"] = state;
+      glyph.textContent = titleCase(state);
+    }
+    const panel = [...this.querySelectorAll<HTMLElement>(PANEL)].find((candidate) =>
+      candidate.dataset["states"]?.split(" ").includes(state),
+    );
+    const list = panel?.querySelector("ul");
+    if (list !== null && list !== undefined && row.parentElement !== list) list.append(row);
+  }
+
+  dismiss(key: string): void {
+    const row = this.#find(key);
+    const pane = this.querySelector(`[data-detail="${CSS.escape(key)}"]`);
+    const focused = document.activeElement;
+    const hadFocus = focused !== null && (pane?.contains(focused) === true || row?.contains(focused) === true);
+    row?.remove();
+    pane?.remove();
+    this.refresh();
+    // The removed pane held focus; without a move it falls to the body.
+    if (hadFocus) {
+      const next = this.#current()?.querySelector("a") ?? this.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      next?.focus();
+    }
+  }
+
+  // Patches the row with this id, or clones the server's row template for a new one.
+  apply(data: object): void {
+    const key = text(data, "id");
+    if (key === undefined) return;
+    const raw = text(data, "state");
+    if (raw === "withdrawn") {
+      this.dismiss(key);
+      return;
+    }
+    const state = raw === undefined ? undefined : STATE[raw];
+    let row = this.#find(key);
+    if (row === undefined) {
+      const template = this.querySelector("template");
+      const fresh = template?.content.querySelector("li")?.cloneNode(true);
+      if (state === undefined || !(fresh instanceof HTMLElement)) return;
+      row = fresh;
+      row.dataset["key"] = key;
+      row.id = `${this.id}-row-${key}`;
+    }
+    for (const field of row.querySelectorAll<HTMLElement>("[data-field]")) {
+      const value = text(data, field.dataset["field"] ?? "");
+      if (value !== undefined) field.textContent = value;
+    }
+    if (state !== undefined) this.#setState(row, state);
+    this.refresh();
+  }
+}
+
+registerAction("inbox.select", ({ type, event, control }) => {
+  if (type !== "click") return;
+  const row = control.closest<HTMLElement>(ROW);
+  const inbox = control.closest("hex-inbox");
+  if (row === null || !(inbox instanceof HexInbox)) return;
+  event.preventDefault();
+  inbox.select(row, "detail");
+});
+
+function request(name: "inbox.withdraw" | "inbox.reassign"): void {
+  registerAction(name, ({ type, control }) => {
+    const key = control.dataset["key"];
+    if (type !== "click" || key === undefined || control.getAttribute("aria-busy") === "true") return;
+    clearFailure(control);
+    const id = send(name, { id: key }, control);
+    onAck(id, (ack) => {
+      if (!ack.ok || ack.outcome !== "applied") {
+        const verb = name === "inbox.withdraw" ? "withdraw" : "reassign";
+        reportFailure(
+          control,
+          ack.outcome === "unknown"
+            ? `The ${verb} may have arrived. Check the inbox before you ${verb} again.`
+            : `Not sent. ${ack.error?.message ?? ""}`.trim(),
+        );
+        return;
+      }
+      if (name === "inbox.reassign") {
+        announce("Reassigned");
+        return;
+      }
+      const inbox = control.closest("hex-inbox");
+      if (inbox instanceof HexInbox) inbox.dismiss(key);
+      announce("Withdrawn");
+    });
+  });
+}
+request("inbox.withdraw");
+request("inbox.reassign");
+
+// The tabs part announces a change; the current row must stay in the visible panel.
+document.addEventListener("tab-select", (event) => {
+  const inbox = event.target instanceof Element ? event.target.closest("hex-inbox") : null;
+  if (inbox instanceof HexInbox) inbox.refresh();
+});
+
+onEvent("inbox.item", ({ data }) => {
+  if (typeof data !== "object" || data === null) return;
+  for (const inbox of document.querySelectorAll("hex-inbox")) {
+    if (inbox instanceof HexInbox) inbox.apply(data);
+  }
+});

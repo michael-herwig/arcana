@@ -1,0 +1,47 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-000000a1.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-01T00:00:00Z",
+        "kind": "pitfall",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell"
+      }
+    },
+    {
+      "file": "20260102T000000Z-000000a2.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-02T00:00:00Z",
+        "kind": "pitfall",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell",
+        "severity": "high"
+      }
+    },
+    {
+      "file": "20261206T161900Z-fc6d21d0.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "kind": "pitfall",
+        "scope": "harness",
+        "tell": "exit 1 with no output",
+        "ts": "2026-12-06T16:19:00Z",
+        "v": 1,
+        "what": "a tool call failed"
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "file": "20260103T000000Z-000000a3.json",
+      "reason": "bad JSON"
+    }
+  ]
+}

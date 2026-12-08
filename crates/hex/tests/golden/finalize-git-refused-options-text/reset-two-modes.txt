@@ -1,0 +1,1 @@
+refused: git reset takes one mode

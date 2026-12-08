@@ -1,0 +1,1 @@
+{"v":1,"id":"already-expired","title":"A row","scope":"harness","artifact":"hex-plan","kind":"pitfall","severity":null,"status":"expired","entries":[],"occurrences":0,"folds":0,"first_seen":null,"last_seen":null,"folded_at":null,"cost_min":0,"versions":[],"fixed":null,"owner":"alice","due":"2099-01-01","expires":"2020-01-01","expired_at":"2026-01-01T00:00:00Z"}

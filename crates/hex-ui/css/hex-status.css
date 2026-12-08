@@ -1,0 +1,72 @@
+@layer hex {
+  /* hex-status: the polite live region and its toasts. */
+  hex-status {
+    min-width: 0;
+    color: var(--ink);
+  }
+
+  .toasts {
+    position: fixed;
+    right: var(--sp-5);
+    bottom: calc(var(--hit) + var(--sp-6));
+    z-index: 50;
+    display: grid;
+    gap: var(--sp-3);
+    width: min(380px, calc(100vw - 32px));
+  }
+
+  .toast {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-4);
+    padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+    font-size: var(--fs-2);
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow);
+  }
+
+  .toast[data-tone="ask"] {
+    border-color: var(--brass);
+  }
+
+  .toast[data-tone="live"] {
+    border-color: var(--cyan);
+  }
+
+  .toast[data-tone="fail"] {
+    border-color: var(--fail);
+  }
+
+  .toast .glyph,
+  .fail-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 var(--fs-1) / 1.3 var(--font-mono);
+    color: var(--c);
+  }
+
+  /* The note beside a control that failed. */
+  .fail-note {
+    margin-inline-start: var(--sp-3);
+  }
+
+  [data-failed] {
+    border-color: var(--fail);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .toast {
+      animation: hex-rise var(--dur) ease-out;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .toast {
+      border-color: CanvasText;
+    }
+  }
+}

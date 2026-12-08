@@ -1,0 +1,3 @@
+{"ts": "2026-12-06T16:17:28Z", "argv": ["reset", "--soft", "origin/main"], "exit": 0, "head_before": "418d6b4ab8d1c5a2b51abd90418c99b315215c54", "head_after": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51"}
+{"ts": "2026-12-06T16:17:29Z", "argv": ["add", "-A"], "exit": 0, "head_before": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51", "head_after": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51"}
+{"ts": "2026-12-06T16:17:31Z", "argv": ["commit", "-q", "-m", "feat: partial", "b.txt"], "exit": 0, "head_before": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51", "head_after": "ff058694af1e36c5477048f2a7dd9fad8266f2e7"}

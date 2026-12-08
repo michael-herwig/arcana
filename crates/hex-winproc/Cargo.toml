@@ -1,0 +1,28 @@
+[package]
+name = "hex-winproc"
+description = "The one unsafe call of the workspace: keep a detached child from inheriting the caller's standard handles on Windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation"] }
+
+# The workspace lints, with `unsafe_code` at deny instead of forbid: the one
+# `SetHandleInformation` call carries an `#[expect(unsafe_code)]`, which forbid refuses.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+undocumented_unsafe_blocks = "warn"

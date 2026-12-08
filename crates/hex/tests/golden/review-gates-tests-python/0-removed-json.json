@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "tests/test_calc.py",
+      "line": 12,
+      "summary": "Test CalcTest.test_sub was removed and the file now has fewer tests (3 to 2).",
+      "evidence": "@@ -9,9 +9,6 @@ class CalcTest(unittest.TestCase):\n         self.assertEqual(calc.add(1, 2), 3)\n         self.assertEqual(calc.add(2, 2), 4)\n \n-    def test_sub(self):\n-        self.assertEqual(calc.sub(3, 1), 2)\n-\n \n def test_plain():\n     assert calc.add(1, 1) == 2",
+      "source": "gate",
+      "symbol": "test_sub",
+      "anchor": "removed CalcTest.test_sub",
+      "fingerprint": "f1690cc93ed433f8"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/6a1534954615-ae02b54c6587"
+}

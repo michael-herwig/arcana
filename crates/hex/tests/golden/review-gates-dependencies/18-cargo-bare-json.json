@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "Cargo.toml",
+      "line": 6,
+      "summary": "serde was an exact pin (=1.0.200) and is now 1.0.200.",
+      "evidence": "@@ -3,7 +3,7 @@ name = \"x\"\n version = \"0.1.0\"\n \n [dependencies]\n-serde = \"=1.0.200\"\n+serde = \"1.0.200\"\n anyhow = \"1\"\n tokio = { version = \"=1.38.0\", features = [\"rt\"] }\n foo = { git = \"https://example.com/foo\", rev = \"0123456789abcdef0123456789abcdef01234567\" }",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "serde = \"1.0.200\"",
+      "fingerprint": "9a996cc3654d81dd"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-1250ee3589e2"
+}

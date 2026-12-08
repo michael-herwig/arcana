@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--force-with-lease=feat:80e59b22996c679fad4d8ee0ded8572146177804",
+    "origin"
+  ],
+  "ok": false,
+  "refused": "push takes exactly one remote and one refspec <sha>:refs/heads/<branch>, got 1 argument(s)",
+  "exit": 2
+}

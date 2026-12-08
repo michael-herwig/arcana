@@ -1,0 +1,5 @@
+[[absence_evidence]]
+name = "gamma"
+version = "3.0.0"
+needle = "gammaOrient"
+reason = "gamma's index.js exports gammaOrient, and the fixture bundle never names it"

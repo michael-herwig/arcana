@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard: discussion `talk/d.md` is State: active and uncommitted, so project edits are locked. Finish, hand off or park it (State: parked) first."}

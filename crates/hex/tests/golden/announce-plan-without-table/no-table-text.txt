@@ -1,0 +1,5 @@
+hex-execute announce
+Config:   .agents/memory/hex.md · block present
+Values:   limits.max-workers=1 (block line 11)
+Classes:  light haiku @low (example) · standard sonnet @medium (example) · standard-high sonnet @high (example) · deep opus @high (example)
+Plan:     .agents/plans/p.md does not read: no pipeline table

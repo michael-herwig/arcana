@@ -1,0 +1,1 @@
+worktree commit: refused: <FIXTURE>/repo/nowhere is not a registered worktree of this repository

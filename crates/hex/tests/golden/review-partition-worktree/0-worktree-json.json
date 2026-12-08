@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "command": "review partition",
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf",
+  "full": {
+    "diff": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/full/diff.patch",
+    "files": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/full/files.txt",
+    "file_count": 4,
+    "lines": 5
+  },
+  "seats": [
+    {
+      "name": "code",
+      "diff": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/code/diff.patch",
+      "files": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/code/files.txt",
+      "file_count": 2,
+      "lines": 3
+    },
+    {
+      "name": "text",
+      "diff": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/text/diff.patch",
+      "files": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/text/files.txt",
+      "file_count": 1,
+      "lines": 1
+    },
+    {
+      "name": "bigs",
+      "diff": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/bigs/diff.patch",
+      "files": "<FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf/bigs/files.txt",
+      "file_count": 0,
+      "lines": 0
+    }
+  ],
+  "empty": [
+    "bigs"
+  ],
+  "unassigned": [
+    "link-in"
+  ],
+  "skipped": [
+    {
+      "path": "big.dat",
+      "reason": "over per-file cap"
+    },
+    {
+      "path": "link-out",
+      "reason": "symlink outside work tree"
+    }
+  ]
+}

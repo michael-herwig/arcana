@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "--abort",
+    "main"
+  ],
+  "ok": false,
+  "refused": "--abort, --continue and --skip take no revisions",
+  "exit": 2
+}

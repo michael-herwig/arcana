@@ -1,0 +1,212 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 7,
+      "class": "security",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "class Beta:",
+      "symbol": "Beta",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "2367d4b457880933",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 9,
+      "class": "concurrency",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "return 2",
+      "symbol": "gamma",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "3761c6d26f54a470",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 2,
+      "class": "performance",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "23df5e2a3db266c8",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 99,
+      "class": "test",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "12eba8172b7da533",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 0,
+      "class": "spec",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "c4fbe098723495fa",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "lib/util.js",
+      "line": 3,
+      "class": "docs",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "return a * 2;",
+      "symbol": "helper",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "6a3de68065aa8504",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "lib/util.js",
+      "line": 1,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "// util",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "b7f0a25f1eabad9d",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/broken.py",
+      "line": 2,
+      "class": "dependency",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "return 1",
+      "symbol": "ok",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "5626306470082954",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/broken.py",
+      "line": 5,
+      "class": "config",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "pass",
+      "symbol": "broken",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "fb4ee3ddaba90924",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/gone.py",
+      "line": 3,
+      "class": "secret",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "f2f7efeb032ac67c",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 3,
+      "class": "other",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "resolve",
+      "remediation": "",
+      "anchor": "def alpha(x):",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "74c676f4c5a4e139",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": []
+}

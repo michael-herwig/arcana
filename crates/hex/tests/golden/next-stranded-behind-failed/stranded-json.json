@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "command": "next",
+  "plan": ".agents/plans/p.md",
+  "state": "stranded",
+  "batch": [],
+  "width": {
+    "ok": true,
+    "command": "width",
+    "kind": "build",
+    "width": 0,
+    "inputs": {
+      "items": 0,
+      "items_source": "flag",
+      "preference": 1,
+      "preference_source": "config",
+      "assumed": true,
+      "cores_per_worker": 2,
+      "ram_per_worker_gb": 4,
+      "disk_per_worker_gb": 10,
+      "cores": 12,
+      "ram_gb": 48.883209228515625,
+      "disk_free_gb": 30.901371002197266,
+      "disk_path": "<FIXTURE>/repo/.agents",
+      "wsl": false
+    },
+    "bounds": {
+      "items": 0,
+      "preference": 1,
+      "cores": 6,
+      "ram": 12,
+      "disk": 3
+    },
+    "bound_by": [
+      "items"
+    ],
+    "unknown": []
+  },
+  "complete": [],
+  "merged": [],
+  "failed": [
+    "P1"
+  ],
+  "stranded": [
+    {
+      "id": "P2",
+      "blocked_by": [
+        "P1"
+      ]
+    }
+  ],
+  "remaining": 0
+}

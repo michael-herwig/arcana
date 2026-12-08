@@ -1,0 +1,16 @@
+classDiagram
+  accTitle: Record model
+  accDescr: A record holds blocks; a decision is one kind of block.
+  class Record {
+    +path: String
+    +blocks() Vec~Block~
+  }
+  class Block {
+    <<interface>>
+    +id() String
+  }
+  class Decision {
+    +options: Vec~Option~
+  }
+  Record "1" *-- "many" Block
+  Block <|.. Decision

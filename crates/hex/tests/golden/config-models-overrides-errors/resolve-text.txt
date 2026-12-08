@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-role] Error: unknown role 'wizard' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md.
+  warning: [config-value] Error: 'huge' is not a model class. Fix: use one of light, standard, standard-high, deep; this override was ignored.
+  warning: [config-value] Error: '3' is not a model class. Fix: use one of light, standard, standard-high, deep; this override was ignored.
+  warning: [config-value] Error: key 'models.overrides.architect' is a map, not a value. Fix: write a single value; the default stands.

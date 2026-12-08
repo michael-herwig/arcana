@@ -1,0 +1,4 @@
+hex-execute announce
+Config:   no hex.md (shipped defaults; /hex-init can create one) · block absent
+Values:   all shipped defaults
+Classes:  light haiku @low (example) · standard sonnet @medium (example) · standard-high sonnet @high (example) · deep opus @high (example)

@@ -1,0 +1,15 @@
+{
+  "name": "hex-ui-oracle",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CI-only Mermaid oracle: parse verdicts, model export and dependency tree for the diagram corpus.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@mermaid-js/tiny": "12.4.1",
+    "jsdom": "31.0.1",
+    "mermaid": "12.4.1"
+  }
+}

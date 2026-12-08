@@ -1,0 +1,20 @@
+@layer hex {
+  hex-formats .fmt-mark {
+    margin: 0 0 var(--sp-2);
+    font: 500 var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  hex-formats .fmt-notes {
+    margin: 0 0 var(--sp-2);
+    padding-inline-start: 1.2em;
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+  }
+
+  hex-formats .fmt-omitted {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+  }
+}

@@ -1,0 +1,2 @@
+added 0, merged 5, persistent 0, oscillating 0, rejected 0
+ledger: <FIXTURE>/repo/.git/hex/review/ledger/k.json

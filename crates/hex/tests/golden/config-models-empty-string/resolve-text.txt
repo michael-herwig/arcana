@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: models.light must be a model name string. Fix: write the literal model name; unset stands.
+  warning: [config-value] Error: models.deep must be a model name string. Fix: write the literal model name; unset stands.

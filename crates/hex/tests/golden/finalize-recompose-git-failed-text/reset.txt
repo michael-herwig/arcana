@@ -1,0 +1,2 @@
+Error: `git reset` failed: "fatal: ambiguous argument 'nosuchrev': unknown revision or path not in the working tree. Use '--' to separate paths from…"
+Fix:   inspect `git status`; the armed backup ref `backup/feat-pre-finalize` still guards the original series.

@@ -1,0 +1,1624 @@
+# Corpus of the T11P1 spike gate (plan_hex_web_console_t11_diagrams.md, Spike gate; adr_0035 C-3523, C-3528).
+#
+# Sets (the `set` key):
+#   repo    A. Every git-tracked ```mermaid fence in a *.md file outside .claude/
+#           (`git grep -n -E '^```mermaid' -- '*.md' ':!.claude/'`, read at HEAD a0dc48e)
+#           whose header is flowchart/graph, sequenceDiagram, stateDiagram(-v2),
+#           classDiagram or erDiagram. De-duplicated by normalised source (CRLF to LF,
+#           trailing whitespace stripped, trailing blank lines dropped); the first
+#           occurrence wins, the note's section 4 blocks first. Fences with other
+#           headers are not in the corpus: gantt, timeline and c4container in the
+#           research note (lines 242, 256, 268).
+#   note    B. The ```mermaid blocks of section 4 of
+#           .agents/research/hex-console-diagrams-2026-12.md (release 1 examples).
+#   docs    C. Mermaid documentation at tag mermaid@12.4.1,
+#           https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/<name>.md
+#           for flowchart, sequenceDiagram, stateDiagram, classDiagram and
+#           entityRelationshipDiagram (HTTP 200 for all five). Selection rule: every
+#           mermaid-example or mermaid fence whose header belongs to the file's family,
+#           in document order, de-duplicated against A and B, kept unless the source
+#           matches one of: `@{`, a click, style, classDef, linkStyle, cssClass, link,
+#           links, href, call, callback, box or rect statement, `%%{`, front matter
+#           (`---` at a line start), an icon prefix or the word icon, `:::`, a `class`
+#           statement in a flowchart or state diagram, or a `<<...>>` annotation other
+#           than fork, join, choice and interface. Capped at 40 per family (only
+#           flowchart reaches it). origin is the URL with the fence's line number.
+#   hostile D. The C-3528 engine-hostile set and the shapes of the five GHSA payloads
+#           (shapes only: no working exploit). Raw bytes; NUL, lone CR and CRLF are kept
+#           byte for byte (see .gitattributes). Excluded from the pass rate, never run
+#           through the oracle.
+#
+# refused = true: the source is one the C-3513 preflight (steps 0 to 2, plus the step 1
+# caps) would refuse; it stays in the corpus but leaves the pass-rate denominator, and
+# `refusal` names the step. No repo, note or docs fixture is refused; hostile fixtures
+# carry refused = false because their expected outcome (refusal, inert text or contained
+# render) is asserted per fixture by the later pipeline tests, not here.
+#
+# oracle: pass = mermaid.parse 12.4.1 accepted it; reject = rejected (the fixture is
+# then dropped and listed in [[dropped]]); skipped = not run (hostile set).
+# R9 command (run in a scratch npm directory outside the repository; it is ephemeral):
+#   node scripts/oracle.mjs candidates.json <worktree>/crates/hex/tests/fixtures/diagrams oracle.json
+# with mermaid 12.4.1 (exact), jsdom 31.0.1 and node v26.13.1 installed by
+# `npm install --save-exact mermaid@12.4.1 jsdom` in that directory; the script sets
+# window and document from jsdom, calls mermaid.initialize({startOnLoad:false}) and
+# awaits mermaid.parse(source) per fixture. A parse of two broken sources was checked to
+# reject, so an all-pass result is not a no-op.
+#
+# Counts (kept fixtures): repo/flowchart 36, repo/state 1, note/class 1, note/er 1, note/flowchart 3, note/sequence 1, note/state 1, docs/class 24, docs/er 18, docs/flowchart 40, docs/sequence 24, docs/state 17, hostile/architecture 1, hostile/class 1, hostile/er 1, hostile/flowchart 22, hostile/sequence 4, hostile/state 1.
+# Totals: repo 37, note 7, docs 123, hostile 30; dropped 0; refused 0.
+
+[[diagram]]
+file = "repo/agents-adrs-adr-0009-system-design-351.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/adrs/adr_0009_system_design.md:351"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-adrs-adr-0009-system-design-437.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/adrs/adr_0009_system_design.md:437"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-adrs-adr-0029-rust-spine-runtime-floor-617.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/adrs/adr_0029_rust_spine_runtime_floor.md:617"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0003-config-surface-219.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0003_config_surface.md:219"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0004-cross-repo-federation-214.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0004_cross_repo_federation.md:214"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0005-archive-fold-back-223.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0005_archive_fold_back.md:223"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0008-discussion-mode-200.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0008_discussion_mode.md:200"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0009-finalize-phase-336.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0009_finalize_phase.md:336"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0010-execution-performance-103.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0010_execution_performance.md:103"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0011-nox-adversary-535.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0011_nox_adversary.md:535"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0012-per-wp-effective-tier-521.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0012_per_wp_effective_tier.md:521"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0013-runtime-contracts-400.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0013_runtime_contracts.md:400"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-adr-0014-instruction-diet-275.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_adr_0014_instruction_diet.md:275"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-finding-severity-118.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_finding_severity.md:118"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-discuss-ux-rework-243.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_discuss_ux_rework.md:243"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-loop-638.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_loop.md:638"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-m1-skeleton-300.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_m1_skeleton.md:300"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t10-component-set-ii-569.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t10_component_set_ii.md:569"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t11-diagrams-511.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t11_diagrams.md:511"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t2-spine-port-511.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t2_spine_port.md:511"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t3-components-482.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t3_components.md:482"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t5-console-346.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t5_console.md:346"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t5-probes-316.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t5_probes.md:316"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t6a-autonomy-text-345.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t6a_autonomy_text.md:345"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t6b-queue-verbs-359.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t6b_queue_verbs.md:359"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t7-gate-487.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t7_gate.md:487"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t7-probes-320.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t7_probes.md:320"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t8-flip-release-384.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t8_flip_release.md:384"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-hex-web-console-t9-python-deletion-227.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_hex_web_console_t9_python_deletion.md:227"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-retro-610.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_retro.md:610"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-scheduling-recursion-158.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_scheduling_recursion.md:158"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-plans-plan-wave0-quick-wins-218.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/plans/plan_wave0_quick_wins.md:218"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-research-hex-console-diagrams-2026-12-24.mmd"
+set = "repo"
+family = "flowchart"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:24"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/crates-hex-tests-fixtures-console-agents-plans-plan-pipelines-48.mmd"
+set = "repo"
+family = "flowchart"
+origin = "crates/hex/tests/fixtures/console/.agents/plans/plan_pipelines.md:48"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/hex-evals-fixtures-exec-rust-repo-agents-plans-plan-eval-feature-250.mmd"
+set = "repo"
+family = "flowchart"
+origin = "hex/evals/fixtures/exec-rust/repo/.agents/plans/plan_eval_feature.md:250"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/hex-hex-init-assets-templates-plan-160.mmd"
+set = "repo"
+family = "flowchart"
+origin = "hex/hex-init/assets/templates/plan.md:160"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "repo/agents-adrs-adr-0013-system-design-793.mmd"
+set = "repo"
+family = "state"
+origin = ".agents/adrs/adr_0013_system_design.md:793"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/class-01.mmd"
+set = "note"
+family = "class"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:177"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/er-01.mmd"
+set = "note"
+family = "er"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:198"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/flowchart-01.mmd"
+set = "note"
+family = "flowchart"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:114"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/flowchart-02.mmd"
+set = "note"
+family = "flowchart"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:128"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/flowchart-03.mmd"
+set = "note"
+family = "flowchart"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:221"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/sequence-01.mmd"
+set = "note"
+family = "sequence"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:144"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "note/state-01.mmd"
+set = "note"
+family = "state"
+origin = ".agents/research/hex-console-diagrams-2026-12.md:163"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-01.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L57"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-02.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L149"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-03.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L161"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-04.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L170"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-05.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L187"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-06.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L198"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-07.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L212"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-08.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L228"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-09.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L282"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-10.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L297"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-11.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L318"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-12.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L329"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-13.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L369"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-14.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L374"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-15.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L390"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-16.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L405"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-17.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L423"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-18.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L446"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-19.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L525"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-20.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L545"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-21.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L552"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-22.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L584"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-23.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L598"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/class-24.mmd"
+set = "docs"
+family = "class"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/classDiagram.md#L640"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-01.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L30"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-02.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L64"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-03.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L156"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-04.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L165"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-05.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L220"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-06.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L226"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-07.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L236"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-08.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L258"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-09.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L271"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-10.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L287"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-11.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L317"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-12.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L340"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-13.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L383"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-14.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L410"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-15.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L419"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-16.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L428"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-17.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L449"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/er-18.mmd"
+set = "docs"
+family = "er"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/entityRelationshipDiagram.md#L472"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-01.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L59"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-02.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L87"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-03.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L94"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-04.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L119"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-05.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L182"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-06.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L189"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-07.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L196"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-08.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L203"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-09.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L210"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-10.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L217"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-11.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L226"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-12.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L233"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-13.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L240"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-14.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L247"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-15.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L254"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-16.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L261"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-17.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L268"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-18.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L690"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-19.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L697"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-20.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L704"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-21.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L711"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-22.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L718"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-23.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L725"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-24.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L732"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-25.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L739"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-26.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L746"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-27.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L753"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-28.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L762"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-29.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L771"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-30.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L778"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-31.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L785"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-32.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L795"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-33.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L811"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-34.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L913"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-35.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L920"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-36.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L929"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-37.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L947"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-38.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L963"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-39.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L988"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/flowchart-40.mmd"
+set = "docs"
+family = "flowchart"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/flowchart.md#L997"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-01.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L12"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-02.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L35"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-03.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L94"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-04.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L106"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-05.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L194"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-06.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L255"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-07.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L389"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-08.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L402"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-09.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L412"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-10.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L420"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-11.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L435"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-12.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L443"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-13.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L453"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-14.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L461"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-15.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L480"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-16.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L510"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-17.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L541"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-18.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L554"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-19.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L586"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-20.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L599"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-21.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L622"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-22.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L681"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-23.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L692"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/sequence-24.mmd"
+set = "docs"
+family = "sequence"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/sequenceDiagram.md#L714"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-01.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L31"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-02.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L59"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-03.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L106"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-04.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L113"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-05.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L120"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-06.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L132"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-07.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L139"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-08.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L149"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-09.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L163"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-10.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L182"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-11.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L203"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-12.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L229"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-13.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L242"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-14.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L262"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-15.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L277"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-16.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L301"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "docs/state-17.mmd"
+set = "docs"
+family = "state"
+origin = "https://raw.githubusercontent.com/mermaid-js/mermaid/mermaid@12.4.1/packages/mermaid/src/docs/syntax/stateDiagram.md#L318"
+refused = false
+oracle = "pass"
+
+[[diagram]]
+file = "hostile/ghsa-8gwm-58g9-j8pw.mmd"
+set = "hostile"
+family = "architecture"
+origin = "https://github.com/advisories/GHSA-8gwm-58g9-j8pw (CVE-2025-54880): HTML in an architecture-beta service icon text; header outside release 1"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nesting-64-class.mmd"
+set = "hostile"
+family = "class"
+origin = "C-3528 engine-hostile set"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/one-token-16kib-er.mmd"
+set = "hostile"
+family = "er"
+origin = "C-3528 engine-hostile set, exactly 16 KiB"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/crlf-all.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, CRLF line ends"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/crlf-mixed-with-lone-cr.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, CRLF, LF and one lone CR"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/ghsa-6x64-9x62-f2gx.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "https://github.com/advisories/GHSA-6x64-9x62-f2gx (CVE-2026-50159): themeCSS with a sibling combinator via an init directive"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/ghsa-x3vm-38hw-55wf.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "https://github.com/advisories/GHSA-x3vm-38hw-55wf (CVE-2022-31108): theme variable carrying a CSS rule that targets an element outside the graph"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/label-200-bytes-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, label at the 200-byte cap"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/label-200-bytes-utf8.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, 100 two-byte characters"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/label-201-bytes-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, label one over the cap"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/lone-cr-between-statements.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, lone CR as the line break"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/lone-cr-in-label.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, lone CR inside a label"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/many-edges-4-nodes-201.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, 201 edges, one over the cap"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/many-edges-4-nodes-flood.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, 2400 edges in 20 lines"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/many-edges-self-loops.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nesting-1000-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nesting-64-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nesting-9-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, one over the depth-8 cap"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nul-in-label.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, NUL byte"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nul-leading.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, NUL before the header"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/nul-trailing.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, NUL after the last line"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/one-token-16kib-flowchart.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, exactly 16 KiB"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/semicolon-chain-16kib.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, 16 KiB of ; chain on one line"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/semicolon-chain-2000.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set, one line under 2048 bytes"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/semicolon-empty-statements.mmd"
+set = "hostile"
+family = "flowchart"
+origin = "C-3528 engine-hostile set"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/crlf-sequence.mmd"
+set = "hostile"
+family = "sequence"
+origin = "C-3528 engine-hostile set, CRLF sequence"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/ghsa-7rqq-prvp-x9jh.mmd"
+set = "hostile"
+family = "sequence"
+origin = "https://github.com/advisories/GHSA-7rqq-prvp-x9jh (CVE-2025-54881): HTML plus KaTeX delimiters in a participant label"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/label-200-bytes-sequence.mmd"
+set = "hostile"
+family = "sequence"
+origin = "C-3528 engine-hostile set, message text at the cap"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/one-token-16kib-sequence.mmd"
+set = "hostile"
+family = "sequence"
+origin = "C-3528 engine-hostile set, exactly 16 KiB"
+refused = false
+oracle = "skipped"
+
+[[diagram]]
+file = "hostile/ghsa-ghcm-xqfw-q4vr.mmd"
+set = "hostile"
+family = "state"
+origin = "https://github.com/advisories/GHSA-ghcm-xqfw-q4vr (CVE-2026-41149): classDef value that closes </style></svg> and opens a div"
+refused = false
+oracle = "skipped"

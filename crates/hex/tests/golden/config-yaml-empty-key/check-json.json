@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-yaml",
+      "path": ".agents/memory/hex.md",
+      "line": 10,
+      "key": "(block)",
+      "message": "Error: the config block is not parseable (line 10: empty key). Fix: use only the shipped vocabulary's YAML subset; the whole block was skipped."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

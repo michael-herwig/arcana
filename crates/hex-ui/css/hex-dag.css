@@ -1,0 +1,221 @@
+@layer hex {
+  /* hex-dag: grid-placed nodes, the SVG edge layer and the legend. */
+  hex-dag {
+    display: grid;
+    /* The track grows to the node columns, so the edge layer scrolls with them instead of squeezing into the viewport. */
+    grid-template-columns: minmax(min-content, 1fr);
+    gap: var(--sp-4);
+    padding: var(--sp-4) var(--sp-5);
+    overflow-x: auto;
+  }
+
+  /* The edge layer is only right once the nodes are placed, so it needs script. */
+  hex-dag:not(:defined) > svg {
+    display: none;
+  }
+
+  hex-dag:defined > ol {
+    grid-area: 1 / 1;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-auto-columns: minmax(11rem, 1fr);
+    grid-auto-rows: 7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  hex-dag > ol > li {
+    padding: 6px 17px;
+  }
+
+  /* Zero height with a 100% floor: the SVG's 4:3 intrinsic ratio must not size the row, or edges drift off their nodes. */
+  hex-dag > svg {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  hex-dag > ul {
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+  }
+
+  hex-dag > ul li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  hex-dag > ul svg {
+    width: 28px;
+    height: 10px;
+    flex: none;
+    overflow: visible;
+  }
+
+  /* Edge kinds are told apart by dash pattern. */
+  hex-dag svg path[data-s] {
+    fill: none;
+    stroke: var(--ec, var(--ink-3));
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  hex-dag svg path[data-s="done"] {
+    --ec: var(--ink-2);
+  }
+
+  hex-dag svg path[data-s="feed"] {
+    --ec: var(--cyan);
+    stroke-dasharray: 6 4;
+  }
+
+  hex-dag svg path[data-s="wait"] {
+    --ec: var(--ink-3);
+    stroke-dasharray: 1.5 4;
+    stroke-linecap: round;
+  }
+
+  hex-dag svg path[data-s="block"] {
+    --ec: var(--fail);
+    stroke-dasharray: 9 3 2 3;
+  }
+
+  hex-dag svg path[data-s][data-critical] {
+    stroke-width: 3px;
+  }
+
+  /* Node: a real bordered box with no pseudo layers, so contrast is measurable. */
+  hex-dag ol a {
+    --nc: var(--c);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "id st"
+      "nh nh"
+      "tag tag";
+    align-content: start;
+    gap: 3px 6px;
+    height: 100%;
+    min-height: var(--hit);
+    padding: 7px 14px 8px;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--panel);
+    border: 1.5px solid var(--nc);
+  }
+
+  hex-dag ol a:hover {
+    background: var(--panel-2);
+  }
+
+  hex-dag ol a[data-s="active"] {
+    background: color-mix(in srgb, var(--cyan) 7%, var(--panel));
+  }
+
+  /* Parked: a hatched border. */
+  hex-dag ol a[data-s="parked"] {
+    border-width: 4px;
+    border-image: repeating-linear-gradient(135deg, var(--park) 0 3px, transparent 3px 6px) 4;
+  }
+
+  hex-dag ol a[aria-current] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+
+  hex-dag .id {
+    grid-area: id;
+    font: 600 var(--fs-1) / 1 var(--font-mono);
+  }
+
+  hex-dag .nh {
+    grid-area: nh;
+    font: 600 var(--fs-2) / 1.25 var(--font-sans);
+  }
+
+  hex-dag ol .glyph {
+    grid-area: st;
+  }
+
+  hex-dag .glyph {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--c);
+    font: 500 var(--fs-1) / 1 var(--font-mono);
+  }
+
+  hex-dag .tag {
+    grid-area: tag;
+    color: var(--brass);
+    font: 600 var(--fs-1) / 1.3 var(--font-mono);
+  }
+
+  hex-dag .tag::before {
+    content: "";
+    display: inline-block;
+    width: 14px;
+    margin-right: 5px;
+    vertical-align: middle;
+    border-top: 3px solid currentcolor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes hex-dag-glow {
+      from {
+        filter: drop-shadow(0 0 0 var(--glow-cyan));
+      }
+
+      to {
+        filter: drop-shadow(0 0 7px var(--glow-cyan));
+      }
+    }
+
+    hex-dag[data-live] ol a[data-s="active"] {
+      animation: hex-dag-glow 1.2s ease-in-out infinite alternate;
+    }
+
+    hex-dag[data-live] > svg path[data-s="feed"] {
+      animation: hex-flow 1s linear infinite;
+    }
+  }
+
+  @media (forced-colors: active) {
+    hex-dag ol a {
+      border: 1px solid CanvasText;
+    }
+
+    hex-dag ol a[aria-current] {
+      border-width: 3px;
+    }
+
+    /* Narrower than the selected 3px, so a selected parked node still differs. */
+    hex-dag ol a[data-s="parked"] {
+      border: 2px dashed CanvasText;
+      border-image: none;
+    }
+
+    hex-dag ol a[data-s="parked"][aria-current] {
+      border-width: 3px;
+    }
+
+    hex-dag svg path[data-s] {
+      stroke: CanvasText;
+    }
+  }
+}

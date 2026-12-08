@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ErrorBody",
+  "description": "The body of a tool failure and of a JSON route failure.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this object.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "error": {
+      "description": "The failure.",
+      "$ref": "#/$defs/ErrorObject"
+    }
+  },
+  "required": [
+    "schema_version",
+    "error"
+  ],
+  "$defs": {
+    "ErrorObject": {
+      "description": "The error object as it appears on the wire.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "The failure class.",
+          "$ref": "#/$defs/ErrorClass"
+        },
+        "retryable": {
+          "description": "Whether the same call can succeed later.",
+          "type": "boolean"
+        },
+        "retry_after_seconds": {
+          "description": "Seconds to wait before retrying, set for `rate_limited`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "message": {
+          "description": "What went wrong, in one sentence.",
+          "type": "string"
+        },
+        "hint": {
+          "description": "What to do about it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "class",
+        "retryable",
+        "message"
+      ]
+    },
+    "ErrorClass": {
+      "description": "The nine failure classes. A slug is never reused with another meaning.",
+      "oneOf": [
+        {
+          "description": "A schema or cross-field rule failed.",
+          "type": "string",
+          "const": "invalid_input"
+        },
+        {
+          "description": "The record, thread or item does not exist.",
+          "type": "string",
+          "const": "not_found"
+        },
+        {
+          "description": "The credential is missing or wrong.",
+          "type": "string",
+          "const": "unauthorized"
+        },
+        {
+          "description": "The client's view is stale; it must refresh first.",
+          "type": "string",
+          "const": "conflict"
+        },
+        {
+          "description": "A limit was hit; retry after `retry_after_seconds`.",
+          "type": "string",
+          "const": "rate_limited"
+        },
+        {
+          "description": "A render or wait deadline passed.",
+          "type": "string",
+          "const": "timeout"
+        },
+        {
+          "description": "There is no console, no git repository or no binding yet.",
+          "type": "string",
+          "const": "unavailable"
+        },
+        {
+          "description": "The console is read-only, the tool is removed by a flag, or the path is forbidden.",
+          "type": "string",
+          "const": "policy"
+        },
+        {
+          "description": "A fault; it is logged.",
+          "type": "string",
+          "const": "internal"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

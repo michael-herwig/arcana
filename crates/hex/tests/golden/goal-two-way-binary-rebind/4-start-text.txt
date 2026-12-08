@@ -1,0 +1,2 @@
+Error: the live loop belongs to another session
+Fix: pass --rebind to take it over

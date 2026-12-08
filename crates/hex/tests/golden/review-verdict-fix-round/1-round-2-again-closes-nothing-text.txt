@@ -1,0 +1,9 @@
+Verdict: Request Changes (1 finding(s) at block; 2 finding(s) at high or warn)
+Findings: block 1 · high 1 · warn 1 · suggest 0 · ungraded 0 · deferred 1
+Gate: none · Convergence: none · Sources completed: 1
+Finder: none
+Adversary: 0 of 0 ran
+Oscillating: 00000000000000a5 lib/util.js:2
+- src/a.py:5 — "finding 00000000000000a3" (gate)
+- lib/util.js:2 — "finding 00000000000000a5" (finder)
+- lib/util.js:3 — "finding 00000000000000a4" (finder)

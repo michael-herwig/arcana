@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "command": "finalize recompose rebase",
+  "branch": "feat",
+  "argv": [
+    "rebase",
+    "--onto",
+    "origin/main",
+    "main",
+    "feat"
+  ],
+  "head_before": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "head_after": "418d6b4ab8d1c5a2b51abd90418c99b315215c54"
+}

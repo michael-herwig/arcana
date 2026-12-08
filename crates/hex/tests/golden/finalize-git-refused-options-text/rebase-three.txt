@@ -1,0 +1,1 @@
+refused: git rebase takes at most an upstream and a branch

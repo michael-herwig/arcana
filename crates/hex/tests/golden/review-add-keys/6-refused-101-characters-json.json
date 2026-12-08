@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review add",
+  "error": "\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\" is not a valid ledger key",
+  "fix": "use 1-100 characters, no control character and no `..` path component"
+}

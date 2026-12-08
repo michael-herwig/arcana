@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "tests/calc.rs",
+      "line": 4,
+      "summary": "The file has fewer assertion lines than before (1 removed, 0 added).",
+      "evidence": "@@ -1,5 +1,4 @@\n #[test]\n fn adds() {\n     assert!(add(1, 2) == 3);\n-    assert!(add(2, 2) == 4);\n }",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "assertions removed",
+      "fingerprint": "81a0abacfc2be7a1"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/bb11270047ca-6fd97abe7e2a"
+}

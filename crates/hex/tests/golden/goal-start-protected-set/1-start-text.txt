@@ -1,0 +1,4 @@
+started: goal.md (base 6b62ef1a85d1)
+session file: <FIXTURE>/repo/.git/hex/goal-session.json
+protected: .circleci/, .github/workflows/, .gitlab-ci.yml, Jenkinsfile, docs/spec.md, lib/, src/
+dropped (hold the goal file): goal.md

@@ -1,0 +1,1 @@
+start RESUME_PUBLISHED, step POST, gate required

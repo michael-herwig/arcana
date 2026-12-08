@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "command": "goal status",
+  "session": {
+    "v": 1,
+    "session_id": "s",
+    "goal_file": "goal.md",
+    "state": "paused",
+    "protected": [
+      ".github/workflows/"
+    ],
+    "base": "HEAD",
+    "dod_sha": "x",
+    "started": "2026-12-01T10:00Z",
+    "wake": "CI",
+    "unprotected": [
+      "Jenkinsfile"
+    ],
+    "last_check": {
+      "at": "2026-12-01T11:00Z",
+      "result": "NOT DONE",
+      "failed": [
+        "ticks"
+      ],
+      "ci": "unverified"
+    }
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

@@ -1,0 +1,13 @@
+hex-execute announce
+Config:   .agents/memory/hex.md · block present
+Values:   limits.max-workers=1 (block line 11)
+Classes:  light haiku @low (example) · standard sonnet @medium (example) · standard-high sonnet @high (example) · deep opus @high (example)
+Target:   .agents/plans/p.md (State executing)
+Pipelines: 2 (P1, P2) · critical path P1
+Steps:    2 left · next: P1.1
+Width:    1 (bound by items, preference)
+Steps on: standard
+Branches: feature feat (the checked-out branch; recorded at the first worktree add); per pipeline hex/p--<pipeline>
+Runtime:  degraded: no current hex-drive copy (hex doctor --fix installs it); follow <HEX> next with the Agent tool
+Agents:   none installed; briefs carry the role text
+Review:   1 call after all pipelines land · Gates: integration (with the review), release (/hex-finalize)

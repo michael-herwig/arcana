@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "probe": "P-4",
+  "question": "Does a development channel (`serve --channel` through the development channels flag) wake an idle interactive session: 3 of 3 spool files start a turn?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T15:59:07Z",
+  "method": "tmux",
+  "runs": 3,
+  "observations": {
+    "runs": 3,
+    "wakes": 2,
+    "latency_ms": [
+      20.0,
+      5.0
+    ],
+    "available": true,
+    "hold_s": 10,
+    "latency_method": "transcript_marker_line_minus_post_time",
+    "wake_means": "a transcript line holds the marker and an assistant line follows",
+    "load_1m": 39.31,
+    "client_debug_lines": [
+      "2026-12-05T15:54:28.056Z [DEBUG] MCP server \"hex-probe-mcp\": Channel notifications registered",
+      "2026-12-05T15:54:28.057Z [DEBUG] MCP server \"hex-probe-mcp\": Channel notifications registered",
+      "2026-12-05T15:54:28.118Z [DEBUG] MCP server \"easel\": Channel notifications skipped: server did not declare claude/channel capability",
+      "2026-12-05T15:56:53.004Z [DEBUG] MCP server \"hex-probe-mcp\": notifications/claude/channel (72 chars)",
+      "2026-12-05T15:58:05.500Z [DEBUG] MCP server \"hex-probe-mcp\": notifications/claude/channel (72 chars)"
+    ],
+    "latency_percentiles_ms": {
+      "p50": 5.0,
+      "p95": 20.0,
+      "p99": 20.0
+    },
+    "flag": "--dangerously-load-development-channels server:<key>",
+    "flag_in_help": false
+  },
+  "pass": false,
+  "decision": "fail",
+  "estimate": false,
+  "unverified_platforms": [],
+  "cost": {
+    "sessions": 1,
+    "usd_cap": 0.0,
+    "wall_s": 288
+  },
+  "notes": "1 interactive session (sonnet, 600 s wall cap, no budget flag in the TUI), 3 wake rounds after 10 s idle each. the marker started no turn in time"
+}

@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "config-security",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "perspectives.never[0]",
+      "message": "never [reviewer:security] honoured under the security-sensitive-paths: none attestation."
+    }
+  ],
+  "counts": {
+    "errors": 0,
+    "warnings": 1
+  }
+}

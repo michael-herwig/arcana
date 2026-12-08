@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: unknown skill 'hex-foo' in workflows. Fix: valid skills are hex-plan, hex-review, hex-architect.

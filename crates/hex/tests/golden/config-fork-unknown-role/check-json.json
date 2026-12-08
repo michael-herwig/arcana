@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-4",
+      "path": ".agents/workflows/fork.md",
+      "line": 9,
+      "message": "Error: role 'wizard' in phase 'Design' is not in workers.md's role index and has no .agents/workers/wizard.md. Fix: use a known role or add the persona file."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

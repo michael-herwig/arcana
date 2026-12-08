@@ -1,0 +1,10 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: main
+edit lock: none
+finalize lock: none
+open plans: none
+counts: plans=0, open_plans=0, discussions=1, locking_discussions=0, armed_refs=0, inert_refs=0, goals=0, worktrees=1
+dossier: REFUSED
+Error: tier low or medium cannot take a discussion dossier — the safeguards that make the fast path safe only exist at high and above (claim diff, per-axis research skip, weighted-up review).
+Fix: re-run as /hex-architect high "<decision>" (or xhigh), or pass the decision as free text for an ordinary low or medium run.

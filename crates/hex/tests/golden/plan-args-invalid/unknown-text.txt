@@ -1,0 +1,2 @@
+ERROR plan-deps .agents/plans/b-unknown.md:12: pipeline P1 depends on unknown 'P7'
+plan args: invalid graph

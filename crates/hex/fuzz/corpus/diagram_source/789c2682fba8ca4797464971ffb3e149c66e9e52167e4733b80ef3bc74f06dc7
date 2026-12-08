@@ -1,0 +1,16 @@
+graph TD
+    subgraph W1["Wave 1 — parallel"]
+        T9P1[T9P1 golden-only testkit]
+        T9P2[T9P2 pytest, tasks, workflows]
+    end
+    subgraph W2["Wave 2"]
+        T9P3[T9P3 runtime strings]
+    end
+    subgraph W3["Wave 3"]
+        T9P4[T9P4 deletion, last commit]
+    end
+    T9P1 --> T9P3
+    T9P2 --> T9P3
+    T9P3 --> T9P4
+    T9P1 --> T9P4
+    T9P2 --> T9P4

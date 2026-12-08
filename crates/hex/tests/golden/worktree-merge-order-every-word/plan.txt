@@ -1,0 +1,44 @@
+# Plan
+
+## Status
+
+- State: executing
+- Tier: high
+- Next: /hex-execute plan.md
+- Updated: 2026-12-01
+
+## Pipelines
+
+| Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
+|----------|-------|----------------|------|------------|-------|--------|
+| P1 | [Covers C-001] | `a/` | 1 | — | | merged |
+| P2 | [Covers C-001] | `b/` | 1 | — | | pending |
+| P4 | [Covers C-001] | `d/` | 1 | — | | pending |
+| P5 | [Covers C-001] | `e/` | 1 | — | | pending |
+| P7 | [Covers C-001] | `g/` | 2 | P2 | | pending |
+| P3 | [Covers C-001] | `c/` | 1 | — | | failed |
+| P6 | [Covers C-001] | `f/` | 1 | — | | pending |
+
+### Contract wave
+
+- [ ] **Stubs:** stub
+  - Files: `wave.rs`
+
+Check: `cargo check`
+
+### Pipeline steps
+
+- [ ] **Step P1.1:** work
+  - Files: `a/`
+- [ ] **Step P2.1:** work
+  - Files: `b/`
+- [ ] **Step P4.1:** work
+  - Files: `d/`
+- [ ] **Step P5.1:** work
+  - Files: `e/`
+- [ ] **Step P7.1:** work
+  - Files: `g/`
+- [ ] **Step P3.1:** work
+  - Files: `c/`
+- [ ] **Step P6.1:** work
+  - Files: `f/`

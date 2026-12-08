@@ -1,0 +1,5 @@
+config check: 4 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: limits.max-workers 'None' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands.
+  error .agents/memory/hex.md:12 [config-value] Error: limits.loop-rounds 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands.
+  error .agents/memory/hex.md:14 [config-value] Error: limits.artifact-loop-rounds 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (1) stands.
+  error .agents/memory/hex.md:13 [config-value] Error: limits.adversary-timeout 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (5) stands.

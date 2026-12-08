@@ -1,0 +1,1 @@
+refused: --abort, --continue and --skip take no revisions

@@ -1,0 +1,1 @@
+width: free width needs --items N or --plan PLAN

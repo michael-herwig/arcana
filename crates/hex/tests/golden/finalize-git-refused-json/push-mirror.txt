@@ -1,0 +1,12 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--mirror",
+    "--force-with-lease=feat:80e59b22996c679fad4d8ee0ded8572146177804",
+    "origin"
+  ],
+  "ok": false,
+  "refused": "--mirror would push refs outside the act set",
+  "exit": 2
+}

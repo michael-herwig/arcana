@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "command": "brief",
+  "step": "P1.1",
+  "reason": "the plan graph does not read: dependency cycle: P1 -> P2 -> P1",
+  "text": "hex brief refused: the plan graph does not read: dependency cycle: P1 -> P2 -> P1\nReturn {\"status\": \"done|failed|infeasible|blocked\", \"sha\": \"<commit sha, or empty>\", \"note\": \"<one paragraph>\"} with status \"blocked\" and this reason as the note."
+}

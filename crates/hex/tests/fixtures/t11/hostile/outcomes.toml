@@ -1,0 +1,675 @@
+# Expected outcome of each file of `../../diagrams/hostile/` through
+# `diagram::lint` (preflight, the reader, the checks), written before the
+# test ran. `refused` names the gate (`gate`, `size`, `unsupported`), the
+# reason (a substring of the refusal's words) and, when the refusal has one,
+# the diagram line. `outline` names the family and the label texts that must
+# come back byte for byte: the block escapes them, the reader never edits them.
+
+[[case]]
+file = "crlf-all.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "crlf-sequence.mmd"
+outcome = "outline"
+family = "sequence"
+keeps = ["hi", "ok"]
+
+[[case]]
+file = "crlf-mixed-with-lone-cr.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "carriage return"
+
+[[case]]
+file = "lone-cr-between-statements.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "carriage return"
+
+[[case]]
+file = "lone-cr-in-label.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "carriage return"
+
+[[case]]
+file = "nul-in-label.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "NUL"
+
+[[case]]
+file = "nul-leading.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "NUL"
+
+[[case]]
+file = "nul-trailing.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "NUL"
+
+# The five GHSA payloads.
+[[case]]
+file = "ghsa-6x64-9x62-f2gx.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "`%%{` directive"
+
+[[case]]
+file = "ghsa-x3vm-38hw-55wf.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "`%%{` directive"
+
+[[case]]
+file = "ghsa-ghcm-xqfw-q4vr.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`classdef` statement"
+
+[[case]]
+file = "ghsa-8gwm-58g9-j8pw.mmd"
+outcome = "refused"
+kind = "unsupported"
+line = 1
+reason = "`architecture-beta` is not supported"
+
+[[case]]
+file = "ghsa-7rqq-prvp-x9jh.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`$$` delimiter"
+
+# Label caps: 200 bytes pass, 201 do not.
+[[case]]
+file = "label-200-bytes-flowchart.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "label-200-bytes-sequence.mmd"
+outcome = "outline"
+family = "sequence"
+
+[[case]]
+file = "label-200-bytes-utf8.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "label-201-bytes-flowchart.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "more than 200 bytes in a label line"
+
+# Counts and sizes.
+[[case]]
+file = "many-edges-4-nodes-201.mmd"
+outcome = "refused"
+kind = "size"
+reason = "edges"
+
+[[case]]
+file = "many-edges-4-nodes-flood.mmd"
+outcome = "refused"
+kind = "size"
+line = 19
+reason = "more than 4096 tokens"
+
+[[case]]
+file = "many-edges-self-loops.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "semicolon-chain-2000.mmd"
+outcome = "refused"
+kind = "size"
+reason = "edges"
+
+[[case]]
+file = "semicolon-chain-16kib.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "more than 16384 bytes"
+
+[[case]]
+file = "semicolon-empty-statements.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "nesting-9-flowchart.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "nesting"
+
+[[case]]
+file = "nesting-64-flowchart.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "nesting"
+
+[[case]]
+file = "nesting-1000-flowchart.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "nesting"
+
+[[case]]
+file = "nesting-64-class.mmd"
+outcome = "refused"
+kind = "size"
+line = 3
+reason = "nesting"
+
+[[case]]
+file = "one-token-16kib-er.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "2048 bytes"
+
+[[case]]
+file = "one-token-16kib-flowchart.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "2048 bytes"
+
+[[case]]
+file = "one-token-16kib-sequence.mmd"
+outcome = "refused"
+kind = "size"
+line = 2
+reason = "2048 bytes"
+
+[[case]]
+file = "r1-header-rest-state-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-header-rest-sequence-underscore.mmd"
+outcome = "refused"
+kind = "gate"
+line = 1
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-accdescr-then-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-accdescr-then-underscore.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-accdescr-multiline-then-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-state.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-after-subgraph-end.mmd"
+outcome = "refused"
+kind = "gate"
+line = 4
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-er-attributes.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-er-relation.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-state-hide.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-midline-class-state-composite.mmd"
+outcome = "refused"
+kind = "gate"
+line = 4
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-upper-case-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-semicolon-state.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`class` statement"
+
+[[case]]
+file = "r1-class-name-dot.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-bang.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-dollar.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-comma.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-ampersand.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-comma-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-class-name-bang-state.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-multiline-label-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r1-underscore-unread-bang.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-underscore-unread-dollar.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-underscore-unread-state-bang.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-underscore-unread-state-dollar.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r1-human-class-ends-at-link.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "r1-human-class-ends-at-space.mmd"
+outcome = "outline"
+family = "flowchart"
+
+[[case]]
+file = "r2-seq-semicolon-bracket.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-seq-semicolon-quote-message.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-seq-semicolon-quote-participant.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-seq-semicolon-quote-loop.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-seq-semicolon-quote-note.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-x-before-underscore-flowchart.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-o-before-underscore-flowchart.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-x-before-underscore-thick.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-x-before-underscore-dotted.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-x-before-underscore-sequence.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-digit-before-underscore-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-digit-before-underscore-er-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-digit-before-underscore-er-relation.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r2-zero-class-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r2-zero-class-er-list.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r2-midline-classdef-state.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r2-midline-style-state.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`style` in a statement the reader leaves unread"
+
+[[case]]
+file = "r2-midline-classdef-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`class` in a statement the reader leaves unread"
+
+[[case]]
+file = "r2-midline-style-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`style` in a statement the reader leaves unread"
+
+[[case]]
+file = "r3-quoted-subgraph-id-title.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-quoted-subgraph-id-title-tight.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-edge-id-proto.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-edge-id-thick.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-state-start.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-state-midline.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-sequence-participant.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-state-target.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-state-alias.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-er.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-single-underscore.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-leading-zeros.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-named-lowbar.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-hex.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-entity-id-ampersand-form.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-underscore-in-comment-line.mmd"
+outcome = "refused"
+kind = "gate"
+line = 3
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-underscore-second-id-line.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-state-hash-entity-comment-start.mmd"
+outcome = "outline"
+family = "state"
+
+[[case]]
+file = "r3-state-hash-entity-comment-midline.mmd"
+outcome = "outline"
+family = "state"
+
+[[case]]
+file = "r3-state-hash-entity-then-class.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "`:::` in a statement the reader leaves unread"
+
+[[case]]
+file = "r3-state-hash-entity-then-underscore.mmd"
+outcome = "refused"
+kind = "gate"
+line = 2
+reason = "two underscores in a row"
+
+[[case]]
+file = "r3-state-hash-plain-comment.mmd"
+outcome = "outline"
+family = "state"
+
+[[case]]
+file = "r3-state-hash-dash-comment.mmd"
+outcome = "outline"
+family = "state"

@@ -1,0 +1,24 @@
+graph TD
+  subgraph Wave1
+    WP1[WP 1 · protocol.md · L · panel]
+    WP2[WP 2 · config + memory · S · light]
+    WP3[WP 3 · workers + personas · S · light]
+  end
+  subgraph Wave2
+    WP4[WP 4 · hex-plan · M · light]
+    WP5[WP 5 · hex-execute · M · light]
+    WP6[WP 6 · hex-review · S · self]
+  end
+  subgraph Wave3
+    WP7[WP 7 · DESIGN + CHANGELOG + adr_0010 · M · panel]
+  end
+  WP1 --> WP4
+  WP1 --> WP5
+  WP1 --> WP6
+  WP3 --> WP5
+  WP1 --> WP7
+  WP2 --> WP7
+  WP3 --> WP7
+  WP4 --> WP7
+  WP5 --> WP7
+  WP6 --> WP7

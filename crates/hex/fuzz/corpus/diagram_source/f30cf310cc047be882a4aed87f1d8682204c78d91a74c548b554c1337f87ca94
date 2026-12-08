@@ -1,0 +1,57 @@
+graph TD
+    accTitle: Pipeline waves of track T11
+    accDescr: The spike gates the contract wave; three waves of server work lead to the client, the stylesheet, the skill, the bundle and the end-to-end check.
+    subgraph W1["Wave 1"]
+        T11P1[T11P1 engine spike gate]
+    end
+    subgraph W2["Wave 2"]
+        T11P2[T11P2 contract wave]
+    end
+    subgraph W3["Wave 3 - 3 parallel"]
+        T11P3[T11P3 preflight and IR]
+        T11P4[T11P4 engine and worker]
+        T11P5[T11P5 Mermaid tokenizer]
+    end
+    subgraph W4["Wave 4"]
+        T11P6[T11P6 lint and backfill]
+        T11P7[T11P7 emitter and block]
+    end
+    subgraph W5["Wave 5"]
+        T11P8[T11P8 client and gallery]
+        T11P10[T11P10 security corpus]
+        T11P11[T11P11 flowchart path]
+    end
+    subgraph W6["Wave 6"]
+        T11P9[T11P9 stylesheet split - after T10P10, T10P12]
+        T11P12[T11P12 node comments - after T10P13]
+        T11P13[T11P13 skill - after T10P9]
+    end
+    subgraph W7["Wave 7"]
+        T11P14[T11P14 final bundle - after T10P10]
+    end
+    subgraph W8["Wave 8"]
+        T11P15[T11P15 end to end - after T10P11]
+    end
+    T11P1 --> T11P2
+    T11P2 --> T11P3 & T11P4 & T11P5
+    T11P3 --> T11P6
+    T11P4 --> T11P6
+    T11P3 --> T11P7
+    T11P4 --> T11P7
+    T11P5 --> T11P7
+    T11P7 --> T11P8
+    T11P6 --> T11P10
+    T11P7 --> T11P10
+    T11P7 --> T11P11
+    T11P7 --> T11P9
+    T11P8 --> T11P9
+    T11P8 --> T11P12
+    T11P6 --> T11P13
+    T11P10 --> T11P13
+    T11P8 --> T11P14
+    T11P9 --> T11P14
+    T11P11 --> T11P14
+    T11P12 --> T11P14
+    T11P6 --> T11P15
+    T11P10 --> T11P15
+    T11P14 --> T11P15

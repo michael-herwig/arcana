@@ -1,0 +1,13 @@
+{
+  "ok": false,
+  "command": "plan args",
+  "plan": ".agents/plans/d-legacy.md",
+  "errors": [
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/d-legacy.md",
+      "line": null,
+      "message": "no pipeline table"
+    }
+  ]
+}

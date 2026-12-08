@@ -1,0 +1,78 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-index",
+      "path": ".agents/research/nodate.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/noheader.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/nonisodate.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/nostatus.md",
+      "line": null,
+      "message": "missing header field Expires"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/nostatus.md",
+      "line": null,
+      "message": "missing header field Status"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/nostatus.md",
+      "line": null,
+      "message": "missing header field Supersedes"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/nostatus.md",
+      "line": null,
+      "message": "missing header field Feeds"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/stamp.md",
+      "line": null,
+      "message": "missing header field Expires"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/stamp.md",
+      "line": null,
+      "message": "missing header field Supersedes"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/stamp.md",
+      "line": null,
+      "message": "missing header field Feeds"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 10,
+    "expires": {
+      "date": 0,
+      "na": 5,
+      "trigger": 0
+    }
+  }
+}

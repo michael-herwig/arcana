@@ -1,0 +1,5 @@
+config check: 4 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: perspectives.always[0].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  error .agents/memory/hex.md:14 [config-value] Error: perspectives.always[1].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  error .agents/memory/hex.md:16 [config-value] Error: perspectives.always[2].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  error .agents/memory/hex.md:18 [config-value] Error: perspectives.always[3].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.

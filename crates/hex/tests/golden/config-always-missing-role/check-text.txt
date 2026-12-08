@@ -1,0 +1,7 @@
+config check: 6 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: perspectives.always[0] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  error .agents/memory/hex.md:13 [config-value] Error: perspectives.always[1] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  error .agents/memory/hex.md:14 [config-value] Error: perspectives.always[2] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  error .agents/memory/hex.md:15 [config-value] Error: perspectives.always[3] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  error .agents/memory/hex.md:16 [config-value] Error: perspectives.always[4] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  error .agents/memory/hex.md:17 [config-value] Error: perspectives.always[5] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.

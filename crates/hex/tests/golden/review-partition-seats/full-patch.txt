@@ -1,0 +1,52 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..b83836e
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1 @@
++on: push
+diff --git a/README.md b/README.md
+index a98c46c..9adf9fa 100644
+--- a/README.md
++++ b/README.md
+@@ -1 +1,2 @@
+ # r
++more
+diff --git a/config/settings.py b/config/settings.py
+new file mode 100644
+index 0000000..62c9446
+--- /dev/null
++++ b/config/settings.py
+@@ -0,0 +1 @@
++password = "Zq8Lw3Rt6Yp1Vn5Kd2Hs"
+diff --git a/docs/guide.md b/docs/guide.md
+new file mode 100644
+index 0000000..cd51204
+--- /dev/null
++++ b/docs/guide.md
+@@ -0,0 +1 @@
++# guide
+diff --git a/src/deep/y.py b/src/deep/y.py
+new file mode 100644
+index 0000000..e45492c
+--- /dev/null
++++ b/src/deep/y.py
+@@ -0,0 +1,2 @@
++def y():
++    return 2
+diff --git a/src/x.py b/src/x.py
+new file mode 100644
+index 0000000..cba1a26
+--- /dev/null
++++ b/src/x.py
+@@ -0,0 +1,2 @@
++def x():
++    return 1
+diff --git a/tests/test_x.py b/tests/test_x.py
+new file mode 100644
+index 0000000..3171e41
+--- /dev/null
++++ b/tests/test_x.py
+@@ -0,0 +1,2 @@
++def test_x():
++    assert 1 == 1

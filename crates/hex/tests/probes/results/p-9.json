@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "probe": "P-9",
+  "question": "Is the command path (hex hook through the ocx launch form) under p95 60 ms over 1,000 warm calls?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T16:04:26Z",
+  "method": "offline",
+  "runs": 1000,
+  "observations": {
+    "calls": 1000,
+    "latency_ms": {
+      "p50": 11.737212,
+      "p95": 16.986534000000002,
+      "p99": 30.023117
+    },
+    "path": "local_package",
+    "load_avg_1m_before": 11.59,
+    "load_avg_1m_after": 10.88
+  },
+  "pass": true,
+  "decision": "ocx_launch",
+  "estimate": false,
+  "unverified_platforms": [
+    "macos",
+    "windows"
+  ],
+  "cost": {
+    "sessions": 0,
+    "usd_cap": 0.0,
+    "wall_s": 16
+  },
+  "notes": "ocx 0.6.8 `--offline package exec` of the probe-server package pushed to a local plain-HTTP registry:2 (OCX_INSECURE_REGISTRIES), one online resolve first, 20 warm-up calls, then 1000 calls against a running http role. p50/p95/p99 11.7/17.0/30.0 ms; 1-minute load average 11.59 before, 10.88 after (NaN where the platform has no /proc/loadavg)."
+}

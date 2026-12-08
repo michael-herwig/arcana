@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "command": "worktree merge-order",
+  "feature": "feat",
+  "order": [
+    "wave",
+    "P1",
+    "P2",
+    "P4",
+    "P5",
+    "P7"
+  ],
+  "chains": [
+    {
+      "id": "wave",
+      "branch": "hex/p--wave",
+      "exists": true,
+      "complete": true,
+      "merged": true,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P1",
+      "branch": "hex/p--p1",
+      "exists": false,
+      "complete": true,
+      "merged": true,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P2",
+      "branch": "hex/p--p2",
+      "exists": true,
+      "complete": true,
+      "merged": false,
+      "failed": false,
+      "own_files": [
+        "b/x.rs"
+      ],
+      "out_of_set": [],
+      "ready": true
+    },
+    {
+      "id": "P4",
+      "branch": "hex/p--p4",
+      "exists": false,
+      "complete": false,
+      "merged": false,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P5",
+      "branch": "hex/p--p5",
+      "exists": true,
+      "complete": false,
+      "merged": false,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P7",
+      "branch": "hex/p--p7",
+      "exists": true,
+      "complete": true,
+      "merged": false,
+      "failed": false,
+      "own_files": [
+        "g/x.rs"
+      ],
+      "out_of_set": [],
+      "ready": true
+    }
+  ]
+}

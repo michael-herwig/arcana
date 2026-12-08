@@ -1,0 +1,3 @@
+started: goal.md (base 7e658037002f)
+session file: <FIXTURE>/repo/.git/hex/goal-session.json
+protected: Jenkinsfile

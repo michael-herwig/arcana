@@ -1,0 +1,133 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-index",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/c.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/d.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/e.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/f.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/g.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/h.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/i.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/j.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/k.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/l.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/m.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/n.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/j.md",
+      "line": null,
+      "message": "missing header field Status"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/k.md",
+      "line": null,
+      "message": "missing header field Expires"
+    }
+  ],
+  "warnings": [
+    {
+      "check": "research-expires",
+      "path": ".agents/research/a.md",
+      "line": 2,
+      "message": "Status is current but Expires 2020-01-01 has passed"
+    },
+    {
+      "check": "research-expires",
+      "path": ".agents/research/h.md",
+      "line": 2,
+      "message": "Status is current but Expires 2020-01-01 has passed"
+    },
+    {
+      "check": "research-expires",
+      "path": ".agents/research/i.md",
+      "line": 2,
+      "message": "Status is current but Expires 2020-01-01 has passed"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 14,
+    "expires": {
+      "date": 7,
+      "na": 2,
+      "trigger": 4
+    }
+  }
+}

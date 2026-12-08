@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Request Changes",
+  "reasons": [
+    "1 finding(s) at block",
+    "2 finding(s) at high or warn"
+  ],
+  "counts": {
+    "block": 1,
+    "high": 1,
+    "warn": 1,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 1,
+    "dropped": 0,
+    "oscillating": 1,
+    "by_source": {
+      "gate": 1,
+      "finder": 2
+    }
+  },
+  "fixed": [
+    "00000000000000a1",
+    "00000000000000a2"
+  ],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Request Changes (1 finding(s) at block; 2 finding(s) at high or warn)",
+    "Findings: block 1 \u00b7 high 1 \u00b7 warn 1 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 1",
+    "Gate: none \u00b7 Convergence: none \u00b7 Sources completed: 1",
+    "Finder: none",
+    "Adversary: 0 of 0 ran",
+    "Oscillating: 00000000000000a5 lib/util.js:2",
+    "- src/a.py:5 \u2014 \"finding 00000000000000a3\" (gate)",
+    "- lib/util.js:2 \u2014 \"finding 00000000000000a5\" (finder)",
+    "- lib/util.js:3 \u2014 \"finding 00000000000000a4\" (finder)"
+  ]
+}

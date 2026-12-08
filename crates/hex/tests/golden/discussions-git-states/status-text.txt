@@ -1,0 +1,7 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: main
+edit lock: LOCKED by .agents/discussions/b-active-modified.md, .agents/discussions/e-active-untracked.md
+finalize lock: none
+open plans: none
+counts: plans=0, open_plans=0, discussions=7, locking_discussions=2, armed_refs=0, inert_refs=0, goals=0, worktrees=1

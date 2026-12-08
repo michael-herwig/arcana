@@ -1,0 +1,20 @@
+graph TD
+    W0["Contract wave: probe config, fixtures, result writer and its CLI, skeleton argv and routes stubbed"]
+    subgraph W1["Wave 1"]
+        T7A_G1[T7A_G1 skeleton]
+    end
+    subgraph W2["Wave 2"]
+        T7A_G2[T7A_G2 P-G1 browsers]
+    end
+    subgraph W3["Wave 3"]
+        T7A_G3[T7A_G3 P-G2 bind matrix]
+    end
+    subgraph W4["Wave 4"]
+        T7A_G4[T7A_G4 research note and amendment]
+    end
+    W0 --> T7A_G1
+    T7A_G1 --> T7A_G2
+    T7A_G1 --> T7A_G3
+    T7A_G2 --> T7A_G3
+    T7A_G2 --> T7A_G4
+    T7A_G3 --> T7A_G4

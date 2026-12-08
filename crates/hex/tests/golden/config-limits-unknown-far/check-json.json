@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "limits.zzz",
+      "message": "Error: unknown key 'limits.zzz'. Fix: remove it. Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

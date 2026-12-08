@@ -1,0 +1,42 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-index",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "missing header field Expires"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "missing header field Supersedes"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "missing header field Feeds"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 1,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+hex-explorer               stale    <FIXTURE>/repo/.claude/agents/hex-explorer.md
+hex-architecture-explorer  absent
+hex-researcher             absent
+hex-reviewer               absent
+hex-doc-reviewer           absent
+hex-simulator              absent
+hex-architect-worker       absent
+hex-builder                absent
+hex-tester                 absent
+1 of 9 installed, 0 current

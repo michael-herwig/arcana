@@ -1,0 +1,38 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "both.py",
+      "line": 1,
+      "summary": "A aws-access-key sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1,2 @@\n+a = \"AKIA\u2026\"\n+b = \"ghp_\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "a = \"AKIA\u2026\"",
+      "fingerprint": "2c99d737356636dc"
+    },
+    {
+      "id": "G2",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "both.py",
+      "line": 2,
+      "summary": "A github-token sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1,2 @@\n+a = \"AKIA\u2026\"\n+b = \"ghp_\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "b = \"ghp_\u2026\"",
+      "fingerprint": "5bf6dcc2688e469a"
+    }
+  ],
+  "counts": {
+    "secret": 2
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-5e8a57d4b310"
+}

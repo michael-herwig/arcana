@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "branch",
+  "base_sha": "f927ed9b31845205f0bdbf2d08d605517e5a5fa5",
+  "head_sha": null,
+  "worktree": true,
+  "merge_base": "f927ed9b31845205f0bdbf2d08d605517e5a5fa5",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 4,
+  "insertions": 5,
+  "deletions": 0,
+  "lines": 5,
+  "empty": false,
+  "paths": [
+    "link-in",
+    "notes.txt",
+    "src/a.py",
+    "src/new.py"
+  ],
+  "range": "f927ed9b31845205f0bdbf2d08d605517e5a5fa5..WORKTREE",
+  "skipped": [
+    {
+      "path": "big.dat",
+      "reason": "over per-file cap"
+    },
+    {
+      "path": "link-out",
+      "reason": "symlink outside work tree"
+    }
+  ]
+}

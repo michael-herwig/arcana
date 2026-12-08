@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal needs",
+  "error": "<FIXTURE>/repo/.claude/settings.local.json is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+  "fix": "fix or remove that file, then re-run"
+}

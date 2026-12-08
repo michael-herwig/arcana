@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "worktree add",
+  "pipeline": "P1",
+  "branch": null,
+  "path": null,
+  "base": null,
+  "feature": null,
+  "created": false,
+  "updated": false,
+  "error": "plan graph is invalid: feature branch 'main' is the trunk"
+}

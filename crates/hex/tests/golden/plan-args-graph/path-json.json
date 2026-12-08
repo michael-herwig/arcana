@@ -1,0 +1,267 @@
+{
+  "ok": true,
+  "command": "plan args",
+  "plan": ".agents/plans/p.md",
+  "state": "executing",
+  "federated": false,
+  "pipelines": [
+    {
+      "id": "P1",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "a/"
+      ],
+      "depends_on": [],
+      "marks": [
+        "hard"
+      ],
+      "status": "merged",
+      "wave": 1,
+      "steps": [
+        "P1.1",
+        "P1.2"
+      ]
+    },
+    {
+      "id": "P2",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "b.rs",
+        "c.rs"
+      ],
+      "depends_on": [
+        "P1"
+      ],
+      "marks": [],
+      "status": "pending",
+      "wave": 2,
+      "steps": [
+        "P2.1"
+      ]
+    },
+    {
+      "id": "P3",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "d"
+      ],
+      "depends_on": [
+        "P1"
+      ],
+      "marks": [
+        "review"
+      ],
+      "status": "pending",
+      "wave": 2,
+      "steps": [
+        "P3"
+      ]
+    },
+    {
+      "id": "P4",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "e"
+      ],
+      "depends_on": [
+        "P2",
+        "P3"
+      ],
+      "marks": [],
+      "status": "pending",
+      "wave": 3,
+      "steps": [
+        "P4"
+      ]
+    },
+    {
+      "id": "P5",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "f"
+      ],
+      "depends_on": [],
+      "marks": [],
+      "status": "failed",
+      "wave": 1,
+      "steps": [
+        "P5"
+      ]
+    },
+    {
+      "id": "P6",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "g"
+      ],
+      "depends_on": [],
+      "marks": [],
+      "status": "active",
+      "wave": 1,
+      "steps": [
+        "P6"
+      ]
+    }
+  ],
+  "steps": {
+    "P1.1": {
+      "pipeline": "P1",
+      "title": "first",
+      "files": [
+        "a/one.rs",
+        "a/two.rs"
+      ],
+      "covers": [
+        "C-001",
+        "C-002",
+        "C-003"
+      ],
+      "done": true,
+      "line": 22
+    },
+    "P1.2": {
+      "pipeline": "P1",
+      "title": "second",
+      "files": [
+        "a/three.rs",
+        "deep.rs"
+      ],
+      "covers": [
+        "C-004"
+      ],
+      "done": false,
+      "line": 25
+    },
+    "P2.1": {
+      "pipeline": "P2",
+      "title": "third",
+      "files": [
+        "b.rs",
+        "c.rs"
+      ],
+      "covers": [],
+      "done": false,
+      "line": 29
+    },
+    "P9.1": {
+      "pipeline": null,
+      "title": "belongs to no pipeline",
+      "files": [],
+      "covers": [],
+      "done": false,
+      "line": 32
+    },
+    "P3": {
+      "pipeline": "P3",
+      "title": "exact id",
+      "files": [],
+      "covers": [],
+      "done": false,
+      "line": 33
+    },
+    "P4": {
+      "pipeline": "P4",
+      "title": "C-001",
+      "files": [
+        "e"
+      ],
+      "done": false,
+      "covers": [
+        "C-001"
+      ],
+      "line": 15
+    },
+    "P5": {
+      "pipeline": "P5",
+      "title": "C-001",
+      "files": [
+        "f"
+      ],
+      "done": false,
+      "covers": [
+        "C-001"
+      ],
+      "line": 16
+    },
+    "P6": {
+      "pipeline": "P6",
+      "title": "C-001",
+      "files": [
+        "g"
+      ],
+      "done": false,
+      "covers": [
+        "C-001"
+      ],
+      "line": 17
+    }
+  },
+  "chains": [
+    [
+      "P1.1",
+      "P1.2"
+    ],
+    [
+      "P2.1"
+    ],
+    [
+      "P3"
+    ],
+    [
+      "P4"
+    ],
+    [
+      "P5"
+    ],
+    [
+      "P6"
+    ]
+  ],
+  "edges": [
+    [
+      "P1",
+      "P2"
+    ],
+    [
+      "P1",
+      "P3"
+    ],
+    [
+      "P2",
+      "P4"
+    ],
+    [
+      "P3",
+      "P4"
+    ]
+  ],
+  "waves": [
+    [
+      "P1",
+      "P5",
+      "P6"
+    ],
+    [
+      "P2",
+      "P3"
+    ],
+    [
+      "P4"
+    ]
+  ],
+  "critical_path": [
+    "P1",
+    "P3",
+    "P4"
+  ],
+  "ready": [
+    "P3",
+    "P2"
+  ]
+}

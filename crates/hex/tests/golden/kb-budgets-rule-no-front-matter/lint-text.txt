@@ -1,0 +1,2 @@
+WARN budget-rule hex/hex-state.md: rule body is 12 lines, cap 10; over the cap at lines 11, 12
+kb lint: 0 errors, 1 warnings

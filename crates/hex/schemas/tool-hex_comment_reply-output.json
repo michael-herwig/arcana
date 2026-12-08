@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommentReplyOutput",
+  "description": "Output of `hex_comment_reply`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "comment_id": {
+      "description": "The id of the new comment event.",
+      "type": "string"
+    },
+    "url": {
+      "description": "The thread's link, without a token.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "comment_id",
+    "url"
+  ],
+  "x-schema-version": 1
+}

@@ -1,0 +1,13 @@
+doctor: unknown sandbox: not discoverable: no settings file sets sandbox.enabled
+doctor: unknown git-version: unknown backport: 2.43.0 is an older line than 2.56.1; check your distribution for a CVE-2026-111760 fix
+doctor: unknown forge-merge: no forge detected: the merge control cannot be checked
+doctor: ok allow-rule: present in permissions.allow
+doctor: warn unattended: missing from permissions.allow: Workflow(hex-drive); an unattended run also needs allow rules for the project's own test and build commands, which doctor cannot know
+doctor: warn ignore-local: not ignored: worktree home (.agents/worktrees/). Add the ignore line (memory.md > Version control)
+doctor: ok ignore-versioned: no versioned home is ignored (10 probes)
+doctor: ok pointers: no hex.md: nothing to check
+doctor: warn driver: .claude/workflows/hex-drive.js is missing: run `<HEX> doctor --fix`
+doctor: ok rewrite-hook: no unmanaged PreToolUse hook covers Bash
+doctor: unknown guard: no grim dispatcher entry with hex-guard in the project or global Claude settings; grim's other clients and scopes cannot be read from here
+doctor: ok finder: none: no finder configured, the panel runs
+doctor: ok adversary: unset: the adversary contract's per-tier default applies

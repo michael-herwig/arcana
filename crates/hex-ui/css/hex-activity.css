@@ -1,0 +1,56 @@
+@layer hex {
+  /* hex-activity: the agent and current-tool badge; colour and glyph from data-s. */
+  hex-activity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    padding: 0 8px;
+    font: 500 var(--fs-1) / 1 var(--font-mono);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--c, var(--mute)) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c, var(--mute)) 55%, transparent);
+    border-radius: var(--r-1);
+    white-space: nowrap;
+  }
+
+  hex-activity[data-s]::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: var(--c, var(--mute));
+    clip-path: var(--glyph);
+  }
+
+  hex-activity [data-field="agent"] {
+    font-weight: 600;
+  }
+
+  hex-activity [data-field="tool"] {
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 32ch;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    hex-activity[data-s="active"]::before {
+      /* Three cycles end at 4.8s: the blink stops within 5s (WCAG 2.2.2). */
+      animation: hex-blink 1.6s steps(2, jump-none) 3;
+    }
+  }
+
+  @media (forced-colors: active) {
+    hex-activity {
+      color: CanvasText;
+      background: Canvas;
+      border-color: CanvasText;
+      forced-color-adjust: none;
+    }
+
+    hex-activity[data-s]::before {
+      background: CanvasText;
+    }
+  }
+}

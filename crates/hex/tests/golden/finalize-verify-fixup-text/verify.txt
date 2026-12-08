@@ -1,0 +1,6 @@
+armed ok
+tree skipped
+diff ok
+authors ok
+no-fixups FAIL: subjects: ['fixup! feat: squashed']
+trailers ok

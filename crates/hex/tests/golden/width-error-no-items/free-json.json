@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "command": "width",
+  "error": "free width needs --items N or --plan PLAN"
+}

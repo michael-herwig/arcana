@@ -1,0 +1,161 @@
+{
+  "ok": false,
+  "command": "config resolve --announce",
+  "config": {
+    "ok": true,
+    "command": "config resolve",
+    "memory": ".agents/memory/hex.md",
+    "block": "present",
+    "vocabulary": {
+      "written": null,
+      "reader": 6
+    },
+    "values": {
+      "models.light": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.standard": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.standard-high": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.deep": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "adversary": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "finder": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.security-sensitive-paths": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.overrides": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.max-workers": {
+        "value": 1,
+        "source": "block",
+        "line": 11,
+        "note": null
+      },
+      "limits.loop-rounds": {
+        "value": 2,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.artifact-loop-rounds": {
+        "value": 1,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.adversary-timeout": {
+        "value": 5,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.always": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.never": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "research-axes": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "tiers": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "workflows": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      }
+    },
+    "warnings": [],
+    "announcements": [],
+    "classes": {
+      "light": {
+        "model": "haiku",
+        "effort": "low",
+        "source": "example",
+        "line": null
+      },
+      "standard": {
+        "model": "sonnet",
+        "effort": "medium",
+        "source": "example",
+        "line": null
+      },
+      "standard-high": {
+        "model": "sonnet",
+        "effort": "high",
+        "source": "example",
+        "line": null
+      },
+      "deep": {
+        "model": "opus",
+        "effort": "high",
+        "source": "example",
+        "line": null
+      }
+    }
+  },
+  "errors": [
+    {
+      "check": "feature-branch",
+      "path": ".agents/plans/p.md",
+      "line": 7,
+      "message": "feature branch 'main' is the trunk"
+    }
+  ],
+  "lines": [
+    "hex-execute announce",
+    "Config:   .agents/memory/hex.md \u00b7 block present",
+    "Values:   limits.max-workers=1 (block line 11)",
+    "Classes:  light haiku @low (example) \u00b7 standard sonnet @medium (example) \u00b7 standard-high sonnet @high (example) \u00b7 deep opus @high (example)",
+    "Plan:     .agents/plans/p.md does not read: feature branch 'main' is the trunk"
+  ]
+}

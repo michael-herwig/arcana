@@ -1,0 +1,13 @@
+sequenceDiagram
+    accTitle: How a diagram is drawn
+    accDescr: The server writes the block; the page creates one engine frame after first paint, sends each preflighted source in turn, and gets back only two SVG strings, an error or two counts, which it shows as an image and swaps on a theme change.
+    participant S as Server
+    participant P as Page hex.js
+    participant F as Engine frame boot.js
+    S->>P: record HTML with block, hidden source, counts, draw budget, frame hash
+    P->>F: create one iframe sandbox allow-scripts per page
+    F->>P: ready
+    P->>F: render with id and source, one at a time
+    F->>P: drawn with light and dark SVG, or error
+    F->>P: model counts
+    P->>P: show the SVG as an image, swap it on a theme change

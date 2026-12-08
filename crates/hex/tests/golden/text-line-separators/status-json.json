@@ -1,0 +1,158 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": "p",
+      "source": "pointer",
+      "line": 5
+    },
+    "adrs": {
+      "path": "a",
+      "source": "pointer",
+      "line": 10
+    },
+    "research": {
+      "path": "res",
+      "source": "pointer",
+      "line": 9
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": "g",
+      "source": "pointer",
+      "line": 6
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": "r",
+      "source": "pointer",
+      "line": 8
+    },
+    "specs": {
+      "path": "s",
+      "source": "pointer",
+      "line": 7
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [
+    {
+      "path": "p/a.md",
+      "state": "planning",
+      "line": 3,
+      "tier": "high",
+      "next": "/x",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": "p/b.md",
+      "state": "executing",
+      "line": 3,
+      "tier": null,
+      "next": "y",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": "p/c.md",
+      "state": "done",
+      "line": 1,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    }
+  ],
+  "open_plans": [
+    "p/a.md",
+    "p/b.md"
+  ],
+  "active_plan_pointers": [
+    {
+      "path": "p/a.md",
+      "line": 14,
+      "exists": true
+    },
+    {
+      "path": "p/b.md",
+      "line": 15,
+      "exists": true
+    }
+  ],
+  "discussions": [
+    {
+      "path": ".agents/discussions/a.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/b.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "d8236b53261dc53e60da4c0aca127e6a8f90d1c4",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 3,
+    "open_plans": 2,
+    "discussions": 2,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

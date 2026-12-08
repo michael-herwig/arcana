@@ -1,0 +1,2 @@
+Error: ".." is not a valid ledger key
+Fix: use 1-100 characters, no control character and no `..` path component

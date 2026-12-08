@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: key 'research-axes' is a map, not a value. Fix: write a single value; the default stands.

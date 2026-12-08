@@ -1,0 +1,1 @@
+worktree add: P3 created on hex/p--p3 from faaf6e33e1 (<FIXTURE>/repo/.agents/worktrees/p3)

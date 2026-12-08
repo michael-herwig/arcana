@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate pair result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "mode",
+    "opened",
+    "code",
+    "urls"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "pair"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "manual"
+      ]
+    },
+    "opened": {
+      "type": "boolean",
+      "description": "True when the pairing page was opened in a browser."
+    },
+    "code": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The code to type into the browser; null unless the mode is manual."
+    },
+    "urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The addresses to open for a manual pairing."
+    }
+  },
+  "additionalProperties": false
+}

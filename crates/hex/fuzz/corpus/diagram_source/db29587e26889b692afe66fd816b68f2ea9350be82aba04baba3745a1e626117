@@ -1,0 +1,13 @@
+flowchart LR
+  user([Human]) --> client[AI client: Claude Code, Codex, opencode, ...]
+  grim[grim] -- installs skills, rule, hook, settings, MCP descriptor --> client
+  client -- "one foreground shell call" --> ocx[ocx, via PATH]
+  ocx -- "resolve + pull + verify, first call per version" --> reg[(index.ocx.sh / ghcr.io arcana/hex-cli)]
+  ocx -- "exec, stdio + exit pass through" --> hex["hex binary: core verbs, guard"]
+  client -. "opt-in hex-native hook: ocx --offline ... hex guard" .-> ocx
+  client -. "opt-in console bundle, MCP stdio: hex mcp" .-> ocx
+  ocx -.-> mcp["hex mcp: MCP server + session console (adr_0030)"]
+  mcp -. "seam adr_0031 / adr_0032" .-> gate["hex-gate daemon (adr_0033, ocx.sh/hex/gate)"]
+  hex --> repo[(git repo, .agents/, git common dir)]
+  mcp --> repo
+  gate --> repo

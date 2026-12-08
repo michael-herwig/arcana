@@ -1,0 +1,2 @@
+Error: branch '' is not a usable branch name
+Fix: pass --branch with a valid git branch name

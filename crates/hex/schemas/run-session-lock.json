@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SessionLock",
+  "description": "`console/sessions/<session id>.json`: the session's adoption lock.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "server_id": {
+      "description": "The server holding the session.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "server_id"
+  ],
+  "x-schema-version": 1
+}

@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "perspectives.alway",
+      "message": "Error: unknown key 'perspectives.alway'. Fix: did you mean 'perspectives.always'? Valid 'perspectives' keys: always, never, security-sensitive-paths."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.sometimes",
+      "message": "Error: unknown key 'perspectives.sometimes'. Fix: remove it. Valid 'perspectives' keys: always, never, security-sensitive-paths."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

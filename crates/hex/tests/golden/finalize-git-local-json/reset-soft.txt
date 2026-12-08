@@ -1,0 +1,14 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "reset",
+    "--soft",
+    "HEAD~1"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "7faaeea6e3becf966317e7b57f364b1aee3c4570",
+  "head_after": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "stdout": "",
+  "stderr": ""
+}

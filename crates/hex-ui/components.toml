@@ -1,0 +1,666 @@
+# The directive-to-element map of the hex console: the one source the
+# renderer, the lint, the gallery and the tests read.
+#
+# `form` follows probe P-10 (crates/hex/tests/probes/results/p-10.json):
+# its verdict is `leaf_pass`, so a directive the console record states as a
+# leaf is written `::name[label]{attrs}`; containers keep the container
+# form. A failing verdict changes this column only, and `forms` with it.
+# `forms` lists every accepted form and starts with `form`; it defaults to
+# `[form]`.
+#
+# `targets` lists the child comment targets of a directive as
+# "<kind>:<key pattern>" entries (kinds are the closed list of the record).
+# An empty list means the directive is the only target; a row without
+# `targets` fails the manifest test.
+#
+# Attribute `type` is one of string, enum, bool, int, id, step-ref,
+# record-ref, queue-ref. An `enum` lists its `values`; an `int` may carry
+# `min` and `max`, a list-valued `string` a `max` item count, and any
+# other `string` a `max` character count.
+
+# Elements the renderer emits without a directive.
+content_extra = ["hex-error"]
+
+chrome = [
+  "hex-shell",
+  "hex-record-header",
+  "hex-palette",
+  "hex-inbox",
+  "hex-thread",
+  "hex-composer",
+  "hex-activity",
+  "hex-status",
+]
+
+parts = [
+  "prose",
+  "table",
+  "code",
+  "tasklist",
+  "chip",
+  "heading-link",
+  "kbd",
+  "empty",
+  "loading",
+  "tabs",
+  "trade-offs",
+  "line-notes",
+  "file-tree",
+  "outcome",
+  "ledger",
+  "contract-card",
+  "clarify",
+  "timeline",
+  "confidence",
+  "explorer",
+  "decisions",
+  "slot-ruler",
+  "slot-empty",
+  "contract-index",
+]
+
+[[directive]]
+name = "callout"
+form = "container"
+element = "hex-callout"
+targets = []
+
+[[directive.attr]]
+name = "kind"
+type = "enum"
+values = ["note", "tip", "important", "warning", "caution"]
+default = "note"
+
+[[directive.attr]]
+name = "title"
+type = "string"
+
+[[directive]]
+name = "button"
+form = "leaf"
+element = "hex-button"
+targets = []
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+required = true
+
+[[directive.attr]]
+name = "tone"
+type = "enum"
+values = ["neutral", "primary", "danger"]
+
+[[directive]]
+name = "choice"
+form = "container"
+element = "hex-choice"
+targets = ["option:x-<id>", "option:option-<n>", "option:x-<choice id>-<n>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "multiple"
+type = "bool"
+
+[[directive.attr]]
+name = "submit"
+type = "string"
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "layout"
+type = "enum"
+values = ["explore", "stack"]
+default = "explore"
+
+[[directive.attr]]
+name = "against"
+type = "string"
+
+[[directive.attr]]
+name = "other"
+type = "bool"
+default = "true"
+
+[[directive]]
+name = "option"
+form = "container"
+forms = ["container", "leaf"]
+element = "hex-option"
+targets = ["facet:<key>/li<n>", "code:x-<id>"]
+
+[[directive.attr]]
+name = "value"
+type = "string"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "recommended"
+type = "bool"
+
+[[directive.attr]]
+name = "effort"
+type = "enum"
+values = ["S", "M", "L"]
+
+[[directive.attr]]
+name = "door"
+type = "enum"
+values = ["one-way", "two-way"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+
+[[directive]]
+name = "decision"
+form = "leaf"
+element = "hex-decision"
+targets = []
+
+[[directive.attr]]
+name = "ref"
+type = "queue-ref"
+required = true
+
+[[directive]]
+name = "diagram"
+form = "container"
+element = "hex-diagram"
+targets = ["diagram:x-<id>/n-<node id>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+
+[[directive.attr]]
+name = "caption"
+type = "string"
+
+[[directive]]
+name = "dag"
+form = "leaf"
+element = "hex-dag"
+targets = ["step:step-<id>"]
+
+[[directive.attr]]
+name = "plan"
+type = "record-ref"
+default = "this record"
+
+[[directive.attr]]
+name = "focus"
+type = "string"
+
+[[directive]]
+name = "step"
+form = "leaf"
+element = "hex-step"
+targets = []
+
+[[directive.attr]]
+name = "ref"
+type = "step-ref"
+required = true
+
+[[directive.attr]]
+name = "plan"
+type = "record-ref"
+
+[[directive]]
+name = "pill"
+form = "leaf"
+element = "hex-pill"
+targets = []
+
+[[directive.attr]]
+name = "state"
+type = "enum"
+values = ["pending", "active", "done", "failed", "blocked", "parked", "info"]
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive]]
+name = "tabs"
+form = "container"
+element = "hex-tabs"
+targets = ["tab:x-<id>/tab<n>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive]]
+name = "formats"
+form = "container"
+element = "hex-formats"
+targets = ["lines:x-<id>-l<n>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "show"
+type = "string"
+default = "json,toml,yaml"
+
+[[directive.attr]]
+name = "default"
+type = "enum"
+values = ["source", "json", "toml", "yaml"]
+default = "source"
+
+[[directive]]
+name = "compare"
+form = "container"
+element = "hex-compare"
+targets = ["side:x-<id>/side<n>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "view"
+type = "enum"
+values = ["side", "diff"]
+default = "side"
+
+[[directive.attr]]
+name = "base"
+type = "int"
+default = "1"
+min = 1
+
+[[directive]]
+name = "matrix"
+form = "container"
+element = "hex-matrix"
+targets = [
+  "matrix-row:x-<id>/r-<criterion slug>",
+  "matrix-cell:x-<id>/r-<criterion slug>/c-<option value>",
+]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "for"
+type = "string"
+
+[[directive.attr]]
+name = "scale"
+type = "int"
+default = "5"
+min = 2
+max = 10
+
+[[directive]]
+name = "interface-change"
+form = "container"
+element = "hex-interface-change"
+targets = ["example:<key>/ex<n>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+required = true
+
+[[directive.attr]]
+name = "surface"
+type = "string"
+required = true
+
+[[directive.attr]]
+name = "kind"
+type = "enum"
+values = ["added", "changed", "removed", "deprecated"]
+required = true
+
+[[directive.attr]]
+name = "compat"
+type = "enum"
+values = ["compatible", "breaking", "unknown"]
+default = "unknown"
+
+[[directive.attr]]
+name = "ref"
+type = "string"
+
+[[directive.attr]]
+name = "option"
+type = "string"
+
+[[directive]]
+name = "example"
+form = "container"
+element = "hex-example"
+targets = ["code:x-<id>"]
+
+[[directive.attr]]
+name = "id"
+type = "id"
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "mode"
+type = "enum"
+values = ["pseudo", "executed"]
+required = true
+
+[[directive.attr]]
+name = "side"
+type = "enum"
+values = ["before", "after", "only"]
+default = "only"
+
+[[directive.attr]]
+name = "shape"
+type = "enum"
+values = ["cli", "config", "http", "code"]
+default = "cli"
+
+[[directive.attr]]
+name = "exit"
+type = "int"
+
+[[directive.attr]]
+name = "at"
+type = "string"
+
+[[directive.attr]]
+name = "ev"
+type = "string"
+
+[[directive]]
+name = "evidence"
+form = "container"
+element = "hex-evidence"
+targets = []
+
+[[directive.attr]]
+name = "id"
+type = "id"
+required = true
+
+[[directive.attr]]
+name = "label"
+type = "string"
+
+[[directive.attr]]
+name = "level"
+type = "enum"
+values = ["none", "static", "unit", "contract", "black-box", "real-env", "probe"]
+required = true
+
+[[directive.attr]]
+name = "source"
+type = "enum"
+values = ["ran", "ci", "cited", "planned"]
+required = true
+
+[[directive.attr]]
+name = "result"
+type = "enum"
+values = ["pass", "fail", "not-run", "unknown"]
+required = true
+
+[[directive.attr]]
+name = "covers"
+type = "string"
+
+[[directive.attr]]
+name = "test"
+type = "string"
+
+[[directive.attr]]
+name = "cmd"
+type = "string"
+
+[[directive.attr]]
+name = "at"
+type = "string"
+
+[[directive.attr]]
+name = "run"
+type = "string"
+
+[[directive.attr]]
+name = "step"
+type = "step-ref"
+
+[[directive.attr]]
+name = "by"
+type = "enum"
+values = ["author", "review"]
+default = "author"
+
+[[directive]]
+name = "not-verified"
+form = "container"
+element = "hex-not-verified"
+targets = []
+
+[[directive.attr]]
+name = "id"
+type = "id"
+
+[[directive.attr]]
+name = "covers"
+type = "string"
+
+[[directive]]
+name = "relations"
+form = "leaf"
+element = "hex-relations"
+targets = ["relation:<key>/<record ref>"]
+
+[[directive.attr]]
+name = "of"
+type = "string"
+default = "this record"
+
+[[directive.attr]]
+name = "depth"
+type = "int"
+default = "1"
+min = 1
+max = 2
+
+[[directive.attr]]
+name = "kinds"
+type = "string"
+
+[[directive.attr]]
+name = "view"
+type = "enum"
+values = ["list", "trace"]
+default = "list"
+
+[[directive]]
+name = "records"
+form = "leaf"
+element = "hex-records"
+targets = ["records-row:rec-<kind>-<file slug>", "records-cell:rec-<plan slug>--pipe-<id lower>"]
+
+[[directive.attr]]
+name = "kinds"
+type = "string"
+
+[[directive.attr]]
+name = "status"
+type = "enum"
+values = ["open", "all", "needs-you"]
+default = "open"
+
+[[directive.attr]]
+name = "group"
+type = "enum"
+values = ["program", "kind", "none"]
+default = "program"
+
+[[directive.attr]]
+name = "limit"
+type = "int"
+default = "50"
+min = 1
+max = 200
+
+# Fence attributes: `lang = "*"` applies to every fence; a language row
+# adds to it, except `mermaid`, whose row is the whole set.
+
+[[fence]]
+lang = "*"
+
+[[fence.attr]]
+name = "id"
+type = "id"
+
+[[fence.attr]]
+name = "title"
+type = "string"
+
+[[fence.attr]]
+name = "hl"
+type = "string"
+max = 8
+
+[[fence.attr]]
+name = "start"
+type = "int"
+default = "1"
+min = 1
+
+[[fence.attr]]
+name = "fold"
+type = "int"
+default = "30"
+min = 0
+
+[[fence.attr]]
+name = "copy"
+type = "bool"
+default = "true"
+
+[[fence.attr]]
+name = "formats"
+type = "string"
+
+[[fence]]
+lang = "console"
+
+[[fence.attr]]
+name = "exit"
+type = "int"
+min = 0
+max = 255
+
+[[fence]]
+lang = "http"
+
+[[fence.attr]]
+name = "status"
+type = "int"
+min = 100
+max = 599
+
+[[fence]]
+lang = "tree"
+
+[[fence.attr]]
+name = "open"
+type = "int"
+default = "2"
+min = 0
+
+[[fence]]
+lang = "mermaid"
+
+[[fence.attr]]
+name = "id"
+type = "id"
+
+[[fence.attr]]
+name = "title"
+type = "string"
+
+[[fence.attr]]
+name = "desc"
+type = "string"
+max = 200
+
+[[fence.attr]]
+name = "render"
+type = "bool"
+default = "true"
+
+[gallery]
+# Display order of the fragments in gallery/.
+fragments = [
+  "runtime.html",
+  "hex-shell.html",
+  "hex-palette.html",
+  "basics.html",
+  "hex-button.html",
+  "parts.html",
+  "choice.html",
+  "graph.html",
+  "comments.html",
+  "hex-inbox.html",
+  "header.html",
+  "code.html",
+  "blocks.html",
+  "adr.html",
+  "records.html",
+  "review.html",
+  "comments-gate.html",
+  "diagrams.html",
+]

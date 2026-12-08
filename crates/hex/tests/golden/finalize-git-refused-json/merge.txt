@@ -1,0 +1,10 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "merge",
+    "main"
+  ],
+  "ok": false,
+  "refused": "git merge is not allowed under finalize (allowed: add, commit, rebase, reset, push)",
+  "exit": 2
+}

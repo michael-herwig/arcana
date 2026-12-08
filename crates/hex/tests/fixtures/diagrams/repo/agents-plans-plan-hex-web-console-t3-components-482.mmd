@@ -1,0 +1,25 @@
+graph TD
+    W0["Contract wave: crate, manifest, toolchain, tokens, base element, stubs, harness"]
+    subgraph W1["Wave 1 — 8 in parallel"]
+        P1[P1 socket and morph]
+        P2[P2 shell, status, keys]
+        P4[P4 pill, callout, error]
+        P5[P5 button and parts]
+        P6[P6 choice and decision]
+        P7[P7 DAG, step, diagram]
+        P8[P8 threads and composer]
+        P11[P11 bundle marks]
+    end
+    subgraph W2["Wave 2"]
+        P3[P3 palette]
+        P9[P9 inbox]
+        P10[P10 record header, activity]
+    end
+    INT["Integration: build, budget, gallery, gates, ux-review"]
+    W0 --> P1 & P2 & P4 & P5 & P6 & P7 & P8 & P11
+    P2 --> P3
+    P2 --> P9
+    P5 --> P9
+    P6 --> P9
+    P4 --> P10
+    P1 & P3 & P7 & P8 & P9 & P10 & P11 --> INT

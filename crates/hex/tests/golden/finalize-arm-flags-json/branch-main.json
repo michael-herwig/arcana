@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "finalize arm",
+  "branch": "main",
+  "ref": "backup/main-pre-finalize",
+  "sha": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "onto": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "merge_base": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "target": "main"
+}

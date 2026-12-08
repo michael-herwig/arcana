@@ -1,0 +1,11 @@
+flowchart TD
+  accTitle: Release activity
+  accDescr: Build and test run in parallel; release waits for both.
+  S(["Start"]) --> fork1["fork"]
+  fork1 --> B["Build"]
+  fork1 --> T["Test"]
+  B --> join1["join"]
+  T --> join1
+  join1 --> R{"All green?"}
+  R -->|yes| P["Publish"]
+  R -->|no| X(["Stop"])

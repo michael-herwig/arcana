@@ -1,0 +1,196 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": null,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {
+        "hex-plan": {
+          "high": {
+            "inherits": null,
+            "counts": {
+              "Discover.architect": 0,
+              "Discover.doc-reviewer": 3
+            },
+            "overlays": {}
+          }
+        }
+      },
+      "source": "block",
+      "line": 10,
+      "note": null
+    },
+    "workflows": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    }
+  },
+  "warnings": [
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.wizard",
+      "line": 15,
+      "message": "Error: unknown role 'wizard' in tiers.hex-plan.high.counts. Fix: use a role from workers.md's role index.",
+      "check": "config-role",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.explorer",
+      "line": 16,
+      "message": "Error: count '-1' at tiers.hex-plan.high.counts.Discover.explorer is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.researcher",
+      "line": 17,
+      "message": "Error: count 'x' at tiers.hex-plan.high.counts.Discover.researcher is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.builder",
+      "line": 18,
+      "message": "Error: count 'true' at tiers.hex-plan.high.counts.Discover.builder is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.tester",
+      "line": 19,
+      "message": "Error: count '1.5' at tiers.hex-plan.high.counts.Discover.tester is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Discover.simulator",
+      "line": 21,
+      "message": "Error: key 'tiers.hex-plan.high.counts.Discover.simulator' is a map, not a value. Fix: write a single value; the default stands.",
+      "check": "config-value",
+      "level": "error"
+    }
+  ],
+  "announcements": [],
+  "classes": {
+    "light": {
+      "model": "haiku",
+      "effort": "low",
+      "source": "example",
+      "line": null
+    },
+    "standard": {
+      "model": "sonnet",
+      "effort": "medium",
+      "source": "example",
+      "line": null
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

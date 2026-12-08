@@ -1,0 +1,1 @@
+width: cannot read the ready pipelines of .agents/plans/p.md: no pipeline table

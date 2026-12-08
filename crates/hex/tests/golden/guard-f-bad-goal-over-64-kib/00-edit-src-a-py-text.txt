@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard failed: goal-session.json is not a regular file of at most 64 KiB"}

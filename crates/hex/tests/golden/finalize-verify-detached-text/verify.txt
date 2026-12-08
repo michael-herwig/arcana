@@ -1,0 +1,2 @@
+Error: HEAD is detached: there is no branch to verify.
+Fix:   git switch <branch>, then re-run.

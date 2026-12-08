@@ -1,0 +1,10 @@
+hex-explorer               absent
+hex-architecture-explorer  absent
+hex-researcher             absent
+hex-reviewer               absent
+hex-doc-reviewer           absent
+hex-simulator              absent
+hex-architect-worker       absent
+hex-builder                absent
+hex-tester                 absent
+0 of 9 installed, 0 current

@@ -1,0 +1,66 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/b.md",
+      "line": 3,
+      "message": "State 'wobbly' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/d.md",
+      "line": 3,
+      "message": "State '' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/e.md",
+      "line": 3,
+      "message": "State '' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/f.md",
+      "line": 3,
+      "message": "State 'Done' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/h.md",
+      "line": 1,
+      "message": "State 'bogus' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/k.md",
+      "line": 40,
+      "message": "State 'wobbly' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/r.md",
+      "line": 2,
+      "message": "State 'bogus' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/s.md",
+      "line": 2,
+      "message": "State 'done-ish' is not one of planning, plan-approved, executing, review, landing, done"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 19,
+    "plans_without_state": 4,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

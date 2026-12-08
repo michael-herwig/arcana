@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConsoleLinkOutput",
+  "description": "Output of `hex_console_link`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "url": {
+      "description": "The link without a token.",
+      "type": "string"
+    },
+    "first_hop_url": {
+      "description": "The one-time link; set when `first_hop` was asked.",
+      "type": "string"
+    },
+    "anchor": {
+      "description": "The resolved anchor id.",
+      "type": "string"
+    },
+    "anchor_state": {
+      "description": "How the anchor was found.",
+      "$ref": "#/$defs/LinkAnchorState"
+    }
+  },
+  "required": [
+    "schema_version",
+    "url",
+    "first_hop_url",
+    "anchor",
+    "anchor_state"
+  ],
+  "$defs": {
+    "LinkAnchorState": {
+      "description": "How the link's anchor was found.",
+      "oneOf": [
+        {
+          "description": "The given anchor id.",
+          "type": "string",
+          "const": "exact"
+        },
+        {
+          "description": "Resolved from the quote.",
+          "type": "string",
+          "const": "from_quote"
+        },
+        {
+          "description": "The quote matched nothing.",
+          "type": "string",
+          "const": "unresolved"
+        },
+        {
+          "description": "No anchor was asked for.",
+          "type": "string",
+          "const": "none"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

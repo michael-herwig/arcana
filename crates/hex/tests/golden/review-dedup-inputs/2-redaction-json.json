@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "leaks AKIA\u2026 here",
+      "remediation": "rotate ghp_\u2026",
+      "anchor": "key = 'AKIA\u2026'",
+      "symbol": "alpha",
+      "evidence": "password = \"Zq8L\u2026\"",
+      "actionable": true,
+      "fingerprint": "b0f4842fff41eebf",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": []
+}

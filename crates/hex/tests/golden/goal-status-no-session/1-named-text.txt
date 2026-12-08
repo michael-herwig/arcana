@@ -1,0 +1,4 @@
+no goal session
+budget: none
+deadline: none
+spend: not measured by the spine

@@ -1,0 +1,32 @@
+grants:
+- act:force-push [granted] recommended: Force-push with lease to the one feature branch.
+    how: carried by the paste; withheld with render --withhold force-push
+    risk: rewrites the remote history of that one branch; the lease refuses a branch that moved
+- act:pr [granted] recommended: Create or update the one pull request of that branch.
+    how: carried by the paste; withheld with render --withhold pr
+    risk: publishes the branch for others to see
+- act:ready [granted] recommended: Flip that pull request from draft to ready.
+    how: carried by the paste; withheld with render --withhold ready
+    risk: asks reviewers in and starts the ready-only checks
+- act:dispatch [granted] recommended: Dispatch the documented release-grade workflows.
+    how: carried by the paste; withheld with render --withhold dispatch
+    risk: spends CI minutes on a deep verification run
+- issues [withheld]: Open issues on this repository for deferrals and follow-ups.
+    how: render --issues (the `issues: on` hint or your words)
+    risk: creates public issues on this repository
+client:
+- allow-rule [missing] recommended: Run the hex spine script without a prompt.
+    how: add `Bash(<HEX> *)` to permissions.allow in .claude/settings.local.json
+    risk: lets the session run this one script; a wildcard before its path would also run a copy in a checked-out PR
+- commit [missing] recommended: Stage and commit the goal file and each step without a prompt.
+    how: add `Bash(git add *)` and `Bash(git commit *)` to permissions.allow in .claude/settings.local.json
+    risk: lets the session create commits in this repository, on the feature branch the paste names
+- driver [missing] recommended: Run the hex-drive workflow without a prompt.
+    how: add `Workflow(hex-drive)` to permissions.allow in .claude/settings.local.json
+    risk: lets the session start the shipped driver workflow
+- mode [missing] recommended: Start the session in an unattended permission mode.
+    how: start the client with its unattended mode (Claude Code: --permission-mode, or permissions.defaultMode in a settings file); it cannot be written from here
+    risk: this session mode asks at each tool call outside the allow rules
+- guard [unknown]: Keep the loop going with the Stop gate of hex-guard.
+    how: armed: the paste is a bare pointer; otherwise the paste is a /goal line judged on the transcript
+    risk: the Stop gate blocks the session from ending before `goal check` prints DONE

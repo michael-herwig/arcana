@@ -1,0 +1,1 @@
+worktree add: refused: merge of P2 into P3 failed: conflicts in shared.txt

@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "probe": "P-5",
+  "question": "Does each mcp_tool entry reach the session's own server, do absent path templates arrive as empty strings, is an unlisted tool callable, and what is the latency?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T13:09:40Z",
+  "method": "tmux",
+  "runs": 6,
+  "observations": {
+    "events": [
+      {
+        "event": "SessionStart",
+        "fired": 2,
+        "arrived": 2,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "UserPromptSubmit",
+        "fired": 2,
+        "arrived": 2,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "PreToolUse",
+        "fired": 23,
+        "arrived": 23,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "PostToolUse",
+        "fired": 22,
+        "arrived": 22,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "PostToolUseFailure",
+        "fired": 1,
+        "arrived": 1,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "PostToolBatch",
+        "fired": 22,
+        "arrived": 22,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "Stop",
+        "fired": 2,
+        "arrived": 2,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "SubagentStart",
+        "fired": 1,
+        "arrived": 1,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "SubagentStop",
+        "fired": 2,
+        "arrived": 2,
+        "empty_paths_ok": true
+      },
+      {
+        "event": "Notification",
+        "fired": 1,
+        "arrived": 1,
+        "empty_paths_ok": true
+      }
+    ],
+    "launch_session_start_arrived": false,
+    "unlisted_callable": true,
+    "listing_required": false,
+    "latency_ms": {
+      "p50": 1.3509629999971366,
+      "p95": 13.069233999998687,
+      "p99": 26.82649599999786
+    },
+    "latency_method": "server_receive_to_reply",
+    "latency_samples": 78,
+    "unlisted_mcp_servers": [
+      [
+        "hex-probe-mcp",
+        "connected"
+      ]
+    ]
+  },
+  "pass": true,
+  "decision": "mcp_tool",
+  "estimate": false,
+  "unverified_platforms": [
+    "macos",
+    "windows"
+  ],
+  "cost": {
+    "sessions": 6,
+    "usd_cap": 2.0,
+    "wall_s": 1744
+  },
+  "notes": "2 headless sessions (listed, then --unlisted; sonnet, cap 1 USD each, measured 0.148 USD) and 4 tmux session(s) (cap 600 s each, 70 s used in the last); latency method server_receive_to_reply; unlisted session calls at the server 5. Interactive session attempt 4. Rows: /compact (SessionStart) MEASURED (SessionStart fired 2); /clear (SessionStart) MEASURED (SessionStart fired 2); idle (Notification) MEASURED (Notification fired 1). All fed decide's rule that every event arrives as often as it fired (PreToolUse and PostToolUse: 20), absent paths are empty, the launch SessionStart does not arrive and p95 is at most 30 ms."
+}

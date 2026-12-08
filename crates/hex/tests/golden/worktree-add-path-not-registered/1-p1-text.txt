@@ -1,0 +1,1 @@
+worktree add: refused: <FIXTURE>/repo/.agents/worktrees/p1 exists and is not a registered worktree; it is left untouched

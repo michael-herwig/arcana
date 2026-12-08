@@ -1,0 +1,104 @@
+<section id="g-line-notes" aria-labelledby="g-line-notes-h">
+<h2 id="g-line-notes-h">line-notes</h2>
+<p>An ordered list of <code>L&lt;n&gt;:</code> items right after a fence binds to its lines: each bound line gets a gutter link and each item links back to its line.</p>
+<div class="panel" id="ex-line-notes">
+<div class="panel-head"><h3>Highlighted line with notes</h3></div>
+<figure class="code" id="ex-line-notes-code" data-lang="toml">
+<figcaption data-proj="skip"><span class="title">hex.md</span> <span class="lang">toml</span> <span class="count">3 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-line-notes-code-src">Copy</button></figcaption>
+<div class="scroll" id="ex-line-notes-code-src" role="region" tabindex="0" aria-label="Code: hex.md, toml, 3 lines"><pre><code class="language-toml"><span class="l" id="ex-line-notes-code-l1"><span class="t-punctuation">[</span><span class="t-entity t-name">console</span><span class="t-punctuation">]</span>
+</span><span class="l hl" id="ex-line-notes-code-l2"><a class="gn" href="#ex-line-notes-n1" aria-label="Line note 1"></a><span class="sr-only" data-proj="skip">Highlighted: </span><span class="t-variable">port</span> = <span class="t-number">8080</span>
+</span><span class="l" id="ex-line-notes-code-l3"><span class="t-variable">host</span> = <span class="t-string">&quot;localhost&quot;</span>
+</span></code></pre></div>
+</figure>
+<ol class="line-notes" id="ex-line-notes-code-notes">
+<li id="ex-line-notes-n1"><a class="to" href="#ex-line-notes-code-l2">L2:</a> the port the console listens on</li>
+</ol>
+</div>
+</section>
+<section id="g-file-tree" aria-labelledby="g-file-tree-h">
+<h2 id="g-file-tree-h">file-tree</h2>
+<p>A <code>tree</code> fence renders as nested folders open to a set depth, with a word and a glyph for added, changed and removed entries.</p>
+<div class="panel" id="ex-file-tree">
+<div class="panel-head"><h3>Tree with markers</h3></div>
+<figure class="code tree" id="ex-file-tree-code" data-lang="tree">
+<figcaption data-proj="skip"><span class="lang">tree</span> <span class="count">5 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-file-tree-code-src">Copy</button></figcaption>
+<div class="tree-view" data-proj="skip"><details class="dir" open><summary><span class="name">crates/</span> <span class="n">(4)</span></summary><details class="dir" open><summary><span class="name">hex/</span> <span class="n">(2)</span></summary><div class="leaf"><span class="m add" aria-hidden="true">+</span><span class="sr-only">added</span> <span class="name">code.rs</span> <span class="note">the code part</span></div><div class="leaf"><span class="m del" aria-hidden="true">-</span><span class="sr-only">removed</span> <span class="name">old.rs</span></div></details><div class="leaf"><span class="m chg" aria-hidden="true">~</span><span class="sr-only">changed</span> <span class="name">Cargo.toml</span></div></details></div>
+<pre hidden id="ex-file-tree-code-src"><code class="language-tree"><span class="l" id="ex-file-tree-code-l1">crates/
+</span><span class="l" id="ex-file-tree-code-l2">  hex/
+</span><span class="l" id="ex-file-tree-code-l3">    + code.rs  the code part
+</span><span class="l" id="ex-file-tree-code-l4">    - old.rs
+</span><span class="l" id="ex-file-tree-code-l5">  ~ Cargo.toml
+</span></code></pre>
+</figure>
+</div>
+</section>
+<section id="g-code-states" aria-labelledby="g-code-states-h">
+<h2 id="g-code-states-h">code states</h2>
+<p>The states of the code part: a plain fence with no grammar, a folded fence, a bad attribute, pseudo-code, a console block, and a request with its response.</p>
+<div class="panel" id="ex-code-plain">
+<div class="panel-head"><h3>No grammar</h3></div>
+<figure class="code" id="ex-code-plain-fig" data-lang="zzz">
+<figcaption data-proj="skip"><span class="lang">zzz</span> <span class="count">1 line</span> <hex-pill state="info" data-s="info">Plain text: no grammar for zzz</hex-pill> <button type="button" class="btn" data-act="copy" data-copy="ex-code-plain-fig-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-plain-fig-src" role="region" tabindex="0" aria-label="Code: zzz, 1 line"><pre><code class="language-zzz"><span class="l" id="ex-code-plain-fig-l1">some text
+</span></code></pre></div>
+</figure>
+</div>
+<div class="panel" id="ex-code-fold">
+<div class="panel-head"><h3>Folded after two lines, counted from 10</h3></div>
+<figure class="code" id="ex-code-fold-fig" data-lang="rust">
+<figcaption data-proj="skip"><span class="lang">rust</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-code-fold-fig-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-fold-fig-src" role="region" tabindex="0" aria-label="Code: rust, 4 lines"><pre><code class="language-rust"><span class="l" id="ex-code-fold-fig-l1" data-n="10"><span class="t-storage">fn</span> <span class="t-function">main</span>() {
+</span><span class="l" id="ex-code-fold-fig-l2" data-n="11">    <span class="t-keyword">let</span> a = <span class="t-number">1</span>;
+</span></code></pre><details><summary data-proj="skip">Show 2 more lines</summary><pre><code class="language-rust"><span class="l" id="ex-code-fold-fig-l3" data-n="12">    <span class="t-comment">// done</span>
+</span><span class="l" id="ex-code-fold-fig-l4" data-n="13">}
+</span></code></pre></details></div>
+</figure>
+</div>
+<div class="panel" id="ex-code-bad-hl">
+<div class="panel-head"><h3>Bad highlight range</h3></div>
+<figure class="code" id="ex-code-bad-hl-fig" data-lang="toml">
+<figcaption data-proj="skip"><span class="lang">toml</span> <span class="count">1 line</span> <button type="button" class="btn" data-act="copy" data-copy="ex-code-bad-hl-fig-src">Copy</button></figcaption>
+<hex-error data-line="3" data-proj="skip"><code>```toml {hl=9}</code><p>`hl` names line 9, and the fence has 1 line.</p></hex-error>
+<div class="scroll" id="ex-code-bad-hl-fig-src" role="region" tabindex="0" aria-label="Code: toml, 1 line"><pre><code class="language-toml"><span class="l" id="ex-code-bad-hl-fig-l1">a = 1
+</span></code></pre></div>
+</figure>
+</div>
+<div class="panel" id="ex-code-pseudo">
+<div class="panel-head"><h3>Pseudo-code</h3></div>
+<figure class="code" id="ex-code-pseudo-fig" data-lang="pseudo">
+<figcaption data-proj="skip"><span class="lang">pseudo</span> <span class="count">2 lines</span> <hex-pill state="info" data-s="info">pseudo-code, not valid syntax</hex-pill> <button type="button" class="btn" data-act="copy" data-copy="ex-code-pseudo-fig-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-pseudo-fig-src" role="region" tabindex="0" aria-label="Code: pseudo, 2 lines"><pre><code class="language-pseudo"><span class="l" id="ex-code-pseudo-fig-l1"><span class="t-keyword">on</span> start
+</span><span class="l" id="ex-code-pseudo-fig-l2">  <span class="t-keyword">if</span> ready <span class="t-punct">-&gt;</span> <span class="t-keyword">call</span> <span class="t-variable">&lt;handler&gt;</span>
+</span></code></pre></div>
+</figure>
+</div>
+<div class="panel" id="ex-code-console">
+<div class="panel-head"><h3>Console</h3></div>
+<figure class="code" id="ex-code-console-fig" data-lang="console">
+<figcaption data-proj="skip"><span class="lang">console</span> <span class="count">3 lines</span> <hex-pill state="done" data-s="done">exit 0</hex-pill> <button type="button" class="btn" data-act="copy" data-copy="ex-code-console-fig-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-console-fig-src" role="region" tabindex="0" aria-label="Code: console, 3 lines"><pre><code class="language-console"><span class="l cmd" id="ex-code-console-fig-l1"><span class="sr-only" data-proj="skip">Command: </span><span class="ps" aria-hidden="true">$ </span>hex lint a.md
+</span><span class="l cmd" id="ex-code-console-fig-l2"><span class="sr-only" data-proj="skip">Command: </span><span class="ps" aria-hidden="true">$ </span>hex &#x202E;status
+</span><span class="l out" id="ex-code-console-fig-l3"><span class="sr-only" data-proj="skip">Output: </span>ok
+</span></code></pre></div>
+</figure>
+</div>
+<div class="panel" id="ex-code-http">
+<div class="panel-head"><h3>HTTP request and an error response</h3></div>
+<div class="code-pair" id="ex-code-http-fig" data-lang="http">
+<figure class="code" id="ex-code-http-fig-p1">
+<figcaption data-proj="skip"><span class="lang">http</span> <span class="part">request</span> <span class="count">3 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-code-http-fig-p1-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-http-fig-p1-src" role="region" tabindex="0" aria-label="Code: http, request, 3 lines"><pre><code class="language-http"><span class="l" id="ex-code-http-fig-l1"><span class="t-keyword">GET</span> /records <span class="t-type">HTTP/1.1</span>
+</span><span class="l" id="ex-code-http-fig-l2"><span class="t-variable">Host</span><span class="t-punct">:</span> 127.0.0.1
+</span><span class="l" id="ex-code-http-fig-l3">
+</span></code></pre></div>
+</figure>
+<figure class="code caution" id="ex-code-http-fig-p2">
+<figcaption data-proj="skip"><span class="lang">http</span> <span class="part">response</span> <span class="count">3 lines</span> <hex-pill state="done" data-s="done">status 200</hex-pill> <span class="err">Error</span> <button type="button" class="btn" data-act="copy" data-copy="ex-code-http-fig-p2-src">Copy</button></figcaption>
+<div class="scroll" id="ex-code-http-fig-p2-src" role="region" tabindex="0" aria-label="Code: http, response, 3 lines"><pre><code class="language-http"><span class="l" id="ex-code-http-fig-l4"><span class="t-type">HTTP/1.1</span> <span class="t-number">200</span> OK
+</span><span class="l" id="ex-code-http-fig-l5">
+</span><span class="l" id="ex-code-http-fig-l6">{<span class="t-string">&quot;timed_out&quot;</span>: <span class="t-keyword">true</span>}
+</span></code></pre></div>
+</figure>
+</div>
+</div>
+</section>

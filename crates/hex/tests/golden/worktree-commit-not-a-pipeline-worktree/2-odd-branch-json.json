@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "worktree commit",
+  "sha": null,
+  "branch": "odd",
+  "pipeline": null,
+  "files": [],
+  "step": null,
+  "error": "branch odd is not of the form hex/<slug>--<pipeline>"
+}

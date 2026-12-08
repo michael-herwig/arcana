@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "pyproject.toml",
+      "line": 9,
+      "summary": "requests was an exact pin (2.31.0) and is now ^2.31.",
+      "evidence": "@@ -6,5 +6,5 @@ dependencies = [\n \n [tool.poetry.dependencies]\n python = \"^3.9\"\n-requests = \"2.31.0\"\n+requests = \"^2.31\"\n django = \"==4.2.0\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "requests = \"^2.31\"",
+      "fingerprint": "894f97f9faea27ac"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-c2904134112e"
+}

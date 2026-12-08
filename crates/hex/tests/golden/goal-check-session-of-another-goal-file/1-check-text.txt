@@ -1,0 +1,6 @@
+NOT DONE
+- session: no goal session for goal.md; run goal start
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

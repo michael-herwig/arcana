@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "worktree add",
+  "pipeline": "P9",
+  "branch": null,
+  "path": null,
+  "base": null,
+  "feature": null,
+  "created": false,
+  "updated": false,
+  "error": "unknown pipeline 'P9'; pipelines: P1, P2"
+}

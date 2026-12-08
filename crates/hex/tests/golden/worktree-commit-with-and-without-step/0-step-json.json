@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree commit",
+  "sha": "2e14a4771d38d72addc153813ac710917e7a44b3",
+  "branch": "hex/p--p1",
+  "pipeline": "P1",
+  "files": [
+    "a/one.rs"
+  ],
+  "step": "P1.1"
+}

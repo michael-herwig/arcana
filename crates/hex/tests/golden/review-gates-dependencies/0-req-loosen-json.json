@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "requirements.txt",
+      "line": 1,
+      "summary": "requests was an exact pin (==2.31.0) and is now >=2.31.0.",
+      "evidence": "@@ -1,4 +1,4 @@\n-requests==2.31.0\n+requests>=2.31.0\n flask==3.0.0\n numpy>=1.20\n urllib3 @ git+https://github.com/urllib3/urllib3@0123456789abcdef0123456789abcdef01234567",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "requests>=2.31.0",
+      "fingerprint": "726f44cd951b0c90"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-e24e62146e91"
+}

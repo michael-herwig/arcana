@@ -1,0 +1,1 @@
+plan commit: refused: HEAD is detached: there is no feature branch to commit onto

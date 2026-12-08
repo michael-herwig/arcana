@@ -1,0 +1,2 @@
+Error: unknown fingerprint a?b?x?y
+Fix: list fingerprints with review ledger

@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "tiers.hex-plan.low.overlays",
+      "message": "Error: tiers.hex-plan.low.overlays must be a map of axis to value. Fix: write `axis: value` pairs."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plan.medium.overlays",
+      "message": "Error: tiers.hex-plan.medium.overlays must be a map of axis to value. Fix: write `axis: value` pairs."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

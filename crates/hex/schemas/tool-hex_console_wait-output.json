@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConsoleWaitOutput",
+  "description": "Output of `hex_console_wait`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "items": {
+      "description": "Frames of the items handed over.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "timed_out": {
+      "description": "True when the wait ended without an item.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schema_version",
+    "items",
+    "timed_out"
+  ],
+  "x-schema-version": 1
+}

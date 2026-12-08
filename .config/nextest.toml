@@ -1,0 +1,54 @@
+# The tests that assert a wall-clock bound run one at a time, so they do not
+# compete for CPU with the other tests of the same run. A bound that fails here
+# fails on the product, not on a crowded scheduler. `parity_guard` is one: the
+# guard's git calls run inside a 5 s budget, and a spent budget is a failure.
+
+[test-groups]
+console-timing = { max-threads = 1 }
+
+# The console's wall-clock tests also take every test thread while they run:
+# the group alone left them beside a dozen other tests, and c3091_s004 still
+# failed its 500 ms p95 at load 20 to 30 with no fsync or subprocess on its path.
+[[profile.default.overrides]]
+filter = """
+(binary(console_contract_records) & test(/^c3091_/))
+| (binary(console_contract_mcp) & test(/^c3091_/))
+| (binary(console_contract_hook) & test(/^c3043_/))
+| (binary(console_contract_views) & test(/^nfr_/))
+| (package(hex) & kind(lib) & test(/the_plan_view_adds_little_to_the_largest_plan$/))
+| (package(hex) & kind(lib) & test(/the_largest_plan_renders_within_the_budget$/))
+| (package(hex) & binary(lifecycle) & test(/^a_drain_with_a_stalled_connection_ends_within_5_seconds$/))
+| (package(hex) & binary(relay) & test(/^(a_browser_that_never_reads_stalls_the_session_and_is_dropped_at_the_send_deadline|a_browser_that_drains_within_the_closing_deadline_is_told_4008)$/))
+| (binary(guard_deadline) & test(/^timing_/))
+| (package(hex) & kind(lib) & test(/a_watchdog_adds_little_to_a_normal_call$/))
+| (binary(/^console_t11_/) and test(/^timing_/))
+| (binary(console_t11_security) & test(=fuzz_corpus_replay))
+| (package(hex) & kind(lib) & test(/render::blocks::compare::tests::(a_(one_line_change|long_unchanged_run)|the_inline_refinement_shares_the_line_diff_budget)/))
+| (package(hex) & kind(lib) & test(/render::highlight::tests::(after_one_time_out|a_wait_never_outlasts)/))
+| (binary(console_t10_blocks) & test(/^compare_(diff|side_and_diff_shapes)$/))
+| (binary(console_t10_choice) & test(=compare_templates_per_pair))
+"""
+threads-required = "num-test-threads"
+
+[[profile.default.overrides]]
+filter = """
+(binary(console_contract_records) & test(/^c3091_/))
+| (binary(console_contract_mcp) & test(/^c3091_/))
+| (binary(console_contract_hook) & test(/^c3043_/))
+| (binary(console_contract_views) & test(/^nfr_/))
+| (package(hex) & kind(lib) & test(/the_plan_view_adds_little_to_the_largest_plan$/))
+| (package(hex) & kind(lib) & test(/the_largest_plan_renders_within_the_budget$/))
+| (binary(parity_guard) & test(/^c008_every_scenario_matches_the_oracle$/))
+| (package(hex) & binary(lifecycle) & test(/^(an_idle_daemon_drains_and_exits_0|a_registered_session_holds_the_idle_drain_off|the_identity_tick_drains_on_a_changed_token_or_lock_file|the_daemon_probes_its_own_port_on_the_interval|the_log_rotates_at_its_size_keeps_three_files_and_holds_no_secret|a_drain_with_a_stalled_connection_ends_within_5_seconds)$/))
+| (package(hex) & binary(relay) & test(/^(a_browser_that_never_reads_stalls_the_session_and_is_dropped_at_the_send_deadline|a_browser_that_drains_within_the_closing_deadline_is_told_4008)$/))
+| (binary(guard_deadline) & test(/^timing_/))
+| (package(hex) & kind(lib) & test(/a_watchdog_adds_little_to_a_normal_call$/))
+| (binary(/^console_t11_/) and test(/^timing_/))
+| (binary(console_t11_security) & test(=fuzz_corpus_replay))
+| (package(hex) & kind(lib) & test(/render::blocks::compare::tests::(a_(one_line_change|long_unchanged_run)|the_inline_refinement_shares_the_line_diff_budget)/))
+| (package(hex) & kind(lib) & test(/render::highlight::tests::(after_one_time_out|a_wait_never_outlasts)/))
+| (binary(console_t10_blocks) & test(/^compare_(diff|side_and_diff_shapes)$/))
+| (binary(console_t10_choice) & test(=compare_templates_per_pair))
+| (binary(console_t10_choice) & test(=projection_corpus_is_server_output))
+"""
+test-group = "console-timing"

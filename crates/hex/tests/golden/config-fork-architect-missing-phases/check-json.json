@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Reason & Design' has no row. Fix: restore it (it is in every shipped hex-architect tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Review' has no row. Fix: restore it (it is in every shipped hex-architect tier file)."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

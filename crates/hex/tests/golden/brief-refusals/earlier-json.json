@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "command": "brief",
+  "step": "P1.2",
+  "pipeline": "P1",
+  "worktree": "<FIXTURE>/repo/.agents/worktrees/p1",
+  "branch": "hex/p--p1",
+  "files": [
+    "a/",
+    "a/x1.rs",
+    "a/x2.rs"
+  ],
+  "reason": "earlier step(s) of P1 not committed: P1.1",
+  "text": "hex brief refused: earlier step(s) of P1 not committed: P1.1\nReturn {\"status\": \"done|failed|infeasible|blocked\", \"sha\": \"<commit sha, or empty>\", \"note\": \"<one paragraph>\"} with status \"blocked\" and this reason as the note."
+}

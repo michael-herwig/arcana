@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-06T16:19:12Z",
+  "rows": [
+    {
+      "id": "slow-build",
+      "status": "open",
+      "occurrences": 3,
+      "folds": 1,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    }
+  ],
+  "consumed": 3,
+  "rejected": 0,
+  "expired": []
+}

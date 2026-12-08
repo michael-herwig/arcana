@@ -1,0 +1,4 @@
+started: docs/goal.md (base f8c39f84542a)
+session file: <FIXTURE>/repo/.git/hex/goal-session.json
+protected: .github/workflows/, README.md
+dropped (hold the goal file): docs/

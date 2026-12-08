@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "main",
+  "rung": "local-only",
+  "halt": {
+    "id": "no-target",
+    "error": "Error: no target branch could be resolved: no argument, no open pull\n       request base and no remote trunk.",
+    "fix": "Fix:   re-run with the target branch as the argument."
+  }
+}

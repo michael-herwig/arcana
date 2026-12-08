@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [] (block, line 12)
+  warning: [config-value] Error: perspectives.never must be a list of strings. Fix: write `- role[:focus]` entries; the default stands.

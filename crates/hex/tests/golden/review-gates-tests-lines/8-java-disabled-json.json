@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "src/CalcTest.java",
+      "line": 3,
+      "summary": "A skip marker was added to a test.",
+      "evidence": "@@ -1,5 +1,6 @@\n class CalcTest {\n   @Test\n+  @Disabled\n   void adds() {\n     assertEquals(3, add(1, 2));\n   }",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "@Disabled",
+      "fingerprint": "0188858dbf2d7803"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/bb11270047ca-1c69c9168751"
+}

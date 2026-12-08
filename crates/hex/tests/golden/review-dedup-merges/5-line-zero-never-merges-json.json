@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 0,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "a1",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "126743dc81289b4e",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 0,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "a2",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "85279dfafa710a49",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 3,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "a3",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "8b97b29ce371cc1b",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 1,
+  "rejected": []
+}

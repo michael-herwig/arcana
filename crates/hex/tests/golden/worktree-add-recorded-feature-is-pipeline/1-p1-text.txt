@@ -1,0 +1,1 @@
+worktree add: refused: plan graph is invalid: feature branch 'hex/p--p2' is a pipeline branch

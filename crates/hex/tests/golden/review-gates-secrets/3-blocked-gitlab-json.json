@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "deploy.py",
+      "line": 1,
+      "summary": "A gitlab-token sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1 @@\n+x = \"glpa\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "x = \"glpa\u2026\"",
+      "fingerprint": "32688b4b309cb53f"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-e3b5935e5adc"
+}

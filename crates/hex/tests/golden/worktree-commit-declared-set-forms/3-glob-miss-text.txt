@@ -1,0 +1,1 @@
+worktree commit: refused: path docs/b.txt is outside the declared file set of P2

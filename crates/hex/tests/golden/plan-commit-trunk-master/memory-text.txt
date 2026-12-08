@@ -1,0 +1,1 @@
+plan commit: refused: `master` is the trunk: hex commits its artifacts on the feature branch only

@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "agent-config",
+      "class": "config",
+      "severity": "warn",
+      "file": "CLAUDE.md",
+      "line": 2,
+      "summary": "Agent configuration was modified; review it as code that steers an agent.",
+      "evidence": "@@ -1 +1,2 @@\n # base\n+more",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "modified CLAUDE.md",
+      "fingerprint": "ea3e94ea8d7d08a8"
+    }
+  ],
+  "counts": {
+    "agent-config": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/fa0f7c40b5e6-18fe9497f7e8"
+}

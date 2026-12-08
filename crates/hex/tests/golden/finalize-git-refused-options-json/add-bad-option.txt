@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "add",
+    "--chmod=+x",
+    "b.txt"
+  ],
+  "ok": false,
+  "refused": "git add option --chmod=+x is not allowed",
+  "exit": 2
+}

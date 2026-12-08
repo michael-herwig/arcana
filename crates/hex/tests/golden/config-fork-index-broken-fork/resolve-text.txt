@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  tiers = {"hex-plan": {"high": {"inherits": null, "counts": {"Research.explorer": 1, "Discover.explorer": 3}, "overlays": {}}, "medium": {"inherits": null, "counts": {"Research.explorer": 1}, "overlays": {}}}} (block, line 13)
+  workflows = {"hex-plan": {"high": ".agents/workflows/fork.md"}} (block, line 10)
+  warning: [config-value] Error: unknown phase 'Triage' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review.
+  warning: [config-value] Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review.

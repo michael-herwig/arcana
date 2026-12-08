@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "ci.py",
+      "line": 1,
+      "summary": "A github-token sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1 @@\n+x = \"ghp_\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "x = \"ghp_\u2026\"",
+      "fingerprint": "a80edbeb249c3430"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-2d8cf9dad44e"
+}

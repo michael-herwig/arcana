@@ -1,0 +1,13 @@
+[warn] src/a.py:4 — "resolve" (finder)
+[warn] src/a.py:7 — "resolve" (finder)
+[warn] src/a.py:9 — "resolve" (finder)
+[warn] src/a.py:2 — "resolve" (finder)
+[warn] src/a.py:99 — "resolve" (finder)
+[warn] src/a.py:0 — "resolve" (finder)
+[warn] lib/util.js:3 — "resolve" (finder)
+[warn] lib/util.js:1 — "resolve" (finder)
+[warn] src/broken.py:2 — "resolve" (finder)
+[warn] src/broken.py:5 — "resolve" (finder)
+[warn] src/gone.py:3 — "resolve" (finder)
+[warn] src/a.py:3 — "resolve" (finder)
+12 finding(s), 0 merged, 0 rejected

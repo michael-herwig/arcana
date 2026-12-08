@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-06T16:18:56Z",
+  "rows": [
+    {
+      "id": "decl-a",
+      "status": "deferred",
+      "occurrences": 1,
+      "folds": 1,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    },
+    {
+      "id": "decl-b",
+      "status": "deferred",
+      "occurrences": 1,
+      "folds": 1,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": true,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    }
+  ],
+  "consumed": 2,
+  "rejected": 0,
+  "expired": []
+}

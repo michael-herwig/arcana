@@ -1,0 +1,15 @@
+config check: 14 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:8 [workflow-7] Error: the Gate of phase 'Classify' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:9 [workflow-7] Error: the Gate of phase 'Design' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:10 [workflow-7] Error: the Gate of phase 'Decompose' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:11 [workflow-7] Error: the Gate of phase 'Review' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:12 [workflow-7] Error: the Gate of phase 'G1' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:13 [workflow-7] Error: the Gate of phase 'G2' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:14 [workflow-7] Error: the Gate of phase 'G3' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:15 [workflow-7] Error: the Gate of phase 'G4' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:16 [workflow-7] Error: the Gate of phase 'G5' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:17 [workflow-7] Error: the Gate of phase 'G6' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:18 [workflow-7] Error: the Gate of phase 'G7' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:24 [workflow-7] Error: the Gate of phase 'G13' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:25 [workflow-7] Error: the Gate of phase 'G14' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:26 [workflow-7] Error: the Gate of phase 'G15' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.

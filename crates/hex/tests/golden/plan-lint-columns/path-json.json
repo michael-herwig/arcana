@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/p.md",
+      "line": 10,
+      "message": "missing column 'Depends on'"
+    },
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/p.md",
+      "line": 10,
+      "message": "missing column 'Status'"
+    }
+  ],
+  "warnings": [
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/p.md",
+      "line": 10,
+      "message": "missing column 'Wave'"
+    },
+    {
+      "check": "plan-columns",
+      "path": ".agents/plans/p.md",
+      "line": 10,
+      "message": "missing column 'Marks'"
+    }
+  ],
+  "counts": {
+    "plans": 1,
+    "pipelines": 1
+  }
+}

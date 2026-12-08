@@ -1,0 +1,1 @@
+{"permissions":{"allow":["Bash(python3 *)","Bash(git add *)","Bash(git commit *)","Workflow(hex-drive)"]}}

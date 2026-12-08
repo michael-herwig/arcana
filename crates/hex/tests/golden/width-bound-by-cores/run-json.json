@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "command": "width",
+  "kind": "build",
+  "width": 1,
+  "inputs": {
+    "items": 5,
+    "items_source": "flag",
+    "preference": "auto",
+    "preference_source": "default",
+    "assumed": true,
+    "cores_per_worker": 1000000000.0,
+    "ram_per_worker_gb": 1e-06,
+    "disk_per_worker_gb": 1e-06,
+    "cores": 12,
+    "ram_gb": 49.43919372558594,
+    "disk_free_gb": 30.844501495361328,
+    "disk_path": "<FIXTURE>/repo",
+    "wsl": false
+  },
+  "bounds": {
+    "items": 5,
+    "preference": null,
+    "cores": 1,
+    "ram": 49439193,
+    "disk": 30844501
+  },
+  "bound_by": [
+    "cores"
+  ],
+  "unknown": []
+}

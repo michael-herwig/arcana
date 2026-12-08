@@ -1,0 +1,13 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 6,
+   "form": "leaf",
+   "name": "pill",
+   "label": "real",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

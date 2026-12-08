@@ -1,0 +1,223 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {
+    "00000000000000a1": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "finding 00000000000000a1",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a1",
+      "sources": [
+        "finder"
+      ],
+      "status": "fixed",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        2
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000a2": {
+      "file": "src/a.py",
+      "line": 9,
+      "class": "correctness",
+      "severity": "high",
+      "source": "finder",
+      "summary": "finding 00000000000000a2",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a2",
+      "sources": [
+        "finder"
+      ],
+      "status": "fixed",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        2
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000a3": {
+      "file": "src/a.py",
+      "line": 5,
+      "class": "correctness",
+      "severity": "block",
+      "source": "finder",
+      "summary": "finding 00000000000000a3",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a3",
+      "sources": [
+        "gate"
+      ],
+      "status": "fixed",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        2
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000a4": {
+      "file": "lib/util.js",
+      "line": 3,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "finding 00000000000000a4",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a4",
+      "sources": [
+        "finder"
+      ],
+      "status": "fixed",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        3
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000a5": {
+      "file": "lib/util.js",
+      "line": 2,
+      "class": "correctness",
+      "severity": "high",
+      "source": "finder",
+      "summary": "finding 00000000000000a5",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a5",
+      "sources": [
+        "finder"
+      ],
+      "status": "oscillating",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000a6": {
+      "file": "lib/util.js",
+      "line": 1,
+      "class": "correctness",
+      "severity": "high",
+      "source": "finder",
+      "summary": "finding 00000000000000a6",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000a6",
+      "sources": [
+        "finder"
+      ],
+      "status": "deferred",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "00000000000000c1": {
+      "file": "src/a.py",
+      "line": 8,
+      "class": "correctness",
+      "severity": "high",
+      "source": "finder",
+      "summary": "finding 00000000000000c1",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "00000000000000c1",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        2,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    }
+  },
+  "rounds": [],
+  "gate_rounds": [
+    [
+      1,
+      2
+    ]
+  ]
+}

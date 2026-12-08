@@ -1,0 +1,2 @@
+[warn] tests/test_calc.py:12 test-weakened — Test CalcTest.test_sub was removed and the file now has fewer tests (3 to 2).
+1 finding(s): test-weakened 1

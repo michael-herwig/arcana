@@ -1,0 +1,205 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [
+    {
+      "path": ".agents/discussions/active.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/ascii-arrow.md",
+      "state": "handed-off -> architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/capitalised.md",
+      "state": "Handed-off \u2192 architect",
+      "state_word": "Handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/context.md",
+      "state": "handed-off \u2192 context",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/dropped.md",
+      "state": "handed-off \u2192 dropped",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/loop.md",
+      "state": "handed-off \u2192 loop",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/ok-middot.md",
+      "state": "handed-off \u2192 architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/ok-nbsp.md",
+      "state": "handed-off \u2192 architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/ok.md",
+      "state": "handed-off \u2192 architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/other.md",
+      "state": "banana",
+      "state_word": "banana",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/parked-was.md",
+      "state": "parked (was handed-off \u2192 architect)",
+      "state_word": "parked",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/parked.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/plan.md",
+      "state": "handed-off \u2192 plan",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/trailing-text.md",
+      "state": "handed-off \u2192 architect and more",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "61b8b05426db599291da817a39b712242087f043",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 14,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  },
+  "dossier": {
+    "engaged": true,
+    "path": ".agents/discussions/ok-middot.md",
+    "reason": null,
+    "note": null,
+    "canonical": "<FIXTURE>/repo/.agents/discussions/ok-middot.md",
+    "state": "handed-off \u2192 architect",
+    "ratified": {
+      "ok": false,
+      "reason": "missing"
+    },
+    "research": [],
+    "refusal": null
+  }
+}

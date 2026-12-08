@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:13 [config-key] Error: unknown key 'tiers.hex-plan.high.herys'. Fix: did you mean 'tiers.hex-plan.high.overlays'? Valid tier keys: inherits, counts, overlays.

@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: unknown tier 'ultra' in workflows.hex-plan.ultra. Fix: valid tiers are low, medium, high, xhigh, max.

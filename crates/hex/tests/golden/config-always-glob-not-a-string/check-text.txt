@@ -1,0 +1,4 @@
+config check: 3 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: glob 5 in perspectives.always[0].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:14 [config-value] Error: glob ['a', 'b c'] in perspectives.always[1].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:16 [config-value] Error: glob [1, None] in perspectives.always[2].when is not a string. Fix: write a repository-relative glob (C-217); this rule was ignored.

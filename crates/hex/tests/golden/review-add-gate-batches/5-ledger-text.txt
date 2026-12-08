@@ -1,0 +1,3 @@
+e33ced239a8abce2 [fixed/block] src/a.py:4 — "A aws-access-key sits on an added line; remove it and rotate the credential."
+ee24f95cb6652299 [fixed/warn] src/a.py:4 — "y is computed twice"
+2 finding(s) in <FIXTURE>/repo/.git/hex/review/ledger/k.json

@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "command": "worktree reap",
+  "removed": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p1",
+      "branch": "hex/p--p1"
+    },
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/wave",
+      "branch": "hex/p--wave"
+    }
+  ],
+  "kept": [],
+  "marked": [
+    "P1"
+  ]
+}

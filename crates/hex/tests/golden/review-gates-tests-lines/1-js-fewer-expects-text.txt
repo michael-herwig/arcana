@@ -1,0 +1,2 @@
+[warn] web/app.test.js:4 test-weakened — The file has fewer assertion lines than before (1 removed, 0 added).
+1 finding(s): test-weakened 1

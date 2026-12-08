@@ -1,0 +1,2 @@
+Error: "" is not a severity
+Fix: use block, high, warn or suggest

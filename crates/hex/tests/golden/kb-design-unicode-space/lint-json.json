@@ -1,0 +1,27 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "constitution-words",
+      "path": "hex/DESIGN.md",
+      "line": null,
+      "message": "5100 words, cap 5000"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {},
+    "contract_ids": 0,
+    "constitution_words": 5100
+  }
+}

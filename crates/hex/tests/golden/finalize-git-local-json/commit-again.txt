@@ -1,0 +1,15 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "commit",
+    "-q",
+    "-m",
+    "feat: c again"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "head_after": "1e7379b976420e44b77eca4e7f89c13ddb50a2f7",
+  "stdout": "",
+  "stderr": ""
+}

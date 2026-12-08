@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "command": "handoff",
+  "token": "PLANS-AMBIGUOUS",
+  "mode": null,
+  "decision": "Name the active plan: .agents/plans/a.md, .agents/plans/b.md.",
+  "evidence": {
+    "plans_open": 1,
+    "pipelines_failed": 0,
+    "pipelines_pending": 0,
+    "pipelines_merged": 0,
+    "discussions_locking": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "worktrees": 1,
+    "goals_open": 0
+  },
+  "lines": [
+    "State: PLANS-AMBIGUOUS",
+    "Decision: Name the active plan: .agents/plans/a.md, .agents/plans/b.md.",
+    "Evidence: plans_open=1, pipelines_failed=0, pipelines_pending=0, pipelines_merged=0, discussions_locking=0, armed_refs=0, inert_refs=0, worktrees=1, goals_open=0"
+  ]
+}

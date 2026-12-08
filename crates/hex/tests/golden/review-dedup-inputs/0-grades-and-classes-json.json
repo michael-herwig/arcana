@@ -1,0 +1,119 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 10,
+      "class": "quality",
+      "severity": "high",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g1",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "95a64b2307b746c3",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 20,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g2",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "486904a937bff9a3",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 30,
+      "class": "quality",
+      "severity": "block",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g3",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "41bd532a1024e737",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 50,
+      "class": "quality",
+      "severity": "suggest",
+      "source": "seat:docs",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g5",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "63f120a113faf511",
+      "sources": [
+        "seat:docs"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 70,
+      "class": "other",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g7",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "15e28c10effa9754",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 80,
+      "class": "other",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "g8",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "055f6e67964358e1",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": [
+    {
+      "index": 3,
+      "error": "severity must be block, high, warn, suggest or null"
+    },
+    {
+      "index": 5,
+      "error": "source must be finder, adversary, gate, hex-seat or seat:<name>"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:8 [workflow-6] Error: phase 'Stage 1' needs at least one reviewer role. Fix: add reviewer.

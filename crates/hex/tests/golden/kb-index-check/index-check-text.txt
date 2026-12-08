@@ -1,0 +1,19 @@
+| [both.md](both.md) | 2026-11-27 | current |
+| [date.md](date.md) | 2026-11-27 | current |
+| [nodate.md](nodate.md) | (no header) | record |
+| [noheader.md](noheader.md) | (no header) | (no header) |
+| [nonisodate.md](nonisodate.md) | soon | record |
+| [nostatus.md](nostatus.md) | 2026-11-27 | (no header) |
+| [ok.md](ok.md) | 2026-11-27 | current |
+| [short.md](short.md) | 2026-11-27 | current |
+| [stamp.md](stamp.md) | 2026-11-27 | current - fine |
+| [status.md](status.md) | 2026-11-27 | current |
+ERROR index-row .agents/research/INDEX.md:8: both.md: Date has '2026-01-01', header says '2026-11-27'
+ERROR index-row .agents/research/INDEX.md:8: both.md: Status has 'record', header says 'current'
+ERROR index-row .agents/research/INDEX.md:6: date.md: Date has '2026-11-20', header says '2026-11-27'
+ERROR index-row .agents/research/INDEX.md:: no row for nodate.md
+ERROR index-row .agents/research/INDEX.md:: no row for nonisodate.md
+ERROR index-row .agents/research/INDEX.md:9: short.md: Date has '', header says '2026-11-27'
+ERROR index-row .agents/research/INDEX.md:9: short.md: Status has '', header says 'current'
+ERROR index-row .agents/research/INDEX.md:11: stamp.md: Status has 'current', header says 'current - fine'
+ERROR index-row .agents/research/INDEX.md:7: status.md: Status has 'record', header says 'current'

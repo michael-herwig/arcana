@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "c01JEB0000000000000000PRE0",
+  "thread": "t01JEB0000000000000000PRE0",
+  "kind": "comment",
+  "record": "@RECORD@",
+  "anchor": {
+    "rev": "0000000000000000000000000000000000000000000000000000000000000000",
+    "proj_version": 1,
+    "block": "old",
+    "quote": {"exact": "generic", "prefix": "A ", "suffix": " text"},
+    "pos": {"start": 2, "end": 9}
+  },
+  "body": "An old note from before the part anchors.",
+  "author": "human",
+  "credential": "link",
+  "worktree": "/work/old",
+  "branch": "main",
+  "created": "2026-12-01T10:00:00Z"
+}

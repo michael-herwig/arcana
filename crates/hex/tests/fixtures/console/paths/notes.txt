@@ -1,0 +1,1 @@
+Not a .md file: refused by /r/ (C-3010), refused by /f/ (not an image extension).

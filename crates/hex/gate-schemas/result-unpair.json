@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate unpair result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "removed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "unpair"
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "origin",
+          "created",
+          "last_seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "The pairings that were ended."
+    }
+  },
+  "additionalProperties": false
+}

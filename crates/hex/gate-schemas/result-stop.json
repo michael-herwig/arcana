@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate stop result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "stopped",
+    "pid"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "stop"
+    },
+    "stopped": {
+      "type": "boolean",
+      "description": "False when no daemon was running."
+    },
+    "pid": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "The process that was drained, or null when none ran."
+    }
+  },
+  "additionalProperties": false
+}

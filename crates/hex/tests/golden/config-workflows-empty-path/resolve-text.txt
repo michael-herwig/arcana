@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: workflows.hex-plan.high must be a path to a markdown file. Fix: write the workflow file path.

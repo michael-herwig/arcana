@@ -1,0 +1,7 @@
+state: ready (4 steps left)
+  P5.1  P5  standard-high  sonnet @high  (first step: brief prepares the worktree)
+width: 1 (bound by preference)
+complete: P3
+merged: P1
+failed: P2
+stranded: P4 (blocked by P2)

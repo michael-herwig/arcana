@@ -1,0 +1,35 @@
+{
+  "ok": false,
+  "command": "finalize verify-series",
+  "branch": "feat",
+  "target": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "armed": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "checks": [
+    {
+      "id": "armed",
+      "passed": true
+    },
+    {
+      "id": "tree",
+      "passed": false,
+      "detail": "tip tree b6afd31995ef43ea2debdee0e8a3c72e3c14dad7, expected 4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    },
+    {
+      "id": "diff",
+      "passed": true
+    },
+    {
+      "id": "authors",
+      "passed": true
+    },
+    {
+      "id": "no-fixups",
+      "passed": true
+    },
+    {
+      "id": "trailers",
+      "passed": true
+    }
+  ],
+  "warnings": []
+}

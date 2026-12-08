@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 20,
+      "key": "tiers.hex-plan.high.counts.Triage",
+      "message": "Error: unknown phase 'Triage' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 22,
+      "key": "tiers.hex-plan.high.counts.Nope",
+      "message": "Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 3,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,6 @@
+config check: 5 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: glob "/it's" in perspectives.always[0].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:14 [config-value] Error: glob '/a\'b"c' in perspectives.always[1].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:16 [config-value] Error: glob '/tab\there' in perspectives.always[2].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:18 [config-value] Error: glob '/é' in perspectives.always[3].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  error .agents/memory/hex.md:20 [config-value] Error: glob '/\x07x' in perspectives.always[4].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.

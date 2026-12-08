@@ -1,0 +1,29 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 2,
+   "form": "container",
+   "name": "callout",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 6,
+   "form": "container",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "kind": "warning"
+   }
+  },
+  {
+   "line": 7,
+   "form": "leaf",
+   "name": "pill",
+   "label": "x",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

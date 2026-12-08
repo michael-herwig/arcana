@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-value] Error: finder must be a map of skill, high and xhigh. Fix: write `skill`, `high` and `xhigh` under it; no finder is used.

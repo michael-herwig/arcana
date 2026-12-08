@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "main",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "halt": {
+    "id": "on-target",
+    "error": "Error: /hex-finalize was invoked on `main`, which is its own target.\n       finalize rewrites and force-pushes the branch it runs on.",
+    "fix": "Fix:   switch to the branch you meant to finalize, then re-run."
+  }
+}

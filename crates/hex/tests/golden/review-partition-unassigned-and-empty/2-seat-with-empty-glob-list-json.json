@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "command": "review partition",
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5",
+  "full": {
+    "diff": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/full/diff.patch",
+    "files": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/full/files.txt",
+    "file_count": 7,
+    "lines": 10
+  },
+  "seats": [
+    {
+      "name": "blank",
+      "diff": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/blank/diff.patch",
+      "files": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/blank/files.txt",
+      "file_count": 7,
+      "lines": 10
+    }
+  ],
+  "empty": []
+}

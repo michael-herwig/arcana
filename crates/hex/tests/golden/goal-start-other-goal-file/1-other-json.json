@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal start",
+  "error": "a live goal loop already runs goal.md",
+  "fix": "finish or pause it there; this goal file cannot take over"
+}

@@ -1,0 +1,40 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "limits.max-workers",
+      "message": "Error: limits.max-workers 'None' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "limits.loop-rounds",
+      "message": "Error: limits.loop-rounds 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "limits.artifact-loop-rounds",
+      "message": "Error: limits.artifact-loop-rounds 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (1) stands."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "limits.adversary-timeout",
+      "message": "Error: limits.adversary-timeout 'None' is not an integer >= 1. Fix: write a whole number from 1 up; the default (5) stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 4,
+    "warnings": 0
+  }
+}

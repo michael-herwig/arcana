@@ -1,0 +1,55 @@
+[workspace]
+members = ["cargo:."]
+
+# Config for 'dist'
+[dist]
+# The preferred dist version to use in CI (Cargo.toml SemVer syntax)
+cargo-dist-version = "0.33.0"
+# CI backends to support
+ci = "github"
+# The installers to generate for each app
+installers = ["shell", "powershell"]
+# Target platforms to build apps for (Rust target-triple syntax).
+# Windows, macOS, and Linux (gnu + musl) — each for both aarch64 and x86_64.
+# The -gnu Linux targets link the glibc of the GitHub runner image that dist
+# picks (ubuntu-22.04 for x86_64, ubuntu-22.04-arm for aarch64): glibc 2.35 is
+# the floor, and the binary will not start on an older glibc. Hosts below that
+# floor use the -musl archives, which are statically linked.
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-musl", "x86_64-unknown-linux-musl", "aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"]
+# Where to host releases
+hosting = "github"
+# The archive format to use for non-windows builds (defaults .tar.xz)
+unix-archive = ".tar.gz"
+# The archive format to use for windows builds (defaults .zip)
+windows-archive = ".zip"
+# Which actions to run on pull requests: plan only, no builds
+pr-run-mode = "plan"
+# Post-announce job: sign and publish the OCX package (`release-ocx.yml`).
+post-announce-jobs = ["./release-ocx"]
+# The called workflow pushes to GHCR and declares `packages: write`, which the
+# caller must grant (a reusable workflow can only downscope the caller's
+# permissions). It also signs and attests keyless, which needs the OIDC token.
+github-custom-job-permissions = { "release-ocx" = { contents = "read", packages = "write", id-token = "write" } }
+# Release by manual dispatch from main, not by tag push: a tag-push run would put
+# `@refs/tags/vX.Y.Z` in every signing certificate, a different identity each release.
+dispatch-releases = true
+# release.yml carries hand hardening (see its top comment); keep dist from
+# flagging it as out of date.
+allow-dirty = ["ci"]
+# Grammar, theme and diagram-engine attribution for the bundled highlighter
+# syntaxes and the vendored frame script; permissive licences require the notice
+# to travel with the binary.
+include = ["crates/hex/data/grammar-licenses.md", "crates/hex-ui/frame/vendor/LICENSES.md"]
+# Generate and dist a source tarball
+source-tarball = false
+# Whether to embed dependency information using cargo-auditable
+cargo-auditable = true
+# Whether to use cargo-cyclonedx to generate an SBOM
+cargo-cyclonedx = true
+# Publish GitHub build provenance attestations for the release archives
+github-attestations = true
+
+# GitHub retired the `macos-14` image dist 0.33.0 picks for Apple Silicon; the
+# job is cancelled before it starts and the release never reaches `host`.
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"

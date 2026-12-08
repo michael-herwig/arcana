@@ -1,0 +1,45 @@
+//! The hex spine. Its parity tests read goldens recorded from the retired
+//! Python spine.
+
+mod agents;
+mod brief;
+pub mod cli;
+mod config;
+pub mod consent;
+pub mod console;
+mod doctor;
+mod embedded;
+mod envelope;
+mod finalize;
+mod forge;
+mod fsutil;
+pub mod gate;
+pub mod gate_daemon;
+mod git;
+pub mod glob;
+mod goal;
+mod guard;
+mod handoff;
+pub mod hook;
+mod invocation;
+mod kb;
+pub mod mcp;
+pub mod paths;
+mod plan;
+mod proc;
+mod py;
+pub mod queue;
+mod refs;
+mod report;
+mod retro;
+mod review;
+pub mod rundir;
+pub mod spend;
+mod state;
+mod status;
+pub mod statusline;
+pub mod track;
+pub mod ulid;
+mod version;
+mod width;
+mod worktree;

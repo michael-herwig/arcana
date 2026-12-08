@@ -1,0 +1,3 @@
+WARN plan-wave .agents/plans/p.md:12: pipeline P1: Wave 2, computed 1
+WARN plan-wave .agents/plans/p.md:13: pipeline P2: Wave 3, computed 2
+plan lint: ok (1 plans, 5 pipelines, 0 errors, 2 warnings)

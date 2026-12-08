@@ -1,0 +1,12 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--force-with-lease=feat:80e59b22996c679fad4d8ee0ded8572146177804",
+    "origin",
+    "feat:refs/heads/feat"
+  ],
+  "ok": false,
+  "refused": "the refspec must be <40- or 64-hex sha>:refs/heads/<branch>, got feat:refs/heads/feat",
+  "exit": 2
+}

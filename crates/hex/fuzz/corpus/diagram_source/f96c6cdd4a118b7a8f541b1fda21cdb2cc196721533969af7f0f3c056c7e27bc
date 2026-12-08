@@ -1,0 +1,52 @@
+graph TD
+    subgraph W1["Wave 1"]
+        T10P1[T10P1 grammar and contracts, amendments' contract step]
+    end
+    subgraph W2["Wave 2 — 3 parallel, beside T7"]
+        T10P2[T10P2 code and highlighter]
+        T10P3[T10P3 records and relations]
+        T10P4[T10P4 tabs, formats, compare, matrix]
+    end
+    subgraph W3["Wave 3"]
+        T10P5[T10P5 options explorer and Compare — after M4]
+        T10P7[T10P7 review]
+    end
+    subgraph W4["Wave 4"]
+        T10P6[T10P6 one-column ADR page, overview, slots]
+        T10P8[T10P8 asked version — reads T6b's fields]
+    end
+    subgraph W5["Wave 5"]
+        T10P9[T10P9 skill text and slot template — after T8P1, T8P6]
+        T10P12[T10P12 comment anywhere, server — after M4]
+    end
+    subgraph W6["Wave 6"]
+        T10P13[T10P13 comment anywhere, client]
+        T10P14[T10P14 routing under the gate — after T7 M2]
+    end
+    subgraph W7["Wave 7"]
+        T10P10[T10P10 bundle]
+    end
+    subgraph W8["Wave 8"]
+        T10P11[T10P11 end to end]
+    end
+    T10P1 --> T10P2 & T10P3 & T10P4
+    T10P2 --> T10P7
+    T10P2 --> T10P5
+    T10P4 --> T10P5
+    T10P3 --> T10P6
+    T10P4 --> T10P6
+    T10P5 --> T10P6
+    T10P5 --> T10P8
+    T10P3 --> T10P9
+    T10P6 --> T10P9
+    T10P7 --> T10P9
+    T10P6 --> T10P12
+    T10P7 --> T10P12
+    T10P8 --> T10P12
+    T10P12 --> T10P13
+    T10P12 --> T10P14
+    T10P6 --> T10P10
+    T10P13 --> T10P10
+    T10P8 --> T10P11
+    T10P13 --> T10P11
+    T10P10 --> T10P11

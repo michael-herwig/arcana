@@ -1,0 +1,2 @@
+hex brief refused: earlier step(s) of P1 not committed: P1.1
+Return {"status": "done|failed|infeasible|blocked", "sha": "<commit sha, or empty>", "note": "<one paragraph>"} with status "blocked" and this reason as the note.

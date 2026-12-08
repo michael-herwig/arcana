@@ -1,0 +1,6 @@
+.mine-state.json
+20260104T000000Z-000000a4.json
+20260105T000000Z-000000a5.json
+20260106T000000Z-000000a6.json
+consumed/
+rejected/

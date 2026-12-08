@@ -1,0 +1,73 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {
+    "e33ced239a8abce2": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "secret",
+      "severity": "block",
+      "source": "gate",
+      "summary": "A aws-access-key sits on an added line; remove it and rotate the credential.",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "e33ced239a8abce2",
+      "sources": [
+        "gate"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "ee24f95cb6652299": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    }
+  },
+  "rounds": [],
+  "gate_rounds": [
+    [
+      1,
+      1
+    ]
+  ]
+}

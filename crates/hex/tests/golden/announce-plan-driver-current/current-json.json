@@ -1,0 +1,230 @@
+{
+  "ok": true,
+  "command": "config resolve --announce",
+  "config": {
+    "ok": true,
+    "command": "config resolve",
+    "memory": ".agents/memory/hex.md",
+    "block": "present",
+    "vocabulary": {
+      "written": null,
+      "reader": 6
+    },
+    "values": {
+      "models.light": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.standard": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.standard-high": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.deep": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "adversary": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "finder": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.security-sensitive-paths": {
+        "value": null,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "models.overrides": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.max-workers": {
+        "value": 1,
+        "source": "block",
+        "line": 11,
+        "note": null
+      },
+      "limits.loop-rounds": {
+        "value": 2,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.artifact-loop-rounds": {
+        "value": 1,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "limits.adversary-timeout": {
+        "value": 5,
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.always": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "perspectives.never": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "research-axes": {
+        "value": [],
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "tiers": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      },
+      "workflows": {
+        "value": {},
+        "source": "default",
+        "line": null,
+        "note": null
+      }
+    },
+    "warnings": [],
+    "announcements": [],
+    "classes": {
+      "light": {
+        "model": "haiku",
+        "effort": "low",
+        "source": "example",
+        "line": null
+      },
+      "standard": {
+        "model": "sonnet",
+        "effort": "medium",
+        "source": "example",
+        "line": null
+      },
+      "standard-high": {
+        "model": "sonnet",
+        "effort": "high",
+        "source": "example",
+        "line": null
+      },
+      "deep": {
+        "model": "opus",
+        "effort": "high",
+        "source": "example",
+        "line": null
+      }
+    }
+  },
+  "plan": ".agents/plans/p.md",
+  "width": 1,
+  "driver": {
+    "source": "hex-core/workflows/drive.js",
+    "sha256": "cbf87176be7d7260b4f63579148f65980c7273d8443aca38fc245f6e85da2c42",
+    "installed": [
+      {
+        "path": "<FIXTURE>/repo/.claude/workflows/hex-drive.js",
+        "current": true
+      }
+    ],
+    "current": true
+  },
+  "next": {
+    "ok": true,
+    "command": "next",
+    "plan": ".agents/plans/p.md",
+    "state": "ready",
+    "batch": [
+      {
+        "id": "wave",
+        "pipeline": "wave",
+        "class": "standard",
+        "model": "sonnet",
+        "effort": "medium",
+        "agent": null,
+        "first": true,
+        "brief": "<HEX> --root <FIXTURE>/repo brief .agents/plans/p.md wave"
+      }
+    ],
+    "width": {
+      "ok": true,
+      "command": "width",
+      "kind": "build",
+      "width": 1,
+      "inputs": {
+        "items": 1,
+        "items_source": "flag",
+        "preference": 1,
+        "preference_source": "config",
+        "assumed": true,
+        "cores_per_worker": 2,
+        "ram_per_worker_gb": 4,
+        "disk_per_worker_gb": 10,
+        "cores": 12,
+        "ram_gb": 48.778011322021484,
+        "disk_free_gb": 30.904903411865234,
+        "disk_path": "<FIXTURE>/repo/.agents",
+        "wsl": false
+      },
+      "bounds": {
+        "items": 1,
+        "preference": 1,
+        "cores": 6,
+        "ram": 12,
+        "disk": 3
+      },
+      "bound_by": [
+        "items",
+        "preference"
+      ],
+      "unknown": []
+    },
+    "complete": [],
+    "merged": [],
+    "failed": [],
+    "stranded": [],
+    "remaining": 4
+  },
+  "lines": [
+    "hex-execute announce",
+    "Config:   .agents/memory/hex.md \u00b7 block present",
+    "Values:   limits.max-workers=1 (block line 11)",
+    "Classes:  light haiku @low (example) \u00b7 standard sonnet @medium (example) \u00b7 standard-high sonnet @high (example) \u00b7 deep opus @high (example)",
+    "Target:   .agents/plans/p.md (State executing)",
+    "Pipelines: 2 (P1, P2) after the contract wave \u00b7 critical path P1",
+    "Steps:    4 left \u00b7 next: wave",
+    "Width:    1 (bound by items, preference)",
+    "Steps on: standard; standard-high for P1 (plan mark hard)",
+    "Branches: feature hex/p (created from HEAD and recorded at the first worktree add); per pipeline hex/p--<pipeline>",
+    "Runtime:  native: hex-drive current at <FIXTURE>/repo/.claude/workflows/hex-drive.js",
+    "Agents:   none installed; briefs carry the role text",
+    "Review:   1 call after all pipelines land \u00b7 Gates: integration (with the review), release (/hex-finalize)"
+  ]
+}

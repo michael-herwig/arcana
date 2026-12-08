@@ -1,0 +1,199 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [
+    {
+      "path": ".agents/plans/a-full.md",
+      "state": "planning",
+      "line": 5,
+      "tier": "high",
+      "next": "/hex-execute x.md",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/b-duplicate-keys.md",
+      "state": "first",
+      "line": 1,
+      "tier": "high",
+      "next": "a",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/c-done.md",
+      "state": "done",
+      "line": 1,
+      "tier": null,
+      "next": "nothing",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/d-no-status.md",
+      "state": null,
+      "line": null,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/e-empty-state.md",
+      "state": "",
+      "line": 1,
+      "tier": "",
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/f-comment-only.md",
+      "state": "",
+      "line": 1,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/g-state-words.md",
+      "state": "executing",
+      "line": 1,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/h-unknown-key.md",
+      "state": "reviewing",
+      "line": 2,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/i-in-code.md",
+      "state": "shown",
+      "line": 2,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    },
+    {
+      "path": ".agents/plans/k-uppercase.md",
+      "state": null,
+      "line": null,
+      "tier": null,
+      "next": null,
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    }
+  ],
+  "open_plans": [
+    ".agents/plans/a-full.md",
+    ".agents/plans/b-duplicate-keys.md",
+    ".agents/plans/g-state-words.md",
+    ".agents/plans/h-unknown-key.md",
+    ".agents/plans/i-in-code.md"
+  ],
+  "active_plan_pointers": [],
+  "discussions": [],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "e71003f0d2751f8a9c7c46315126325c4e0bf8cd",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 10,
+    "open_plans": 5,
+    "discussions": 0,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

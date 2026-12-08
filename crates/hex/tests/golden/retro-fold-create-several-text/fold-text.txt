@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-06T16:19:00Z",
+  "rows": [
+    {
+      "id": "alpha-row",
+      "status": "open",
+      "occurrences": 0,
+      "folds": 0,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-03-01",
+      "expires": "2099-03-01",
+      "overdue": false,
+      "expired": false
+    },
+    {
+      "id": "beta-row",
+      "status": "open",
+      "occurrences": 0,
+      "folds": 0,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    }
+  ],
+  "consumed": 0,
+  "rejected": 0,
+  "expired": []
+}

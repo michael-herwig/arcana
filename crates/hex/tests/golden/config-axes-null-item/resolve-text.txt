@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: research-axes must be a list of strings. Fix: write a list of strings; the default stands.

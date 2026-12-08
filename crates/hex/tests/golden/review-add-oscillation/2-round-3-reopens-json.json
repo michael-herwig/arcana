@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "command": "review add",
+  "ledger": "<FIXTURE>/repo/.git/hex/review/ledger/k.json",
+  "added": [],
+  "merged": [
+    "ee24f95cb6652299"
+  ],
+  "persistent": [],
+  "oscillating": [
+    "ee24f95cb6652299"
+  ],
+  "rejected": []
+}

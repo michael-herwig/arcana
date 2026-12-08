@@ -1,0 +1,40 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.always[0].skills",
+      "message": "Error: perspectives.always[0].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "perspectives.always[1].skills",
+      "message": "Error: perspectives.always[1].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "perspectives.always[2].skills",
+      "message": "Error: perspectives.always[2].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 18,
+      "key": "perspectives.always[3].skills",
+      "message": "Error: perspectives.always[3].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 4,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "worktree commit",
+  "sha": null,
+  "branch": "hex/p--p1",
+  "pipeline": "P1",
+  "files": [],
+  "step": null,
+  "error": "empty or invalid path"
+}

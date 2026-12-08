@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2099-01-01",
+  "entries": [
+    "20260103T000000Z-000000a3.json"
+  ],
+  "expires": "2099-06-01",
+  "first_seen": "2026-01-03T00:00:00Z",
+  "fixed": null,
+  "folded_at": "2026-12-06T16:18:55Z",
+  "folds": 1,
+  "id": "decl-a",
+  "kind": "pitfall",
+  "last_seen": "2026-01-03T00:00:00Z",
+  "occurrences": 1,
+  "owner": "alice",
+  "scope": "harness",
+  "severity": null,
+  "status": "deferred",
+  "title": "A row",
+  "v": 1,
+  "versions": [
+    "unknown"
+  ]
+}

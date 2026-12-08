@@ -1,0 +1,37 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {
+    "ee24f95cb6652299": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    }
+  },
+  "rounds": []
+}

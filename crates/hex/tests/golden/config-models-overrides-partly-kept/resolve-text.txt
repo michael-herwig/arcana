@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.overrides = {"tester": "light"} (block, line 11)
+  warning: [config-role] Error: unknown role 'wizard' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/wizard.md.

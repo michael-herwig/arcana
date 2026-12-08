@@ -1,0 +1,10 @@
+Error: the fetched tip of `origin/feat` (80e59b22996c679fad4d8ee0ded8572146177804) is not an
+       ancestor of `feat` (5aa0fb03bb5a61d1fa35744413b794ef6305e353). This checkout has not
+       integrated what the remote already carries, so a force-push would
+       discard it.
+Fix:   git log --oneline feat..origin/feat   # exactly what is at risk
+       # someone else's work → reconcile by hand, then re-run
+       # work this checkout lost track of (fresh clone, hard reset, dropped
+       #   reflog) → establish integration locally, e.g.
+       #   git rebase origin/feat, then re-run
+       # never force past this halt

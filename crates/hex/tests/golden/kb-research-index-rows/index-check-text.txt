@@ -1,0 +1,9 @@
+| [a.md](a.md) | 2026-11-27 | current |
+| [b.md](b.md) | 2026-11-27 | record |
+| [c.md](c.md) | 2026-11-27 | record |
+| [d.md](d.md) | 2026-11-27 | record |
+| [unlisted.md](unlisted.md) | 2026-11-27 | record |
+ERROR index-row .agents/research/INDEX.md:12: a.md: Date has 'duplicate', header says '2026-11-27'
+ERROR index-row .agents/research/INDEX.md:12: a.md: Status has 'row', header says 'current'
+ERROR index-row .agents/research/INDEX.md:10: d.md: Date has 'a\\|b', header says '2026-11-27'
+ERROR index-row .agents/research/INDEX.md:: no row for unlisted.md

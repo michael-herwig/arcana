@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'models.standrd.deep'. Fix: did you mean 'models.standard.deep'? Valid 'models' keys: light, standard, standard-high, deep, overrides.

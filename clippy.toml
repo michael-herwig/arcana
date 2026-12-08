@@ -1,0 +1,13 @@
+msrv = "1.100.1"
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+check-private-items = false
+disallowed-methods = [
+  { path = "std::env::set_var", reason = "unsafe since edition 2024; pass the value to the child process instead" },
+  { path = "std::env::remove_var", reason = "unsafe since edition 2024; pass the environment to the child process instead" },
+  { path = "std::process::exit", reason = "return an ExitCode from main so destructors run" },
+  { path = "std::thread::sleep", reason = "a fixed sleep is a flaky wait; wait on the condition" },
+]

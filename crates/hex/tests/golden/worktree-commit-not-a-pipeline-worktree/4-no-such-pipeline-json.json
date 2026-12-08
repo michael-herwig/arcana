@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "worktree commit",
+  "sha": null,
+  "branch": "hex/p--p9",
+  "pipeline": null,
+  "files": [],
+  "step": null,
+  "error": "plan .agents/plans/p.md has no pipeline with the slug p9"
+}

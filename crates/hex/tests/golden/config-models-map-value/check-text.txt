@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: key 'models.light' is a map, not a value. Fix: write a single value; the default stands.

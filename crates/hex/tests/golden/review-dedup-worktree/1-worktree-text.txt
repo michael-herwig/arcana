@@ -1,0 +1,5 @@
+[warn] src/a.py:2 — "edited" (finder)
+[warn] src/new.py:2 — "untracked" (finder)
+[warn] ignored.py:2 — "ignored" (finder)
+[warn] src/a.py:99 — "past the end" (finder)
+4 finding(s), 0 merged, 0 rejected

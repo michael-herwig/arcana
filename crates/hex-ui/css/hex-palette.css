@@ -1,0 +1,99 @@
+@layer hex {
+  /* hex-palette: the command palette dialog and its listbox. */
+  hex-palette dialog {
+    margin-block-start: 12vh;
+    background: none;
+    border: 0;
+  }
+
+  .palbox {
+    width: min(620px, calc(100vw - 32px));
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow);
+  }
+
+  .palin {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .palin input {
+    flex: 1;
+    min-height: var(--hit);
+    font-size: var(--fs-3);
+  }
+
+  .palbox [role="listbox"] {
+    max-height: min(420px, 60vh);
+    margin: 0;
+    padding: var(--sp-2);
+    overflow: auto;
+    list-style: none;
+  }
+
+  .palbox [role="listbox"][hidden] {
+    display: none;
+  }
+
+  .palbox [role="option"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-4);
+    min-height: var(--hit);
+    padding: var(--sp-3) var(--sp-4);
+    font-size: var(--fs-2);
+    cursor: pointer;
+  }
+
+  .palbox [role="option"] .l {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .palbox [role="option"] .k {
+    color: var(--ink-2);
+    font-size: var(--fs-1);
+  }
+
+  .palbox [role="option"][aria-selected="true"] {
+    background: var(--panel-2);
+    box-shadow: inset 2px 0 0 var(--ink);
+  }
+
+  .palbox [data-none] {
+    margin: 0;
+    padding: var(--sp-4) var(--sp-5);
+    color: var(--ink-2);
+  }
+
+  .palbox [data-none][hidden] {
+    display: none;
+  }
+
+  .palbox .hint {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    margin: 0;
+    padding: var(--sp-3) var(--sp-4);
+    border-top: 1px solid var(--line);
+  }
+
+  @media (forced-colors: active) {
+    .palbox,
+    .palin {
+      border-color: CanvasText;
+    }
+
+    .palbox [role="option"][aria-selected="true"] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'perspectives.alway'. Fix: did you mean 'perspectives.always'? Valid 'perspectives' keys: always, never, security-sensitive-paths.
+  warning: [config-key] Error: unknown key 'perspectives.sometimes'. Fix: remove it. Valid 'perspectives' keys: always, never, security-sensitive-paths.

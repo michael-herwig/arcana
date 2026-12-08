@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan commit",
+  "plan": null,
+  "branch": null,
+  "committed": [],
+  "skipped": [],
+  "sha": null,
+  "error": "HEAD is detached: there is no feature branch to commit onto"
+}

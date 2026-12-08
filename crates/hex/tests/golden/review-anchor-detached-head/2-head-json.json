@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "branch",
+  "base_sha": "a5084eddfedb1116b74e203fc7e5c8385d1c7775",
+  "head_sha": "a5084eddfedb1116b74e203fc7e5c8385d1c7775",
+  "worktree": false,
+  "merge_base": "a5084eddfedb1116b74e203fc7e5c8385d1c7775",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 0,
+  "insertions": 0,
+  "deletions": 0,
+  "lines": 0,
+  "empty": true,
+  "paths": [],
+  "range": "a5084eddfedb1116b74e203fc7e5c8385d1c7775..a5084eddfedb1116b74e203fc7e5c8385d1c7775"
+}

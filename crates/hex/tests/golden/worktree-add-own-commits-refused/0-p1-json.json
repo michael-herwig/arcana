@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "worktree add",
+  "pipeline": "P1",
+  "branch": "hex/p--p1",
+  "path": "<FIXTURE>/repo/.agents/worktrees/p1",
+  "base": "421bfb10bb29dcf0a193bdc983ab9ee03c6d9007",
+  "feature": "hex/p",
+  "created": false,
+  "updated": false,
+  "error": "worktree has its own commits and lacks wave; reconcile by hand"
+}

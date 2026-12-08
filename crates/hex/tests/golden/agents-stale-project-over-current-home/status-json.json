@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "command": "agents",
+  "roles": {
+    "explorer": {
+      "name": "hex-explorer",
+      "path": "<FIXTURE>/repo/.claude/agents/hex-explorer.md",
+      "current": false
+    },
+    "architecture-explorer": {
+      "name": "hex-architecture-explorer",
+      "path": "<FIXTURE>/home/.claude/agents/hex-architecture-explorer.md",
+      "current": true
+    },
+    "researcher": {
+      "name": "hex-researcher",
+      "path": "<FIXTURE>/home/.claude/agents/hex-researcher.md",
+      "current": true
+    },
+    "reviewer": {
+      "name": "hex-reviewer",
+      "path": "<FIXTURE>/repo/.claude/agents/hex-reviewer.md",
+      "current": false
+    },
+    "doc-reviewer": {
+      "name": "hex-doc-reviewer",
+      "path": "<FIXTURE>/home/.claude/agents/hex-doc-reviewer.md",
+      "current": true
+    },
+    "simulator": {
+      "name": "hex-simulator",
+      "path": "<FIXTURE>/home/.claude/agents/hex-simulator.md",
+      "current": true
+    },
+    "architect": {
+      "name": "hex-architect-worker",
+      "path": "<FIXTURE>/home/.claude/agents/hex-architect-worker.md",
+      "current": true
+    },
+    "builder": {
+      "name": "hex-builder",
+      "path": "<FIXTURE>/repo/.claude/agents/hex-builder.md",
+      "current": false
+    },
+    "tester": {
+      "name": "hex-tester",
+      "path": "<FIXTURE>/home/.claude/agents/hex-tester.md",
+      "current": true
+    }
+  },
+  "installed": 9,
+  "current": 6
+}

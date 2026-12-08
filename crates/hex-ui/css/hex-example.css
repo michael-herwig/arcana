@@ -1,0 +1,15 @@
+@layer hex {
+  hex-example {
+    display: block;
+    min-width: 0;
+    margin: var(--sp-3) 0;
+    padding: var(--sp-3);
+    border: 1px solid var(--line-2);
+  }
+
+  /* A pseudo example is a dashed frame: illustrative, never run. A flat fill keeps contrast measurable. */
+  hex-example[mode="pseudo"] {
+    border-style: dashed;
+    background: var(--panel);
+  }
+}

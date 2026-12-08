@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal resume",
+  "error": "no live goal session for goal.md",
+  "fix": "run <HEX> goal start goal.md first"
+}

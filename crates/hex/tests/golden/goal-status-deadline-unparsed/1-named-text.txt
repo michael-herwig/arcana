@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "session_id": "seed",
+  "goal_file": "goal.md",
+  "state": "running",
+  "protected": [],
+  "base": "HEAD",
+  "dod_sha": "7857b85a28e189c1c16819ab684020807c75fca32245738b29886753ea276d47",
+  "started": "2026-12-01T10:00Z"
+}
+budget: none
+deadline: someday (unparsed)
+spend: not measured by the spine

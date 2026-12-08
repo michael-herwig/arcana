@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: inherits '5' in tiers.hex-plan.high is not a shipped tier other than itself. Fix: write one of low, medium, high, xhigh, max; the shipped baseline stands.

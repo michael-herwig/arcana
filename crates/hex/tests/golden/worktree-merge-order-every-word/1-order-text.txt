@@ -1,0 +1,11 @@
+wave hex/p--wave merged
+P1 hex/p--p1 merged
+P2 hex/p--p2 ready
+P4 hex/p--p4 missing
+P5 hex/p--p5 incomplete
+P3 hex/p--p3 failed
+P6 hex/p--p6 blocked out of set: zzz.txt
+P7 hex/p--p7 ready
+on feat, in order:
+git merge --no-ff --no-verify hex/p--p2
+git merge --no-ff --no-verify hex/p--p7

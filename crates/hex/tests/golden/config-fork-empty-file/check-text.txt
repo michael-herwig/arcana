@@ -1,0 +1,7 @@
+config check: 6 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Decompose' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Discover' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Review' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title.

@@ -1,0 +1,7 @@
+run dir: <FIXTURE>/repo/.git/hex/review/runs/f927ed9b3184-worktree-d11f8acf
+full: 4 files, 5 lines
+code: 2 files, 3 lines
+text: 1 files, 1 lines
+bigs: 0 files, 0 lines
+empty: bigs
+unassigned: link-in

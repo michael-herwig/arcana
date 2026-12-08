@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.security-sensitive-paths = "none" (block, line 11)

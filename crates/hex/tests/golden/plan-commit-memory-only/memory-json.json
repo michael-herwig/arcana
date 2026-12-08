@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "plan commit",
+  "plan": null,
+  "branch": "feat",
+  "committed": [
+    ".agents/memory/hex.md"
+  ],
+  "skipped": [],
+  "sha": "afff341e5b43324a748ccdc865a1aca63c659050"
+}

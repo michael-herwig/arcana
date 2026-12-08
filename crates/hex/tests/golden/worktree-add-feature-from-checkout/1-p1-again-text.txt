@@ -1,0 +1,1 @@
+worktree add: P1 unchanged on hex/p--p1 from 45f5d02178 (<FIXTURE>/repo/.agents/worktrees/p1)

@@ -1,0 +1,6 @@
+ee24f95cb6652299 [open/high] src/a.py:4 — "y is computed twice"
+3022920b3d6000a3 [deferred/high] src/a.py:9 — "gamma has no test"
+752c9fdaac7a9d46 [fixed/block] lib/util.js:3 — "helper trusts its input"
+5010114201d669e9 [fixed/ungraded] src/a.py:1 — "unused import"
+1886a493457e847c [dropped/suggest] src/a.py:5 — "name the result"
+5 finding(s) in <FIXTURE>/repo/.git/hex/review/ledger/k.json

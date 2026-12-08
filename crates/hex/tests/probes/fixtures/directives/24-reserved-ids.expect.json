@@ -1,0 +1,46 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 5,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go",
+   "attrs": {
+    "#": "hx"
+   }
+  },
+  {
+   "line": 6,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go",
+   "attrs": {
+    "#": "hxa-b"
+   }
+  },
+  {
+   "line": 7,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go",
+   "attrs": {
+    "#": "my-hx-id"
+   }
+  }
+ ],
+ "errors": [
+  {
+   "line": 1,
+   "code": "reserved_id"
+  },
+  {
+   "line": 2,
+   "code": "reserved_id"
+  },
+  {
+   "line": 3,
+   "code": "reserved_id"
+  }
+ ]
+}

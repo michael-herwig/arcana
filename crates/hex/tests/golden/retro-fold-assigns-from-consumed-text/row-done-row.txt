@@ -1,0 +1,1 @@
+{"v":1,"id":"done-row","title":"A row","scope":"harness","artifact":"hex-plan","kind":"pitfall","severity":null,"status":"open","entries":["20260102T000000Z-000000a2.json"],"occurrences":0,"folds":0,"first_seen":null,"last_seen":null,"folded_at":null,"cost_min":0,"versions":[],"fixed":null,"owner":"alice","due":"2099-01-01","expires":"2099-06-01"}

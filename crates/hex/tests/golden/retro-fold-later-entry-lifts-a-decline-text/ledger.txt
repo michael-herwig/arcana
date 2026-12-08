@@ -1,0 +1,2 @@
+decl-a.json
+decl-b.json

@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v3, reader v6)
+  workflows = {"hex-plan": {"medium": ".agents/workflows/plan.md", "max": ".agents/workflows/plan.md"}} (block, line 11)
+  warning: [config-value] Error: workflows.hex-plan.xhigh names no readable file ('.agents/workflows/missing.md'). Fix: point it at an existing workflow file; the shipped tier file stands.
+  note: hex.md config is vocabulary v3: every tier segment of tiers.* and workflows.* is read one step up (low -> medium, medium -> high, high -> xhigh); the block is not rewritten.

@@ -1,0 +1,2 @@
+Error: paste is 1206/100 characters (grants 4)
+Fix: withhold an act, drop a grant or shorten the goal path; the paste is never cut

@@ -1,0 +1,34 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 2,
+   "form": "leaf",
+   "name": "pill",
+   "label": "a",
+   "attrs": {}
+  },
+  {
+   "line": 4,
+   "form": "leaf",
+   "name": "pill",
+   "label": "b",
+   "attrs": {}
+  },
+  {
+   "line": 6,
+   "form": "leaf",
+   "name": "pill",
+   "label": "c",
+   "attrs": {}
+  },
+  {
+   "line": 9,
+   "form": "leaf",
+   "name": "dag",
+   "label": null,
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-06T16:18:54Z",
+  "rows": [
+    {
+      "id": "old-fix",
+      "status": "reopened",
+      "occurrences": 1,
+      "folds": 1,
+      "cost_min": 0,
+      "big": false,
+      "reopened": true,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    },
+    {
+      "id": "stale-fix",
+      "status": "fixed",
+      "occurrences": 1,
+      "folds": 1,
+      "cost_min": 0,
+      "big": false,
+      "reopened": false,
+      "declined": false,
+      "owner": "alice",
+      "due": "2099-01-01",
+      "expires": "2099-06-01",
+      "overdue": false,
+      "expired": false
+    }
+  ],
+  "consumed": 2,
+  "rejected": 0,
+  "expired": []
+}
