@@ -94,10 +94,12 @@ tasks:
       - NOX_RELEASE_VERSION={{.NEXT_VERSION}} task nox:release-gate
       - task: changelog
         vars: { TAG: '{{.NEXT_VERSION}}' }
-      - task publish -- --dry-run
+      # --version: the dry-run checks the version about to ship, not the static
+      # placeholder in each publish.toml.
+      - task publish -- --dry-run --version {{.NEXT_VERSION}}
       - |
         echo ""
         echo "Release prepared ({{.NEXT_VERSION}}). Review changes, then:"
-        echo "  git add -A && git commit -m 'release: {{.NEXT_VERSION}}'"
+        echo "  git add CHANGELOG.md */CHANGELOG.md && git commit -m 'release: {{.NEXT_VERSION}}'"
         echo "  git tag {{.NEXT_VERSION}}"
         echo "  git push --atomic origin main {{.NEXT_VERSION}}"

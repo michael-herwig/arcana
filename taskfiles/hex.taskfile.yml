@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# One local gate for the hex bundle; .github/workflows/hex-ci.yml calls the
+# same task. Needs grim and python3 (3.11+) on PATH; uv (spine tests) and
+# lychee are optional.
+# `grim publish --dry-run` pushes nothing and needs no login. A hook, settings
+# or bundle entry whose repository is not yet on the registry makes grim look
+# it up anonymously and fail with "Not authorized"; `--force` skips that lookup
+# (harmless in a dry run).
+
+version: '3'
+
+tasks:
+  verify:
+    desc: 'Verify hex: grim build per artifact, dry-run publish, spine, link check'
+    cmds:
+      - task: build
+      - task: publish-dry-run
+      - task: spine
+      - task: lint-records
+      - task: evals
+      - task: links
+
+  build:
+    desc: 'grim build every hex skill directory, the hex-state rule, the hex-guard hook, the hex-permissions settings and the generated worker agents'
+    cmds:
+      - |
+        set -eu
+        for dir in hex/hex-*/; do
+          [ -f "$dir/SKILL.md" ] || continue
+          grim build "${dir%/}"
+        done
+        grim build hex/hex-state.md
+        grim build hex/hex-guard
+        grim build hex/settings/hex-permissions.toml --kind settings
+        grim build hex/hex-mcp.toml --kind mcp
+        grim build hex/hex-console-hooks
+        for f in hex/agents/hex-*.md; do
+          grim build "$f" --kind agent
+        done
+
+  publish-dry-run:
+    desc: 'Plan the hex publish without pushing (no registry access, no login)'
+    cmds:
+      - grim publish --manifest hex/publish.toml --dry-run --force
+
+  spine:
+    desc: 'Run the hex spine: build the binary, pytest (hex/tests) against it through HEX_SPINE_BIN, kb lint over the records'
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    cmds:
+      - |
+        set -eu
+        cargo build -p hex --locked
+        target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
+        export HEX_SPINE_BIN="$target/debug/hex"
+        if command -v uv >/dev/null 2>&1; then
+          uv run --no-project --with pytest python -m pytest hex/tests -q -p no:cacheprovider
+        else
+          python3 -m pytest hex/tests -q -p no:cacheprovider
+        fi
+      - cargo run -q -p hex --locked -- kb lint --strict-budgets
+
+  lint-records:
+    desc: 'hex lint over the four record templates and every example of record-blocks.md (no model; errors fail, warnings pass)'
+    cmds:
+      - |
+        set -eu
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        awk -v dir="$dir" '
+          /^````markdown$/ { n++; out = sprintf("%s/example-%02d.md", dir, n); inside = 1; next }
+          /^````$/ && inside { close(out); inside = 0; next }
+          inside { print > out }
+        ' hex/hex-core/references/record-blocks.md
+        [ -f "$dir/example-01.md" ] || { echo 'no example found in record-blocks.md' >&2; exit 1; }
+        cargo run -q -p hex --locked -- lint \
+          hex/hex-init/assets/templates/adr.md \
+          hex/hex-init/assets/templates/plan.md \
+          hex/hex-init/assets/templates/discussion.md \
+          hex/hex-init/assets/templates/review.md \
+          "$dir"/example-*.md
+
+  pin:
+    desc: 'Rewrite every ocx.sh/arcana/hex:<version> in the six pin sites to the workspace version (idempotent)'
+    cmds:
+      - |
+        python3 -c '
+        import pathlib, re, tomllib
+        version = tomllib.loads(pathlib.Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+        literal = re.compile(r"(ocx\.sh/arcana/hex:)[^\s\"\x27`)\]>,;]*[^\s\"\x27`)\]>,;.]")
+        sites = (
+            "hex/hex-core/references/protocol.md",
+            "hex/hex-state.md",
+            "hex/hex-guard/hook.toml",
+            "hex/hex-mcp.toml",
+            "hex/hex-console-hooks/hook.toml",
+            "hex/settings/hex-permissions.toml",
+        )
+        for site in sites:
+            path = pathlib.Path(site)
+            old = path.read_bytes().decode()
+            new = literal.sub(lambda m: m.group(1) + version, old)
+            if new != old:
+                path.write_bytes(new.encode())
+                print("pinned", site, "to", version)
+        '
+
+  arming:
+    desc: 'Install hex-native (guard, permissions, nine agents) into a scratch grim project, check the arming and agent files, run the guard through the launcher (needs grim 0.17+, docker or HEX_ARMING_REGISTRY; not part of verify)'
+    cmds:
+      - |
+        if ! command -v grim >/dev/null 2>&1; then
+          echo 'arming skipped: grim not installed'
+          exit 0
+        fi
+        if [ -z "${HEX_ARMING_REGISTRY:-}" ] && ! command -v docker >/dev/null 2>&1; then
+          echo 'arming skipped: no docker and HEX_ARMING_REGISTRY unset'
+          exit 0
+        fi
+        python3 hex/tests/arming.py
+
+  evals:
+    desc: 'Run the eval harness unit tests (hex/evals; no model calls; needs uv or pytest)'
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    cmds:
+      - |
+        set -eu
+        cargo build -p hex --locked
+        target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
+        export HEX_SPINE_BIN="${HEX_SPINE_BIN:-$target/debug/hex}"
+        if command -v uv >/dev/null 2>&1; then
+          uv run --no-project --with pytest python -m pytest hex/evals -q -p no:cacheprovider
+        else
+          python3 -m pytest hex/evals -q -p no:cacheprovider
+        fi
+
+  evals:cases:
+    desc: 'Run the plugin-eval cases headless with Bash granted (spends money; not part of verify)'
+    cmds:
+      - python3 hex/evals/case_run.py {{.CLI_ARGS}}
+
+  links:
+    desc: 'Check relative links and anchors in hex/**/*.md (needs lychee)'
+    cmds:
+      - |
+        if ! command -v lychee >/dev/null 2>&1; then
+          echo 'link check skipped: lychee not installed'
+          exit 0
+        fi
+        lychee --offline --include-fragments --no-progress 'hex/**/*.md'

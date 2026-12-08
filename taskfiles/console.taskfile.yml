@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# End-to-end gate for the session console: the real `hex mcp` binary driven
+# from Playwright in Chromium, Firefox and WebKit. Included with
+# `dir: crates/hex-ui`, so every command runs there. Needs docker and a Rust
+# toolchain with jq; native browsers are not used because the host has no
+# Firefox or WebKit.
+
+version: '3'
+
+vars:
+  # The image web.taskfile.yml pins, read from there so the two never drift.
+  PLAYWRIGHT_IMAGE:
+    sh: grep -o 'mcr\.microsoft\.com/playwright@sha256:[0-9a-f]*' {{.ROOT_DIR}}/taskfiles/web.taskfile.yml
+  TARGET_DIR:
+    sh: cargo metadata --format-version 1 --no-deps --locked --manifest-path {{.ROOT_DIR}}/Cargo.toml | jq -r .target_directory
+
+tasks:
+  build:
+    desc: 'Build the hex binary the console e2e starts, with the test-seams feature (never the shipped build)'
+    cmds:
+      - cargo build --locked --manifest-path {{.ROOT_DIR}}/Cargo.toml -p hex --bin hex --features test-seams
+
+  e2e:
+    desc: 'Console e2e in the pinned Playwright image against the built hex binary; pass specs after --'
+    cmds:
+      - task: build
+      # The repository is mounted at its host path: the harness copies the
+      # fixture tree from crates/hex, and a debug build of the binary reads
+      # crates/hex-ui/assets from the path it was compiled at. The binary is
+      # mounted read-only at its host path (the image runs the same glibc line
+      # as the build host). Server and browser share the container, so no host
+      # networking is needed.
+      - >-
+        docker run --rm --init --ipc=host
+        --user "$(id -u):$(id -g)" -e HOME=/tmp
+        -e HEX_UI_CONTAINER=1 -e HEX_BIN={{.TARGET_DIR}}/debug/hex
+        -v "{{.ROOT_DIR}}:{{.ROOT_DIR}}"
+        -v "{{.TARGET_DIR}}/debug/hex:{{.TARGET_DIR}}/debug/hex:ro"
+        -w {{.ROOT_DIR}}/crates/hex-ui
+        {{.PLAYWRIGHT_IMAGE}}
+        npx playwright test -c playwright.console.config.ts {{.CLI_ARGS}}
