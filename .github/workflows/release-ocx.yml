@@ -8,8 +8,9 @@ name: Release OCX package
 # (`arcana/hex`, one matrix row), push, sign, attest and
 # verify every platform, move the floating tags, and announce into
 # `ocx-sh/index`. The steps are inline: this repository keeps no
-# `.github/actions/`. A row refuses a version its package already publishes,
-# and rows run to the end independently: a failed row never cancels the push
+# `.github/actions/`. A row refuses a version its package already publishes
+# (unless it verifies as this workflow's signed release: then it resumes at
+# the announce), and rows run to the end independently: a failed row never cancels the push
 # of the other.
 #
 # Release order (adr_0029 C-2917, plan C-018), one job per stage:
@@ -29,7 +30,7 @@ name: Release OCX package
 # the job cannot live there) and a direct dispatch from main mints the same
 # identity (the rc dispatch of C-2924 relies on it). A failed grim publish is
 # repaired by dispatching `publish.yml` (`-f version=X.Y.Z -f dry-run=false`),
-# not this file: its rows refuse a version already pushed.
+# not this file. A rerun after a failure past the push resumes at the announce.
 #
 # Gates. `release.yml` runs the web and gate Playwright suites before it calls
 # this file. A direct dispatch of this file (the rc, C-2924) does not pass
@@ -102,6 +103,7 @@ jobs:
             binary: hex
             archive: hex
             metadata: packaging/hex/metadata.json
+            readme: packaging/hex/README.md
             crate: crates/hex
             title: hex
             description: "hex: the arcana swarm CLI and gate daemon"
@@ -244,10 +246,20 @@ jobs:
       # what `ocx.sh/<package>:<V>` resolves, so a second publish of it would
       # replace what an installed client already trusts. The registry decides;
       # only a definite 404 (nothing published yet) lets the row go on.
-      - name: Refuse a version that is already published
+      # Resume: `<V>` is moved last, after every platform is pushed, signed,
+      # attested and verified, so a `<V>` that exists means a rerun follows a
+      # failure past the push (e.g. the announce). Rebuilds are not byte-
+      # reproducible (timestamped tag), so the proof is that all six platforms
+      # of `<V>` verify under this workflow's signing identity. Then push,
+      # sign and floating tags are skipped and the run goes on to the announce
+      # (and the smoke, unsigned-push and publish jobs). Anything else refuses.
+      - name: Refuse or resume a version that is already published
+        id: pub
         shell: bash
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
+          OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
@@ -259,8 +271,22 @@ jobs:
           case "$code" in
             404) echo "${PUSH_REPOSITORY}:${VERSION} is not published yet" ;;
             200)
-              echo "::error::${PUSH_REPOSITORY}:${VERSION} is already published; refusing to overwrite it"
-              exit 1
+              echo "${PUSH_REPOSITORY}:${VERSION} exists; requiring all six platforms signed by ${SIGNING_IDENTITY}"
+              for platform in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+                if ! ocx package verify -p "$platform" \
+                    --certificate-identity "$SIGNING_IDENTITY" \
+                    --certificate-oidc-issuer "$OIDC_ISSUER" \
+                    "${PUSH_REPOSITORY}:${VERSION}" ||
+                  ! ocx package verify -p "$platform" --attestation --type cyclonedx \
+                    --certificate-identity "$SIGNING_IDENTITY" \
+                    --certificate-oidc-issuer "$OIDC_ISSUER" \
+                    "${PUSH_REPOSITORY}:${VERSION}"; then
+                  echo "::error::${PUSH_REPOSITORY}:${VERSION} is already published and not verifiable as this workflow's release (${platform}); refusing to overwrite it"
+                  exit 1
+                fi
+              done
+              echo "resume=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::${PUSH_REPOSITORY}:${VERSION} is already published and verified; resuming at the announce"
               ;;
             *)
               echo "::error::cannot tell whether ${PUSH_REPOSITORY}:${VERSION} exists (registry answered ${code})"
@@ -269,6 +295,7 @@ jobs:
           esac
 
       - name: Repackage, smoke-test, sign, publish and verify all platforms
+        if: ${{ steps.pub.outputs.resume != 'true' }}
         shell: bash
         env:
           # GHCR takes the workflow's own token; no registry credential to
@@ -419,11 +446,14 @@ jobs:
           # Handed to the cascade step below.
           echo "BUILD_IDENTIFIER=${identifier}" >> "$GITHUB_ENV"
 
+      # Runs on a resume too: it only rewrites the `__ocx.desc` tag, needs no
+      # output of a skipped step, and the announce below picks the change up.
       - name: Push catalog description + logo
         shell: bash
         env:
           OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
           OCX_AUTH_ghcr_io_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          README: ${{ matrix.readme }}
           TITLE: ${{ matrix.title }}
           DESCRIPTION: ${{ matrix.description }}
           KEYWORDS: ${{ matrix.keywords }}
@@ -432,7 +462,7 @@ jobs:
           # Pushed BEFORE the announce so the announce observes `__ocx.desc` and
           # carries the readme and logo into the index entry.
           ocx package describe "$PUSH_REPOSITORY" \
-            --readme README.md \
+            --readme "$README" \
             --logo hex/assets/hex.png \
             --title "$TITLE" \
             --description "$DESCRIPTION" \
@@ -443,6 +473,7 @@ jobs:
       # tags at content the registry already serves, scoped to this build tag,
       # and appends the tags it moved to the file `announce` reads.
       - name: Move the floating tags
+        if: ${{ steps.pub.outputs.resume != 'true' }}
         shell: bash
         env:
           OCX_AUTH_ghcr_io_USER: ${{ github.actor }}
@@ -454,6 +485,7 @@ jobs:
       - name: Announce published tags into ocx-sh/index
         shell: bash
         env:
+          RESUME: ${{ steps.pub.outputs.resume }}
           OCX_ANNOUNCE_TOKEN: ${{ secrets.OCX_ANNOUNCE_TOKEN }}
           # Announce re-observes every curated tag on the physical repository
           # the index root points at, so it reads GHCR as well as writing the
@@ -466,14 +498,19 @@ jobs:
             echo "::error::OCX_ANNOUNCE_TOKEN is unset; the release published but the index was not told"
             exit 1
           fi
-          if [ ! -s "$TAGS_FILE" ]; then
+          # Resume: nothing was recorded this run, so announce what the registry
+          # holds. An already-announced, unchanged entry exits 0 with no request.
+          tags_arg=(--tags-file "$TAGS_FILE")
+          if [ "$RESUME" = "true" ]; then
+            tags_arg=(--tags-from-registry)
+          elif [ ! -s "$TAGS_FILE" ]; then
             echo "::error::no published tags recorded; refusing to announce nothing"
             exit 1
           fi
           # No --fork: the token pushes the announce branch straight to
           # ocx-sh/index and opens the pull request from there.
           ocx package announce "$PACKAGE" \
-            --tags-file "$TAGS_FILE" \
+            "${tags_arg[@]}" \
             --index-repo ocx-sh/index
 
   # C-2917: a clean `OCX_HOME` on every runner platform installs the pushed
