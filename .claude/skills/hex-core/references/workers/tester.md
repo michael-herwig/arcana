@@ -16,7 +16,7 @@ before implementation) and validation (after, to cover existing code).
 **Tools** — may edit files, run commands. **Model** —
 [`models.md`](../models.md) row `tester`.
 
-The step brief (`hex.py brief`) inlines the block below as role text in the
+The step brief (`hex brief`) inlines the block below as role text in the
 contract wave; other briefs pass the focus and the excerpt
 ([universal rule 8](../workers.md#universal-worker-protocol)).
 

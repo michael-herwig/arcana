@@ -2,6 +2,9 @@
 [options]
 clients = ["claude"]
 
+[options.experimental]
+hooks = true
+
 [[registries]]
 alias = "lore"
 index = "https://lore.ocx.sh"
@@ -14,6 +17,8 @@ docs-essentials = "ghcr.io/ocx-sh/lore/docs-essentials:latest"
 shell-essentials = "ghcr.io/ocx-sh/lore/shell-essentials:latest"
 typescript-essentials = "ghcr.io/ocx-sh/lore/typescript-essentials:latest"
 ux-essentials = "ghcr.io/ocx-sh/lore/ux-essentials:latest"
+nox = "ghcr.io/michael-herwig/arcana/nox:latest"
+hex-console = "ghcr.io/michael-herwig/arcana/hex-console:latest"
 
 [skills]
 hex-architect = "./hex/hex-architect"

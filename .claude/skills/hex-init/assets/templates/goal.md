@@ -19,13 +19,16 @@ one.
 -->
 
 <!--
-Header contract: no State line, no cursor, no queue — progress is the
-ticks and the commits. Every section below is always present, in this
-order; an empty section keeps its heading and reads `None.`
+Header contract: no State line, no cursor — progress is the ticks and the
+commits. Every section below is always present, in this order; an empty
+section keeps its heading and reads `None.`
 `Source:` holds a PR or issue as its URL — a re-print re-derives the PR
 binding from it only as hex-loop `SKILL.md` § The goal file allows.
+`Spend cap:` is optional, a percent of the five-hour window or an amount in
+USD; `hex goal start` snapshots it and `hex goal status` reports it.
 -->
 Source: <pointer> · Written: <YYYY-MM-DD> by /hex-loop
+Spend cap: <p>% five-hour <optional, from the human's answer — delete the line when none>
 
 ## Definition of done
 

@@ -3,13 +3,13 @@ agent = []
 [metadata]
 lock_version = 1
 declaration_hash_version = 1
-declaration_hash = "sha256:44fe231ae7e8b3d326f37f10d03bbdaecba14ceb3111a6917404f264bf0ea710"
+declaration_hash = "sha256:7cf9d645ea8f0b76af45a9631b6ff23873c13b7d53e26531c138152a5ae34127"
 generated_by = "grim 0.17.1"
-generated_at = "2026-12-06T17:41:00Z"
+generated_at = "2026-12-08T17:58:49Z"
 
 [[skill]]
 name = "ai-config-authoring"
-pinned = "ghcr.io/grimoire-rs/skills/ai-config-authoring:0@sha256:0203f429a4fc2abbaf54623a13d0c2e5731b9f13652710f5c4c2ee9e42137edb"
+pinned = "ghcr.io/grimoire-rs/skills/ai-config-authoring:0@sha256:636871c6530500662db141abad8b7b472934bcd06c7999c49929ab0e9b11561d"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
 
@@ -65,13 +65,13 @@ bundle_tag = "latest"
 
 [[skill]]
 name = "grim-authoring"
-pinned = "ghcr.io/grimoire-rs/skills/grim-authoring:0@sha256:b4d466795e6e8346499d1091ca8d5f4c8657eb54c0dcef0d2fe72f5c1958239f"
+pinned = "ghcr.io/grimoire-rs/skills/grim-authoring:0@sha256:083bcc3b3f3c9938806ebebbec47859b8e99ee496a466411ba396959e0421c1b"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
 
 [[skill]]
 name = "grim-usage"
-pinned = "ghcr.io/grimoire-rs/skills/grim-usage:0@sha256:5903be9e87630d6efda9e8b2dd5ff76cb2d08bad8f1a85a8d18d696c50f1541f"
+pinned = "ghcr.io/grimoire-rs/skills/grim-usage:0@sha256:6da8139efc74b4820cc1ac01acea17dc0a4ae4cf26bcbe9d087e583bed11f3fa"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
 
@@ -83,7 +83,7 @@ hash = "sha256:f69f882fb4e73933026a6e09c2785b5347bd1e17da35242d7ef887db81eb5988"
 [[skill]]
 name = "hex-core"
 path = "./hex/hex-core"
-hash = "sha256:cf0f3657c969b49a6c90334cc28013fe3a30f7ac993678dab1102b81cfce1d57"
+hash = "sha256:25eb422265f729a718c76d38d9e67e8c7c32f26fce12fe3486b6de668b1fe958"
 
 [[skill]]
 name = "hex-diagram"
@@ -93,7 +93,7 @@ hash = "sha256:b7f2fe1e4df03010f1df61784c7411c853f14b1a8adfa98ffd6efa5065918b19"
 [[skill]]
 name = "hex-discuss"
 path = "./hex/hex-discuss"
-hash = "sha256:af1d5317b1e90c01fbefd556756fa1f6611a0b3ab774b6cfa562824d22e51992"
+hash = "sha256:47e25d8cada08ae41e9c5d0bdc27695ef7fba0291af2acd7cc3f0cb237437e68"
 
 [[skill]]
 name = "hex-execute"
@@ -123,17 +123,23 @@ hash = "sha256:3f660ac0560c378dddcd7beff55c874cc275626e089782561c034a14e48132fc"
 [[skill]]
 name = "hex-retro"
 path = "./hex/hex-retro"
-hash = "sha256:c505ec7193e573ac7d0ca5f0a077dd9352376d26e2abb822adae2af4673aef3e"
+hash = "sha256:353f84c0caf50f64ce876f0546a1ec1cb5ab60830a1d0c679d427ecc22f9048e"
 
 [[skill]]
 name = "hex-review"
 path = "./hex/hex-review"
-hash = "sha256:8b27bde1a2567c2b93b397088d0f8812671f09e91a11d85a7c4eda6c0219313a"
+hash = "sha256:73a2e126919296e186fa86efd880197c5d41f7caefceb2f74cd7bc247dadc26b"
 
 [[skill]]
 name = "installer-script"
 pinned = "ghcr.io/ocx-sh/lore/installer-script:latest@sha256:9a1ec43a79eb11ad4c2f59e716444e63d385db126bb2729c04ec9b1054fe2195"
 bundle = "ghcr.io/ocx-sh/lore/shell-essentials"
+bundle_tag = "latest"
+
+[[skill]]
+name = "nox-review"
+pinned = "ghcr.io/michael-herwig/arcana/nox-review:latest@sha256:35a39b0d8d0b5bcdd485ae9b475fb4892f73d1a5f3ce44993995eb70779bed70"
+bundle = "ghcr.io/michael-herwig/arcana/nox"
 bundle_tag = "latest"
 
 [[skill]]
@@ -269,7 +275,7 @@ id = "./docs-quality-reference:0"
 [[rule]]
 name = "hex-state"
 path = "./hex/hex-state.md"
-hash = "sha256:65f49c28607e9118cc25ad36de8de58f27ef425fc7d8b3060676b8370f22d495"
+hash = "sha256:e75841a2f41d4fc60581f4c31c2fe7cc06c478cfabbc5e982c9098446f2cfd1f"
 
 [[rule]]
 name = "powershell-quality"
@@ -343,6 +349,18 @@ kind = "skill"
 name = "ux-quality-reference"
 id = "./ux-quality-reference:0"
 
+[[mcp]]
+name = "hex-mcp"
+pinned = "ghcr.io/michael-herwig/arcana/hex-mcp:latest@sha256:4197444299c1e1d5b14a452a089c9038e07e74390fc3ff0fbf124b9293177e64"
+bundle = "ghcr.io/michael-herwig/arcana/hex-console"
+bundle_tag = "latest"
+
+[[hook]]
+name = "hex-console-hooks"
+pinned = "ghcr.io/michael-herwig/arcana/hex-console-hooks:latest@sha256:d015498521614169ca6d3a3615acac5f2784a13044aa2fd743525db73b445ea4"
+bundle = "ghcr.io/michael-herwig/arcana/hex-console"
+bundle_tag = "latest"
+
 [[bundle]]
 name = "code-docs-essentials"
 repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
@@ -389,7 +407,7 @@ id = "ghcr.io/ocx-sh/lore/docs-quality:latest"
 name = "grim-essentials"
 repo = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 tag = "latest"
-pinned = "ghcr.io/grimoire-rs/bundles/grim-essentials@sha256:4b8a70e6d3c33544c5e9996832d758bc185e2c366fb575a109d782515e8155b2"
+pinned = "ghcr.io/grimoire-rs/bundles/grim-essentials@sha256:a1b8b5d048efd8df80775d021d8205cce0cd20111c27fc51a767df90ceb3b258"
 
 [[bundle.member]]
 kind = "skill"
@@ -405,6 +423,33 @@ id = "ghcr.io/grimoire-rs/skills/grim-authoring:0"
 kind = "skill"
 name = "grim-usage"
 id = "ghcr.io/grimoire-rs/skills/grim-usage:0"
+
+[[bundle]]
+name = "hex-console"
+repo = "ghcr.io/michael-herwig/arcana/hex-console"
+tag = "latest"
+pinned = "ghcr.io/michael-herwig/arcana/hex-console@sha256:c7fe91be9591e422484ad8337235bf668cf606357b48e0510c56c9dea546dd88"
+
+[[bundle.member]]
+kind = "mcp"
+name = "hex-mcp"
+id = "ghcr.io/michael-herwig/arcana/hex-mcp:latest"
+
+[[bundle.member]]
+kind = "hook"
+name = "hex-console-hooks"
+id = "ghcr.io/michael-herwig/arcana/hex-console-hooks:latest"
+
+[[bundle]]
+name = "nox"
+repo = "ghcr.io/michael-herwig/arcana/nox"
+tag = "latest"
+pinned = "ghcr.io/michael-herwig/arcana/nox@sha256:e0b6be5ff5248154169ba01b0930446fd5984ec9fbc68d51f51fb2bb55a83fd7"
+
+[[bundle.member]]
+kind = "skill"
+name = "nox-review"
+id = "ghcr.io/michael-herwig/arcana/nox-review:latest"
 
 [[bundle]]
 name = "rust-essentials"

@@ -56,6 +56,9 @@ Two rules sit on top of the table:
   types — verify by diffing the excerpt's surface list against the stubs.
 - A partial delivery says so: a TODO, a stub body, a skipped test, or a
   deferred branch is a finding, never a note.
+- No work rests on an open decision — verify that nothing in the diff builds
+  on a choice the excerpt leaves open; work resting on an open decision is a
+  finding.
 
 ## quality
 
@@ -126,6 +129,9 @@ Two rules sit on top of the table:
 - A one-way-door change — schema, wire format, public API, storage
   layout — is named in the excerpt and has a migration or compatibility
   story; verify by reading the excerpt's reversibility note.
+- A commit carrying `Hex-Assumes: <id>` rests on a decision the human may
+  still reverse — verify with `hex queue ledger <id>` that its diff matches the
+  record's `blocks`, and that a one-way door it touched is parked.
 - A shared symbol the diff changes has every caller in the diff or
   unaffected — verify by grep for the symbol across the tree.
 

@@ -41,6 +41,9 @@ layer up.
 | any of the above with `adversary=on` | `+ adversary.md` |
 | any of the above composing a review brief | `+ checklist.md` — read by the orchestrator, inlined into the brief; the seat never opens it |
 | `/hex-review` on a federated target | `+ worktree.md` |
+| `/hex-loop`, and a mode run as a track inside a goal loop | `+` [`tracks.md`](tracks.md), [`queue.md`](queue.md) — the track contract and the decision queue |
+| a phase that writes a design question, an option, an `## Interface changes` section or a review record | `+` [`record-blocks.md`](record-blocks.md) — the authoring rules for those blocks and the console link rule |
+| a phase that writes a record holding structure, flow or a data model | `+` [`hex-diagram`](../../hex-diagram/SKILL.md) — when to draw, which type, the limits and the lint loop |
 | `builder` worker | `verify.md` only |
 | `reviewer` worker | `severity.md` only |
 | `simulator` worker | `verify.md` only |
@@ -58,25 +61,51 @@ Each skill ships this as a `SKILL.md` dispatcher plus `classify.md`,
 `overlays.md`, and `tier-{low,medium,high,xhigh,max}.md` files —
 except `/hex-execute`, which has no tier: it skips classify and ships none.
 
-## Calling the spine script
+## Calling the spine
 
-The spine script is `scripts/hex.py` in the `hex-core` skill directory, a
-sibling of the running skill's own directory. It carries the state
-machines, checks, routes and renders a mode would otherwise work out by
-hand; the mode keeps the judgement.
+The spine is the `hex` binary from the ocx package `ocx.sh/arcana/hex`. It
+carries the state machines, checks, routes and renders a mode would
+otherwise work out by hand; the mode keeps the judgement. In hex text,
+`hex <command>` stands for this exact command:
 
-- Resolve its absolute path once per run, and hand that path to any worker
-  that needs it.
-- Call it as `python3 <absolute path> <command> ...`: grim drops exec bits,
-  so it never runs through a shebang.
+`ocx package exec ocx.sh/arcana/hex:0.7.0 -- hex <command> ...`
+
+- Run it exactly so, from anywhere in the project. Never swap in a `hex`
+  found on PATH, and never add `--offline` or `--format json`: the
+  version is pinned to these skills.
 - Pass `--json` whenever the result is read: the command then prints
-  exactly one JSON object carrying `ok` and `command`. Exit 0 is ok, 1 is a
-  finding, a halt or a refused move (the object says which), 2 is a usage
-  error.
-- One call per shell invocation, with no `&&` chain and no variable prefix,
-  because a permission rule matches one command at a time.
-- When `python3` or the file is missing, stop and say which. A mechanism
-  the script owns has no prose fallback.
+  exactly one JSON object carrying `ok` and `command`. Exit 0 is ok, 1 is
+  a finding, a halt or a refused move (the object says which), 2 is a
+  usage error with nothing on stdout. 101 is a defect in hex: report it.
+- Any other result came from ocx, with nothing on stdout. Stop and report
+  the matching two lines, with the exit code filled in. A mechanism the
+  spine owns has no prose fallback.
+  - 127, 9009 in `cmd`, or `CommandNotFoundException` in PowerShell:
+    `Error: the hex spine needs ocx, and ocx is not on PATH (exit 127)`
+    `Fix: install it with curl -fsSL https://setup.ocx.sh/sh | sh (PowerShell: irm https://setup.ocx.sh/pwsh | iex), then open a new shell`
+  - 75: `Error: ocx could not reach the registry for ocx.sh/arcana/hex:0.7.0 (exit 75)`
+    `Fix: run the same command again once the network is back`
+  - 79: `Error: ocx.sh/arcana/hex:0.7.0 is not published (exit 79)`
+    `Fix: run grim update so the hex skills pin a published version`
+  - 81: `Error: ocx is offline and ocx.sh/arcana/hex:0.7.0 is not cached (exit 81)`
+    `Fix: run the command once online, or unset OCX_OFFLINE`
+  - 65: `Error: ocx.sh/arcana/hex:0.7.0 was withdrawn or its data is invalid (exit 65)`
+    `Fix: run grim update to move to a current version`
+  - 77: `Error: ocx did not accept the signature of ocx.sh/arcana/hex:0.7.0 (exit 77)`
+    `Fix: do not retry; report it, since the package may not be the one hex publishes`
+  - any other code from 64 to 82, or 1 with empty stdout:
+    `Error: ocx could not start the hex spine (exit <code>)`
+    `Fix: run ocx version and read the ocx message above`
+- `hex retro` has its own codes: 0 ok, 2 invalid input, 3 an environment
+  error it names on stderr. Exit 3 from `hex retro` is hex's, not ocx's.
+- One call per shell invocation, with no `&&` chain and no variable
+  prefix, because a permission rule matches one command at a time. A
+  denied call means the rule is missing: run `hex doctor --fix` in an
+  interactive session.
+- These skills speak spine contract 1. After an exit 2 on a command a
+  skill named, run `hex version --json`. Another `contract` is reported as
+  `Error: the hex skills speak spine contract 1, but ocx.sh/arcana/hex:0.7.0 speaks contract <N>`
+  and `Fix: run grim update so every hex skill and the spine share one version`.
 
 ## Tier grammar
 
@@ -325,7 +354,12 @@ spawn-prompt templates in [`workers.md`](workers.md), and synthesizes their
 structured returns. Workers never share state. **Two orchestration levels**:
 the orchestrator, which dispatches every step and review seat and merges,
 and the workers it spawns. Workers are leaves and never spawn. The depth is
-**hex-enforced** — the spawn prompts bound it, not the harness.
+**hex-enforced** — the spawn prompts bound it, not the harness. That is a
+mode run's count; a goal loop adds one level above where the client allows it, defined in
+[`tracks.md`](tracks.md#levels). A track orchestrator is a mode run on one
+track and reads its `Width: <n>` brief line as `--share <n>` of `hex width`
+and `hex next`; it waits by files, never by a foreground spawn
+([`tracks.md` § Waiting](tracks.md#waiting)).
 
 - **Workers never wait.** A worker that would wait on a lock, a gate or a poll
   returns instead, stating what it needs. Heavy or exclusive tools (bazel
@@ -335,12 +369,12 @@ and the workers it spawns. Workers are leaves and never spawn. The depth is
   the ready work needs.
 - **The build-job budget.** Parallel builds share **one build's** budget: live
   pipelines × jobs per pipeline ≤ the project's single-build jobs. A step
-  brief (`hex.py brief`) carries the pipeline's share. Shared caches do not
+  brief (`hex brief`) carries the pipeline's share. Shared caches do not
   substitute for it.
-- **Width.** At most `hex.py width` workers run at once, counting agents doing
+- **Width.** At most `hex width` workers run at once, counting agents doing
   model compute, with `limits.max-workers` (default `auto`) as its preference
-  bound ([§ Calling the spine script](#calling-the-spine-script)); for a plan,
-  `hex.py next` and `hex.py next --driver` apply it. The width bounds **how
+  bound ([§ Calling the spine](#calling-the-spine)); for a plan,
+  `hex next` and `hex next --driver` apply it. The width bounds **how
   many run at once, not how many a phase spawns**: a larger phase runs in
   sequential batches of at most the width, in declaration order, announced
   with the width's source, and it never drops a perspective the tier
@@ -362,7 +396,7 @@ and the workers it spawns. Workers are leaves and never spawn. The depth is
   orchestrator; a `hex-drive` workflow run sends one notice for the whole
   run. The main loop only dispatches and merges, and anything slow runs in
   the background. The fallback is a wake at most every **20 minutes** (never
-  faster, since a faster tick only spends turns) that re-reads `hex.py next`,
+  faster, since a faster tick only spends turns) that re-reads `hex next`,
   dispatches whatever is ready, and treats a worker that returned no notice
   as a failed step ([`models.md`](models.md) owns the escalation sequence).
 
@@ -472,7 +506,10 @@ what stands. After emitting it, the orchestrator MAY ask **one** optional
 proceed question (e.g. "run the `Next step` command now?") — the
 single-gate rule governs *pre-work* approval and is not violated by a
 post-completion offer. Never more than one question, and never a question
-in place of the block.
+in place of the block. `hex handoff` counts a program plan and the open plans
+naming it in `Program:` as one unit, and `Active plan:` names the program;
+`PLANS-AMBIGUOUS` needs more than one unit. A `PLANS-AMBIGUOUS` token inside a
+goal loop whose brief named the plan is a report only, never a reason to stop.
 
 **Retro nudge.** When the retro inbox ([`hex-retro` §
 Entry](../../hex-retro/SKILL.md#entry)) holds at least the nudge count
@@ -482,7 +519,7 @@ Entry](../../hex-retro/SKILL.md#entry)) holds at least the nudge count
 `hex-retro` not installed prints nothing.
 
 **An execution run's block reports counts, not timings**: steps committed
-and residue from `hex.py next`, merges from git, gate and review results.
+and residue from `hex next`, merges from git, gate and review results.
 Timing is the client's record (a `hex-drive` run, an eval transcript); no
 plan section carries it.
 
@@ -509,6 +546,9 @@ seats or runs and belongs in the project's own rules as a checklist item
 ([`checklist.md`](checklist.md#composition)). This is part of the flow (portable, no hooks needed); because the file
 holds pointers rather than copies, upkeep is cheap. The section specs and
 staleness rules are in [`memory.md`](memory.md).
+
+**Inside a goal loop** a track defers its `hex.md` and `INDEX.md` rows: they
+go to the track report, and the meta applies them.
 
 The upkeep duties in this section belong to the four orchestrators; a
 **non-orchestrator hex skill makes an upkeep write only where its own

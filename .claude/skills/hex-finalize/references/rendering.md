@@ -103,8 +103,21 @@ Decision: None.
 Evidence: plans_open=0, pipelines_failed=0, pipelines_pending=0, pipelines_merged=0, discussions_locking=0, armed_refs=0, inert_refs=1, worktrees=1, goals_open=0
 ```
 
-The last three lines are the `lines` of `hex.py handoff --mode hex-finalize --json`,
+The last three lines are the `lines` of `hex handoff --mode hex-finalize --json`,
 printed verbatim. On the local-only rung every field stays, with
 `Pushed SHA: absent — nothing was pushed`, `Dispatched this run: no remote gate
 exists — no forge CLI to dispatch through`, `Pull request: absent`, and a
 `Yours to perform:` field naming the push, the dispatch and the PR flip.
+
+## One-way answers to review
+
+In a goal loop's run, the gate disclosure and the pull-request ledger block
+carry one list of every `typed` answer on a `one_way` queue record. Each line
+is the id, the option and a quote of at most 120 characters
+([`finalize.md`](../../hex-core/references/finalize.md#consent-model)).
+
+```
+One-way answers to review (2):
+  q-01HZX  option B  "use the new schema, drop the old column after the release"
+  q-01HZY  option A  "yes, publish 0.7.0 to the registry"
+```

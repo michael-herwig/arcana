@@ -14,9 +14,9 @@ user-invocable: true
 
 `hex-init` audits and bootstraps a project for the hex swarm. Run it only when the user explicitly
 invokes it; no other skill triggers it. It is re-entrant: every run re-audits, reports drift, and fixes
-it with the user's consent. Its state machines and checks live in the spine script `hex.py`; call it as
-[§ Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script) says, and
-write `hex.py <command> --json` where this text names a call.
+it with the user's consent. Its state machines and checks live in the spine; call it as
+[§ Calling the spine](../hex-core/references/protocol.md#calling-the-spine) says, and
+write `hex <command> --json` where this text names a call.
 
 ## Core stance
 
@@ -45,7 +45,7 @@ halts:
 - **Flags are validated before any prompt.** A bad `-d` value or an unknown key prints `Error:` and
   `Fix:` first, with the accepted values inline, so it cannot discard a finished walk. A key and value
   are accepted when [`config.md`](../hex-core/references/config.md#key-vocabulary) lists the key and the
-  value meets its type, floor and ceiling: the rules `hex.py config resolve` applies.
+  value meets its type, floor and ceiling: the rules `hex config resolve` applies.
 - **Each question has an `[n/N]` header** whose label says why the step matters, not only the field name.
 - **Validation re-prompts in place** with the validator's error and prior answers intact; an accepted
   answer echoes back.
@@ -53,13 +53,13 @@ halts:
   persona file exists, the verification command, anything answered on a prior run and unchanged.
 - **Conditional questions fire only on a Step 1 trigger.** The perspectives question needs a
   security-sensitive path or a project persona; the research-axes question needs research artifacts.
-- **Current state prints first.** Read it from `hex.py config resolve --json`, not from the yaml by
+- **Current state prints first.** Read it from `hex config resolve --json`, not from the yaml by
   hand. Each value carries a `[current]` label and is its default; multi-selects start pre-checked. Print
   its `announcements` verbatim and its `warnings` as a gap list.
 - **A diff prints before every write** (one line per changed key, old to new, derived keys named), and
   **apply is a separate consent** taken after it.
 - **Cancel is always available and writes nothing.** Every refusal pairs `Error:` with `Fix:`.
-- **A locked discussion stops every write.** Before any write run `hex.py status --json`. When
+- **A locked discussion stops every write.** Before any write run `hex status --json`. When
   `edit_lock.locked` is true, name the paths in `edit_lock.by`, write nothing, and keep auditing and
   reporting: a live discussion is another session's work and a write here would overwrite its context.
 - **Client settings files are never written by this skill**, because a permission rule changes what an
@@ -74,12 +74,12 @@ The non-interactive twin answers the same questions without prompting; see [Argu
 Run the preflight calls, then the checklist in [`references/audit.md`](references/audit.md) against the
 project-context file(s) and the docs they point to:
 
-- `hex.py status --json`: homes (each with `source` `pointer` or `default`), `edit_lock`, plans,
+- `hex status --json`: homes (each with `source` `pointer` or `default`), `edit_lock`, plans,
   discussions, goals, and `homes.federation_lead`. `hex-init` is exempt from the satellite halt: it
   audits the back-pointer slugs of a satellite instead of stopping.
-- `hex.py config resolve --json` and `hex.py config check --json`: the current config, its `warnings` and
+- `hex config resolve --json` and `hex config check --json`: the current config, its `warnings` and
   the `errors` and `warnings` items of the block and of every workflow fork.
-- `hex.py doctor --json`: show every check. For `ignore-local`, `ignore-versioned` and `pointers`, offer
+- `hex doctor --json`: show every check. For `ignore-local`, `ignore-versioned` and `pointers`, offer
   the fix named under the same heading in `audit.md`. For `allow-rule`, offer `doctor --fix`: it writes
   `would_write.allow_rule` into `would_write.files` and copies the workflow driver, and nothing else. For
   `unattended`, tell the user the `missing_permissions` rules to add by hand; `/hex-loop` offers them per run.
@@ -195,7 +195,7 @@ two argument strings of [`config.md`'s](../hex-core/references/config.md#key-voc
 existing project gains the line only when its owner accepts this diff.
 
 Print the assembled block as one diff against the current state, with the Step 4 agent definitions in
-the same diff, gated by the wizard's apply consent. On consent, write both. After the write run `hex.py
+the same diff, gated by the wizard's apply consent. On consent, write both. After the write run `hex
 config check --json`: a new `error` is a defect in this write, so report it and offer the fix. On decline,
 leave `Preferences` as it is and list it as still-missing in the summary. An unconfigured project writes
 nothing: empty is normal and the shipped defaults apply.
@@ -226,7 +226,7 @@ file. It points only and does not copy from `hex.md`, because a copy drifts. On 
 
 Three short lists: what was audited (pass or gap per item), what was written and where (file and
 section), what was proposed but skipped (declined, or not applicable). Deprecated keys the block still
-carries are listed here. Then run `hex.py handoff --mode hex-init --json` and print its three `lines`
+carries are listed here. Then run `hex handoff --mode hex-init --json` and print its three `lines`
 verbatim after the summary.
 
 ## Workflow forks (`/hex-init workflows`)
@@ -247,7 +247,7 @@ flow creates and tracks the files, asking through the wizard.
    narrowed `Roles` cell (dropping `reviewer:security` from a kept review phase) must show here: it is
    the human's one look before the fork is wired in, and the consent backstop for the security-reviewer
    invariant. Take the apply consent, write the `workflows.<skill>.<tier>` pointer into the block, then
-   run `hex.py config check --json` and report the fork's `workflow-1` to `workflow-7` items.
+   run `hex config check --json` and report the fork's `workflow-1` to `workflow-7` items.
 5. **Drift on re-audit.** A stamped version older than the installed one is reported with the drift
    block of `audit.md`, showing what changed in the shipped tier file. The fork is not merged and not
    rewritten, because it is the project's file.

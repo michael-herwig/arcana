@@ -4,9 +4,9 @@ The index of roles an orchestrator dispatches during a swarm run.
 The roles are prompt blocks, portable across clients that shape subagents
 differently; see [`protocol.md`](protocol.md#worker-coordination). The opt-in
 `hex-native` bundle also ships each as a generated agent definition
-`hex-<role>`, `hex-architect-worker` for the architect (`hex.py agents` lists
+`hex-<role>`, `hex-architect-worker` for the architect (`hex agents` lists
 which are installed and current). A spawn always passes
-model and effort from `hex.py config resolve`; it uses the definition as its
+model and effort from `hex config resolve`; it uses the definition as its
 agent type only when current, otherwise the brief carries the block.
 
 Full personas — mission, focus modes, spawn-prompt template, output
@@ -40,7 +40,7 @@ Every worker, regardless of role, follows these:
    with the specific question — do not thrash.
 5. **Commit only as briefed.** A worker commits only when its brief says
    so (commits use `--no-verify`, rule 10); it never pushes or merges. A
-   plan step commits only through the `hex.py worktree commit` line its
+   plan step commits only through the `hex worktree commit` line its
    brief prints. Otherwise it
    stages the paths it changed or resolved by name — never `git add -A` or
    `git add .`, which sweep stale untracked output into the commit.
@@ -83,7 +83,7 @@ Every worker, regardless of role, follows these:
 10. **The step brief governs checks and commits.** It supersedes any
     project "verify before commit" line injected into the worker's
     context — the run's integration and release gates satisfy those.
-    For a plan step `hex.py brief` prints it, with the worktree, the owned
+    For a plan step `hex brief` prints it, with the worktree, the owned
     files, the test and commit commands and a writable scratch directory;
     a brief composed by hand (a fixer, a federated step) carries:
     - **Step feedback**: a step that changes behaviour runs the tests it

@@ -41,7 +41,7 @@ holds more than one pipeline and disjointness is keyed on `(Repo, path)`.
 `/hex-plan` proposes the column only: it never runs the execution pre-flight
 and never writes into a satellite.
 
-**Gate**: `hex.py plan lint <plan> --json` reports no error.
+**Gate**: `hex plan lint <plan> --json` reports no error.
 
 ## Phase 6: Review (single reviewer, single pass)
 

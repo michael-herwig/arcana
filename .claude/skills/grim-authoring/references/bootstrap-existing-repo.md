@@ -14,12 +14,17 @@ Contents: [Inventory](#inventory) · [Fix Names](#fix-names) ·
 ## Inventory
 
 Classify every artifact by the same shape rules `grim build` uses to
-infer kind ([The Five Kinds][five-kinds]):
+infer kind ([The Seven Kinds][seven-kinds]):
 
-- A directory containing `SKILL.md` is a **skill**, whichever parent
-  hosts it — the agentskills.io convention (`skills/<name>/SKILL.md`) and
-  a Claude-specific project layout (`.claude/skills/<name>/SKILL.md`) are
-  both directory-with-index shape, so grim infers identically either way.
+- A directory containing `hook.toml` and no `SKILL.md` is a **hook**. The
+  skill arm is checked **first**, so a directory carrying both `hook.toml`
+  and `SKILL.md` classifies as a skill — pass `--kind hook` to build it as
+  a hook.
+- A directory containing `SKILL.md` is a **skill**,
+  whichever parent hosts it — the agentskills.io convention
+  (`skills/<name>/SKILL.md`) and a Claude-specific project layout
+  (`.claude/skills/<name>/SKILL.md`) are both directory-with-index shape,
+  so grim infers identically either way.
 - A bare top-level `.md` file is **rule**-shaped by default.
 - Anything meant as an **agent** — a system prompt a client delegates
   to — needs `--kind agent` on every build/release call. A bare `.md` is
@@ -47,7 +52,10 @@ different place per kind — skills and agents inside the frontmatter
 `metadata` map, rules at the top level of frontmatter. Backfill [the
 default six](release-checklist.md#metadata-defaults) on every artifact, or
 declare the shared ones once in the manifest's `[metadata]` table below. Get this wrong and nothing errors; the field is just never
-seen by `grim search`. See the Metadata-Location Asymmetry
+seen by `grim search`. **A hook is the one kind with no such surface**:
+`hook.toml` is strict, so a catalog key there is a hard build failure
+rather than silent loss — fold the text into `description` instead.
+See the Metadata-Location Asymmetry
 ([../SKILL.md#the-metadata-location-asymmetry][asymmetry]) for the full
 picture, and the per-kind field tables in
 [skill-spec.md](skill-spec.md#catalog-metadata),
@@ -81,6 +89,12 @@ repository = "acme/style"
 repository = "acme/reviewer"
 ```
 
+`publish.toml` also has `[mcp]`, `[hooks]`, `[settings]` and `[mods]` tables; their
+conventional source paths are `mcp/<name>.toml`, `hooks/<name>/` (a
+directory), `settings/<name>.toml` and `mods/<name>/` (a directory). Batch publish walks the kinds in a
+fixed order — skills, rules, agents, mcp, hooks, settings, mods, bundles — so
+nothing depends on the order you write them in the file.
+
 Write `repository` out verbatim on every entry rather than leaning on
 `repository_prefix` — a renamed or moved artifact then can't silently
 change its published address.
@@ -89,7 +103,8 @@ Note the **flat** paths: no `skills/` or `agents/` segment. Kind travels
 in the `com.grimoire.kind` annotation, never in the path, so a kind
 segment only partitions the namespace against a name collision across
 kinds — and if your names are unique, it just lengthens every reference
-your users type and adds a redundant node to the TUI tree. Take it only
+your users type and adds a redundant node to the TUI tree when the
+registry is browsed directly. Take it only
 when you need the partition ([Repository
 Layout](release-checklist.md#flat-layout)). `--version`
 (the CI shape), the skip-existing default, and `push_registry` are all
@@ -113,6 +128,7 @@ Iterate before your first release touches a registry:
 grim build ./skills/code-review        # per artifact, until every kind is clean
 grim build ./rules/style.md
 grim build ./agents/reviewer.md --kind agent
+grim build ./hooks/shell-guard --kind hook   # flag optional; pass it so the kind is explicit
 
 grim publish --dry-run                 # whole-manifest validation, zero pushes
 ```
@@ -143,7 +159,7 @@ flags with `grim publish --help`.
 - [Batch Publish][batch-publish] — the full `publish.toml` schema.
 - [Exit-65 Triage][exit-65-triage] — symptom → cause → fix table.
 
-[five-kinds]: ../SKILL.md#the-five-kinds
+[seven-kinds]: ../SKILL.md#the-seven-kinds
 [universal-invariants]: ../SKILL.md#universal-invariants
 [asymmetry]: ../SKILL.md#the-metadata-location-asymmetry
 [exit-65-triage]: release-checklist.md#exit-65-triage

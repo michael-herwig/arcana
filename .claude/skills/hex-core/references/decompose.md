@@ -32,7 +32,7 @@ between steps. Across pipelines: parallel, sharing only contracts.
 - **Contract wave first.** Stubs **plus contract tests** for every pipeline,
   committed once by the first chain, `wave`, which every pipeline runs after.
   A pipeline cannot commit a contract-wave file outside its own declared set
-  (`hex.py worktree commit` refuses it); a step that needs a contract changed
+  (`hex worktree commit` refuses it); a step that needs a contract changed
   returns `infeasible`, and the orchestrator re-plans.
 - **Small task = one pipeline.** No contract wave (one worktree still); one review call; the
   integration gate is the only gate before `/hex-finalize`.
@@ -50,17 +50,17 @@ between steps. Across pipelines: parallel, sharing only contracts.
   pipeline is in wave N iff every pipeline it depends on sits in an earlier
   wave and N is minimal; wave 1 = no dependencies. A pipeline becomes eligible
   the instant every pipeline in its `Depends on` has committed all its
-  steps; it branches from their tips. `hex.py next` derives the ready set,
+  steps; it branches from their tips. `hex next` derives the ready set,
   critical path first, within the width
   ([Worker coordination](protocol.md#worker-coordination) owns the width and
   the build-job budget). Merge stays serialized in a valid topological order
-  (`hex.py worktree merge-order`).
+  (`hex worktree merge-order`).
 - **The critical path** — the longest dependency chain — is identified and
   marked; it bounds wall-clock time no matter how wide the waves are.
 - **Under-parallelization is justified, never silent**: fewer parallel
   pipelines than file-disjointness allows carries a one-line justification in
   the plan's Parallelization section.
-- **Progress surface.** Live state comes from `hex.py next`: steps left,
+- **Progress surface.** Live state comes from `hex next`: steps left,
   the ready batch, complete, merged, failed and stranded chains. Surface only,
   never speculative re-execution.
 - **Run history is git's.** Each step is a commit with a `Hex-Step:` trailer

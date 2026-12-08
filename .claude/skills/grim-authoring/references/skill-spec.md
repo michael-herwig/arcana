@@ -12,9 +12,13 @@ Contents: [Directory Shape](#directory-shape) · [Frontmatter](#frontmatter) ·
 
 A skill is a directory whose entrypoint is `SKILL.md`. Everything else in
 the tree (scripts, templates, references) packs into one tar layer and
-installs **verbatim**. Only `SKILL.md` itself is ever re-rendered per
-client, and only when its `metadata` map carries vendor-namespaced keys —
-a plain skill installs byte-identical to what you published.
+installs **verbatim**, except files a `.grimignore` at the directory root
+excludes — a built-in default list already keeps `__pycache__/`, `.venv/`,
+`node_modules/`, and similar runtime junk out of the pack and out of
+`grim status` drift detection; `.grimignore` extends it (a `!pattern` line re-includes a default), and
+`SKILL.md` itself is never ignorable. Only `SKILL.md` is ever re-rendered
+per client, and only when its `metadata` map carries vendor-namespaced
+keys — a plain skill installs byte-identical to what you published.
 
 The directory name is the skill's identity: `name` in frontmatter must
 equal it exactly, subject to the universal name rules.
@@ -31,8 +35,8 @@ round-trip, never rejected.
 | `name` | yes | Must equal the directory name |
 | `description` | yes | Non-empty, ≤ 1024 chars; what it does + when to use it |
 | `license` | no | SPDX-style id (e.g. `Apache-2.0`); becomes the OCI license annotation |
-| `compatibility` | no | Free-text environment hint (e.g. `grim>=0.4`); published as the `com.grimoire.compatibility` annotation |
-| `allowed-tools` | no | Comma-separated tool allowlist |
+| `compatibility` | no | Free-text environment hint (e.g. `grim>=0.4`), at most 500 characters per the spec — grim warns (never fails) on an empty or oversized value; published as the `com.grimoire.compatibility` annotation |
+| `allowed-tools` | no | Space-separated list of pre-approved tools; experimental, support varies by client |
 | `metadata` | no | String→string map: catalog keys + vendor extensions |
 
 All `metadata` values are strings — quote anything that YAML would
@@ -92,8 +96,10 @@ cost: `README.md` (human-facing readme) and `logo.png`/`logo.svg` (a
 catalog/gallery icon). They are ordinary tree files — no frontmatter, no
 schema meaning — that catalog UIs look for by convention and consumers
 can pull with `grim fetch <ref> --path README.md`
-([well-known assets][well-known]). For a readme at the *repository*
-level (uniform across every kind, not installed with the tree), publish
+([well-known assets][well-known]). They ship with the package; a
+`<name>.README.md` or `<name>.png` *beside* the skill directory feeds the
+catalog description instead and is never packed. For a readme at the
+*repository* level (uniform across every kind, not installed with the tree), publish
 a description companion instead — see
 [release-checklist.md](release-checklist.md#description-companion).
 
@@ -154,6 +160,7 @@ All hard errors exit 65 (DataError) at `grim build` / `grim release`.
 | Malformed YAML; `name` or `description` absent | Hard error — frontmatter parse |
 | Frontmatter `name` ≠ directory name | Hard error — name mismatch |
 | Directory name violates the name charset | Hard error — invalid name |
+| A `.claude-plugin` entry at the skill root (any case; grim 0.17.0 and later) | Hard error, reason `skill-plugin-manifest`, also at install. Ship client-loaded code as a `mod`, the plugin through a marketplace, or list the entry in `.grimignore`. Upgrade note: `https://grimoire.rs/upgrading.html#skill-plugin-manifest` |
 | `description` empty/whitespace or > 1024 chars | Hard error — rejected at parse |
 | `metadata.repository` not `https://` | Hard error — invalid repository URL |
 | `keywords` written as a YAML list | Not accepted — must be one comma string |

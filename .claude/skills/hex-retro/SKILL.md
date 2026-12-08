@@ -15,8 +15,9 @@ user-invocable: true
 `hex-retro` turns recorded friction (inbox entries plus cost and error
 signals mined from session transcripts) into a committed **ledger** of
 findings and one **report** of proposed edits to skills, rules and project
-context. The model clusters and drafts. [`scripts/retro.py`](scripts/retro.py)
-does every path check, count and ledger write, and its module docstring owns
+context. The model clusters and drafts. `hex retro`, a verb of the spine
+([`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine)),
+does every path check, count and ledger write, and `hex retro --help` owns
 the mechanics this file links. It has no tiers, spawns nothing and has one
 gate: a single structured question where it would apply a local edit
 ([`protocol.md` § The meta-plan approval gate](../hex-core/references/protocol.md#the-meta-plan-approval-gate)
@@ -33,10 +34,10 @@ bounded per
 
 Shared contracts: [`protocol.md`](../hex-core/references/protocol.md),
 [`memory.md`](../hex-core/references/memory.md). Every call is
-`python3 <skill dir>/scripts/retro.py <sub>`, `<sub>` one of `where | read |
+`hex retro <sub>`, `<sub>` one of `where | read |
 mine [--transcripts <dir>] | fold <decisions.json> [--wall-min N] | import
-<entries.json> | route <proposals.json> | selftest`. Exit 0 is ok, 1 a
-selftest failure, 2 invalid input (nothing written), 3 environment; the
+<entries.json> | route <proposals.json>`. Exit 0 is ok, 2 invalid input
+(nothing written), 3 environment; the
 [Errors](#errors) table maps them.
 
 ## Caps and halts
@@ -63,7 +64,7 @@ selftest failure, 2 invalid input (nothing written), 3 environment; the
   decline.
 - Retro does not commit: the loop session commits its edits, and interactive
   edits stay in the working tree.
-- Write surface: inbox, ledger and entry publishing through `retro.py`; the
+- Write surface: inbox, ledger and entry publishing through `hex retro`; the
   report; `hex.md › Memory` candidate lines; applied proposals. Anything else
   (a path outside the repo, a grant, `hex.md › Preferences`, `.gitignore`)
   needs the human's ask.
@@ -83,13 +84,13 @@ exclusive ([Errors](#errors) (f)); anything else is (j).
 
 ## Flow
 
-1. Preflight: no `python3` on the host is (a). Else run `retro.py where`, which resolves and checks the homes and the interpreter (exit 3 is (a), (b), (c), (h) or (k) by its `Error:` line; script absent is (h)).
+1. Preflight: no `ocx` on the host is (a). Else run `hex retro where`, which resolves and checks the homes (exit 3 is (b), (c), (h) or (k) by its `Error:` line; any other result from ocx is (a)).
 2. Import, only with `--import`: [Import](#import).
-3. Mine: `retro.py mine`; each `degraded` item becomes one `Degraded: objective channel — <item>` line.
-4. Read: `retro.py read` returns valid entries plus the skipped count and reasons.
+3. Mine: `hex retro mine`; each `degraded` item becomes one `Degraded: objective channel — <item>` line.
+4. Read: `hex retro read` returns valid entries plus the skipped count and reasons.
 5. Cluster: per entry, match an existing ledger row first (its `title` and the tells of its entries). Else create a row (`id` = `<artifact>-<topic>` slug, `owner` = who acts on the finding: the maintainer of a local source, or `upstream <name>` for an upstream artifact). Else ignore the entry with a reason, as for a trajectory cost that is normal work. Resolve `scope: unknown` by the [Entry](#entry) discriminator.
-6. Fold: write the [fold decisions](#ledger) to a scratch file, then `retro.py fold <file> [--wall-min N]`. Loop mode: N = minutes since the goal file's first commit, omitted while it is uncommitted. Interactive: the miner's `span_min` when > 0. On exit 2 (here or in step 8) fix the scratch file once from the `Error:` line and re-run; a second refusal is (g).
-7. Propose: draft proposals per [Report](#report), prunes included, for every due row (`folded_at` later than the newest existing report's `as of`; every row when no report exists), plus every `reopened`, big and `overdue` row, due or not. Write each proposal's `id`, `targets` and changed `lines` to a scratch file and run `retro.py route`; a refusal (exit 2) is fixed once, then (l).
+6. Fold: write the [fold decisions](#ledger) to a scratch file, then `hex retro fold <file> [--wall-min N]`. Loop mode: N = minutes since the goal file's first commit, omitted while it is uncommitted. Interactive: the miner's `span_min` when > 0. On exit 2 (here or in step 8) fix the scratch file once from the `Error:` line and re-run; a second refusal is (g).
+7. Propose: draft proposals per [Report](#report), prunes included, for every due row (`folded_at` later than the newest existing report's `as of`; every row when no report exists), plus every `reopened`, big and `overdue` row, due or not. Write each proposal's `id`, `targets` and changed `lines` to a scratch file and run `hex retro route`; a refusal (exit 2) is fixed once, then (l).
 8. Gate: apply per [Routing and gate](#routing-and-gate), replaying before each edit is accepted. Then fold the status ops: `fixed` for applied proposals, `deferred` for deferred and `in-loop` ones (kept for the next run), `fixed` for trailer-named rows ([Commits](#routing-and-gate)), and a `set` op giving `owner`, `due` or `expires` to an old row this run proposed on.
 9. Write the report per [Report](#report), including one `Expired:` line per id in the `expired` list of any fold this run made. Append the candidate lines. Print the handoff block ([`protocol.md` § Handoff contract](../hex-core/references/protocol.md#handoff-contract)): report path, rows touched, big rows, every `Degraded:` and `Warning:` line, the import `retire` line, `In-loop: P-<n>[, …] — /hex-plan <report path>` when any proposal routed `in-loop`, and `Next: /hex-loop <report>` when § Deferred is non-empty.
 
@@ -104,8 +105,8 @@ folded rows by `folded_at`, so nothing is lost or double counted.
 
 ## Entry
 
-The single home of the entry contract; `retro.py capture` writes one entry
-from flags (see its docstring).
+The single home of the entry contract; `hex retro capture` writes one entry
+from flags (see `hex retro capture --help`).
 
 One JSON object, UTF-8, ≤ 16 KiB. Unknown keys are ignored.
 
@@ -135,7 +136,7 @@ entry is not trusted.
 renames it to `<name>`, = `<YYYYMMDDTHHMMSSZ>-<8 random hex>.json`. It takes no
 lock and leaves every other entry alone. The inbox lives in the main checkout
 (the first `git worktree list` entry), so entries survive worktree removal;
-`retro.py where` resolves and checks every home. `retro.py`'s own entries
+`hex retro where` resolves and checks every home. `hex retro`'s own entries
 take deterministic names `<ts>-<sha256(key)[:8]>.json`. Readers read only
 top-level regular `*.json` files not starting with `.`.
 
@@ -145,7 +146,7 @@ a reason, not fatal; `fold` moves malformed files to `inbox/rejected/`.
 ## Ledger
 
 One committed file per finding, `<ledger>/<id>.json`, written only by
-`retro.py fold`. Statuses: `open`, `deferred`, `fixed`, `reopened`,
+`hex retro fold`. Statuses: `open`, `deferred`, `fixed`, `reopened`,
 `expired`. Reopen (an occurrence after the fix, from a version the fix did
 not ship in) and expiry are mechanical, not status ops. Every row carries
 an `owner`, a `due` date and an `expires` date; fold defaults the dates from
@@ -154,8 +155,8 @@ without them, and the report shows `unset`, not an invented value. An
 occurrence between a fix and its reinstall can falsely reopen
 a row: mark it fixed again. A row is big when `cost_min` ≥
 `bar-cost-fraction` × the `--wall-min` value, or when `occurrences` ≥
-`bar-occurrences` and `folds` ≥ `bar-folds`. The
-[docstring](scripts/retro.py) owns the fields and rules.
+`bar-occurrences` and `folds` ≥ `bar-folds`.
+`hex retro fold --help` owns the fields and rules.
 
 **Fold decisions** (every key but `v` optional; ids `^[a-z0-9][a-z0-9-]{2,79}$`,
 `.`, `_` and any other character mapped to `-`; `file` a bare basename;
@@ -223,12 +224,12 @@ a paste-ready draft in the report. On a public tracker, leave the consuming
 repository's internal names out. Without a `repository`, the draft stays in
 the report with `Tracker: unknown`.
 
-**Route.** Run `retro.py route` with `{"v": 1, "mode": "interactive|loop",
+**Route.** Run `hex retro route` with `{"v": 1, "mode": "interactive|loop",
 "sources": [<repo-relative dirs of path-sourced skills and rules>],
 "proposals": [{"id", "targets", "lines"}]}`; upstream proposals are not passed.
 A `hex.md › Preferences` target is passed as `<hex.md path>#preferences`.
 It prints a `route` per proposal and a `brief`. The protected files and
-directories (gate text, gate code, eval cases) live in the script, not here.
+directories (gate text, gate code, eval cases) live in `hex retro route`, not here.
 
 | `route` | Outcome |
 |---|---|
@@ -294,7 +295,7 @@ block becomes one entry:
   without that label.
 
 The model writes the entries to a scratch file
-`{"v": 1, "entries": [{"key": "", "entry": {}}]}`, and `retro.py import <file>`
+`{"v": 1, "entries": [{"key": "", "entry": {}}]}`, and `hex retro import <file>`
 validates each against [Entry](#entry) and publishes it under a deterministic
 name. Re-import writes nothing for an entry whose `-<sha8(key)>.json` suffix
 is already in `inbox/`, `inbox/consumed/` or any ledger row, so a moved `ts`
@@ -308,17 +309,17 @@ Each is one `Error:` plus one `Fix:`; nothing is written and the inbox is untouc
 
 | Case | `Error:` | `Fix:` |
 |---|---|---|
-| (a) no `python3`, or one below 3.11 | the script's `Error:` line, verbatim | run `retro.py` with any Python 3.11+, then re-run /hex-retro |
-| (b) not a git work tree | the script's `Error:` line, verbatim | run /hex-retro from the project checkout |
-| (c) home unsafe | the script's `Error:` line, verbatim | point the Pointers `Retro:` row at a plain in-repo directory such as `.agents/retro/` |
+| (a) no `ocx`, or the spine call failed | the matching two lines of [`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine), verbatim | follow that `Fix:` line, then re-run /hex-retro |
+| (b) not a git work tree | the `Error:` line of `hex retro`, verbatim | run /hex-retro from the project checkout |
+| (c) home unsafe | the `Error:` line of `hex retro`, verbatim | point the Pointers `Retro:` row at a plain in-repo directory such as `.agents/retro/` |
 | (d) `--loop` target not a goal file | `Error: <path> is not a goal file` | /hex-retro --loop <goal file written by /hex-loop> |
 | (e) `--import` path missing | `Error: <path> does not exist` | pass the markdown log to import |
 | (f) both flags | `Error: --import and --loop are exclusive` | import interactively first: /hex-retro --import <path> |
 | (g) fold refused (exit 2) | `Error: fold refused: <first stderr line>` | re-run /hex-retro; inbox and ledger are unchanged |
-| (h) script or thresholds missing | `Error: hex-retro install incomplete (script missing)`, or for the table the script's `Error:` line, verbatim | grim add ghcr.io/michael-herwig/arcana/hex-retro:latest |
+| (h) thresholds missing | the `Error:` line of `hex retro`, verbatim | grim add ghcr.io/michael-herwig/arcana/hex-retro:latest |
 | (i) import source has no entries | `Error: <path> holds no entries to import` | pass a log with one `## <id> — <title>` heading per finding |
 | (j) unknown argument | `Error: unknown argument "<arg>"` | /hex-retro [--loop <goal file>] [--import <path>] |
-| (k) inbox not gitignored (a bare `<main>` has no index, so it is not (k)) | the script's `Error:` line, verbatim | restore `<inbox>/.gitignore` to `*` and untrack the inbox: `git rm -r --cached <inbox>` |
+| (k) inbox not gitignored (a bare `<main>` has no index, so it is not (k)) | the `Error:` line of `hex retro`, verbatim | restore `<inbox>/.gitignore` to `*` and untrack the inbox: `git rm -r --cached <inbox>` |
 | (l) route refused (exit 2) | `Error: route refused: <first stderr line>` | re-run /hex-retro; inbox and ledger are unchanged |
 
 Not errors: a `Degraded:` line (the run continues on self and seed entries),

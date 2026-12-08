@@ -14,10 +14,10 @@ A project's `tiers.<skill>.<tier>.counts` overrides any count below
 ## Running a phase
 
 - Run the workers of a phase at once, up to the width
-  `hex.py width --kind free --items <n> --json` returns; run the rest in
+  `hex width --kind free --items <n> --json` returns; run the rest in
   announced batches in declaration order, and hold the phase gate until the
   last batch returns. The announce block prints the planned width.
-  ([`protocol.md` § Calling the spine script](protocol.md#calling-the-spine-script)
+  ([`protocol.md` § Calling the spine](protocol.md#calling-the-spine)
   says how to call it.)
 - Roles are indexed in [`workers.md`](workers.md); model classes are in
   [`models.md`](models.md) (`researcher` and `reviewer` run `standard`,
@@ -28,7 +28,7 @@ A project's `tiers.<skill>.<tier>.counts` overrides any count below
   re-runs it at the higher tier. A tier is never upgraded silently inside a
   run.
 - Project rules, verification and artifact homes come from project context,
-  cached in `hex.md › Pointers`; the homes are in `hex.py status --json`.
+  cached in `hex.md › Pointers`; the homes are in `hex status --json`.
   Never assume a rule table.
 
 ## Discover
@@ -198,4 +198,4 @@ to `hex.md › Memory` as a note for the next `/hex-init` run, never into
 `hex.md › Memory` any research axis that mattered enough to propose as a
 Preferences hint at the next `/hex-init` run. Then emit the skill's handoff
 block, filled with the tier's lines; the run ends with the three lines
-`hex.py handoff --mode <skill> --json` returns.
+`hex handoff --mode <skill> --json` returns.

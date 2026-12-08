@@ -78,6 +78,13 @@ Alternatives considered, adoption signals, trade-offs.]
 
 ### Key Decisions
 
+<!--
+A decision that still weighs options is a `choice` of `option` containers
+(hex-core references/record-blocks.md): each option opens with an
+`Effect:` item, what changes for a user of the tool, then `Pro:`, `Con:`
+and `Cost:`.
+-->
+
 | Decision | Rationale |
 |----------|-----------|
 | [Decision 1] | [Why] |
@@ -122,6 +129,26 @@ pipeline and test. -->
 |---|---|---|---|
 | S-001 | [user action] | [observable result] | [what happens on failure] |
 
+## Interface changes
+
+<!--
+Every plan keeps this section. Authoring rules and examples: hex-core
+references/record-blocks.md. For each changed surface (a CLI call, a
+config key, a wire message, a file format, an exit code) write one
+`interface-change` block with `pseudo` examples and `planned` evidence
+tied to the step that writes the test (`step=`), and add a step "write the
+black-box test" for each interface change that has none. /hex-execute
+upgrades a `pseudo` example to `executed` for the steps it finishes.
+With no interface change, keep the sentence and the one `not-verified`
+block below.
+-->
+
+No interface change.
+
+:::not-verified{#nv-1}
+- [What no step covers yet, or "No interface change to verify."]
+:::
+
 ## Parallelization
 
 <!--
@@ -159,6 +186,8 @@ visual index and may be dropped by renderers.
 
 ```mermaid
 graph TD
+    accTitle: Pipeline waves
+    accDescr: [Which pipelines run in parallel and which wait]
     subgraph W1["Wave 1 — parallel"]
         P1[P1]
         P2[P2]

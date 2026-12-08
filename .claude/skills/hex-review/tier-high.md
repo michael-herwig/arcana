@@ -14,7 +14,7 @@ after `Finder skipped: <reason>`), run every phase below.
 
 ## Phase 1: Discover (inline, no worker)
 
-Run `hex.py review gates`. Map the changed paths to areas by the project's own
+Run `hex review gates`. Map the changed paths to areas by the project's own
 boundaries (`hex.md › Pointers`) and read the quality rules of every touched
 area and language directly.
 
@@ -56,7 +56,7 @@ Launch in one batch; a perspective fires only on its trigger, or when a
 - the **adversary**, last in the batch; it takes no worker slot and is
   triaged in Phase 5.
 
-Peak concurrency is up to 4 Stage 2 seats, within the width `hex.py width`
+Peak concurrency is up to 4 Stage 2 seats, within the width `hex width`
 returns; a lower width batches them
 ([`protocol.md`](../hex-core/references/protocol.md#worker-coordination)).
 
@@ -81,7 +81,7 @@ findings skip RCA at this tier.
 
 The adversary was launched in the batch of Phase 3 (or the finder batch);
 this phase triages its return 4-way: actionable, deferred, stated-convention
-(`hex.py review ledger --drop`), trivia (`--drop`). A pass that produced no
+(`hex review ledger --drop`), trivia (`--drop`). A pass that produced no
 review is the
 [graceful skip](../hex-core/references/adversary.md#graceful-skip).
 
@@ -89,7 +89,7 @@ review is the
 
 ## Phase 6: Verdict & Output
 
-`hex.py review verdict`, then the report of
+`hex review verdict`, then the report of
 [`SKILL.md`](SKILL.md#the-review-report): panel path `### Stage 1 —
 Correctness` (spec compliance, test coverage) and `### Stage 2 — Quality /
 Security / Performance / Documentation` (only fired perspectives); finder path

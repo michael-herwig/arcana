@@ -33,7 +33,7 @@ One pipeline of one step, filled from the template: the one expected file, no
 contract wave, no marks. The Status block carries `Tier: low` and
 `- Tier-grammar: 5` ([`SKILL.md`](SKILL.md#the-plan-artifact)).
 
-**Gate**: `hex.py plan lint <plan> --json` reports no error.
+**Gate**: `hex plan lint <plan> --json` reports no error.
 
 ## Phase 6: Review (inline self-check)
 

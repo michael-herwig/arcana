@@ -5,9 +5,9 @@ A topic file of the hex swarm protocol; the spine is
 
 ## Pipeline worktree mechanics
 
-The spine owns these mechanics: `hex.py worktree add | commit | merge-order |
-reap`, `hex.py brief` and `hex.py next` (each module docstring is the
-contract). This section names what they hold, so a reader need not open the
+The spine owns these mechanics: `hex worktree add | commit | merge-order |
+reap`, `hex brief` and `hex next` (`hex worktree --help`, `hex brief --help` and
+`hex next --help` are the contract). This section names what they hold, so a reader need not open the
 code; the federated hand path below still runs them by hand.
 
 - **One feature branch per plan**: the plan's recorded `- Feature-branch:`

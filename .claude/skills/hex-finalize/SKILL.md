@@ -26,14 +26,16 @@ This is the one hex command that writes to a remote. Every rule it obeys is
 in [`finalize.md`](../hex-core/references/finalize.md); this file carries the
 flow.
 
-Mechanics run on the spine script. Call it as
-[`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script)
-says; this file writes calls as `hex.py <command> --json`. If `hex-core` is
+Mechanics run on the spine. Call it as
+[`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine)
+says; this file writes calls as `hex <command> --json`. If `hex-core` is
 not installed: `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
 Shared contracts: [`protocol.md`](../hex-core/references/protocol.md),
 [`memory.md`](../hex-core/references/memory.md),
 [`finalize.md`](../hex-core/references/finalize.md),
 [`forge.md`](../hex-core/references/forge.md).
+The pull-request body projects the review record
+([`record-blocks.md`](../hex-core/references/record-blocks.md#the-review-record)).
 
 ## Caps and halts
 
@@ -62,7 +64,7 @@ Shared contracts: [`protocol.md`](../hex-core/references/protocol.md),
 
 ## Re-entry and pre-flight
 
-Run `hex.py finalize route --json` first.
+Run `hex finalize route --json` first.
 
 - `start: PREFLIGHT`: run forward through pre-flight and the gate.
 - `start: RESUME_PUBLISHED`: the rewrite is already on the remote. Rewrite
@@ -79,10 +81,10 @@ Run `hex.py finalize route --json` first.
 The session-local gate-passed flag is keyed on (branch, pushed SHA) and
 passed as `--gate-passed <sha>`. Losing it fails toward the gate. A lease
 rejection is not a re-entry event: report and stop. After the push,
-`hex.py finalize route --gate-passed <pushed sha> --json` gives the next
+`hex finalize route --gate-passed <pushed sha> --json` gives the next
 remote step.
 
-Then run `hex.py finalize preflight [--target <target>] --json`. It resolves
+Then run `hex finalize preflight [--target <target>] --json`. It resolves
 the forge rung, the branch and target by precedence (argument, the open PR's
 base field, the trunk), fetches both refs, pins the lease and runs the six
 halts in order. On `ok: false` print `halt.error` and `halt.fix` and go to the
@@ -104,7 +106,7 @@ divergence.
 
 - **Resolver A, authoritative-only:** target branch, merge strategy, release
   workflow list, the `Full suite:` row, and the enforcement reads. Get the
-  forge reads from `hex.py finalize forge --reads --json`: `pr`, required
+  forge reads from `hex finalize forge --reads --json`: `pr`, required
   checks, merge strategy, protection, each `known` or `unknown`.
 - **Resolver B, narrowable:** the two series-shape axes, message format,
   sign-off and signing, and the agent-contribution policy. Checked-in text may
@@ -150,17 +152,17 @@ squashed by the merge button.
 
 Steps, in order:
 
-1. `hex.py finalize arm --target <target> --json`, before the first history-changing
+1. `hex finalize arm --target <target> --json`, before the first history-changing
    operation. On a halt print its Error and Fix and stop. It prints `onto`, the fetched
    target, and `merge_base`, the merge base of `onto` and the branch. Both are the
    recompose base. A local branch name is never the base, since a local `main` can lag
    the fetched target; a null `onto` means pre-flight did not fetch it: stop.
-2. `hex.py finalize recompose rebase --onto <onto> --merge-base <merge_base> --json`,
+2. `hex finalize recompose rebase --onto <onto> --merge-base <merge_base> --json`,
    both values from step 1's output and from nothing else. Halt `conflict` lists the paths.
-3. `hex.py finalize recompose reset --onto <onto> --json`. The diff is
+3. `hex finalize recompose reset --onto <onto> --json`. The diff is
    now one staged tree; a re-run rebuilds from it instead of stacking one
    recomposition on another.
-4. Build the series with `hex.py finalize git --json -- add ...` and
+4. Build the series with `hex finalize git --json -- add ...` and
    `commit ...`, applying the requirements below per commit. Every mutation
    of the branch while armed goes through `finalize git`.
 5. Check the series (below).
@@ -183,7 +185,7 @@ Steps, in order:
   agent-written messages only as the policy allows.
 
 **Series checks.** Run
-`hex.py finalize verify-series --target <target_sha> --tree <tree of the last green run> --json`.
+`hex finalize verify-series --target <target_sha> --tree <tree of the last green run> --json`.
 Any failed non-warning check halts before the gate; its results show at the
 gate. It covers the tree, the diff, authors (every original author present;
 the recomposer, `git config user.name` and `user.email`, may be added), no
@@ -247,11 +249,11 @@ makes that attestation permanent and public. A worked rendering:
 ## Remote
 
 Only after a `yes`, or under C-805a only the acts its pasted text names. Argv
-per act comes from `hex.py finalize forge --json` (`commands`); the act-to-key
+per act comes from `hex finalize forge --json` (`commands`); the act-to-key
 map is [`forge.md` § Forge writes](../hex-core/references/forge.md#forge-writes).
 
 1. **Force-push the branch**:
-   `hex.py finalize git --json -- push --force-with-lease=<branch>:<pin> <remote> <sha>:refs/heads/<branch>`.
+   `hex finalize git --json -- push --force-with-lease=<branch>:<pin> <remote> <sha>:refs/heads/<branch>`.
    `<pin>` is `pin` from pre-flight; when `remote_branch` is `absent` it is
    empty (`<branch>:`), git's form for "must not exist yet".
    Every rejection is a hard stop: report both SHAs and the backup ref; no
@@ -277,7 +279,7 @@ triggered under the same bound and ceiling; a red one is reported
 prominently, not undone. An empty documented workflow set does not block
 the flip, but the handoff says no remote gate exists.
 
-Run `hex.py finalize inert --json` on every terminal outcome: success, gate
+Run `hex finalize inert --json` on every terminal outcome: success, gate
 decline, and any halt after the rewrite. A flip held for the `Full suite:`
 job keeps the ref armed.
 
@@ -306,7 +308,7 @@ Append one line to the plan's existing terminal Status block
 at its terminal review state gets no append; say so in a line of its own:
 `Plan: <path> is at State: <state>, not done — no quality status appended`.
 
-End with the three `lines` from `hex.py handoff --mode hex-finalize --json`,
+End with the three `lines` from `hex handoff --mode hex-finalize --json`,
 printed verbatim after the block.
 
 $ARGUMENTS

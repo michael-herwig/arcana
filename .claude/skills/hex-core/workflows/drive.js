@@ -1,13 +1,13 @@
 export const meta = {
   name: 'hex-drive',
   description: 'hex: run the remaining steps of an approved plan, one fresh agent per step',
-  whenToUse: 'Launched by /hex-execute with the object `hex.py next <plan> --driver --json` prints as args',
+  whenToUse: 'Launched by /hex-execute with the object `hex next <plan> --driver --json` prints as args',
   phases: [{ title: 'Steps', detail: 'chains in parallel up to the width, steps in order, retry ladder' }],
 }
 
-// The executor holds no truth. Every step agent runs `hex.py brief`, which checks the step's
+// The executor holds no truth. Every step agent runs `hex brief`, which checks the step's
 // preconditions from git and prints the brief; the agent commits through the spine. After the run
-// the orchestrator calls `hex.py next` and trusts git, not this script's return value.
+// the orchestrator calls `hex next` and trusts git, not this script's return value.
 
 const LADDER = ['light', 'standard', 'standard-high', 'deep']
 const RESULT = {
@@ -23,7 +23,7 @@ const RESULT = {
 const a = args || {}
 if (typeof a.plan !== 'string' || !Array.isArray(a.chains) || typeof a.briefs !== 'object' || !a.briefs ||
     !a.chains.every((c) => Array.isArray(c.steps) && c.steps.every((s) => typeof a.briefs[s] === 'string'))) {
-  return { ok: false, error: 'args must be the object `hex.py next <plan> --driver --json` prints' }
+  return { ok: false, error: 'args must be the object `hex next <plan> --driver --json` prints' }
 }
 const classes = a.classes || {}
 const chains = {}

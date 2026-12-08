@@ -14,7 +14,7 @@ below, and the report prints `### Findings`. Without one (or after
 
 ## Phase 1: Discover (inline, no worker)
 
-Run `hex.py review gates`. Match the changed paths against the project's own
+Run `hex review gates`. Match the changed paths against the project's own
 area boundaries (`hex.md › Pointers`,
 [`memory.md`](../hex-core/references/memory.md#the-three-sections)) and read
 that area's quality rules directly.
@@ -54,7 +54,7 @@ Phase 2 ([`SKILL.md`](SKILL.md#the-review-call), step 3). A skip is the
 
 ## Phase 6: Verdict & Output
 
-`hex.py review verdict`, then the report of
+`hex review verdict`, then the report of
 [`SKILL.md`](SKILL.md#the-review-report) with `### Stage 1 - Correctness`
 (or `### Findings`), `### Convergence` and `### Fold-Back` for a plan
 target, `### Cross-Model Adversarial` and `### Deferred Findings`. No Stage 2

@@ -56,7 +56,7 @@ restated here.
   pre-flight and never writes into a satellite. Without the bullets: no
   offer, no column.
 
-**Gate**: `hex.py plan lint <plan> --json` reports no error, and the
+**Gate**: `hex plan lint <plan> --json` reports no error, and the
 Parallelization section shows the widest wave structure the contracts permit.
 
 ## Phase 6: Review (one reviewer; panel only for a new one-way door)

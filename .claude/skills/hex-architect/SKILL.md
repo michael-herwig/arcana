@@ -20,15 +20,19 @@ here, not copied: [`protocol.md`](../hex-core/references/protocol.md) ·
 [`models.md`](../hex-core/references/models.md) ·
 [`memory.md`](../hex-core/references/memory.md). If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
+Every ADR option is a `choice` option with previews, a matrix for 3 or more
+criteria and an `## Interface changes` section:
+[`record-blocks.md`](../hex-core/references/record-blocks.md).
+A decision spanning more than one container needs a C4-style diagram: [`hex-diagram`](../hex-diagram/SKILL.md).
 
 State, config, widths, the dossier check and the closing block come from the
-spine script, called as
-[`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script).
-Calls below read `hex.py <command> ... --json`.
+spine, called as
+[`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine).
+Calls below read `hex <command> ... --json`.
 
 ## Caps and halts
 
-- **Satellite halt.** When `hex.py status --json` shows `homes.federation_lead`
+- **Satellite halt.** When `hex status --json` shows `homes.federation_lead`
   set, halt with the satellite text of
   [`memory.md` § Location and resolution](../hex-core/references/memory.md#location-and-resolution):
   this repo is a federation satellite and its memory is not the plan's.
@@ -51,8 +55,9 @@ Calls below read `hex.py <command> ... --json`.
 - Research is not repeated and each artifact is reviewed once.
 - **Never push; commit only when asked**, because publishing is the human's
   act (see Constraints).
-- When `python3` or `hex.py` is missing, stop and say which. There is no
-  prose fallback for what the script owns.
+- When `ocx` is missing or the spine call fails, stop and say so
+  ([`protocol.md`](../hex-core/references/protocol.md#calling-the-spine)). There
+  is no prose fallback for what the spine owns.
 
 ## Argument syntax
 
@@ -79,7 +84,7 @@ Calls below read `hex.py <command> ... --json`.
 
 ### A discussion dossier as `<decision>`
 
-When `<decision>` names a path, run `hex.py status --dossier <path> --json`
+When `<decision>` names a path, run `hex status --dossier <path> --json`
 at step 1, adding `--tier <tier>` only when the user gave one. The script
 decides whether the path engages (a readable file, inside the resolved
 discussions home, with the `State:`/`Updated:` header) and checks containment,
@@ -130,13 +135,13 @@ The outer loop every hex orchestrator shares
 
 ### 1. Parse arguments and read state
 
-Parse the tier, decision and flags. Run `hex.py status --json` (with
+Parse the tier, decision and flags. Run `hex status --json` (with
 `--dossier` when the decision is a path): `memory` is the resolved `hex.md`
 (null means shipped defaults; say that `/hex-init` can create one), `homes`
 holds every artifact home with its source (ADR conventions, the constitution
 the ADR is checked against), and `edit_lock` names a locking discussion (this
 run writes only design and research artifacts). Run
-`hex.py config resolve --json`: model classes, adversary, limits,
+`hex config resolve --json`: model classes, adversary, limits,
 perspectives, research axes of interest, `tiers` and `workflows`. Print its
 `announcements` verbatim on the gate's disclosure lines, and the
 `Error:`/`Fix:` text of its `warnings` the same way. The project's product
@@ -184,7 +189,7 @@ plain approval accepts every recommendation.
 
 Print the config with per-axis sources before loading the tier file (format:
 [`protocol.md`](../hex-core/references/protocol.md#the-meta-plan-approval-gate)).
-The planned width comes from `hex.py width --kind free --items <n> --json`.
+The planned width comes from `hex width --kind free --items <n> --json`.
 
 ```
 hex-architect
@@ -200,7 +205,7 @@ hex-architect
     reviewer: spec, quality                   (tier baseline — adversarial design panel)
   Models:    standard default; architect → deep            (models.md)
   Adversary: off                              (tier baseline)
-  Width:     3 at once                        (hex.py width --kind free)
+  Width:     3 at once                        (hex width --kind free)
   Degraded:  no — subagent spawning available
 ```
 
@@ -219,7 +224,7 @@ prompt inline, one at a time
 
 ### 6. Dispatch to the tier file
 
-When `workflows.hex-architect.<tier>` is set, run `hex.py config check --json`.
+When `workflows.hex-architect.<tier>` is set, run `hex config check --json`.
 An error item whose `path` is that fork means: use the shipped tier file and
 announce the failing check ids. Otherwise read the fork instead of the shipped
 file. In every other case read `tier-{low,medium,high,xhigh,max}.md`. Announce
@@ -303,7 +308,7 @@ contracts, the NFR coverage or the matrix.
 
 The [handoff contract](../hex-core/references/protocol.md#handoff-contract)
 applies: this block is the run's required final message. It is followed by the
-three `lines` `hex.py handoff --mode hex-architect --json` returns, printed
+three `lines` `hex handoff --mode hex-architect --json` returns, printed
 verbatim. One optional proceed question may follow.
 
 ```markdown

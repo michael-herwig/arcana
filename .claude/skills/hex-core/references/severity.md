@@ -36,19 +36,19 @@ finding above the label's floor.
 | Suggest | An optional improvement; no defect. | none — reported, but never gates the verdict |
 
 High-and-above construct: at tier `low` and `medium` the report prints no
-severity tag, though findings are still graded, because `hex.py review
+severity tag, though findings are still graded, because `hex review
 verdict` counts severities at every tier. Presence of the tag in the report is
 the signal that a run showed its grades; there is no schema-version marker.
 
 One defect, highest severity wins: when more than one perspective reports the
 same defect it is one finding at the highest severity any perspective gave
-it — no averaging. The duplicate merge is `hex.py review dedup`, and the
-tallies behind a verdict come from `hex.py review verdict`, never from prose
-([§ Calling the spine script](protocol.md#calling-the-spine-script)).
+it — no averaging. The duplicate merge is `hex review dedup`, and the
+tallies behind a verdict come from `hex review verdict`, never from prose
+([§ Calling the spine](protocol.md#calling-the-spine)).
 
 Producer-local grades fold in here: doc-reviewer keeps emitting
 Critical / Medium / Accuracy; this table is the definition of the mapping and
-`hex.py review add` applies it — Critical → High, Medium → Warn,
+`hex review add` applies it — Critical → High, Medium → Warn,
 Accuracy → Block (a doc now wrong about shipped behavior is a contract
 defect). No producer defines a fifth level.
 

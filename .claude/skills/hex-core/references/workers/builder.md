@@ -15,7 +15,7 @@ worktree. Writes code, fills stubs, refactors.
 **Tools** — may edit files, run commands (read, edit/write, run, search).
 **Model** — [`models.md`](../models.md) row `builder`.
 
-The step brief (`hex.py brief`) supplies the task, the worktree, the owned
+The step brief (`hex brief`) supplies the task, the worktree, the owned
 files, the test command, the commit command and the return schema, and
 inlines the block below as the role text. A client that renders agent
 definitions gets the same block from the generated agent file.

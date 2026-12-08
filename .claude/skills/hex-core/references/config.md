@@ -5,10 +5,10 @@ rules and the workflow-fork file format. Roles are in [`workers.md`](workers.md)
 [`models.md`](models.md); spawn precedence and the cap in [`protocol.md`](protocol.md). Read this
 file only when `hex.md › Preferences` contains a fenced `yaml` block.
 
-`hex.py config resolve --json` reads the block ([§ Calling the spine
-script](protocol.md#calling-the-spine-script)). It returns each key's value with its source
+`hex config resolve --json` reads the block ([§ Calling the
+spine](protocol.md#calling-the-spine)). It returns each key's value with its source
 (`default`, `block`, `clamped`, `legacy`) and line, `warnings` (the `Error:`/`Fix:` text and a check
-id), and `announcements` (tier shift, model rename, clamps) that the gate prints verbatim. `hex.py
+id), and `announcements` (tier shift, model rename, clamps) that the gate prints verbatim. `hex
 config check --json` lists what a hand edit must fix. A bad key degrades to its default; a run
 never aborts.
 
@@ -21,13 +21,13 @@ missing file, section or block is normal: skills suggest `/hex-init`, the only w
 ## Key vocabulary
 
 The block's first comment, `# hex config, vocabulary vN`, states the version it was written against;
-the reader implements v6. `workflows` is v2; the other top-level keys are v1.
+the reader implements v7. `workflows` is v2; the other top-level keys are v1.
 v4: the `<tier>` segment is `low | medium | high | xhigh | max`; `adversary` may be a list. A block
 written at v3 or lower is read with every tier segment one step up (`low` to `medium` ... `high` to
 `xhigh`), announced once and not rewritten (the block is user-owned). v5: the `models.*` leaves are
 the four classes. A block written at v4 or lower reads `models.fast-balanced` as `standard` and
 `models.deep-reasoning` as `deep`, announced once and not rewritten. `review` and `limits.heavy` are
-gone: unknown keys. v6 adds `finder` (`adr_0028`). Old keys are never renamed.
+gone: unknown keys. v6 adds `finder` (`adr_0028`). v7 adds `one-way-doors` (`adr_0032`). Old keys are never renamed.
 
 | Key | Type | Default | Effect |
 |---|---|---|---|
@@ -35,7 +35,8 @@ gone: unknown keys. v6 adds `finder` (`adr_0028`). Old keys are never renamed.
 | `models.overrides` | map `role[:focus]` to class | `{}` | Per-role class override at every tier. Escalation above the shipped cell is the orchestrator's, on repeated failure ([`models.md`](models.md)). |
 | `adversary` | skill name, list of names, or `none` | unset: the adversary contract's per-tier default | Names the cross-model adversary ([`adversary.md`](adversary.md#adversary-contract)). A list launches every entry at tier `max`; below `max` its order is the fallback order: the first available entry runs. It must be read-only: a write-capable delegate such as `codex:rescue` is not an adversary. The documented example is `nox-review`; without nox installed, the read-only `codex:adversarial-review` stands in. |
 | `finder` | map `skill`, `high`, `xhigh` | unset: no finder, the panel runs | Names the client's review skill as the finder of a review call ([`loop.md`](loop.md#review-calls)). `skill` is its name (Claude Code's `code-review`, as an example); `high` is the argument string for tiers `medium` and `high` (`high --max-findings all`); `xhigh` for `xhigh` and `max` (`xhigh --max-findings all`). `/hex-init` offers the line when it detects a usable finder. |
-| `limits.max-workers` | `auto` or int >= 1 | `auto` | A concurrency ceiling, not a panel size. `hex.py width` resolves `auto` from the machine and the work; an integer is its preference bound. No clamp ([`protocol.md`](protocol.md#worker-coordination)). |
+| `one-way-doors` | list of repository globs | `[]` | Public interfaces, wire formats and schemas a goal loop's decision queue classes as one-way doors. It only adds rules; `hex goal start` snapshots the set, so a mid-run edit changes nothing ([`queue.md`](queue.md#classes)). |
+| `limits.max-workers` | `auto` or int >= 1 | `auto` | A concurrency ceiling, not a panel size. `hex width` resolves `auto` from the machine and the work; an integer is its preference bound. No clamp ([`protocol.md`](protocol.md#worker-coordination)). |
 | `limits.loop-rounds` | int >= 1 | 2 | Ceiling on `--loop-rounds`. Never raises the loop's cap ([`loop.md`](loop.md#the-review-fix-loop)); a larger value clamps to it. |
 | `limits.artifact-loop-rounds` | int >= 1 | 1 | Plan and ADR loop rounds. No ceiling: the one limit a value raises ([`loop.md`](loop.md#the-review-fix-loop)). |
 | `limits.adversary-timeout` | int minutes >= 1 | 5 | Stall window for a pollable background adversary call, and only that ([`adversary.md`](adversary.md#adversary-contract)). A larger value clamps to 5. |
@@ -112,7 +113,7 @@ the block; the orchestrator applies the rest at spawn time.
    warning line. `config check` reports the static half (`config-security`); the orchestrator
    checks the run's paths. The rule guides an AI reviewer and enforces no policy, so a compliance
    obligation is not met by `perspectives`.
-6. The cap batches; the phase ceiling displaces. The cap is the width `hex.py width` returns: a
+6. The cap batches; the phase ceiling displaces. The cap is the width `hex width` returns: a
    phase above it runs in sequential batches and keeps every baseline perspective. The ceiling
    bounds what preferences add: `ceiling = max(shipped phase baseline total, width)`. Only
    preference-added spawns displace (`always` entries, `counts` above baseline). Over the ceiling:
@@ -163,7 +164,7 @@ invariants below (judgement about prose, not spine checks), is not used: dispatc
 ````markdown
 ## Preferences
 ```yaml
-# hex config, vocabulary v6. Unknown keys warn once and are ignored.
+# hex config, vocabulary v7. Unknown keys warn once and are ignored.
 models:
   light: <this harness's light model>
   standard: <this harness's standard model>

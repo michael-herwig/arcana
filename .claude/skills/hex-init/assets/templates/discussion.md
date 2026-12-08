@@ -70,7 +70,50 @@ before item status) reads as `tentative`.
 
 ## Decisions
 
-<!-- Working positions taken with the user, tagged per the item format. -->
+<!--
+Working positions taken with the user, tagged per the item format.
+
+A design question put to the owner is a `choice`, with a preview on every
+option when the options differ in a config key, file format, CLI call, wire
+message or file layout (authoring rules and examples: hex-core
+references/record-blocks.md). The example stays in this comment:
+
+::::choice[Which format does the config use?]{#config-format}
+
+:::option[TOML]{#o-toml value=toml recommended=true}
+TOML fits the other config files in this repository.
+
+- Effect: users edit one new key in the existing file.
+- Pro: comments and a typed syntax.
+- Con: one more parser in the reader path.
+- Cost: half a day.
+
+```toml {title="hex.md config"}
+[console]
+idle_rung = "wait_call"
+wait_ms = 500
+```
+:::
+
+:::option[JSON]{#o-json value=json}
+JSON needs no parser beyond the one already linked.
+
+- Effect: users edit a new file next to the old one.
+- Pro: one parser for all config.
+- Con: no comments.
+- Cost: one day.
+
+```json {title="hex.json"}
+{
+  "console": {
+    "idle_rung": "wait_call"
+  }
+}
+```
+:::
+
+::::
+-->
 
 ## Assumptions
 

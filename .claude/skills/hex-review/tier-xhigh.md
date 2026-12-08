@@ -19,7 +19,7 @@ hex seat grades, and Phases 4 and 6 still apply. Without a finder
 
 ## Phase 1: Discover (inline, no worker)
 
-Run `hex.py review gates`. Map **every** touched area, adjacent areas that a
+Run `hex review gates`. Map **every** touched area, adjacent areas that a
 cross-cutting change might affect included. Read the quality rules of each
 area and language, and any ADR, plan or research record in the artifact home
 that covers the diff's topic: a diff that contradicts a recorded decision is a
@@ -55,7 +55,7 @@ Launch in one batch, plus any role a `perspectives.always` rule adds:
 The `architect` brief carries the `architecture` checklist section, the
 `researcher` the `pitfalls` section
 ([`checklist.md`](../hex-core/references/checklist.md#composition)). Peak
-concurrency is 6; a lower `hex.py width` batches the stage, and a seat
+concurrency is 6; a lower `hex width` batches the stage, and a seat
 displaced by merge rule 6 is named in the announce block
 ([`config.md` § Merge rules](../hex-core/references/config.md#merge-rules)).
 
@@ -81,7 +81,7 @@ know one review layer was missed
 
 ## Phase 6: Verdict & Output
 
-`hex.py review verdict`, then the report of
+`hex review verdict`, then the report of
 [`SKILL.md`](SKILL.md#the-review-report). Panel path: `### Stage 1` as at
 `high`, and `### Stage 2 — Adversarial panel` with Quality, Security,
 Performance, Documentation, Architecture and SOTA / technical soundness. Then

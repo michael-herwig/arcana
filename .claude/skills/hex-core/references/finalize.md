@@ -6,10 +6,10 @@ ladder and the trust classes. `hex-finalize/SKILL.md` carries the flow and
 links here for every rule; every bundle-wide remote-rights qualifier links
 to [§ Scope](#scope). Rationale and rejected options are in `adr_0009`.
 
-The spine's `hex.py finalize <verb>` implements pre-flight, the backup ref,
+The spine's `hex finalize <verb>` implements pre-flight, the backup ref,
 re-entry routing, the recompose steps, the series checks, the forge command
 map and the validated git pass-through
-([`protocol.md` § Calling the spine script](protocol.md#calling-the-spine-script)).
+([`protocol.md` § Calling the spine](protocol.md#calling-the-spine)).
 This file keeps the rules and the judgement.
 
 ## Scope
@@ -37,7 +37,7 @@ The spine quotes every substituted argument when it prints a command. Show a
 human the command exactly as the spine returned it, because a refname may
 carry shell metacharacters. The same holds for commands you compose: every
 `<…>` placeholder in any command text (push, `backup/` and `range-diff`
-commands, halt `Fix:` lines, forge CLI calls, `hex.py finalize git -- …`
+commands, halt `Fix:` lines, forge CLI calls, `hex finalize git -- …`
 arguments) is substituted as one quoted shell argument, because a refname may
 carry `$` or `;`.
 
@@ -144,6 +144,18 @@ proceeds without asking. Bounds:
   environment with required reviewers.
 - A prompt a model composed and no human pasted is not a grant.
 
+**One-way answers to review.** When the run is a goal loop's, the gate
+disclosure and the pull-request ledger block list every `typed` answer on a
+`one_way` queue record under "One-way answers to review": id, option, and a
+quote of at most 120 characters ([`queue.md`](queue.md#answers)). The merge
+stays the human's boundary for them.
+
+**Review record.** When the branch has a review record
+([`record-blocks.md`](record-blocks.md#the-review-record)), the pull-request
+ledger block also carries its one sentence, a count line ("<n> interface
+changes, <k> breaking, <m> not verified") and its `not-verified` list, quoted
+as data. Finalize adds no evidence and runs no example.
+
 ## Force-push mechanics
 
 One form, one line:
@@ -152,7 +164,7 @@ One form, one line:
 git push --force-with-lease=<branch>:<pinned-sha> <remote> <local-sha>:refs/heads/<branch>
 ```
 
-Run it as `hex.py finalize git --json -- push --force-with-lease=<branch>:<pin>
+Run it as `hex finalize git --json -- push --force-with-lease=<branch>:<pin>
 <remote> <sha>:refs/heads/<branch>`. The spine checks the refname, the pin, a
 single explicit refspec and the forbidden flags (`--force`, an unpinned lease,
 `--all`, `--mirror`, `--tags`, `--force-if-includes`, `--delete`). The pin is
@@ -186,7 +198,7 @@ The recovery anchor and, under its armed name, the branch's lock.
   for a human.
 
 The one command that releases the lock (what the `hex-state` rule points
-here for; `hex.py finalize inert` performs it):
+here for; `hex finalize inert` performs it):
 
 ```sh
 git branch -m backup/<branch>-pre-finalize backup/<branch>-<short sha>
@@ -210,7 +222,7 @@ backstop.
 **Inputs.** None unless the documented convention names them, and no value
 sourced from checked-in text, a PR field or a commit message.
 
-**Units.** `hex.py finalize forge --json` returns the command map; acts map to
+**Units.** `hex finalize forge --json` returns the command map; acts map to
 its `commands` keys in [`forge.md` § Forge writes](forge.md#forge-writes). One
 dispatch per documented workflow on GitHub; one pipeline per SHA on GitLab,
 with the documented set mapped to its jobs. An entry with no matching job is
@@ -249,7 +261,7 @@ reported.
 
 Position is reconstructed from git and the PR, with no journal or state file.
 **No resume performs a remote act without passing the gate.** Run
-`hex.py finalize route --json` first. Its `start` is `RESUME_PUBLISHED` when
+`hex finalize route --json` first. Its `start` is `RESUME_PUBLISHED` when
 an armed ref exists and the remote tip equals the local tip, `PREFLIGHT`
 otherwise. An inert ref means a prior finalize ended, so a branch with new
 pushed commits is rebuilt, not resumed.

@@ -2,7 +2,7 @@
 
 The checklist `/hex-init` runs in Step 1, and the copy-ready blocks it proposes in Steps 2 and 6.
 Each item names what to look for, where, and what "documented" looks like. A project passes an item
-only when that concrete bar is met. Items that `hex.py doctor`, `hex.py config check` or `hex.py
+only when that concrete bar is met. Items that `hex doctor`, `hex config check` or `hex
 config resolve` decide are stubs: the call is the check, the stub keeps the fix.
 
 ## Audit items
@@ -203,21 +203,21 @@ A named file of binding decisions plans are checked against, in project context 
 
 ### Worktree path gitignored?
 
-Checked by `hex.py doctor` (`ignore-local`). Fix offered: add the worktree path (default
+Checked by `hex doctor` (`ignore-local`). Fix offered: add the worktree path (default
 `.agents/worktrees/`, or the path `hex.md › Pointers` declares) to the ignore file, as the [hex ignore
 block](#hex-ignore-block) shows, with a diff and consent. Which hex paths git ignores is
 [`memory.md` § Version control](../../hex-core/references/memory.md#version-control).
 
 ### Retro home gitignored? (conditional)
 
-Checked by `hex.py doctor` (`ignore-local`), which probes `<retro home>/inbox/` only when the retro
+Checked by `hex doctor` (`ignore-local`), which probes `<retro home>/inbox/` only when the retro
 home exists. Fix offered: add `<home>/inbox/` to the ignore file with a diff and consent. When a retro
 home is in use, record it as one `hex.md › Pointers` row, ``- Retro: `<home>`; owner /hex-retro.``;
 `/hex-retro` reads it and never writes it.
 
 ### Versioned hex homes not ignored?
 
-Checked by `hex.py doctor` (`ignore-versioned`): one `git check-ignore` probe per versioned home
+Checked by `hex doctor` (`ignore-versioned`): one `git check-ignore` probe per versioned home
 (`hex.md`'s directory, each artifact home, the retro ledger, `.agents/workers/`,
 `.agents/workflows/`), on a path that does not exist, so a rule hiding only real artifacts counts. A
 hit names its `<source>:<line>:<pattern>`. The usual source is an ignore line added to silence an
@@ -270,7 +270,7 @@ uncommitted plan instead of leaving it uncommitted; a wholesale `.agents/` line 
 
 ### Existing `hex.md › Pointers` and index lines still resolve?
 
-`hex.py doctor` (`pointers`) checks that each pointer naming a path exists. What stays here: a pointer
+`hex doctor` (`pointers`) checks that each pointer naming a path exists. What stays here: a pointer
 to a section (`CLAUDE.md › "Verification"`) still says what it claims, and each one-line index entry
 hex seeded in the context file still resolves. A pointer to a moved or rewritten section is drift:
 report it and re-point with consent, do not trust it silently.
@@ -291,7 +291,7 @@ report it and re-point with consent, do not trust it silently.
   satellite halt ([`memory.md` § Location and
   resolution](../../hex-core/references/memory.md#location-and-resolution)) so it can run this audit.
 - **Where:** the bullet, and the lead repo it names; check each slug against the lead's plans and
-  their Status `State` (`hex.py status --json` in the lead).
+  their Status `State` (`hex status --json` in the lead).
 - **Resolved looks like:** every slug names a plan that exists and is not `done`. Offer removal for any
   that is absent or `done`; when the list empties, delete the bullet, and the file too if it held
   nothing else. A second `Federation lead:` bullet naming a different lead is a design smell: report
@@ -299,7 +299,7 @@ report it and re-point with consent, do not trust it silently.
 
 ### Workflow fork stamps current?
 
-`hex.py config check` covers each `workflows.<skill>.<tier>` pointer: the file exists, parses, and
+`hex config check` covers each `workflows.<skill>.<tier>` pointer: the file exists, parses, and
 carries a `Forked from ... @ hex <version>` stamp. What stays here: compare the stamped version with
 the installed hex version (the spine cannot see it). An older stamp is drift: report it with the
 [drift block](#workflow-fork-drift-report) and show what changed in the shipped tier file. Never

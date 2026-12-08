@@ -24,9 +24,8 @@ points at an adversary skill from another.
   listed skill resolves its own observation mode and bound; the join waits
   for all of them.
 - **Availability count.** The report carries `Adversary: <ran> of
-  <configured> ran`, produced by `hex.py review verdict --adversary
-  NAME=ran|NAME=skipped:<reason>` ([§ Calling the spine
-  script](protocol.md#calling-the-spine-script)), never counted in prose.
+  <configured> ran`, produced by `hex review verdict --adversary
+  NAME=ran|NAME=skipped:<reason>` ([§ Calling the spine](protocol.md#calling-the-spine)), never counted in prose.
 - **Severity needs evidence.** An adversary finding never raises a severity
   by itself; it raises one only with evidence it read or reproduced
   ([`severity.md`](severity.md#finding-severity), `adr_0028` amending

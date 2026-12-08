@@ -20,15 +20,18 @@ here, not copied: [`protocol.md`](../hex-core/references/protocol.md) ·
 [`models.md`](../hex-core/references/models.md) ·
 [`memory.md`](../hex-core/references/memory.md). If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
+An interface change gets a `## Interface changes` section with pseudo examples
+and planned evidence: [`record-blocks.md`](../hex-core/references/record-blocks.md).
+An interface change across components needs a sequence diagram, and the dependency graph carries `acc` lines: [`hex-diagram`](../hex-diagram/SKILL.md).
 
 State, config, widths, plan checks and the closing block come from the spine
 script, called as
-[`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script).
-Calls below read `hex.py <command> ... --json`.
+[`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine).
+Calls below read `hex <command> ... --json`.
 
 ## Caps and halts
 
-- **Satellite halt.** When `hex.py status --json` shows `homes.federation_lead`
+- **Satellite halt.** When `hex status --json` shows `homes.federation_lead`
   set, halt with the satellite text of
   [`memory.md` § Location and resolution](../hex-core/references/memory.md#location-and-resolution):
   this repo is a federation satellite and its memory is not the plan's.
@@ -45,8 +48,9 @@ Calls below read `hex.py <command> ... --json`.
   reviewer checks only the decomposition.
 - **Never push; commit only when asked**, because publishing is the human's
   act.
-- When `python3` or `hex.py` is missing, stop and say which. There is no
-  prose fallback for what the script owns.
+- When `ocx` is missing or the spine call fails, stop and say so
+  ([`protocol.md`](../hex-core/references/protocol.md#calling-the-spine)). There
+  is no prose fallback for what the spine owns.
 
 ## Argument syntax
 
@@ -74,12 +78,12 @@ The outer loop every hex orchestrator shares
 
 ### 1. Parse arguments and read state
 
-Parse the tier, target and flags. Run `hex.py status --json`: `memory` is the
+Parse the tier, target and flags. Run `hex status --json`: `memory` is the
 resolved `hex.md` (null means shipped defaults; say that `/hex-init` can create
 one), `homes` holds every artifact home with its source, `open_plans` and
 `active_plan_pointers` show a plan already in flight, and `edit_lock` names a
 locking discussion (this run writes only plan, research and ADR artifacts).
-Run `hex.py config resolve --json`: model classes, adversary, limits,
+Run `hex config resolve --json`: model classes, adversary, limits,
 perspectives, research axes, `tiers` and `workflows`. Print its
 `announcements` verbatim on the gate's disclosure lines, and the
 `Error:`/`Fix:` text of its `warnings` the same way. Product context (the
@@ -132,7 +136,7 @@ recommendation.
 
 Print the config with per-axis sources before loading the tier file (format:
 [`protocol.md`](../hex-core/references/protocol.md#the-meta-plan-approval-gate)).
-The planned width comes from `hex.py width --kind free --items <n> --json`.
+The planned width comes from `hex width --kind free --items <n> --json`.
 
 ```
 hex-plan
@@ -147,7 +151,7 @@ hex-plan
     reviewer: spec                           (tier baseline)
   Models:    standard default                                    (models.md)
   Adversary: off
-  Width:     4 at once                      (hex.py width --kind free)
+  Width:     4 at once                      (hex width --kind free)
   Degraded:  no — subagent spawning available
 ```
 
@@ -164,7 +168,7 @@ prompt inline, one at a time
 
 ### 7. Dispatch to the tier file
 
-When `workflows.hex-plan.<tier>` is set, run `hex.py config check --json`. An
+When `workflows.hex-plan.<tier>` is set, run `hex config check --json`. An
 error item whose `path` is that fork means: use the shipped tier file and
 announce the failing check ids. Otherwise read the fork instead of the shipped
 file. In every other case read `tier-{low,medium,high,xhigh,max}.md`. Announce
@@ -218,10 +222,13 @@ this block, which execute and review read and move:
 `- Tier-grammar: 5` is written into every new plan (the grammar the `Tier:` value
 uses, [`protocol.md` § Tier grammar](../hex-core/references/protocol.md#tier-grammar)).
 
-**Before the handoff**, after the last fix, run `hex.py plan lint <plan> --json`.
+A track plan of a program adds `- Program: <path> · Track: <id>` to its Status
+block ([`tracks.md` § Program plans](../hex-core/references/tracks.md#program-plans)).
+
+**Before the handoff**, after the last fix, run `hex plan lint <plan> --json`.
 Fix every error in the plan and re-run: the table columns, file-disjointness on
 `(Repo, path)`, dependency ids, cycles, the critical-path line and waves are the
-script's. Then run `hex.py plan transition <plan> plan-approved --json`.
+script's. Then run `hex plan transition <plan> plan-approved --json`.
 [`decompose.md`](../hex-core/references/decompose.md#parallel-by-default-decomposition)
 holds the cutting judgement.
 
@@ -276,7 +283,7 @@ holds the cutting judgement.
 
 The [handoff contract](../hex-core/references/protocol.md#handoff-contract)
 applies: this block is the run's required final message. It is followed by the
-three `lines` `hex.py handoff --mode hex-plan --json` returns, printed
+three `lines` `hex handoff --mode hex-plan --json` returns, printed
 verbatim. One optional proceed question may follow.
 
 ```markdown

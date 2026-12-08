@@ -17,7 +17,7 @@ Never fire a mid-flow question; ambiguity is resolved at the single gate.
 
 ## Primary signal: diff metrics
 
-`hex.py review anchor` returns the numbers once, for the range
+`hex review anchor` returns the numbers once, for the range
 [`SKILL.md`](SKILL.md) step 2 resolved: `files`, `insertions`, `deletions`
 (`lines` is their sum). Derive from them and the changed paths:
 

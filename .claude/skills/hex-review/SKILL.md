@@ -18,20 +18,23 @@ review skill), the finder, the adversary, the gates and one hex seat; without
 one, the staged reviewer panel (`adr_0028`).
 
 Mechanics run on the spine
-([`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script)):
-`hex.py review anchor | partition | gates | add | dedup | ledger | verdict`
-(contract: the `hexlib/review.py` docstring). This skill keeps the judgement.
+([`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine)):
+`hex review anchor | partition | gates | add | dedup | ledger | verdict`
+(contract: `hex review --help`).
 If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
+A branch target also gets a review record, written per
+[`record-blocks.md`](../hex-core/references/record-blocks.md#the-review-record).
+A changed interface flow may get a sequence diagram ([`hex-diagram`](../hex-diagram/SKILL.md)).
 
 **Loop mode** is a call from `/hex-execute` or `/hex-loop`: no gate prompt, no
-question; the report goes to the caller.
+question, no review record; the report goes to the caller.
 
 ## Caps and halts
 
 Halts print one `Error:` and one `Fix:` line, before any seat or write:
 
-- `hex.py status --json` shows `homes.federation_lead`: this repo is a
+- `hex status --json` shows `homes.federation_lead`: this repo is a
   federation satellite. Halt with the text of
   [`memory.md` § Location and resolution](../hex-core/references/memory.md#location-and-resolution).
 - Federation refusal: the plan has a `Repo` column, but `hex.md` has no
@@ -42,10 +45,10 @@ Halts print one `Error:` and one `Fix:` line, before any seat or write:
   [`worktree.md` § Pipeline worktree mechanics](../hex-core/references/worktree.md#pipeline-worktree-mechanics)
   (no write probe). On a failure halt with its `--add-dir` relaunch line.
 - The target is an issue: say so, stop.
-- `hex.py review anchor` exits 1 (an unresolvable baseline, or a `--fix-round`
+- `hex review anchor` exits 1 (an unresolvable baseline, or a `--fix-round`
   base that is not an ancestor of the head): print its `Error:` and `Fix:`. A
   stale `Reviewed:` anchor is no halt: the branch range applies.
-- `python3` or `hex.py` missing: stop and say which; the spine has no prose
+- `ocx` missing or the spine call failing: stop and say so; the spine has no prose
   fallback.
 
 Caps:
@@ -58,14 +61,15 @@ Caps:
 - `/hex-review` edits no code and makes no commit, so the diff stays what the
   reviewer read. Its only writes: the plan's Status block (State, `Next`,
   `Reviewed:`), append-only convergence rows, the one resolved spec file and
-  its receipt ([Fold-Back](#fold-back)), and the spine's run files in the git
-  common directory. All land uncommitted; nothing is pushed.
-- No mid-flow question: the single gate (step 5) resolves ambiguity.
-- Width comes from `hex.py width --kind free --items <n>`; a lower width
+  its receipt ([Fold-Back](#fold-back)), the review record of a branch target,
+  and the spine's run files in the git common directory. All land
+  uncommitted, none pushed.
+- No mid-flow question: the one gate (step 5) resolves ambiguity.
+- Width comes from `hex width --kind free --items <n>`; a lower width
   batches seats, dropping none
   ([`protocol.md`](../hex-core/references/protocol.md#worker-coordination)).
-- Do not wait on an adversary that cannot produce a review, because quota may
-  not return ([graceful skip](../hex-core/references/adversary.md#graceful-skip)).
+- Do not wait on an adversary that cannot produce a review; quota may not
+  return ([graceful skip](../hex-core/references/adversary.md#graceful-skip)).
 - A seat is read-only: input by path, brief inline; it does not edit, write,
   stage or commit. The one exception: a `max` simulator's scratch worktree
   ([`tier-max.md`](tier-max.md)).
@@ -98,7 +102,7 @@ Caps:
 
 ### 1. Parse and resolve memory
 
-Run `hex.py status --json` and `hex.py config resolve --json`: `finder`,
+Run `hex status --json` and `hex config resolve --json`: `finder`,
 `adversary`, `limits`, `tiers` and `perspectives`
 ([`config.md`](../hex-core/references/config.md)), the constitution pointer
 ([constitution gate](../hex-core/references/protocol.md#constitution-gate)), the
@@ -110,7 +114,7 @@ halts above here.
 An artifact target has no range; skip this step. A PR target first yields its
 base and head by
 [`forge.md` § Fetch ladder](../hex-core/references/forge.md#fetch-ladder), else
-a branch name. Run `hex.py review anchor` and read
+a branch name. Run `hex review anchor` and read
 `kind`, `files`, `insertions`, `deletions`, `paths`, `empty` and `fallback_reason`:
 
 | Target | Call |
@@ -165,7 +169,7 @@ and present once.
 
 Print the resolved config, each axis with its source (`tier baseline`,
 `classifier`, `hex.md preference`, `user flag`), then the `Note:` and `Warning:`
-lines of `hex.py config resolve --announce` verbatim:
+lines of `hex config resolve --announce` verbatim:
 
 ```
 hex-review
@@ -198,15 +202,15 @@ file> @ <version>)`, then run its phases.
 Every tier runs these steps on a diff target; [`tier-low.md`](tier-low.md) runs
 them inline, with no finder and no seat. Ledger key and call `N` come from the
 caller's brief (default: the branch, call 1). Round `R` is 1 on a fresh call;
-on `--fix-round` it is 1 plus the rounds `hex.py review ledger --ledger <key>
+on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 --json` lists for `N`, and at least 2. Every `review add` and `verdict` passes
 `--ledger`, `--call` and `--round`; `add` also passes `--base` and `--head` (or
 `--worktree`), so lines resolve against the reviewed head. `tiers` counts and
 `breadth` bind the panel only.
 
-1. **Inputs.** `hex.py review partition --base <sha> --head <sha>` (or
+1. **Inputs.** `hex review partition --base <sha> --head <sha>` (or
    `--worktree`) writes the diff and file list a seat reads by path; the
-   panel adds `--seat NAME=GLOB` per pipeline slice. `hex.py review gates`
+   panel adds `--seat NAME=GLOB` per pipeline slice. `hex review gates`
    takes the same range, except on a fix round: the call's full range (round
    1's base to the head), so the verdict can mark a gate finding fixed. It uses
    no model, runs at every tier and reports secrets, weakened or deleted
@@ -232,18 +236,18 @@ on `--fix-round` it is 1 plus the rounds `hex.py review ledger --ledger <key>
      No review from it is the
      [graceful skip](../hex-core/references/adversary.md#graceful-skip): the line
      `Cross-model review skipped: <reason>`.
-   - Add the findings per source (`hex.py review add`: `finder`, `adversary`,
+   - Add the findings per source (`hex review add`: `finder`, `adversary`,
      `gate`), piped on stdin (`--findings -`), not written to a file.
    - Then **one hex seat**: `reviewer`, focus `conformance`
      ([`reviewer.md`](../hex-core/references/workers/reviewer.md)).
      Its inline brief carries the ledger's findings (the orchestrator runs
-     `hex.py review ledger --json`; a seat does not), the paths of the diff and
+     `hex review ledger --json`; a seat does not), the paths of the diff and
      `gates.json`, the plan excerpt, the `spec` checklist section, the
      constitution gate and the integration gate's evidence. It checks the diff
      against the plan (ids, declared file sets) and returns a
      `<fingerprint>=<severity>` grade for every finding, with evidence for each
      raise, plus its own findings. Add those (`source: hex-seat`), apply the
-     grades with `hex.py review ledger --grade FP=SEVERITY`, then triage the
+     grades with `hex review ledger --grade FP=SEVERITY`, then triage the
      rest: `--defer FP` for deferred, `--drop FP` for a stated-convention or
      trivia finding (a gate finding is refused).
    - A finder that fails (absent, error, no result) prints one line,
@@ -262,7 +266,7 @@ on `--fix-round` it is 1 plus the rounds `hex.py review ledger --ledger <key>
    the exit round, run the
    [convergence check](../hex-core/references/loop.md#convergence-contract); only
    the orchestrator appends gap rows.
-7. **Verdict.** `hex.py review verdict --ledger <key> --call <N> --round <R>
+7. **Verdict.** `hex review verdict --ledger <key> --call <N> --round <R>
    --tier <tier>` with `--gate` (the integration gate's result from the brief:
    `green`, `red` or `none`), `--convergence` (`converged`, `unconverged` or
    `none`), `--sources-completed` (the sources that completed a review,
@@ -310,7 +314,7 @@ Every ledger finding is one line, as `review verdict` lists it, with its
 remediation (a deferred one, the question for a human): one fingerprint a
 line, so no merge by hand hides a gate finding.
 
-**Verdict.** As `hex.py review verdict` returns it; unconverged gaps cap it at
+**Verdict.** As `hex review verdict` returns it; unconverged gaps cap it at
 Needs Work with `Next: /hex-execute <plan path>`.
 
 **Plan writes**, only when the target traces to an active plan (`hex.md ›
@@ -361,7 +365,7 @@ returns to the caller without `Next step`, and the caller's flow goes on.
     /hex-execute <plan path> "apply review findings"    <!-- actionable findings -->
     /hex-finalize                                       <!-- clean Approve, branch or PR -->
     (none - approved)                                   <!-- clean verdict, other targets -->
-    python3 hex.py plan commit <plan path>              <!-- direct call on a plan: the Status write is uncommitted -->
+    hex plan commit <plan path>              <!-- direct call on a plan: the Status write is uncommitted -->
 ```
 
 $ARGUMENTS

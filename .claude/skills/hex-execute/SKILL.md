@@ -16,9 +16,9 @@ pipeline runs after it. This skill starts the chains, merges them onto the
 feature branch, runs the **integration gate** concurrent with one
 **review call**, fixes, and hands to `/hex-finalize`.
 
-Mechanics run on the spine script, called as
-[`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script)
-says; calls below read `hex.py <command> ... --json`. The spine derives
+Mechanics run on the spine, called as
+[`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine)
+says; calls below read `hex <command> ... --json`. The spine derives
 every state from the plan and git: which steps are committed, what is ready,
 which branches are merged. Shared contracts:
 [`protocol.md`](../hex-core/references/protocol.md) ·
@@ -27,12 +27,15 @@ which branches are merged. Shared contracts:
 [`worktree.md`](../hex-core/references/worktree.md) ·
 [`models.md`](../hex-core/references/models.md). If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
+A finished step upgrades its pseudo example to an executed one with real
+output and evidence: [`record-blocks.md`](../hex-core/references/record-blocks.md).
+Update a diagram the code now contradicts: [`hex-diagram`](../hex-diagram/SKILL.md).
 
 ## Caps and halts
 
 Halts, each before any branch, worktree or plan write:
 
-- `hex.py status --json` shows `homes.federation_lead`: halt with the
+- `hex status --json` shows `homes.federation_lead`: halt with the
   satellite text of
   [`memory.md` § Location and resolution](../hex-core/references/memory.md#location-and-resolution).
 - `edit_lock.locked` is true: halt, name each discussion in `edit_lock.by`,
@@ -44,11 +47,11 @@ Halts, each before any branch, worktree or plan write:
   `planning`, `review` and `done` halt: name the State, say the plan is not
   approved for execution (`planning`: run `/hex-plan`; `review`, `done`: the
   human decides whether to re-execute).
-- `hex.py plan lint <plan> --json` reports errors: halt and print them.
+- `hex plan lint <plan> --json` reports errors: halt and print them.
 - No plan path and no single active-plan pointer in `status`: halt and ask
   which plan. A free-text task has no plan graph to brief from: route it to
   `/hex-plan low "<task>"`.
-- `python3` or `hex.py` missing: stop and say which. A mechanism the spine
+- `ocx` missing or the spine call failing: stop and say so. A mechanism the spine
   owns has no prose fallback.
 
 Caps:
@@ -67,20 +70,45 @@ Caps:
 - Every spawn passes `model` and `effort` from `next` or `--driver`. Without
   them every agent inherits the session model (one baseline run spawned 28
   sub-agents on it).
-- Width comes from `hex.py width` inside `next` and `--driver`; do not start
+- Width comes from `hex width` inside `next` and `--driver`; do not start
   more agents at once than it says.
 - Wait for notices; do not poll. A native run sends one completion notice;
   degraded spawns return in the foreground. Sleeping or re-reading output
   files only spends turns.
 - Do not push, to any remote: publishing is `/hex-finalize`'s and the
   human's. Code lands as merge commits on the feature branch. At the hand-off
-  `hex.py plan commit` commits the plan and `hex.md` by name when git already
+  `hex plan commit` commits the plan and `hex.md` by name when git already
   tracks them (a tracked plan is the human's ask); anything else the review
   wrote (a fold's spec file) is committed, by name, only when the invoking
   brief or the human asks.
 - No mid-flow questions. A step that returns `infeasible` because a contract
   is wrong is a scope surprise: stop after the running steps return and
   re-route to `/hex-plan`.
+
+## Inside a goal loop
+
+A run as a track orchestrator follows
+[`tracks.md`](../hex-core/references/tracks.md); it does not restate it.
+
+- Dispatch within the brief's `Width:` share
+  ([§ Width](../hex-core/references/tracks.md#width)).
+- The brief names the plan path. A `PLANS-AMBIGUOUS` token in a handoff is a
+  report only.
+- A step that rests on an undecided question is queued with `hex queue add`
+  ([`queue.md`](../hex-core/references/queue.md)): it proceeds on the
+  recommendation unless the record is a one-way door, which leaves the step
+  parked until the human answers. Independent steps continue.
+- A step that cannot run because a contract is wrong ends the track
+  `blocked` with `Next action: meta: re-plan <step>`
+  ([§ Track report](../hex-core/references/tracks.md#track-report)).
+- Skip upkeep of `hex.md` and `INDEX.md`. Return the rows in the track report
+  ([§ Shared files](../hex-core/references/tracks.md#shared-files)).
+- Write the track report with `hex track report --generation <n>` before
+  ending a turn, including `State: waiting` while workers are live
+  ([§ Track report](../hex-core/references/tracks.md#track-report),
+  [§ Waiting](../hex-core/references/tracks.md#waiting)).
+- Gates and review calls count per track plan
+  ([§ Gates](../hex-core/references/tracks.md#gates)).
 
 ## Argument syntax
 
@@ -89,19 +117,19 @@ Caps:
 ```
 
 - **plan path** (optional): omitted means the single active-plan pointer
-  `hex.py status` reports.
+  `hex status` reports.
 - `--dry-run`: print the announce block and stop; no worker, no write.
 
 ## The run
 
 ### 1. Preflight and announce
 
-Run `hex.py status --json`, check the halts above, then `hex.py plan lint
-<plan> --json`. Print `hex.py config resolve --announce --plan <plan>` line
+Run `hex status --json`, check the halts above, then `hex plan lint
+<plan> --json`. Print `hex config resolve --announce --plan <plan>` line
 for line: resolved config with sources, each class's model and effort, the
 pipelines, the planned width, the branches and the runtime (native or
 degraded). It is the run's only gate and asks nothing; the user can abort.
-`--dry-run` stops here. Otherwise run `hex.py plan transition <plan>
+`--dry-run` stops here. Otherwise run `hex plan transition <plan>
 executing` (a resumed plan already there is a no-op).
 
 A plan with a `Repo` column is federated: the spine's `worktree`, `brief` and
@@ -119,7 +147,7 @@ justifies it.
 
 ### 2. Worktrees
 
-Run `hex.py worktree add <plan> <chain> --json` for each chain with no
+Run `hex worktree add <plan> <chain> --json` for each chain with no
 dependency: the contract wave, or every wave-1 pipeline when the plan has no
 wave. It creates the chain's branch and worktree. The feature branch is the
 plan's recorded `- Feature-branch:` line, else the checked-out branch when it
@@ -143,20 +171,20 @@ checks the step's preconditions from git, names the worktree, files, test
 and commit command, and carries the worker rules.
 
 **Native**, when the client offers the Workflow tool and the announce says
-`Runtime: native`: run `hex.py next <plan> --driver --json` and launch the
+`Runtime: native`: run `hex next <plan> --driver --json` and launch the
 saved workflow `hex-drive` with that object as `args`. It runs the chains in
 parallel up to the width, the steps of a chain in order, with the retry
 ladder. Wait for its one completion notice. If the launch is refused (no
 `Workflow(hex-drive)` permission, workflow not found), say so in one line and
 take the degraded path; nothing has run.
 
-**Degraded** otherwise: run `hex.py next <plan> --json`. While `state` is
+**Degraded** otherwise: run `hex next <plan> --json`. While `state` is
 `ready`, spawn every `batch` entry with the Agent tool in one message, each
 with its `model` and `effort`, and its `agent`, when set, as the agent type, then apply the retry ladder to each return
 and call `next` again. A client that cannot spawn sub-agents announces
 `Degraded: inline workers` and works each brief itself, in order.
 
-After either path, `hex.py next <plan> --json` is the truth, not the
+After either path, `hex next <plan> --json` is the truth, not the
 driver's return. If it still reports `ready` after a native run, finish
 those steps on the degraded path; do not launch the driver a second time.
 For each chain that ended in residue, set its row's
@@ -166,7 +194,7 @@ other chain is committed.
 
 ### 4. Merge
 
-Check out the feature branch in the main checkout. Run `hex.py worktree
+Check out the feature branch in the main checkout. Run `hex worktree
 merge-order <plan> --json` and merge each `ready` chain in its order, one at a
 time, with `git merge --no-ff --no-verify <branch>`. A chain with
 `out_of_set` files is not merged: justify the files in the plan's table or
@@ -176,7 +204,7 @@ playbook in
 one fix pass, then the user. When the plan has a `## Spec Deltas` block,
 append each merged pipeline's entries as
 [`archive.md` § Delta grammar](../hex-core/references/archive.md#delta-grammar)
-says. Then run `hex.py worktree reap <plan> --json`: it removes each merged,
+says. Then run `hex worktree reap <plan> --json`: it removes each merged,
 clean worktree and its branch and marks those rows `merged`; it keeps and
 reports anything else.
 
@@ -211,18 +239,18 @@ they edit and return, and this run commits their files by name with
 
 ### 6. Hand off
 
-Run `hex.py plan transition <plan> review` only when this run recorded no
+Run `hex plan transition <plan> review` only when this run recorded no
 review verdict (the review was skipped): a verdict already wrote the State
 (`review verdict --plan`), and that State stands, `executing` after Needs Work
 included. Set the plan's `Next:` line and refresh `Updated`: `/hex-finalize`
 only for a green gate with no blocking finding and no residue, else
 `/hex-execute <plan path>` with the human deciding. Run the
 [upkeep step](../hex-core/references/protocol.md#upkeep-step) and
-`hex.py worktree reap <plan>` once more, then `hex.py plan commit <plan>`: it
+`hex worktree reap <plan>` once more, then `hex plan commit <plan>`: it
 commits the plan file and `hex.md` on the feature branch, each only when git
 tracks it and it changed, so `/hex-finalize` finds a clean tree; an untracked
 plan stays as it is. Emit the block, then the lines of
-`hex.py handoff --mode execute`:
+`hex handoff --mode execute`:
 
 ```markdown
 ## Execution Complete: <plan name>

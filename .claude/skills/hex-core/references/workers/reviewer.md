@@ -33,12 +33,12 @@ this persona's, so the link is provenance and this role never opens it).
   returns grade lines `<fingerprint>=<severity>` with the evidence for each
   raise, plus its own findings.
 
-**Seats are read-only.** A seat gets its input by path from `hex.py review
+**Seats are read-only.** A seat gets its input by path from `hex review
 partition` (a diff file and a file list;
-[§ Calling the spine script](../protocol.md#calling-the-spine-script)). It
+[§ Calling the spine](../protocol.md#calling-the-spine)). It
 never edits, writes, stages or commits, and runs at most one targeted test,
 never the suite. It returns findings in the record shape the spine takes
-(`hex.py review add`).
+(`hex review add`).
 
 **Tools** — read and search, plus at most one targeted test command for
 verification. No edits, no writes, no staging, no commits — the orchestrator
@@ -49,7 +49,7 @@ dispatches a builder to fix. **Model** — [`models.md`](../models.md) row
 Role: reviewer — focus: <quality | security | performance | spec | user-feedback | conformance>.
 (spec only) phase: <post-stub | post-specification | post-implementation>.
 
-Input: <the diff file and file list paths from `hex.py review partition`; read them, write nothing>.
+Input: <the diff file and file list paths from `hex review partition`; read them, write nothing>.
 
 Changed files: <file list — restrict findings to these. A regression a
 change introduces in an unchanged file is in scope; pre-existing issues in

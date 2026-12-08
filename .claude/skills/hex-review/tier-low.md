@@ -11,7 +11,7 @@ re-runs as `/hex-review medium <target>`.
 
 ## Phase 1: Discover (inline, no worker)
 
-Run `hex.py review gates` over the range
+Run `hex review gates` over the range
 ([`SKILL.md` § The review call](SKILL.md#the-review-call), step 1): the gates
 run at every tier. Read the diff and the one area's quality rules (project
 context, cached in `hex.md › Pointers`).
@@ -23,7 +23,7 @@ context, cached in `hex.md › Pointers`).
 Review the diff against the `spec` and `quality` sections of
 [`checklist.md`](../hex-core/references/checklist.md#composition): every item
 answered, verified or not applicable with the reason. Record each finding,
-the gates' included, with `hex.py review add` (`source: seat:inline`, passing
+the gates' included, with `hex review add` (`source: seat:inline`, passing
 `--ledger`, `--call` and `--round` as the other tiers do), graded and classified
 actionable or deferred, with a `file:line` and a remediation.
 
@@ -44,7 +44,7 @@ findings are triaged and reported, not fixed. A skip is the
 
 ## Phase 6: Verdict & Output
 
-Run `hex.py review verdict` with `--ledger`, `--call` and `--round`
+Run `hex review verdict` with `--ledger`, `--call` and `--round`
 ([`SKILL.md`](SKILL.md#the-review-call), step 7) and print the report of [`SKILL.md`](SKILL.md#the-review-report) with
 `### Stage 1 - Correctness`, `### Convergence` and `### Fold-Back` when the
 target traces to a plan, and `### Deferred Findings`. No severity tags.

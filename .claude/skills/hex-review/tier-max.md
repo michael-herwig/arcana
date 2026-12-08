@@ -46,7 +46,7 @@ As [`tier-xhigh.md` § Phase 4](tier-xhigh.md#phase-4-root-cause-analysis-rcaon-
 
 As [`tier-xhigh.md` § Phase 5](tier-xhigh.md#phase-5-cross-model-pass), triaging
 the **union** of every adversary's return; a finding two adversaries raise is
-one finding with two sources (`hex.py review dedup`).
+one finding with two sources (`hex review dedup`).
 
 ## Phase 6: Verdict & Output
 

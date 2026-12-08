@@ -90,15 +90,15 @@ attached, then one class up, then defer as residue and keep the loop going.
   previous round's actionable findings, with their files and perspectives,
   the ledger key and the call number in the brief. `/hex-review` derives the
   round: 1 on a fresh call; on `--fix-round`, 1 plus the rounds
-  `hex.py review ledger --json` lists for the call, and at least 2
+  `hex review ledger --json` lists for the call, and at least 2
   ([§ The review call](../../hex-review/SKILL.md#the-review-call)). A re-check is a round of the call that began at round 1,
-  not a new call. The round closes in `hex.py review verdict`: a finding of
+  not a new call. The round closes in `hex review verdict`: a finding of
   the call not re-reported there becomes fixed, a gate finding only when the
   round re-ran the gates over the call's full range and they did not report it. "The same finding again" is a fingerprint match in the
-  carry-forward ledger ([`hex.py review add`](protocol.md#calling-the-spine-script)).
+  carry-forward ledger ([`hex review add`](protocol.md#calling-the-spine)).
   A fingerprint that `review add` reports as persistent (still open after a
   fix round) or oscillating (it returned after being marked fixed)
-  auto-defers (`hex.py review ledger --defer`) and is reported; oscillation
+  auto-defers (`hex review ledger --defer`) and is reported; oscillation
   halts the fix loop for that finding.
 - **Every round records its verdict** on the plan's Status block, as any
   review does ([`/hex-review` § The review report](../../hex-review/SKILL.md#the-review-report)).
@@ -203,7 +203,7 @@ design.
 
 **Round 1 is the full pass.** It reads the anchor's range where one is
 valid (see above), the full branch diff otherwise. Round N ≥ 2 reads the
-range `hex.py review anchor --fix-round --base=<sha> --ledger <key> --call
+range `hex review anchor --fix-round --base=<sha> --ledger <key> --call
 <n>` returns: **the fix delta**, or round 1's range read in full again once
 the delta's changed lines exceed round 1's (`adr_0028` item 7), plus
 **finding-adjacent files** — the files named by the prior

@@ -132,7 +132,7 @@ prints them as the forge spells them.
 
 Writing to a forge is `/hex-finalize`'s; the acts it may take and the consent
 they need are in [`finalize.md`](finalize.md). The command behind each act is
-the spine's: `hex.py finalize forge --json` returns `commands`, the argv per
+the spine's: `hex finalize forge --json` returns `commands`, the argv per
 act for the detected forge, and `--reads` adds the read-only discovery
 (`pr`, required checks, merge strategy, protection), each `known` or
 `unknown`. An act a forge has no equivalent for degrades under the
@@ -149,7 +149,7 @@ and is reported, never silently skipped.
 | Finalize's own dispatch runs for a SHA | `own-runs` |
 | Read the full-suite run | `full-suite-runs`, `run-jobs` |
 
-Fetch and force-push are git, not forge acts (`hex.py finalize git`). Two
+Fetch and force-push are git, not forge acts (`hex finalize git`). Two
 acts stay outside the spine's finalize flow because retro and humans use
 them:
 

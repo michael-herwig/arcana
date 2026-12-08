@@ -23,15 +23,19 @@ from another hex skill's flow, because only a human can open a discussion.
 The run exits only by a drain or a user abort, with no turn budget, idle
 timeout or self-exit, and an abort parks the discussion for a later resume.
 
-State and homes come from the spine script, called as
-[`protocol.md` § Calling the spine script](../hex-core/references/protocol.md#calling-the-spine-script).
-Entry runs `hex.py status --json` once and reads `homes.discussions`,
+State and homes come from the spine, called as
+[`protocol.md` § Calling the spine](../hex-core/references/protocol.md#calling-the-spine).
+Entry runs `hex status --json` once and reads `homes.discussions`,
 `homes.research` and `edit_lock` from it. Shared contracts:
 [`protocol.md`](../hex-core/references/protocol.md) ·
 [`workers.md`](../hex-core/references/workers.md) ·
 [`models.md`](../hex-core/references/models.md) ·
 [`memory.md`](../hex-core/references/memory.md). If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
+A design question to the owner is a `choice` with option previews, and a
+console shows each reference as its link:
+[`record-blocks.md`](../hex-core/references/record-blocks.md).
+Draw a diagram in the thread when a process flow or lifecycle is under discussion; name its forks `fork1`, `fork2` and joins `join1`: [`hex-diagram`](../hex-diagram/SKILL.md).
 
 `/hex-discuss <topic | path | slug>`. Free text is intake slot 1. A path into
 the discussions home, or the slug of an existing artifact, resumes that
@@ -64,8 +68,8 @@ artifact.
 - One composite intake ask. A skipped slot is not re-asked.
 - An inline drain is for a short question only. The `→ loop` target keeps its
   artifact, so it does not drain inline.
-- When `python3` or `hex.py` is missing, stop and say which
-  ([`protocol.md`](../hex-core/references/protocol.md#calling-the-spine-script)
+- When `ocx` is missing or the spine call fails, stop and say so
+  ([`protocol.md`](../hex-core/references/protocol.md#calling-the-spine)
   has the rule).
 
 ## Conversation
@@ -246,7 +250,7 @@ outcome cannot enter `/hex-architect`'s fast path.
 
 The [handoff contract](../hex-core/references/protocol.md#handoff-contract)
 applies in substance: the run ends with the closing block below, followed by
-the three `lines` that `hex.py handoff --mode hex-discuss --json` returns,
+the three `lines` that `hex handoff --mode hex-discuss --json` returns,
 printed verbatim and run after the header update. The orchestrator-only fields
 (classification, tier, overlays) do not apply. A drain writes nothing beyond
 the destinations in [Constraints](#constraints).
@@ -345,7 +349,7 @@ research artifacts it lists under `## Research`. The research home is shared
 with every other hex skill, so it is not removed wholesale.
 
 The edit lock is the always-on `hex-state` rule plus the `edit_lock` field of
-`hex.py status --json`. The rule hardens a discussion and is not a
+`hex status --json`. The rule hardens a discussion and is not a
 precondition: this skill is complete without it, and
 [`references/reach.md`](references/reach.md) lists where it lands per client.
 This skill sits outside the federation satellite halt of
