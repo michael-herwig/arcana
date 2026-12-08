@@ -11,11 +11,24 @@ Run `grim build <skill-dir>` for every changed skill/rule before considering
 a change complete (validates + packs, no push; exit 65 on validation
 failure).
 
+Rust (`crates/`): `task rust:verify` (fmt, clippy, clippy ratchet, nextest,
+deny, shear, suppressions ceiling, status parity, `dist plan`). Needs
+cargo-nextest, cargo-deny, cargo-shear, dist, jq, and uv or pytest.
+
+Web assets (`crates/hex-ui`): `task web:verify` (check, asset and
+contract drift, Playwright in the pinned image; needs docker and a Rust
+toolchain); fast path `task web:check`.
+
 Python (`nox/`): `task nox:verify`; selective:
 `task nox:test -- <paths relative to nox/>` — the include runs with
 `dir: ./nox`, so repo-root paths miss.
 
-Full sweep: `task publish -- --dry-run` (all bundles) and `task nox:verify`.
+Hex bundle: `task hex:verify` (`grim build` per artifact, dry-run publish,
+pytest against the binary, `kb lint`, link check; CI runs the
+same task).
+
+Full sweep: `task publish -- --dry-run` (all bundles), `task nox:verify` and
+`task rust:verify`.
 
 ## Publishing
 
@@ -32,7 +45,10 @@ Full sweep: `task publish -- --dry-run` (all bundles) and `task nox:verify`.
 ## Spec / plan / ADR conventions
 
 - Plans live in `.agents/plans/`, ADRs in `.agents/adrs/`
-  (MADR-based), research in `.agents/research/`.
+  (MADR-based), research in `.agents/research/` (entry point
+  `INDEX.md`; a refresh is a new dated file). Records cited by line are
+  edited line-neutrally. `cargo run -q -p hex -- kb lint`
+  checks ADR status, plan State, research headers and the index.
 - Specs live in `.agents/specs/` — the fold-back target for
   `/hex-review`'s Fold-Back phase; ID marker is the shipped default (see
   `.agents/memory/hex.md` › Pointers).
@@ -42,11 +58,14 @@ Full sweep: `task publish -- --dry-run` (all bundles) and `task nox:verify`.
 ## Architecture rules
 
 - `hex/DESIGN.md` is binding for the hex bundle: single-source contracts
-  (link, never copy — `protocol.md` owns the Review-Fix Loop), thin
+  (link, never copy — `loop.md` owns the Review-Fix Loop), thin
   `SKILL.md` dispatchers + per-tier phase files, capability classes never
   literal model names in shipped files.
-- Constitution: `hex/DESIGN.md` (plans are gated against its resolved
-  decisions).
+- Constitution: `hex/DESIGN.md`, current state, at most 5,000 words (plans
+  and ADRs are gated against it). A rule changes with its ADR or dated owner
+  override in the same change; no rounds are appended. Old
+  `DESIGN.md:NNN` citations resolve in the frozen
+  `.agents/history/hex-design-2026-11.md`, which no gate reads.
 
 <!-- hex:start -->
 Swarm memory: `.agents/memory/hex.md` (search upward; skill-managed).

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/arcana.svg" width="128" alt="arcana logo — a purple flame with a spark">
+  <img src="assets/arcana.svg" width="128" alt="arcana logo — an isometric cube with a gold outline and a cyan facet">
 </p>
 
 <h1 align="center">arcana</h1>
@@ -19,9 +19,9 @@ developed against Claude Code.
 
 ## hex — swarm orchestration
 
-The flagship bundle: eight slash commands that take a feature from idea to
-merged, reviewed code with a tiered multi-agent swarm — not a single agent
-following a script.
+The flagship bundle: nine slash commands that take a feature from idea to
+reviewed, ready-to-merge code with a tiered multi-agent swarm — not a single
+agent following a script. The merge stays yours.
 
 ```sh
 grim add ghcr.io/michael-herwig/arcana/hex
@@ -34,14 +34,19 @@ grim add ghcr.io/michael-herwig/arcana/hex
 | `/hex-loop` | Turn a settled goal into one paste-ready autonomous-run prompt |
 | `/hex-plan` | Decompose a feature into a reviewed, contract-first TDD plan |
 | `/hex-execute` | Implement it — parallel git worktrees, review-fix loop, commit |
-| `/hex-review` | Adversarial pre-merge panel — findings and a verdict, never auto-fixes |
+| `/hex-review` | Pre-merge review (a client finder or the reviewer panel, plus a cross-model adversary) — findings and a verdict, never auto-fixes |
 | `/hex-finalize` | Recompose the approved branch into a clean series, push, ready the PR — merge stays yours |
 | `/hex-architect` | ADRs and trade-off analysis for hard-to-reverse decisions |
+| `/hex-retro` | Consolidate recorded friction into a ledger and proposals |
 
 Every orchestrator scales worker count, model choice, and review breadth
 through one shared `low|medium|high|xhigh|max` tier grammar (`auto` by default), and
 asks for exactly **one approval** before any work starts — no mid-flow
 questions.
+
+An opt-in second bundle, `hex-native`, adds a guard hook, permission rules and
+nine worker agent definitions; it needs grim 0.17 or later. The recipe for an
+unattended run is in [`hex/README.md`](hex/README.md#unattended-runs).
 
 The full story — tier grammar, two-layer swarm memory, and how hex
 compares to [spec-kit](https://github.com/github/spec-kit) and
@@ -75,9 +80,11 @@ own.
 ## Layout
 
 ```
-assets/   arcana logo (SVG source, rendered PNGs, favicon)
-hex/      the hex bundle — nine skills, one rule + bundle manifest
+assets/   arcana logo (SVG source)
+hex/      the hex and hex-native bundles — eleven skills, one rule, a hook,
+          permission rules and nine agents
 nox/      the nox bundle — the nox-review skill + the Python it ships
+crates/   the hex CLI, hex-ui (web console components), hex-testkit
 .agents/  hex dogfooding hex: the ADRs, plans, and research behind it
 ```
 
