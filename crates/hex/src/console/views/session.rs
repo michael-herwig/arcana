@@ -5,12 +5,15 @@
 use std::collections::BTreeMap;
 
 use super::Html;
+use super::record::TEMPLATES;
 use super::shell::{Frame, document, esc, needs_phrase, needs_you};
+use super::threads::{Placed, thread_html};
 use super::typed::pill;
 use crate::console::ConsoleState;
+use crate::console::anchor::resolve_indexed;
 use crate::console::error::Error;
 use crate::console::inbox::InboxFilter;
-use crate::console::model::{InboxItem, InboxKind, InboxState};
+use crate::console::model::{AnchorState, InboxItem, InboxKind, InboxState, Thread};
 use crate::console::proto::{ActivityEvent, SessionState, ToolPhase};
 use crate::console::render::{Card, card};
 use crate::queue::store;
@@ -23,6 +26,8 @@ const RECORDS_PER_FOLDER: usize = 50;
 const EVENTS_SHOWN: usize = 100;
 /// Tool events the home page lists.
 const EVENTS_ON_HOME: usize = 5;
+/// Tool calls each agent box lists.
+const CALLS_PER_AGENT: usize = 10;
 
 /// Record folders of the home page: path under the worktree, heading.
 const RECORD_FOLDERS: [(&str, &str); 6] = [
@@ -94,7 +99,16 @@ const fn kind_word(kind: InboxKind) -> &'static str {
     }
 }
 
-/// The pill and the sentence for the agent session.
+/// A stamp as `2026-12-08 18:03 UTC`: the no-JS text of a `<hex-time>`.
+fn plain_time(stamp: &str) -> String {
+    match stamp.strip_suffix('Z').and_then(|body| body.get(..16)) {
+        Some(head) => format!("{} UTC", head.replacen('T', " ", 1)),
+        None => stamp.to_owned(),
+    }
+}
+
+/// The agent session as a key/value table; its pill and last-heard stamp
+/// follow the `session` topic through `data-session-pill` and `data-last-heard`.
 fn session_line(state: &ConsoleState) -> String {
     let snap = state.session.snapshot();
     let (key, word) = match snap.state {
@@ -102,12 +116,26 @@ fn session_line(state: &ConsoleState) -> String {
         SessionState::Waiting => ("pending", "Waiting for input"),
         SessionState::Idle => ("info", "Idle"),
     };
-    let detail = match (&snap.session_id, &snap.last_hook_seen) {
-        (Some(id), Some(seen)) => format!("Session {}, last heard {}.", esc(id), esc(seen)),
-        (Some(id), None) => format!("Session {}.", esc(id)),
-        _ => "No agent session has reported to this console yet.".to_owned(),
+    let session = match &snap.session_id {
+        Some(id) => format!("<code>{}</code>", esc(id)),
+        None => "No agent session has reported to this console yet.".to_owned(),
     };
-    format!("<p>{} {detail}</p>\n", pill(key, word))
+    let heard = match &snap.last_hook_seen {
+        Some(seen) => format!(
+            "<hex-time data-last-heard datetime=\"{0}\">{1}</hex-time>",
+            esc(seen),
+            esc(&plain_time(seen))
+        ),
+        None => "<hex-time data-last-heard datetime=\"\">Not yet</hex-time>".to_owned(),
+    };
+    let pill = format!("<span data-session-pill>{}</span>", pill(key, word));
+    format!(
+        "<table class=\"kv\">\n<tbody>\n\
+         <tr><th scope=\"row\">State</th><td>{pill}</td></tr>\n\
+         <tr><th scope=\"row\">Session</th><td>{session}</td></tr>\n\
+         <tr><th scope=\"row\">Last heard</th><td>{heard}</td></tr>\n\
+         </tbody>\n</table>\n"
+    )
 }
 
 fn frame(state: &ConsoleState, title: &str, current: &str, main: &str) -> Result<Html, Error> {
@@ -205,11 +233,12 @@ pub(super) fn home(state: &ConsoleState) -> Result<Html, Error> {
     frame(state, "Session", "home", &main)
 }
 
-fn row(item: &InboxItem, current: bool) -> String {
+fn row(item: &InboxItem, pane: &str, current: bool) -> String {
     let (key, word) = stage(item.state);
     let id = esc(&item.id);
+    let pane = esc(pane);
     let mut out = format!(
-        "<li id=\"inbox-row-{id}\" data-c=\"\" data-key=\"{id}\" data-s=\"{key}\"><a href=\"#inbox-detail-{id}\" \
+        "<li id=\"inbox-row-{id}\" data-c=\"\" data-key=\"{id}\" data-pane=\"{pane}\" data-s=\"{key}\"><a href=\"#inbox-detail-{pane}\" \
          data-act=\"inbox.select\"{}><span class=\"glyph\" data-s=\"{key}\" data-field=\"state\">{word}</span> \
          <span data-field=\"kind\">{}</span> <span data-field=\"record\">{}</span>",
         if current {
@@ -328,7 +357,15 @@ fn detail(state: &ConsoleState, item: &InboxItem) -> String {
             );
         }
     }
+    item_actions(item, &mut out);
+    out.push_str("</div>\n");
+    out
+}
+
+/// Withdraw and reassign, for an item that has not been answered.
+fn item_actions(item: &InboxItem, out: &mut String) {
     if matches!(item.state, InboxState::Pending | InboxState::HandedOff) {
+        let id = esc(&item.id);
         for (act, label) in [
             ("inbox.withdraw", "Withdraw"),
             ("inbox.reassign", "Reassign"),
@@ -339,36 +376,64 @@ fn detail(state: &ConsoleState, item: &InboxItem) -> String {
             );
         }
     }
+}
+
+/// The pane of a comment thread, shared by every inbox item of the thread:
+/// the anchored quote and the messages from the record's own `hex-thread`
+/// (so reply and resolve are the record page's actions), and a link to the
+/// anchor in the record.
+fn thread_pane(state: &ConsoleState, item: &InboxItem, thread: &Thread) -> String {
+    let pane = esc(&thread.id);
+    let number = state
+        .comments
+        .threads(&thread.record)
+        .ok()
+        .and_then(|all| all.iter().position(|other| other.id == thread.id))
+        .map_or(1, |at| at + 1);
+    let anchor = thread.events.iter().find_map(|event| event.anchor.as_ref());
+    let resolved = anchor.and_then(|anchor| {
+        let (_, indexed) = state.comments.indexed(&thread.record).ok()?;
+        Some(resolve_indexed(anchor, &indexed))
+    });
+    let mark = match resolved.as_ref().map(|resolved| resolved.state) {
+        Some(AnchorState::Anchored | AnchorState::Fuzzy) => "anchor",
+        _ => "thread",
+    };
+    let place = anchor
+        .and_then(|anchor| anchor.part.as_ref())
+        .map(|part| match part.lines {
+            Some((from, to)) if from != to => format!("{}, lines {from}-{to}", part.label),
+            Some((line, _)) => format!("{}, line {line}", part.label),
+            None => part.label.clone(),
+        });
+    let mut out =
+        format!("<div id=\"inbox-detail-{pane}\" tabindex=\"-1\" data-detail=\"{pane}\">\n");
+    put!(out, "<p>{}", subject(item));
+    if let Some(place) = place {
+        put!(out, ", {}", esc(&place));
+    }
+    put!(
+        out,
+        ". <a class=\"btn btn-g\" data-field=\"context\" href=\"{}\">Go to context</a></p>\n",
+        record_href(&thread.record, Some(&format!("{mark}-{}", thread.id)))
+    );
+    out.push_str(&thread_html(&Placed {
+        number,
+        thread,
+        resolved,
+    }));
+    item_actions(item, &mut out);
     out.push_str("</div>\n");
     out
 }
 
-/// `/inbox` and `/inbox/<id>`: every item that has not been withdrawn, the
-/// one named by `selected` marked current.
-///
-/// # Errors
-/// `not_found` for an unknown `selected`, `unavailable` when the store cannot be read.
-pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html, Error> {
-    let chosen = selected.map(|id| state.inbox.get(id)).transpose()?;
-    let page = state.inbox.list(&InboxFilter {
-        state: None,
-        limit: LIST_LIMIT,
-        cursor: None,
-    })?;
-    let items: Vec<&InboxItem> = page
-        .items
-        .iter()
-        .filter(|item| item.state != InboxState::Withdrawn)
-        .collect();
-    let current = chosen
-        .as_ref()
-        .map(|item| item.id.as_str())
-        .or_else(|| items.first().map(|item| item.id.as_str()));
-    let mut main = String::from(
-        "<h1>Inbox</h1>\n<p>Decisions and comments waiting for the agent.</p>\n\
-         <div class=\"panel\" id=\"inbox-panel\">\n<div class=\"panel-head\"><h2>Items</h2></div>\n\
-         <hex-inbox id=\"inbox\">\n<div class=\"tabs\">\n<div role=\"tablist\" aria-label=\"Inbox filter\">\n",
-    );
+/// The tab buttons and one panel of rows per tab, onto `main`.
+fn inbox_tabs(
+    main: &mut String,
+    items: &[&InboxItem],
+    pane_of: &dyn Fn(&InboxItem) -> String,
+    current: Option<&str>,
+) {
     let in_tab =
         |states: &str, item: &InboxItem| states.split(' ').any(|s| s == stage(item.state).0);
     for (at, (key, label, states, _, _)) in TABS.iter().enumerate() {
@@ -390,7 +455,11 @@ pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html
         );
         let mut rows = 0;
         for item in items.iter().filter(|item| in_tab(states, item)) {
-            main.push_str(&row(item, current == Some(item.id.as_str())));
+            main.push_str(&row(
+                item,
+                &pane_of(item),
+                current == Some(item.id.as_str()),
+            ));
             rows += 1;
         }
         put!(
@@ -399,6 +468,48 @@ pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html
             if rows == 0 { "" } else { " hidden" }
         );
     }
+}
+
+/// `/inbox` and `/inbox/<id>`: every item that has not been withdrawn, the
+/// one named by `selected` marked current.
+///
+/// # Errors
+/// `not_found` for an unknown `selected`, `unavailable` when the store cannot be read.
+pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html, Error> {
+    let chosen = selected.map(|id| state.inbox.get(id)).transpose()?;
+    let page = state.inbox.list(&InboxFilter {
+        state: None,
+        limit: LIST_LIMIT,
+        cursor: None,
+    })?;
+    let items: Vec<&InboxItem> = page
+        .items
+        .iter()
+        .filter(|item| item.state != InboxState::Withdrawn)
+        .collect();
+    let mut threads: BTreeMap<&str, Thread> = BTreeMap::new();
+    for thread in items.iter().filter_map(|item| item.thread.as_deref()) {
+        if let Ok(loaded) = state.comments.thread(thread) {
+            threads.insert(thread, loaded);
+        }
+    }
+    let pane_of = |item: &InboxItem| -> String {
+        item.thread
+            .as_deref()
+            .filter(|thread| threads.contains_key(thread))
+            .unwrap_or(&item.id)
+            .to_owned()
+    };
+    let current = chosen
+        .as_ref()
+        .map(|item| item.id.as_str())
+        .or_else(|| items.first().map(|item| item.id.as_str()));
+    let mut main = String::from(
+        "<h1>Inbox</h1>\n<p>Decisions and comments waiting for the agent.</p>\n\
+         <div class=\"panel\" id=\"inbox-panel\">\n<div class=\"panel-head\"><h2>Items</h2></div>\n\
+         <hex-inbox id=\"inbox\">\n<div class=\"tabs\">\n<div role=\"tablist\" aria-label=\"Inbox filter\">\n",
+    );
+    inbox_tabs(&mut main, &items, &pane_of, current);
     main.push_str(
         "</div>\n<template id=\"inbox-row-template\"><li data-s=\"open\"><a href=\"#inbox\" data-act=\"inbox.select\">\
          <span class=\"glyph\" data-s=\"open\" data-field=\"state\">Open</span> <span data-field=\"kind\"></span> \
@@ -406,8 +517,34 @@ pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html
          <span data-field=\"control\"></span> <span data-field=\"decision\"></span> \
          <span data-field=\"created\"></span></a></li></template>\n",
     );
+    let mut shown: Vec<String> = Vec::new();
     for item in &items {
-        main.push_str(&detail(state, item));
+        let owner = pane_of(item);
+        if shown.contains(&owner) {
+            continue;
+        }
+        match threads.get(owner.as_str()) {
+            Some(thread) => main.push_str(&thread_pane(state, item, thread)),
+            None => main.push_str(&detail(state, item)),
+        }
+        shown.push(owner);
+    }
+    // Live comment events patch the threads of the panes; they need the page's thread templates.
+    if !threads.is_empty() {
+        main.push_str(TEMPLATES);
+        let mut records: Vec<&str> = threads
+            .values()
+            .map(|thread| thread.record.as_str())
+            .collect();
+        records.sort_unstable();
+        records.dedup();
+        for record in records {
+            put!(
+                main,
+                "<span data-topic=\"comments\" data-key=\"{}\" hidden></span>\n",
+                esc(record)
+            );
+        }
     }
     main.push_str("</hex-inbox>\n</div>\n");
     if page.truncated {
@@ -436,7 +573,8 @@ const fn phase(phase: ToolPhase) -> (&'static str, &'static str) {
     }
 }
 
-/// `/activity`: one badge per agent, then the latest tool calls, newest first.
+/// `/activity`: one box per agent with its running tool and its last tool calls,
+/// newest first. The `hex-ui` agent board patches the boxes from live events.
 ///
 /// # Errors
 /// `internal` when an embedded asset is missing.
@@ -444,59 +582,76 @@ pub(super) fn activity(state: &ConsoleState) -> Result<Html, Error> {
     let mut main =
         String::from("<h1>Activity</h1>\n<p>What the agents of this session are doing.</p>\n");
     main.push_str(&session_line(state));
-    // The badges follow the session lane of the activity topic, which has no key.
+    // The boxes follow the session lane of the activity topic, which has no key.
     main.push_str("<span data-topic=\"activity\" hidden></span>\n");
     let events = state.activity.ring(EVENTS_SHOWN);
-    if events.is_empty() {
-        main.push_str("<p>No tool calls yet. They appear after the agent's first hook call.</p>\n");
-        return frame(state, "Activity", "activity", &main);
-    }
-    let mut latest: BTreeMap<&str, &ActivityEvent> = BTreeMap::new();
+    // One entry per tool call: its latest event replaces the earlier ones in place.
+    let mut agents: BTreeMap<&str, Vec<&ActivityEvent>> = BTreeMap::new();
     for event in &events {
-        latest.insert(event.agent_id.as_deref().unwrap_or(""), event);
+        let calls = agents
+            .entry(event.agent_id.as_deref().unwrap_or(""))
+            .or_default();
+        match calls
+            .iter_mut()
+            .find(|c| c.tool_use_id == event.tool_use_id)
+        {
+            Some(slot) => *slot = event,
+            None => calls.push(event),
+        }
     }
-    main.push_str(
-        "<section aria-labelledby=\"act-agents\">\n<h2 id=\"act-agents\">Agents</h2>\n<ul>\n",
-    );
-    for (agent, event) in latest {
-        let (key, _) = phase(event.phase);
-        let (badge, tool) = match event.phase {
-            ToolPhase::Finished => ("idle", "idle".to_owned()),
-            _ => (
-                key,
-                if event.summary.is_empty() {
-                    event.tool_name.clone()
-                } else {
-                    event.summary.clone()
-                },
-            ),
-        };
-        put!(
-            main,
-            "<li><hex-activity data-s=\"{badge}\" data-agent=\"{}\"><span data-field=\"agent\">{}</span> \
-             <span data-field=\"tool\">{}</span></hex-activity></li>\n",
-            esc(agent),
-            esc(if agent.is_empty() { "main" } else { agent }),
-            esc(&tool)
+    main.push_str("<section aria-labelledby=\"act-agents\">\n<h2 id=\"act-agents\">Agents</h2>\n");
+    if agents.is_empty() {
+        main.push_str(
+            "<p data-agent-empty>No tool calls yet. They appear after the agent's first hook call.</p>\n",
         );
     }
-    main.push_str(
-        "</ul>\n</section>\n<section aria-labelledby=\"act-events\">\n<h2 id=\"act-events\">Recent tool calls</h2>\n\
-         <div class=\"scroll\"><table class=\"tbl\">\n\
-         <thead><tr><th scope=\"col\">Agent</th><th scope=\"col\">Step</th><th scope=\"col\">Tool</th>\
-         <th scope=\"col\">State</th><th scope=\"col\">What</th></tr></thead>\n<tbody>\n",
-    );
-    for event in events.iter().rev() {
-        let (key, word) = phase(event.phase);
-        put!(
-            main,
-            "<tr><td>{}</td><td>{}</td><td>{}</td><td><span class=\"glyph\" data-s=\"{key}\">{word}</span></td><td>{}</td></tr>\n",
-            esc(event.agent_id.as_deref().unwrap_or("main")),
-            esc(event.step.as_deref().unwrap_or("")),
-            esc(&event.tool_name),
-            esc(&event.summary)
-        );
+    main.push_str("<ul class=\"agent-board\" data-agent-board>\n");
+    for (agent, calls) in &agents {
+        main.push_str(&agent_card(agent, calls));
     }
-    main.push_str("</tbody>\n</table></div>\n</section>\n");
+    main.push_str("</ul>\n</section>\n");
     frame(state, "Activity", "activity", &main)
+}
+
+/// One agent box: the badge with the running tool, then up to [`CALLS_PER_AGENT`] calls.
+fn agent_card(agent: &str, calls: &[&ActivityEvent]) -> String {
+    let running = calls.iter().rev().find(|c| c.phase == ToolPhase::Started);
+    let (badge, shown) = match (running, calls.last()) {
+        (Some(call), _) => ("active", Some(call)),
+        (None, Some(call)) if call.phase == ToolPhase::Failed => ("failed", Some(call)),
+        _ => ("idle", None),
+    };
+    let tool = shown.map_or("idle", |c| {
+        if c.summary.is_empty() {
+            &c.tool_name
+        } else {
+            &c.summary
+        }
+    });
+    let name = if agent.is_empty() { "main" } else { agent };
+    let mut out = String::new();
+    put!(
+        out,
+        "<li data-agent-card=\"{id}\"><details{open}><summary>\
+         <hex-activity data-s=\"{badge}\" data-agent=\"{id}\"><span data-field=\"agent\">{name}</span> \
+         <span data-field=\"tool\">{tool}</span></hex-activity> \
+         <span data-field=\"elapsed\"></span></summary>\n\
+         <ol class=\"agent-hist\" tabindex=\"0\" aria-label=\"Recent tool calls of {name}\">\n",
+        id = esc(agent),
+        open = if badge == "idle" { "" } else { " open" },
+        name = esc(name),
+        tool = esc(tool),
+    );
+    for call in calls.iter().rev().take(CALLS_PER_AGENT) {
+        let (key, _) = phase(call.phase);
+        put!(
+            out,
+            "<li data-call=\"{}\"><span class=\"glyph\" data-s=\"{key}\"></span> <b>{}</b> <span>{}</span></li>\n",
+            esc(&call.tool_use_id),
+            esc(&call.tool_name),
+            esc(&call.summary)
+        );
+    }
+    out.push_str("</ol></details></li>\n");
+    out
 }

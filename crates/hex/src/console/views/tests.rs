@@ -1130,6 +1130,15 @@ fn the_home_page_lists_the_records_of_the_worktree_and_the_session() {
         "{none}"
     );
     assert!(none.contains("No agent session has reported"), "{none}");
+    assert!(none.contains("<table class=\"kv\">"), "{none}");
+    assert!(
+        none.contains("<span data-session-pill><hex-pill state=\"info\""),
+        "{none}"
+    );
+    assert!(
+        none.contains("<hex-time data-last-heard datetime=\"\">Not yet</hex-time>"),
+        "{none}"
+    );
     let plans = dir.path().join(".agents/plans");
     fs::create_dir_all(&plans).expect("plans dir");
     fs::write(plans.join("plan one.md"), "# One\n").expect("a plan");
@@ -1248,8 +1257,27 @@ fn the_activity_page_shows_an_empty_note_then_agents_and_tool_calls() {
         html.contains("<hex-activity data-s=\"active\" data-agent=\"a1\">"),
         "{html}"
     );
-    assert!(html.contains("<td>Edit</td>"), "{html}");
+    assert!(html.contains("<b>Edit</b>"), "{html}");
+    assert!(
+        html.contains("<li data-agent-card=\"a1\"><details open>"),
+        "{html}"
+    );
     assert!(!html.contains("<x>"), "the summary is escaped");
+    let mut done = HookInput::new(HookEvent::PostToolUse, "s1");
+    done.tool_name = "Edit".to_owned();
+    done.tool_use_id = "t1".to_owned();
+    done.agent_id = "a1".to_owned();
+    let _ = state.activity.ingest(done);
+    let html = inbox_page(&state, Route::Activity);
+    assert_eq!(
+        html.matches("data-call=\"t1\"").count(),
+        1,
+        "one entry per call: {html}"
+    );
+    assert!(
+        html.contains("<hex-activity data-s=\"idle\" data-agent=\"a1\">"),
+        "{html}"
+    );
     assert!(inbox_page(&state, Route::Home).contains("<li>a1: Edit "));
 }
 
@@ -1290,6 +1318,7 @@ fn every_page_subscribes_to_the_inbox_topic_once() {
     for route in [Route::Home, Route::Inbox, Route::Activity] {
         let html = inbox_page(&state, route);
         assert_eq!(html.matches("data-topic=\"inbox\"").count(), 1, "{html}");
+        assert_eq!(html.matches("data-topic=\"session\"").count(), 1, "{html}");
     }
     assert_eq!(
         record(&state, GENERIC)
@@ -1433,6 +1462,46 @@ fn the_record_top_is_a_target_and_the_panel_has_three_groups() {
         assert!(panel.contains(want), "{want} is missing: {panel}");
     }
     assert!(panel.contains("data-c-skip"), "the panel is chrome");
+}
+
+#[test]
+fn inbox_items_of_one_thread_share_a_pane_with_the_thread_and_a_context_link() {
+    use crate::console::model::InboxKind;
+    let (_dir, state) = worktree();
+    write_part_comment(
+        &state,
+        "01JEB0000000000000000000E2",
+        &sha(BODY),
+        "second",
+        "Section Second",
+    );
+    for id in ["act-1", "act-2"] {
+        let mut item = new_item(id, InboxKind::Comment, "about the element");
+        item.thread = Some("t01JEB0000000000000000000E2".to_owned());
+        state.inbox.create(item).expect("a comment item");
+    }
+    let html = inbox_page(&state, Route::Inbox);
+    assert_eq!(
+        html.matches("data-detail=\"t01JEB0000000000000000000E2\"")
+            .count(),
+        1,
+        "{html}"
+    );
+    assert_eq!(
+        html.matches("data-pane=\"t01JEB0000000000000000000E2\"")
+            .count(),
+        2,
+        "{html}"
+    );
+    for want in [
+        "<hex-thread id=\"thread-t01JEB0000000000000000000E2\"",
+        "<hex-composer data-thread=\"t01JEB0000000000000000000E2\"",
+        "data-field=\"context\" href=\"/r/docs/generic.md#",
+        "data-template=\"thread-message\"",
+        "data-topic=\"comments\" data-key=\"docs/generic.md\"",
+    ] {
+        assert!(html.contains(want), "{want} is missing: {html}");
+    }
 }
 
 #[test]

@@ -496,6 +496,7 @@ const CHROME: &[&str] = &[
     "hex-composer",
     "hex-activity",
     "hex-status",
+    "hex-time",
 ];
 
 const PARTS: &[&str] = &[

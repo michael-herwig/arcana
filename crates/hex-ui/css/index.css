@@ -3,6 +3,7 @@
 @import "./state.css";
 @import "./base.css";
 @import "./parts.css";
+@import "./hex-table.css";
 @import "./hex-code.css";
 @import "./hex-shell.css";
 @import "./hex-status.css";

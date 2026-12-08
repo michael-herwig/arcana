@@ -116,7 +116,70 @@
     padding: var(--sp-3) var(--sp-4) 0;
   }
 
+  /* An open thread floats beside its mark; script sets left and top, a narrow screen gets a bottom sheet. */
+  hex-thread[data-pop] {
+    position: fixed;
+    z-index: 30;
+    box-sizing: border-box;
+    width: min(26rem, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    padding-bottom: var(--sp-3);
+    background: var(--panel);
+    border: 1px solid var(--brass);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--ink) 28%, transparent);
+  }
+
+  hex-thread[data-pop][data-collapsed] > :not(.pop-bar, .head) {
+    display: none;
+  }
+
+  hex-thread[data-pop][data-collapsed] {
+    padding-bottom: 0;
+  }
+
+  hex-thread .pop-bar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  hex-thread .pop-bar [data-act="thread.pop.move"] {
+    margin-right: auto;
+    cursor: grab;
+  }
+
+  hex-thread .pop-bar .btn {
+    min-width: 24px;
+    min-height: 24px;
+  }
+
+  @media (max-width: 40rem) {
+    hex-thread[data-pop] {
+      inset: auto 0 0;
+      width: auto;
+      max-height: 70vh;
+      border-radius: 12px 12px 0 0;
+    }
+
+    hex-thread .pop-bar [data-act="thread.pop.move"] {
+      display: none;
+    }
+  }
+
   @media (forced-colors: active) {
+    hex-thread[data-pop] {
+      border-color: CanvasText;
+    }
+
     a.anchor[data-focus],
     hex-thread[data-focus] {
       outline: 2px solid Highlight;

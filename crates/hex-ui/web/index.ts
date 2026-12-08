@@ -24,7 +24,9 @@ import { HexShell } from "./elements/hex-shell.ts";
 import { HexStatus } from "./elements/hex-status.ts";
 import { HexStep } from "./elements/hex-step.ts";
 import { HexTabs } from "./elements/hex-tabs.ts";
+import { HexTime } from "./elements/hex-time.ts";
 import { HexThread, wire as wireThreads } from "./elements/hex-thread.ts";
+import { registerAgentBoard } from "./parts/agent-board.ts";
 import { registerClarify } from "./parts/clarify.ts";
 import { registerCommentTarget } from "./parts/comment-target.ts";
 import { registerCopy } from "./parts/copy.ts";
@@ -58,10 +60,12 @@ const ELEMENTS: readonly (readonly [string, CustomElementConstructor])[] = [
   ["hex-inbox", HexInbox],
   ["hex-record-header", HexRecordHeader],
   ["hex-activity", HexActivity],
+  ["hex-time", HexTime],
 ];
 
 for (const [tag, constructor] of ELEMENTS) customElements.define(tag, constructor);
 
+registerAgentBoard();
 registerCopy();
 registerTabs();
 registerClarify();

@@ -14,6 +14,12 @@ const WIRE: Record<Theme, "system" | "light" | "dark"> = { auto: "system", light
 
 const SESSION_STATE: Record<string, string> = { working: "active", idle: "idle", waiting: "open" };
 
+const SESSION_PILL: Record<string, readonly [string, string]> = {
+  working: ["active", "Working"],
+  waiting: ["pending", "Waiting for input"],
+  idle: ["info", "Idle"],
+};
+
 const CONNECTION: Record<string, readonly [string, string]> = {
   none: ["idle", "No live session"],
   connecting: ["pending", "Connecting"],
@@ -244,5 +250,16 @@ export class HexShell extends HexElement {
     element.setAttribute("data-s", mapped);
     element.textContent = `Session ${state}`;
     element.hidden = false;
+    // Page-body readouts of the same session: the pill and the last-heard stamp.
+    const [pill, word] = SESSION_PILL[state] ?? ["info", state];
+    for (const live of document.querySelectorAll("[data-session-pill] > hex-pill")) {
+      live.setAttribute("state", pill);
+      live.setAttribute("data-s", pill);
+      live.textContent = word;
+    }
+    const heard = stringField(data, "last_hook_seen");
+    if (heard !== undefined) {
+      for (const live of document.querySelectorAll("[data-last-heard]")) live.setAttribute("datetime", heard);
+    }
   }
 }

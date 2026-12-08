@@ -2,6 +2,7 @@ import { registerAction } from "../core/actions.ts";
 import { announce, clearFailure, reportFailure } from "../core/announce.ts";
 import { HexElement } from "../core/element.ts";
 import { bindKeys } from "../core/keymap.ts";
+import { clampSpot, placeBeside } from "../core/place.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
 
 const ANCHOR_STATES = new Set(["anchored", "fuzzy", "orphaned"]);
@@ -170,9 +171,186 @@ function highlight(target: EventTarget | null): void {
   if (id === undefined || (id === lit && source?.hasAttribute("data-focus"))) return;
   // The first call also clears a pair the server rendered lit.
   const stale = lit === undefined ? [...document.querySelectorAll("[data-focus]")] : pairOf(lit);
-  for (const marked of stale) marked?.removeAttribute("data-focus");
-  for (const element of pairOf(id)) element?.setAttribute("data-focus", "");
+  for (const marked of stale) {
+    marked?.removeAttribute("data-focus");
+    if (marked?.matches("a.cm")) marked.parentElement?.removeAttribute("data-lit");
+  }
+  for (const element of pairOf(id)) {
+    element?.setAttribute("data-focus", "");
+    if (element?.matches("a.cm")) targetOf(element)?.setAttribute("data-lit", "");
+  }
   lit = id;
+}
+
+// The element a mark comments on. A mark on the whole page or on a block taller than most of the screen names no
+// element worth outlining, so the mark alone shows.
+export function targetOf(mark: Element): Element | null {
+  const parent = mark.parentElement;
+  if (parent === null || parent.matches("main, article, body, [data-topic=record]")) return null;
+  return parent.getBoundingClientRect().height > window.innerHeight * 0.6 ? null : parent;
+}
+
+// The thread floating beside its mark: the mark that opened it, and what was changed on the page for it.
+interface Popped {
+  thread: HexThread;
+  opener: HTMLElement;
+  target: Element | null;
+  bar: HTMLElement;
+  moved: boolean;
+}
+
+let popped: Popped | undefined;
+const narrow = (): boolean => window.matchMedia("(max-width: 40rem)").matches;
+
+function control(act: string, label: string, text: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-g";
+  button.dataset["act"] = act;
+  button.setAttribute("aria-label", label);
+  button.textContent = text;
+  return button;
+}
+
+function setSpot(thread: HTMLElement, spot: { left: number; top: number }): void {
+  thread.style.left = `${String(spot.left)}px`;
+  thread.style.top = `${String(spot.top)}px`;
+}
+
+function placePopped(): void {
+  if (popped === undefined) return;
+  const { thread, opener } = popped;
+  thread.style.removeProperty("left");
+  thread.style.removeProperty("top");
+  if (narrow()) return;
+  const rect = opener.getBoundingClientRect();
+  const size = { width: thread.offsetWidth, height: thread.offsetHeight };
+  const spot = placeBeside(rect, size, { width: window.innerWidth, height: window.innerHeight });
+  setSpot(thread, spot);
+}
+
+export function closePopped(restoreFocus = true): void {
+  if (popped === undefined) return;
+  const { thread, opener, target, bar } = popped;
+  popped = undefined;
+  bar.remove();
+  thread.removeAttribute("data-pop");
+  thread.removeAttribute("data-collapsed");
+  thread.removeAttribute("aria-modal");
+  thread.setAttribute("role", "group");
+  thread.style.removeProperty("left");
+  thread.style.removeProperty("top");
+  target?.removeAttribute("data-pop-target");
+  opener.removeAttribute("aria-expanded");
+  if (restoreFocus && opener.isConnected) opener.focus();
+}
+
+function openPopped(thread: HexThread, opener: HTMLElement): void {
+  closePopped(false);
+  // A resolved thread sits in a closed fold, which would not draw it.
+  const fold = thread.closest("details");
+  if (fold !== null) fold.open = true;
+  const bar = document.createElement("div");
+  bar.className = "pop-bar";
+  const grip = control("thread.pop.move", "Move comment. Arrow keys move it, drag the bar to place it.", "☰");
+  const shrink = control("thread.pop.collapse", "Collapse comment", "−");
+  shrink.setAttribute("aria-expanded", "true");
+  bar.append(grip, shrink, control("thread.pop.close", "Close comment", "×"));
+  thread.prepend(bar);
+  thread.setAttribute("role", "dialog");
+  thread.dataset["pop"] = "";
+  opener.setAttribute("aria-expanded", "true");
+  const target = opener.matches("a.cm") ? targetOf(opener) : null;
+  target?.setAttribute("data-pop-target", "");
+  popped = { thread, opener, target, bar, moved: false };
+  placePopped();
+  thread.focus();
+  announce(`Comment ${thread.querySelector(".num")?.textContent ?? ""} opened.`);
+}
+
+// A click on a mark opens its thread beside it; a mark whose thread the page lacks keeps its link.
+function onMarkClick(event: Event): void {
+  const mark = event.target instanceof Element ? event.target.closest<HTMLElement>("a.anchor, a.cm") : null;
+  if (mark === null || event.defaultPrevented) return;
+  const id = mark.getAttribute("data-thread") ?? mark.getAttribute("href")?.slice(8);
+  const thread = id === undefined ? null : findThread(id);
+  if (thread === null) return;
+  event.preventDefault();
+  if (popped?.thread === thread) closePopped();
+  else openPopped(thread, mark);
+}
+
+function drag(event: PointerEvent): void {
+  const bar = event.target instanceof Element ? event.target.closest(".pop-bar") : null;
+  if (popped === undefined || bar !== popped.bar || narrow()) return;
+  if (event.target instanceof Element && event.target.closest('[data-act="thread.pop.close"], [data-act="thread.pop.collapse"]')) return;
+  const { thread } = popped;
+  const box = thread.getBoundingClientRect();
+  const [dx, dy] = [event.clientX - box.left, event.clientY - box.top];
+  const move = (at: PointerEvent): void => {
+    const size = { width: thread.offsetWidth, height: thread.offsetHeight };
+    const spot = clampSpot({ left: at.clientX - dx, top: at.clientY - dy }, size, { width: window.innerWidth, height: window.innerHeight });
+    setSpot(thread, spot);
+    if (popped !== undefined) popped.moved = true;
+  };
+  const stop = (): void => {
+    document.removeEventListener("pointermove", move);
+    document.removeEventListener("pointerup", stop);
+    document.removeEventListener("pointercancel", stop);
+  };
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", stop);
+  document.addEventListener("pointercancel", stop);
+  event.preventDefault();
+}
+
+const STEP = 16;
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
+
+function wirePopover(): void {
+  registerAction("thread.pop.close", ({ type }) => {
+    if (type === "click") closePopped();
+  });
+  registerAction("thread.pop.collapse", ({ type, control: button }) => {
+    if (type !== "click" || popped === undefined) return;
+    const collapsed = popped.thread.toggleAttribute("data-collapsed");
+    button.setAttribute("aria-expanded", String(!collapsed));
+    button.setAttribute("aria-label", collapsed ? "Expand comment" : "Collapse comment");
+    button.textContent = collapsed ? "+" : "\u2212";
+  });
+  registerAction("thread.pop.move", ({ type, event }) => {
+    const delta = event instanceof KeyboardEvent ? ARROWS[event.key] : undefined;
+    if (type !== "keydown" || delta === undefined || popped === undefined || narrow()) return;
+    event.preventDefault();
+    const { thread } = popped;
+    const box = thread.getBoundingClientRect();
+    const spot = clampSpot({ left: box.left + delta[0], top: box.top + delta[1] }, { width: box.width, height: box.height }, { width: window.innerWidth, height: window.innerHeight });
+    setSpot(thread, spot);
+    popped.moved = true;
+  });
+  bindKeys(
+    document.body,
+    [
+      {
+        keys: "Escape",
+        label: "Close the open comment",
+        run: () => {
+          if (popped === undefined || !popped.thread.contains(document.activeElement)) return false;
+          closePopped();
+          return true;
+        },
+      },
+    ],
+    { ungated: true, unlisted: true },
+  );
+  document.addEventListener("click", onMarkClick);
+  document.addEventListener("pointerdown", drag);
+  // The panel follows its mark while the page moves, until the reader has put it somewhere.
+  for (const type of ["scroll", "resize"]) {
+    window.addEventListener(type, () => {
+      if (popped !== undefined && (!popped.moved || narrow())) placePopped();
+    }, { passive: true });
+  }
 }
 
 function resolveOrReopen(type: "thread.resolve" | "thread.reopen") {
@@ -211,6 +389,7 @@ let wired = false;
 export function wire(): void {
   if (wired) return;
   wired = true;
+  wirePopover();
   registerAction("thread.resolve", resolveOrReopen("thread.resolve"));
   registerAction("thread.reopen", resolveOrReopen("thread.reopen"));
   onEvent("comment", (event) => {

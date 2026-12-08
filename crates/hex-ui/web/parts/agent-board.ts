@@ -1,0 +1,170 @@
+// The activity page's agent board: one box per agent, patched from live
+// events. Cards are server HTML; this adds the cards and calls that arrive later.
+import { onEvent } from "../core/socket.ts";
+import type { ServerEvent } from "../core/socket.ts";
+
+const MAX_CALLS = 10;
+// A stopped agent stays on the board, dimmed, this long.
+const KEEP_MS = 5 * 60 * 1000;
+
+const STATE: Record<string, string> = { started: "active", finished: "done", failed: "failed" };
+
+export function elapsedText(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${String(s)}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${String(m)}m ${String(s % 60).padStart(2, "0")}s`;
+  return `${String(Math.floor(m / 60))}h ${String(m % 60).padStart(2, "0")}m`;
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+function element(tag: string, text?: string, attrs: Record<string, string> = {}): HTMLElement {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
+
+function field(root: ParentNode, name: string): Element | null {
+  return root.querySelector(`[data-field="${name}"]`);
+}
+
+function findCard(board: Element, id: string): Element | undefined {
+  return [...board.querySelectorAll(":scope > [data-agent-card]")].find(
+    (card) => card.getAttribute("data-agent-card") === id,
+  );
+}
+
+function newCard(id: string): Element {
+  const name = id === "" ? "main" : id;
+  const badge = element("hex-activity", undefined, { "data-s": "idle", "data-agent": id });
+  badge.append(
+    element("span", name, { "data-field": "agent" }),
+    " ",
+    element("span", "idle", { "data-field": "tool" }),
+  );
+  const summary = element("summary");
+  summary.append(badge, " ", element("span", undefined, { "data-field": "elapsed" }));
+  const details = element("details");
+  details.append(
+    summary,
+    element("ol", undefined, {
+      class: "agent-hist",
+      tabindex: "0",
+      "aria-label": `Recent tool calls of ${name}`,
+    }),
+  );
+  const card = element("li", undefined, { "data-agent-card": id });
+  card.append(details);
+  return card;
+}
+
+// Badge and elapsed clock; the badge element patches itself too, a new card needs it once.
+function paint(card: Element, state: string, tool: string): void {
+  const badge = card.querySelector("hex-activity");
+  badge?.setAttribute("data-s", state);
+  const cell = badge === null ? null : field(badge, "tool");
+  if (cell !== null) cell.textContent = tool;
+  const clock = field(card, "elapsed");
+  if (state === "active") {
+    if (clock !== null && !clock.hasAttribute("data-since")) {
+      clock.setAttribute("data-since", String(Date.now()));
+    }
+  } else {
+    clock?.removeAttribute("data-since");
+    if (clock !== null) clock.textContent = "";
+  }
+}
+
+// Newest on top. A reader scrolled down keeps their place: the list grows above them.
+function prepend(list: HTMLElement, item: Element): void {
+  const before = list.scrollHeight;
+  list.prepend(item);
+  while (list.children.length > MAX_CALLS) list.lastElementChild?.remove();
+  if (list.scrollTop > 0) list.scrollTop += list.scrollHeight - before;
+}
+
+function call(list: HTMLElement, id: string, tool: string, summary: string, state: string): void {
+  const known = [...list.children].find((li) => li.getAttribute("data-call") === id);
+  if (known !== undefined) {
+    known.querySelector(".glyph")?.setAttribute("data-s", state);
+    return;
+  }
+  const item = element("li", undefined, { "data-call": id });
+  item.append(element("span", undefined, { class: "glyph", "data-s": state }), " ");
+  item.append(element("b", tool), " ", element("span", summary));
+  prepend(list, item);
+}
+
+function ensure(board: Element, id: string): Element {
+  let card = findCard(board, id);
+  if (card === undefined) {
+    card = newCard(id);
+    if (id === "") board.prepend(card);
+    else board.append(card);
+    document.querySelector("[data-agent-empty]")?.remove();
+  }
+  return card;
+}
+
+function onAgent(board: Element, data: Record<string, unknown>): void {
+  const card = ensure(board, str(data["agent_id"]) ?? "");
+  const details = card.querySelector("details");
+  const type = str(data["agent_type"]);
+  const name = field(card, "agent");
+  if (type !== undefined && name !== null) name.textContent = type;
+  if (data["phase"] === "started") {
+    card.removeAttribute("data-done");
+    return;
+  }
+  if (data["phase"] !== "stopped") return;
+  card.setAttribute("data-done", "");
+  details?.removeAttribute("open");
+  paint(card, "idle", "stopped");
+  setTimeout(() => {
+    if (card.hasAttribute("data-done")) card.remove();
+  }, KEEP_MS);
+}
+
+function onActivity(board: Element, data: Record<string, unknown>): void {
+  const state = STATE[String(data["phase"])];
+  const tool = str(data["tool_name"]);
+  if (state === undefined || tool === undefined) return;
+  const card = ensure(board, str(data["agent_id"]) ?? "");
+  const summary = typeof data["summary"] === "string" ? data["summary"] : "";
+  const list = card.querySelector<HTMLElement>(".agent-hist");
+  card.removeAttribute("data-done");
+  if (list !== null) call(list, str(data["tool_use_id"]) ?? "", tool, summary, state);
+  if (state === "done") paint(card, "idle", "idle");
+  else paint(card, state, summary === "" ? tool : summary);
+}
+
+// A card rendered running by the server has no start time yet; it counts from the first tick.
+function tick(): void {
+  for (const card of document.querySelectorAll("[data-agent-board] > [data-agent-card]")) {
+    const running = card.querySelector("hex-activity")?.getAttribute("data-s") === "active";
+    const clock = field(card, "elapsed");
+    if (clock === null || !running) continue;
+    if (!clock.hasAttribute("data-since")) clock.setAttribute("data-since", String(Date.now()));
+    clock.textContent = elapsedText(Date.now() - Number(clock.getAttribute("data-since")));
+  }
+}
+
+export function registerAgentBoard(): void {
+  const route = (event: ServerEvent, handle: typeof onAgent): void => {
+    const board = document.querySelector("[data-agent-board]");
+    const data: unknown = event.data;
+    if (board === null || typeof data !== "object" || data === null || Array.isArray(data)) return;
+    handle(board, data as Record<string, unknown>);
+  };
+  onEvent("agent", (event) => {
+    route(event, onAgent);
+  });
+  onEvent("activity", (event) => {
+    route(event, onActivity);
+  });
+  setInterval(tick, 1000);
+}

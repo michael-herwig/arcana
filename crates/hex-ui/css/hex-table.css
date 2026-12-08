@@ -1,0 +1,53 @@
+@layer hex {
+  /* Shared table polish: sticky-weight headers, zebra rows, key/value tables. All colours are tokens. */
+  table {
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  th {
+    padding: 8px 12px;
+    background: var(--panel-2);
+    border-bottom: 2px solid var(--line-2);
+    letter-spacing: 0.02em;
+  }
+
+  td {
+    padding: 8px 12px;
+  }
+
+  tbody tr:nth-child(even) :is(td, th[scope="row"]) {
+    background: var(--panel-2);
+  }
+
+  tbody tr:nth-child(n):hover :is(td, th) {
+    background: var(--sunk);
+  }
+
+  tbody tr:last-child :is(td, th) {
+    border-bottom: 0;
+  }
+
+  /* A key/value table: the row header is the key, the body column the value. */
+  table.kv {
+    width: auto;
+    min-width: min(100%, 32rem);
+  }
+
+  table.kv th[scope="row"] {
+    width: 9rem;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    text-align: left;
+    font-weight: 600;
+  }
+
+  table.kv tbody tr:nth-child(even) :is(td, th[scope="row"]) {
+    background: var(--panel);
+  }
+
+  table.kv tbody tr:nth-child(even) th[scope="row"] {
+    background: var(--panel-2);
+  }
+}

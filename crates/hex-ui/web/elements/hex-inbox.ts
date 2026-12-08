@@ -3,6 +3,8 @@ import { announce, clearFailure, reportFailure } from "../core/announce.ts";
 import { HexElement } from "../core/element.ts";
 import { bindKeys } from "../core/keymap.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
+import { successor } from "../core/successor.ts";
+import { parseHtml } from "../core/trusted.ts";
 
 // The inbox item states of the record, and the decision words the rows show.
 const STATE: Readonly<Record<string, string>> = {
@@ -20,6 +22,11 @@ const PANEL = '[role="tabpanel"]';
 
 function titleCase(word: string): string {
   return word.slice(0, 1).toUpperCase() + word.slice(1);
+}
+
+// The pane a row opens: the thread's, shared by every item of the thread, else the item's own.
+function paneOf(row: HTMLElement | undefined): string | undefined {
+  return row?.dataset["pane"] ?? row?.dataset["key"];
 }
 
 function text(data: object, key: string): string | undefined {
@@ -79,7 +86,7 @@ export class HexInbox extends HexElement {
       if (other === row) link?.setAttribute("aria-current", "true");
       else link?.removeAttribute("aria-current");
     }
-    const key = row?.dataset["key"];
+    const key = paneOf(row);
     let detail: HTMLElement | undefined;
     for (const pane of this.querySelectorAll<HTMLElement>("[data-detail]")) {
       pane.hidden = pane.dataset["detail"] !== key;
@@ -89,8 +96,9 @@ export class HexInbox extends HexElement {
     else if (focus === "detail") detail?.focus();
   }
 
-  // Counts, empty states and a visible current row follow whatever the rows did.
-  refresh(): void {
+  // Counts and empty states follow whatever the rows did. A live update keeps the current row, and so its
+  // pane and drafts, even when it moved to another tab; a tab change or a removed row picks a visible one.
+  refresh(keep = false): void {
     for (const tab of this.querySelectorAll<HTMLElement>('[role="tab"]')) {
       const panelId = tab.getAttribute("aria-controls");
       const panel = panelId === null ? null : document.getElementById(panelId);
@@ -102,7 +110,17 @@ export class HexInbox extends HexElement {
       if (empty !== null) empty.hidden = count > 0;
     }
     const current = this.#current();
-    if (current === undefined || !this.#rows().includes(current)) this.select(this.#rows()[0], "none");
+    if (current === undefined || (!keep && !this.#rows().includes(current))) this.select(this.#rows()[0], "none");
+  }
+
+  // The thread was resolved: work on with the next row, taking focus along only when it was in the pane.
+  advance(thread: string): void {
+    const row = this.#current();
+    const pane = this.querySelector<HTMLElement>(`[data-detail="${CSS.escape(paneOf(row) ?? "")}"]`);
+    if (row === undefined || pane?.querySelector(`hex-thread[data-thread="${CSS.escape(thread)}"]`) == null) return;
+    const rows = this.#rows();
+    const next = rows[successor(rows.length, rows.indexOf(row)) ?? -1];
+    if (next !== undefined) this.select(next, pane.contains(document.activeElement) ? "row" : "none");
   }
 
   #move(step: number, event: KeyboardEvent): boolean {
@@ -155,11 +173,12 @@ export class HexInbox extends HexElement {
 
   dismiss(key: string): void {
     const row = this.#find(key);
-    const pane = this.querySelector(`[data-detail="${CSS.escape(key)}"]`);
+    const pane = this.querySelector(`[data-detail="${CSS.escape(paneOf(row) ?? key)}"]`);
+    const shared = [...this.querySelectorAll<HTMLElement>(ROW)].some((other) => other !== row && paneOf(other) === paneOf(row));
     const focused = document.activeElement;
     const hadFocus = focused !== null && (pane?.contains(focused) === true || row?.contains(focused) === true);
     row?.remove();
-    pane?.remove();
+    if (!shared) pane?.remove();
     this.refresh();
     // The removed pane held focus; without a move it falls to the body.
     if (hadFocus) {
@@ -185,14 +204,34 @@ export class HexInbox extends HexElement {
       if (state === undefined || !(fresh instanceof HTMLElement)) return;
       row = fresh;
       row.dataset["key"] = key;
+      row.dataset["pane"] = text(data, "thread") ?? key;
       row.id = `${this.id}-row-${key}`;
+      void this.#load(row, key);
     }
     for (const field of row.querySelectorAll<HTMLElement>("[data-field]")) {
       const value = text(data, field.dataset["field"] ?? "");
       if (value !== undefined) field.textContent = value;
     }
     if (state !== undefined) this.#setState(row, state);
-    this.refresh();
+    this.refresh(true);
+  }
+
+  // A row that arrives live gets its pane from the server's own page for the item, unless its thread has one.
+  async #load(row: HTMLElement, key: string): Promise<void> {
+    const pane = paneOf(row) ?? key;
+    row.querySelector("a")?.setAttribute("href", `#inbox-detail-${pane}`);
+    if (this.querySelector(`[data-detail="${CSS.escape(pane)}"]`) !== null) return;
+    try {
+      const response = await fetch(`/inbox/${encodeURIComponent(key)}`, { headers: { accept: "text/html" } });
+      if (!response.ok) return;
+      const page = parseHtml(await response.text());
+      const fresh = page.querySelector(`[data-detail="${CSS.escape(pane)}"]`);
+      if (fresh === null || this.querySelector(`[data-detail="${CSS.escape(pane)}"]`) !== null) return;
+      this.append(document.importNode(fresh, true));
+      this.select(this.#current(), "none");
+    } catch {
+      // The row still works without a pane; the next page load has it.
+    }
   }
 }
 
@@ -239,6 +278,15 @@ request("inbox.reassign");
 document.addEventListener("tab-select", (event) => {
   const inbox = event.target instanceof Element ? event.target.closest("hex-inbox") : null;
   if (inbox instanceof HexInbox) inbox.refresh();
+});
+
+onEvent("thread.state", ({ data }) => {
+  if (typeof data !== "object" || data === null || text(data, "state") !== "resolved") return;
+  const thread = text(data, "thread");
+  if (thread === undefined) return;
+  for (const inbox of document.querySelectorAll("hex-inbox")) {
+    if (inbox instanceof HexInbox) inbox.advance(thread);
+  }
 });
 
 onEvent("inbox.item", ({ data }) => {

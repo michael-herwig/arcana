@@ -278,7 +278,7 @@ pub(super) fn document(frame: &Frame<'_>) -> Result<String, Error> {
          <footer class=\"bar\">\n\
          <span class=\"glyph\" data-s=\"idle\" data-conn>No live session</span>\n\
          <span class=\"glyph\" data-s=\"idle\" data-session hidden></span>\n\
-         <a href=\"/inbox\" data-needs>{}</a>\n<span data-topic=\"inbox\" hidden></span>\n<!--comment-bar-->\
+         <a href=\"/inbox\" data-needs>{}</a>\n<span data-topic=\"inbox\" hidden></span>\n<span data-topic=\"session\" hidden></span>\n<!--comment-bar-->\
          <hex-status id=\"status\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></hex-status>\n\
          <span class=\"hint\"><kbd>?</kbd> shortcuts</span>\n</footer>\n\
          <div class=\"toasts\" data-toasts></div>\n{KEY_SHEET}</hex-shell>\n</body>\n</html>\n",

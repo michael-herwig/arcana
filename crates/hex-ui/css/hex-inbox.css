@@ -82,6 +82,31 @@
     outline-offset: 2px;
   }
 
+  /* Wide: the list stays beside the selected item; narrow, the pane stacks under it. */
+  @media (min-width: 60rem) {
+    hex-inbox {
+      grid-template-columns: minmax(18rem, 2fr) minmax(0, 3fr);
+    }
+
+    hex-inbox > .tabs {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    hex-inbox > [data-detail]:not([hidden]) {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: var(--sp-4);
+      max-height: calc(100vh - 2 * var(--sp-4));
+      overflow: auto;
+    }
+  }
+
+  hex-inbox [data-detail] > p > [data-field="context"] {
+    margin-inline-start: var(--sp-2);
+  }
+
   @media (forced-colors: active) {
     hex-inbox li > a[aria-current="true"] {
       border-inline-start: 3px solid Highlight;

@@ -30,6 +30,7 @@ chrome = [
   "hex-composer",
   "hex-activity",
   "hex-status",
+  "hex-time",
 ]
 
 parts = [

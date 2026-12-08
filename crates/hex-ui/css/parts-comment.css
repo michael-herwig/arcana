@@ -62,8 +62,9 @@
     white-space: nowrap;
   }
 
-  /* While its thread is open in the panel, the target wears a double brass outline. */
-  :has(> a.cm[data-focus]) {
+  /* While its thread is lit or floating open, the target wears a double brass outline; script names the target. */
+  [data-lit],
+  [data-pop-target] {
     outline: 3px solid var(--brass);
     outline-offset: 2px;
     box-shadow:
@@ -109,7 +110,8 @@
       outline: 3px solid Highlight;
     }
 
-    :has(> a.cm[data-focus]) {
+    [data-lit],
+    [data-pop-target] {
       outline: 3px double Highlight;
     }
 

@@ -34,6 +34,60 @@
     max-width: 32ch;
   }
 
+  /* The activity page: one box per agent, a scrollable list of its last calls. */
+  .agent-board {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .agent-board > li {
+    padding: 8px 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+  }
+
+  .agent-board > [data-done] {
+    opacity: 0.6;
+  }
+
+  .agent-board summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .agent-board [data-field="elapsed"] {
+    color: var(--ink-2);
+    font: var(--fs-1) / 1 var(--font-mono);
+  }
+
+  .agent-hist {
+    max-height: 12lh;
+    margin: 8px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    overflow-anchor: none;
+    list-style: none;
+    font: var(--fs-1) / 1.5 var(--font-mono);
+  }
+
+  .agent-hist > li {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .agent-hist > li > span:last-child {
+    overflow: hidden;
+    color: var(--ink-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     hex-activity[data-s="active"]::before {
       /* Three cycles end at 4.8s: the blink stops within 5s (WCAG 2.2.2). */
