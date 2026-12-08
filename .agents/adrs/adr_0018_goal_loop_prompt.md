@@ -172,3 +172,16 @@ honor that key the line may cost nothing always-on.
   unchanged, and its workflow-drift bullet gains guidance only (a
   release-secret-bearing workflow belongs behind a forge-side protected
   environment with required reviewers).
+
+## Status note (2026-11-27)
+
+- Accepted and shipped in release 0.5.0 (2026-09-23). `adr_0021` amended the issue grant; that shipped in release 0.6.0.
+- A condition of this ADR is still unmet. Its Consequences section says the cross-model adversary pass has not run on this decision and must run before Accept. Status was set to Accepted on 2026-09-23 with that pass open, and no record shows it has run since. The status word is kept because the design shipped and is in use; the condition is open, not met.
+- Planned, not yet made: an amendment in Phase 5 (rewrite of `/hex-loop`, with Phase 4 for the guard) covering the Stop-guard carrier, the paste reduced to a pointer at the goal file, a DONE that is recorded by the spine, `paused` as a state that needs a scheduled wake, and a budget. The consent model changes with the same amendment to `adr_0008`; the guard and driver stance is in `adr_0022`. The status word stays Accepted until then.
+
+## Status note (2026-11-27, Phase 5 goal loop)
+
+- Implemented on the overhaul branch, not yet released: `hex.py goal render|start|check|pause|resume|status` (`hex/hex-core/scripts/hexlib/goal.py`). `goal render` prints a bare pointer paste where the hex-guard Stop gate is armed and a `/goal` paste elsewhere, whose single done condition is `goal check` printing DONE; it counts the paste and refuses over 4,000 characters. The invariant core moved from the paste into the run rules `hex/hex-loop/assets/goal-prompt.md`, which the paste names; grants are still quoted in the paste only (Option 3 holds), and file content still never widens one.
+- `goal check` is the one DONE branch: every Definition-of-done box ticked, its text unchanged since `goal start`, existing CI configuration (unless the paste quotes the human allowing CI changes, rendered as `goal start --unprotect`) and `Protected:` entries unchanged against the loop's base, CI green on the PR head when a forge answers (else recorded `ci: unverified`), and a clean tree. `paused` is a state set by `goal pause --wake`, which needs a named wake; the 20-minute re-check line is gone.
+- Live probe on Claude Code 2.1.332: the guard refused the bound session's first stop with its reason, the session continued and paused, the pause let it stop, and a second session id was not held.
+- The amendment this ADR's earlier note plans (Stop-guard carrier, pointer paste, spine-recorded DONE, `paused`, budget) is what this implements; the formal amendment text and the matching `hex/DESIGN.md` edits are the program lead's. The cross-model adversary pass named in Consequences has still not run.

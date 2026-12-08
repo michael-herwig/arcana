@@ -635,7 +635,7 @@ round 23 records them.
 | WP 5 | Roster, constitution, changelog: C-1416 (toml/README/CLAUDE.md), C-1417 | `hex/hex.toml`, `hex/publish.toml`, `grimoire.toml`, `README.md`, `hex/README.md`, `CLAUDE.md`, `hex/DESIGN.md`, `hex/CHANGELOG.md` | M | 1 | — | | full | merged |
 | WP 6 | Dogfood round-trip: C-1418; S-1403, S-1404, S-1411 (static half) | `.agents/research/hex-loop-roundtrip.md`, `.agents/research/dogfood-hex-loop-example-{2,5}.md` | M | 2 | WP 1, WP 2, WP 3, WP 4, WP 5 | | full | merged |
 
-```mermaid
+```mermaid {title="Hex loop wave plan" desc="Five file-disjoint work packages run in wave 1; the dogfood round-trip in wave 2 depends on all of them."}
 graph TD
     subgraph W1["Wave 1 — parallel, file-disjoint"]
         WP1[WP 1 — hex-loop skill]

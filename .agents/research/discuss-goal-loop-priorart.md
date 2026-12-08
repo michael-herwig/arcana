@@ -5,7 +5,7 @@
 **Date:** 2026-09-22
 **Domain:** cli
 **Triggered by:** pre-plan discussion on replacing hand-written `/goal` prompts (`.tmp/examples/loops/*.md`) with a reusable, less error-prone mechanism for chaining hex-architect → hex-plan → hex-execute → hex-review → hex-finalize autonomously
-**Expires:** 2027-03-22
+**Expires:** 2026-11-27 (superseded in part by research-governance-2026-11.md; was 2027-03-22)
 
 ## Direct Answer
 

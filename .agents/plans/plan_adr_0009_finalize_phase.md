@@ -333,7 +333,7 @@ launch constraint and is spent only where it buys something:
   § Untrusted-text echoes (written by WP3) is carried by the merge order
   below, exactly as `adr_0008`'s WP1/WP3 doc-link constraint was.
 
-```mermaid
+```mermaid {title="Finalize phase wave plan" desc="Wave 1 builds the finalize skill, contract and init provisioning; wave 2 amends hex-core, satellite skills and bundle plumbing; wave 3 sweeps the constitution round."}
 graph TD
     subgraph W1["Wave 1 — parallel"]
         WP1["WP1 hex-finalize member · L · panel"]

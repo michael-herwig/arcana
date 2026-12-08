@@ -8,7 +8,7 @@
 packages (Implementation Plan step 7, `adr_0011_nox_multi_harness_adversary.md:2341`), and the owner's
 2026-09-02 `/hex-plan high` gate decision: local release gate — `task release` runs real-binary contract
 tests, then tags; GitHub Actions builds and publishes the `.pyz` on tag only; CI dropped as a v1 consumer.
-**Expires:** 2027-02-28 (CI/tooling churn — re-verify `astral-sh/setup-uv`/`setup-grimoire` pin versions,
+**Expires:** 2026-11-27 (superseded in part by nox-pins-and-launch-2026-11.md; was 2027-02-28) (CI/tooling churn — re-verify `astral-sh/setup-uv`/`setup-grimoire` pin versions,
 CPython zipapp issue status, and vendor CI-auth guidance before relying on exact versions/URLs past this
 date).
 

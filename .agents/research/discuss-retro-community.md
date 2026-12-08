@@ -5,7 +5,7 @@
 **Date:** 2026-09-23
 **Domain:** cli / ai-config
 **Triggered by:** discuss-retro (nox bundle: capture step + periodic retro/consolidation skill for CLAUDE.md/AGENTS.md-style instruction files)
-**Expires:** 2027-03-23
+**Expires:** 2026-11-27 (superseded in part by review-verify-land-learn-2026-11.md; was 2027-03-23)
 
 ## Direct Answer
 

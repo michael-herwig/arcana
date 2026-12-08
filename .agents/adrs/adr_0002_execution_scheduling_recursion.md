@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Accepted
+**Status:** Accepted (superseded in part by adr_0020; the DAG launch stays)
 **Date:** 2026-07-19
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A
@@ -16,7 +16,7 @@
 **Domain Tags:** infrastructure, integration
 **Supersedes:** N/A (relates to
 [`adr_0001`](adr_0001_model_matrix_capability_classes.md); does not supersede)
-**Superseded By:** N/A
+**Superseded By:** [`adr_0020`](adr_0020_fast_path.md) (in part)
 
 **Companion:** the full C4, migration/rollout plan, and the contract bodies
 (exact table shapes, pseudocode, announce formats) live in
@@ -437,3 +437,11 @@ All of it is cheapest now (`hex/` untracked) and should land before first
 | 2026-07-19 | hex-architect (architect worker) | Review round 1 — 28 panel findings: option-value reframe (matrix honest, 8th row), niche-scoped wall-clock, reversibility distinction, depth-cap rationale corrected, cite fixes, critical-path-first + recursive cap, contract-summary corrections |
 | 2026-07-19 | hex-architect (architect worker) | Review round 3 — C-106 home cell corrected (workers.md, not protocol.md); grep → `wave[ -]order`; polish: B option-value = foreclosed-until-release, option-value weights door-irreversibility not payoff size |
 | 2026-07-19 | Michael Herwig (via hex-execute gate) | Status Proposed → Accepted |
+
+## Status note (2026-11-27)
+
+Status: Accepted, superseded in part by `adr_0020`. The header values above were set on 2026-11-27.
+
+- Stays in force: facet 1, the Depends-on DAG launch with a ready-set (`hex-core/references/decompose.md`).
+- Superseded: facets 3 to 5 (the `coordinator` role, join-scoped review hierarchy, the nested-spawn capability gates). `adr_0020` ([353f5da](https://github.com/michael-herwig/arcana/commit/353f5da), 2026-10-04) removed the decomposing coordinator and join-level review. No shipped hex-core reference or `hex-execute/SKILL.md` mentions a coordinator today.
+- The companion `adr_0002_system_design.md` carries the same note.

@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Rejected (never built; hex-loop took the role)
 **Date:** 2026-07-22
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A
@@ -313,3 +313,10 @@ Read against `hex/DESIGN.md`, this decision is conformant, not deviating:
 | Date | Author | Change |
 |------|--------|--------|
 | 2026-07-22 | hex-architect (autonomous milestone-authoring run) | Initial draft. Chosen Option A (new `/hex-milestone` orchestrator) over extending `hex-execute` (Option B) or the manual status quo (Option C). Contracts C-601…C-608, scenarios S-601…S-606, three open questions each with a recommended answer. Status **Proposed** — acceptance is the decider's. |
+
+## Status note (2026-11-27)
+
+Status: Rejected on 2026-11-27. The record stayed Proposed since 2026-07-22 and nothing was built: no `/hex-milestone` skill exists in `hex/`.
+
+- `/hex-loop` (goal file plus a pasted prompt, `adr_0018`) took the role this record proposed.
+- `hex-core/references/config.md` still cites `adr_0007` once; that citation is stale.

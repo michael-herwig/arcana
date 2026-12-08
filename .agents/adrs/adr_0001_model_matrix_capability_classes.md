@@ -544,3 +544,11 @@ changes break consumers.
 | 2026-07-19 | hex-architect (architect worker) | Revision round 3 — sourcing honesty: own the plain-vs-nested spawn split (research artifact conflates them under `subagent_spawn`); `nested_subagents` marked as this ADR's coined term; degraded line-format clause added |
 | 2026-07-19 | hex-architect (architect worker) | Added Links forward-pointer — the `nested_subagents` deferral reason is amended by adr_0002 (bounded one-level coordinator exception) |
 | 2026-07-19 | Michael Herwig (via hex-execute gate) | Status Proposed → Accepted |
+
+## Status note (2026-11-27)
+
+Status: Accepted, unchanged. The class abstraction stands.
+
+- `adr_0020` ([353f5da](https://github.com/michael-herwig/arcana/commit/353f5da), hex 0.5.1) replaced the class names `fast-balanced` and `deep-reasoning` with `light`, `standard`, `standard-high` and `deep`. Text in this record that uses the old names is history.
+- The "Amended by adr_0002" pointer under Links leads to machinery that `adr_0020` removed in part (see the status note in `adr_0002_execution_scheduling_recursion.md`).
+- Planned, not yet made: an amendment that records effort as set on every spawn, and re-prices the class ladder after the Phase 1 bake-off of the overhaul plan. No ADR number is assigned yet.

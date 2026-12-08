@@ -5,7 +5,7 @@
 **Date:** 2026-09-06
 **Domain:** cli
 **Triggered by:** discussion `.agents/discussions/nox-hex-init-state-split.md` — entry recon (web)
-**Expires:** 2027-09-06
+**Expires:** 2026-11-27 (superseded in part by distribution-enforcement-2026-11.md; was 2027-09-06)
 
 ## Direct Answer
 

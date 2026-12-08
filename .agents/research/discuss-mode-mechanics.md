@@ -1,6 +1,6 @@
 # Multi-turn mode persistence in Claude Code — mechanics
 
-Researched: 2026-08-27. Expires: 2027-02-28.
+Researched: 2026-08-27. Expires: 2026-11-27 (superseded in part by discussion-elicitation-2026-11.md; was 2027-02-28).
 Question: how does a "discussion mode" stance survive 50+ turns, and what
 can grim actually ship?
 

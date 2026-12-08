@@ -5,7 +5,7 @@
 **Date:** 2026-08-30
 **Domain:** AI agent / developer-tooling UX
 **Triggered by:** hex-discuss UX discussion
-**Expires:** 2027-02-28
+**Expires:** 2026-11-27 (superseded in part by supervision-2026-11.md; was 2027-02-28)
 
 ## Direct Answer
 

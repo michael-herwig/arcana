@@ -228,3 +228,7 @@ rather than assumed.
 | Date | Author | Change |
 |------|--------|--------|
 | 2026-11-27 | Michael Herwig / Claude | Recorded after implementation; accepted on the field report in #16, measured run to follow |
+
+## Status note (2026-11-27)
+
+Status is already true and is not changed. The unchecked box in Compliance ("a measured run backs Decision 1") stays open. Planned: the five baseline runs of Phase 1 of the overhaul plan, at `da5ee2c` under the rules of `adr_0023`, are that measured run.

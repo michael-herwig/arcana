@@ -21,7 +21,7 @@ than silently no-op. Builds on
 [`.agents/research/parallel-resource-pitfalls.md`](parallel-resource-pitfalls.md)
 (Containment ladder, Preflight) — this document is the depth pass behind
 those two sections.
-**Expires:** 2027-03-05
+**Expires:** 2026-11-27 (superseded in part by parallelism-at-scale-2026-11.md; was 2027-03-05)
 
 ## Direct Answer
 

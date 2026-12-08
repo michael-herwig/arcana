@@ -5,7 +5,7 @@
 **Domain:** cli / packaging
 **Triggered by:** user request — align hex with openspec.dev; YAML config,
 deep customization, multi-repo
-**Expires:** 2027-01-31
+**Expires:** 2026-11-27 (superseded in part by authoring-guidance-2026-11.md; was 2027-01-31)
 **Decision it informs:** whether `hex.md › Preferences` gains a fixed key
 vocabulary (and in what carrier), and what `/hex-init` elicits.
 **Produced by:** hex swarm, 16-axis dossier + adversarial verification

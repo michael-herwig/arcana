@@ -2,12 +2,12 @@
 
 ## Status
 
-- State:   executing
+- State:   done
 - Tier:    medium
 - Effective-tier: derived
-- Updated: 2026-09-06
+- Updated: 2026-11-27
 - Reviewed: 3e03c21   <!-- last code commit; f18da5b is this Status write -->
-- Next:    /hex-execute .agents/plans/plan_adr_0014_instruction_diet.md "WP 7 — C-975 remedy"
+- Next:    none (shipped in 0.4.1, C-975 recorded partial; WP 7 never built, continued by adr_0026; state corrected 2026-11-27)
 
 ---
 
@@ -272,7 +272,7 @@ line.
 | WP 6 | Covers C-975 (acceptance) — the 0.4.0 entry, the version bump, the byte re-measurement, the whole-bundle sweep | `hex/CHANGELOG.md`, `hex/publish.toml` | S | 4 | WP 2b, WP 5 | self | full | merged |
 | WP 7 | **Convergence gap, /hex-review round 2 — C-975 `partial`.** The ≤50% target is missed by `/hex-plan` (70.5%) and `/hex-review` (72.0%), and the ≤15% worker target by `coordinator` (70.5%); the ≤2,000 B authored-spine sub-cap is breached at 2,162 B. No remedy exists inside C-970 ("cut at `##` boundaries only"): closing it means promoting `### Worker liveness` (16,139 B) to its own topic file and re-homing `coordinator`'s cited contracts. **Blocked on a C-970 amendment** — an ADR-level scope decision, not a work package this plan can run. Owner decides: fund the follow-on ADR, or accept the misses and close the plan with C-975 recorded partial | `hex/hex-core/references/{protocol,loop,decompose}.md`, `hex/hex-core/references/workers/coordinator.md`, `hex/DESIGN.md` | M | 5 | WP 6 | panel | full | blocked |
 
-```mermaid
+```mermaid {title="Instruction diet wave plan" desc="Re-measure first, then the cut and migration, then stale labels and round 19 in parallel, then the changelog and sweep."}
 graph TD
     subgraph W1["Wave 1"]
         WP1[WP 1 — re-measure]
@@ -592,3 +592,7 @@ consumer's own files, not read off the map.
 moved-anchor grep empty; stale citations outside the two frozen
 historical files 0; `grim build` exit 0 ×8; `task publish -- --dry-run`
 exit 0 (artifacts tag 0.4.0); `task nox:verify` exit 0.
+
+## Status note (2026-11-27)
+
+The State was `executing` since 2026-09-06. The split of `protocol.md` shipped in hex 0.4.1; WP 7 stayed `blocked` and was never built. The 0.4.1 changelog records the misses: `/hex-review` 72.0%, `/hex-plan` 70.5% and `coordinator` 70.5% against the targets of C-975. The plan is closed as `done`, with C-975 recorded partial. adr_0026 (instruction budgets and agent definitions) continues the work.

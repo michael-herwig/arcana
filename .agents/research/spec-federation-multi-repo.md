@@ -6,7 +6,7 @@
 **Domain:** packaging / workflow-tooling (multi-repo agent orchestration)
 **Triggered by:** user request — align hex with openspec.dev; YAML config,
 deep customization, multi-repo
-**Expires:** 2027-01-31
+**Expires:** 2026-11-27 (superseded in part by agentic-lifecycles-2026-11.md; was 2027-01-31)
 **Decision it informs:** whether hex adds a cross-repo federation mechanism,
 and of what shape.
 **Sources of truth:** OpenSpec clone @ v1.6.0 (paths below are relative to

@@ -1,6 +1,6 @@
 # Research: rule artifacts in grim
 
-Researched: 2026-08-28. Expires: 2027-02-28.
+Researched: 2026-08-28. Expires: 2026-11-27 (superseded in part by grim-0.17-hooks-settings-mods-2026-11.md and grim-0.17-kinds-and-clients-2026-11.md; was 2027-02-28).
 
 ## Research: rule artifacts in grim
 

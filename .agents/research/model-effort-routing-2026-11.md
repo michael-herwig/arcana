@@ -1,0 +1,102 @@
+# Research: Model and effort routing for multi-agent coding
+
+## Metadata
+
+**Date:** 2026-11-27
+**Expires:** 2027-02-28
+**Status:** current
+**Supersedes:** `adr0012-precedent.md` (lines 51, 57, 59 only; the rest of that file stands)
+**Feeds:** adr_0001 (model matrix, amendment: effort per spawn exists and is always set, ladder re-priced); plan_arcana_overhaul Phase 0 package 0.4 (stale facts in `models.md:52`, `hex-init/SKILL.md:353`) and spike 5 (per-spawn model and effort over the definition); nox pin work (Codex effort fixture)
+**Method:** Track M1. 12 research workers (lineups, effort controls, quality by tier, review and planning quality, escalation, orchestrator tier, subscription limits, caching, portable role mapping), one synthesis worker and 8 sceptics. Workers read vendor pages live, mostly through summarising fetchers, often only the first 100,000 characters. Web search ran out early, so third-party data are thin. Pages carry no dates; versions and dated changelog entries serve as dates. Model names after 2026-06 come from worker reads only. Spot-check numbers before an ADR cites them.
+
+## Scope
+
+Which model tier and effort level each hex role should get, on which client surface, and what limits that choice: tier ladders and prices, effort semantics and defaults, per-spawn controls, fan-out caps, the shared subscription pool, caching, and measured quality by tier and effort. Out of scope: context and memory (`context-memory-2026-11.md`), parallelism design (`parallelism-at-scale-2026-11.md`).
+
+## Direct answer
+
+1. Per-spawn `effort` exists in the Claude Code Agent tool (v2.1.292, 2026-10-06) and in workflow `agent()`. The Agent tool's `model` takes an alias only. Agent definitions are no longer needed to bind effort on Claude. Other clients still need files.
+2. "Sonnet at high effort as a cheap Opus" is not supported. On Anthropic's own sweep, Opus 5.5 at `low` ties Sonnet 5.5 at `high` on solve rate (87.4% against 87.6%) for about 7% more per solved task ($0.12 against $0.11). Opus 5.5 at `medium` solves 92.8% at $0.22. So `standard-high` sits below `deep` in `models.md` without being cheaper per solved task. The data are vendor-internal on an undisclosed subset: re-measure on Rust and Bazel work before re-mapping.
+3. Anthropic: effort first, tier second, delegation only for independent routine work or work larger than one context. A serial plan or ADR chain should not fan out. OpenAI says effort is "a tuning knob, not the primary way to recover quality", so the escalation order is vendor-specific.
+4. Claude Code defaults all four 5.5/5.2 models to `medium`, and medium makes long agentic runs stop and check in. Every spawn must set effort, and briefs need a keep-working line. Cap worker effort at `high`: at `max`, Sonnet 5.5 launched its own reviewer sub-agents.
+5. Two environment variables flatten the ladder silently. One shared subscription pool, not the harness, bounds fan-out; unattended agents fail at the cap.
+6. `models.md` rule 6 (no top model as a leaf) is owner policy; no vendor rule forbids it. Model IDs turn over every 3 to 6 weeks, so classes, never literals, still holds.
+
+## Findings
+
+Tags: **sceptic** = confirmed or corrected by a sceptic against the primary page; **worker** = one research worker read the primary page; **single** = one source, not reproduced.
+
+### A. Lineup, prices, cadence
+
+- **Anthropic API, 2026-11-27.** All 1M context, 128K max output. Prices per MTok in/out: Fable 5.2 `claude-fable-5-2` $8/$40; Opus 5.5 `claude-opus-5-5` $4/$20; Sonnet 5.5 `claude-sonnet-5-5` $2/$10; Haiku 5.5 `claude-haiku-5-5` $0.10/$0.50 up to a 100K prompt, $0.50/$2.50 above (price cliff). Mythos 5.2 matches Fable 5.2 but is for verified orgs only. Cache read: 0.025x on Fable and Mythos 5.1/5.2, 0.05x on Opus 5.5 and Sonnet 5.5, 0.1x elsewhere. Batch is 50% off. Source: platform.claude.com `models/overview` and `about-claude/pricing`. Tag: worker, high; Haiku tiering: sceptic.
+- **Timeline.** Opus 5 on 07-24; Fable 5.1 on 09-01; Opus 5.5 on 09-22; Sonnet 5.5 on 09-28; Haiku 5.5 on 10-07; Fable 5.2 and Mythos 5.2 on 11-09. `claude-sonnet-4-5` leaves the API on 2026-11-30, the day Opus 4.8 fast mode is removed; Opus 4.5 retires 2027-01-22. Source: API release notes (first 100,000 of 154,611 characters). Tag: worker. Pinned IDs go stale in weeks; suite files name classes or aliases.
+- **OpenAI.** GPT-6.2 Astra $8/$40, Sol $2/$10, GPT-6.1 Terra $1/$5, GPT-6 Luna $0.10/$0.50. Codex CLI 0.171.0 (2026-11-20) made Sol the default. OpenAI's example Codex agents: reviewer on Sol at medium, explorer on Luna at high.
+- **Google and open-weight.** Gemini 4 Hydrogen $1.50/$7.50, Neon $3/$15, Argon and Carbon $2/$10 until 2026-11-30, then $4/$20. Open-weight workers start near $0.15 per MTok input; near-Opus claims are self-reported.
+
+### B. Effort controls and spawn surfaces
+
+- **Levels.** `low`, `medium`, `high`, `xhigh`, `max`; no `none` on Claude. Opus 4.6 and Sonnet 4.6 lack `xhigh`; unsupported levels clamp down. Effort is "a behavioral signal, not a strict token budget"; no per-level token, cost or latency deltas are published. Adaptive thinking cannot be disabled on Opus 5.5 and the Fable/Mythos 5.x line. Source: platform.claude.com `effort` and `thinking`. Tag: worker, high.
+- **Defaults.** Claude Code: all four 5.5/5.2 models default to `medium`. API: Sonnet 5.5 and Fable 5.2 default to `high`; Opus 5.5 and Haiku 5.5 to `medium`. Sonnet 5.5 guide: "At `low` and `medium`, on long agentic tasks, it's more likely to stop and check in with the user." Tag: sceptic. Which default governs a Claude Code spawn on the API side was not tested.
+- **Per-spawn surfaces.** Agent tool `effort` since v2.1.292 (npm publish 2026-10-06; CHANGELOG lines 3458-3461) and an alias-only `model` (`haiku`, `sonnet`, `opus`, `fable`; not a full ID, not `inherit`), non-fork subagents only. Workflow `agent()` takes `model` and `effort` per call (single source: runtime skill text, medium confidence). Model order: per-invocation parameter, definition field, `CLAUDE_CODE_SUBAGENT_MODEL`, parent. Effort order: `CLAUDE_CODE_EFFORT_LEVEL`, per-invocation parameter, definition field, spawner, `CLAUDE_CODE_SUBAGENT_EFFORT` (v2.1.316), session. Tag: sceptic.
+- **Flattening variables.** `CLAUDE_CODE_EFFORT_LEVEL` beats both the effort field and the per-invocation parameter. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (v2.1.257) ignores definition models and blocks a per-spawn model; forks and skills with `model: inherit` then run on the parent's model. Tag: sceptic.
+- **Caps.** Workflow: 16 concurrent by default (fewer on low-CPU hosts), 1 to 256 via `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` (v2.1.269), 1,000 agents per run, 4,096 items per `parallel()`. Agent tool: 20 concurrent (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, v2.1.217), no total cap. Nesting depth 3 (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, v2.1.219). Tag: sceptic. hex's own caps bind first: `protocol.md:317` ("at most 8 workers at once") and the build-job budget at `protocol.md:314-316`.
+- **OpenAI and Google.** OpenAI effort enum `none` to `max`, supported per model; default `medium` on most. Codex agent files take `model` and `model_reasoning_effort`; Codex adds `ultra`, which spawns subagents in parallel, so nox stays off it. Gemini uses `thinking_level`; Gemini CLI subagents have no effort field. Tag: worker, medium.
+- **Portable mapping.** Claude: frontmatter `model` and `effort`. Codex: TOML. OpenCode: `provider/model#variant`, depth 1. Cursor: `id[effort=..]`, depth 1. Copilot: `model` plus SDK `reasoningEffort`; nested subagents Local-only, depth 5. Antigravity: `inherit|flash|pro`, no effort field, depth 10. Neither AGENTS.md nor the Agent Skills spec has a model or effort field, so hex-init instantiation per client stays the only portable path. Tag: worker, medium.
+
+### C. Quality, cost and guidance by tier
+
+- **Sonnet-high against Opus-low.** SWE-bench Pro subset (482 problems, composition undisclosed, runs 2026-09-19 to 09-24). Cost per solved task: Sonnet 5.5 high 87.6% at $0.11; Opus 5.5 low 87.4% at $0.12; Opus 5.5 medium 92.8% at $0.22. The effort sweep table gives cost per task, not per solved task: Opus medium $0.21, high 95.3% at $0.29, xhigh 96.7% at $0.74. Source: platform.claude.com `optimizing-for-cost-and-intelligence`. Tag: sceptic for the first three; the sweep figures are single.
+- **Terminal-Bench 4.1** (maintainer-run, Claude rows at max): Sonnet 5.5 63.9% (CI about 3), Opus 5.5 65.8%, Fable 5.2 65.8%, Haiku 5.5 40.0%. Sonnet used 2.4x the tokens (19.4B against 8.0B) and cost 1.55x ($7.3k against $4.7k). Fable 5.2 cost $16.5k. Sonnet 5 scored 12.1%. Source: tbench.ai leaderboard. Tag: worker, medium. The launch post's Sonnet 5.5 lead (70.6 against 66.4 on 4.0, Opus at xhigh) uses a different task set: single.
+- **Role guidance.** "Tuning effort is often a better lever than switching models." Start on Opus 5.5; Fable 5.2 "if your evals at xhigh or max effort still fall short"; Haiku 5.5 subagents are "an alternative to lowering effort, not better". With Haiku 5.5 subagents under Opus 5.5 at medium, cost per attempt fell 32% and pass rate fell about 4 points. Fable 5.2 alone scored 1.6 to 5.9 points above Opus 5.5 alone at high for 1.5x to 2.4x cost. Fable 5.2 as orchestrator in Opus 5.5's place cost 19% more at about equal score. Tag: worker, medium (vendor-internal).
+- **Delegation.** See correction 1. Advisor tool (beta): net roughly flat. Tag: worker, medium.
+- **Max effort backfires under orchestration.** At max, Sonnet 5.5 scored below its xhigh on FrontierCode because it launched reviewer sub-agents (timeouts, out-of-scope edits); suppressing them cut session cost about a third at equal quality. Opus 5.5 xhigh costs about 3.4x medium per task ($0.74 against $0.21) for +3.9 points. Source: Sonnet 5.5 launch post footnote 2 (2026-09-28) and prompting guide. Tag: worker, high.
+- **Wall clock.** No source publishes per-task time or turns by tier. Effort moves time more than tier: Opus 5.5 at low took 84% less time than medium on DRACO, at 13.3 points lower score. The 18-minute stub step in adr_0012 (`rca-review-fix-loop-wall-clock.md:17`) is a batch-to-next-batch gap measured on Sonnet 5 (12.1% on Terminal-Bench 4.1, now gone). Tag: worker, medium.
+- **Fable as leaf.** `model: fable` on a subagent is allowed; Fable 5.2 needs 30-day retention and is unavailable under legacy ZDR. Tag: worker, medium.
+
+### D. Review, planning and routing evidence
+
+- **Review seats.** arXiv 2611.33639 (2026-11-25; 90 Django patches, 55 wrong; one run per cell): share of wrong patches accepted at low/medium/high: Opus 5.5 .67/.47/.45, Sonnet 5.5 .65/.60/.49, Haiku 5.5 .78/.64/.51. No setting accepted fewer than 45%. Tag: single. Seats are defensible at `high`, never `low`; extra effort buys little.
+- **CodeRabbit** (2026-11-19/20, vendor blog, single runs): Sol low against high caught 59 against 60 of 81 known issues; precision 32.7% against 25.9%. Model and effort are not isolated. Tag: single.
+- **Cross-model review.** arXiv 2607.21656 (v1, 2026-07-22): Opus 4.7 reviewing GPT-5.5 drafts 71.6% to 89.7%; reverse 91.4% to 82.8%. The quote at `plan0011-domain.md:290-300` matches the abstract. Unreplicated; a 12-issue study (arXiv 2611.10098) found no effect. A panel of mid seats against one top seat, and plan quality by tier: no study. Tag: single, low.
+- **Aggregation.** Senior agents followed the majority in up to 71% of decisions (arXiv 2611.27139, abstract only). An external checker raised repair from 39% to 84% (arXiv 2611.29162; 25 PRs, 31 planted defects). Tag: single each. The merge step must be lossless; checkers beat bigger models.
+- **Routers.** Copilot Fusion (Cascade, Critique, Single): 71.2% on Terminal-Bench 4.1 at about $2.0k; GitHub claims 88% and 57% lower cost than Fable 5.2 and Opus 5.5 (changelog 2026-11-17, vendor claim). Cursor Router claims only "about 20 to 30% higher quality", no method. Copilot code review "Adaptive" picks Lite, Balanced or Max per PR (preview 2026-11-17). Codex has no automatic routing; Claude Code `opusplan` is a mode split and `--fallback-model` is availability-only. Tag: single each.
+- **Mixed tiers.** Strong manager over weak worker 62% against strong single 60% and weak single 51% on 200 SWE-bench Lite instances, at 2.2x total tokens (arXiv 2603.26458, pre-window). Tag: single.
+
+### E. Limits, pool and caching
+
+- **Shared pool.** Subagents, workflow agents, teammates and parallel sessions draw on the same five-hour and weekly limits, shared with claude.ai chat. No token figures are published; cache reads "count less" with no weight. `/usage` shows attribution by skill and sub-agent; status-line JSON exposes `rate_limits.seven_day.used_percentage`. Tag: sceptic (partly; correction 3).
+- **Field points.** anthropics/claude-code#103309 (2026-10-18, single user): about 75 parallel subagents a day used 54% of a weekly limit in under 24 h, blamed on 5-minute cache expiry during 10 to 15 minute Bash waits. One repo field note (`handover-ocx-interface-contract-loop.md`, 2026-10-04): 107 subagents, about 28.5 h, about 30% of a weekly top-tier budget. Plan tier unreconciled. Tag: single, low.
+- **Cache TTL.** Sub-agents, workflow agents, forks and compaction get 5 minutes, even on a subscription; the main loop gets 1 hour. `subagentPromptCacheTtl=1h` (v2.1.242) or per-agent `experimental.cacheTtl` (v2.1.248) changes it. Workflow siblings share a prefix only when model, effort, agent type, tools, schema and cwd match; starts are staggered by up to 5 s. Writes cost 1.25x (5 minutes) or 2x (1 hour). A plain sub-agent does not read its parent's cache; a fork does. Tag: sceptic.
+- **Cost arithmetic (derived).** At list prices, the handover's 2.46 B cache-read tokens cost about $492 (Opus 5.5, $0.20 per MTok) or $1,230 (Opus 5, $0.50). Its roughly 700 poll calls among 7,995 builder turns cost only $31 to $77. Drivers are turns times context, output and cache rewrites.
+- **Safety fallback.** Cyber-flagged requests re-run on Opus 4.8, bio-flagged on Opus 5; classifiers sit on Opus 5.5, Sonnet 5.5 and Haiku 5.5 (Haiku has no fallback). The API reports the answering `model` and a `fallback` block. In Claude Code, "Ask each time" makes a flagged subagent fail. Tag: worker, high. Security-review seats can be rerouted or refused; reports must record the model that answered.
+
+## Sceptic corrections
+
+1. **Delegation (partly wrong as condensed).** "About a third less at equal score" holds only for the larger-than-one-context defect-search benchmark (Opus 5.5 with Sonnet 5.5 subagents against one Opus 5.5 session per part at medium). It is not general and not for dependent chains. The "long cost tail" case comes from an easy BrowseComp slice on earlier models, as does "orchestrator alone at lower effort won".
+2. **Cost per solved task.** Opus 5.5 low costs $0.12, about 7% more than Sonnet 5.5 high at $0.11, not equal. $0.21 for Opus medium is the per-task figure from the effort table; per solved task it is $0.22.
+3. **Shared pool and unattended runs (partly).** Switching models does not restore access after a session or weekly limit, but does after a family limit (Opus, Sonnet). Workflows pause at a usage limit only in an interactive terminal or local Desktop Code-tab session on a subscription with `autoContinueAtUsageLimit` on, a reset under 24 hours away and at most two prior waits. Under `-p`, the Agent SDK, background sessions, Remote Control and teammates the agents fail.
+4. **Cache TTL and per-spawn effort (refined; figures folded into B and E).** The 1-hour main-loop default applies only within plan usage. `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL` and `FORCE_PROMPT_CACHING_5M` override the setting. A sibling reads a shared prefix only if it starts after a matching sibling's response has begun. Fan-out caps: older text "16 concurrent, 1,000 total" is half out of date (separate 20 for the Agent tool; nesting 3, not 5).
+5. **Stale repo text** (line numbers as of commit da5ee2c). `models.md:52` and `hex-init/SKILL.md:353-354` say the Agent tool has no per-spawn effort: false since v2.1.292; `xhigh` is missing from the effort list. `adr0012-precedent.md`: line 57 says effort "none…max" (no `none` on Claude; thinking is always on for Opus 5.5 and Fable); line 59 ("solely authored per request") is partly stale (OpenAI now documents adaptive spend below the requested effort and a mid-conversation effort update); line 51 still holds but omits per-spawn parameters. `harness-capability-landscape.md` (2026-07-19): nesting 5 is now 3, the Copilot row is obsolete, per-spawn "full ID/inherit" is wrong for the Agent tool, the Opus 4.8 fallback is now category-specific and visible, "Codex cloud tasks up to 25h" is unverified. `adr_0001` premises "Copilot has no per-spawn override" and "Fable silently downgrades to Opus 4.8" are false. `adr_0012` is obsolete as a decision (round 25 removed the per-WP effective tier).
+6. **Cursor BugBot** (`discuss-nox-vendor.md:10-14`): partly confirmed. Changelog 2026-06-10: review time about 5 min to about 90 s, 0.62 bugs per review (from 0.56), 22% cheaper; the bot page states "70%+ of flags get resolved before merge".
+
+## Open items
+
+- Re-measure Sonnet-high against Opus-low and Opus-medium on Rust and Bazel work before changing the `standard-high` mapping.
+- Plan-meter weights for cache reads and writes: sample `/usage` and the status line around one controlled run. Whether worktree builders share a cache prefix (inferred no): per-agent `cacheRead` against `cacheCreation` in OTel.
+- Per-task wall clock and turns by tier: no source; use suite telemetry.
+- Panel of standard seats against one deep seat; plan quality by tier; plan-marked against failure-discovered escalation: no study.
+- Claude Code default effort on spawns (medium per model-config, high per API page): not tested.
+- Codex nesting depth, Copilot CLI per-agent model, OpenCode depth key, Opus 4.8 and Opus 5 retirement dates: not read.
+- Check pinned IDs in nox and consumer projects before 2026-11-30; re-record the nox Codex effort fixture (dated 0.144.1; CLI now 0.172.0).
+
+## Sources
+
+Anthropic: platform.claude.com/docs/en/ `models/overview`, `about-claude/pricing`, `about-claude/models/choosing-a-model`, `about-claude/models/optimizing-for-cost-and-intelligence`, `build-with-claude/effort`, `build-with-claude/thinking`, `build-with-claude/prompt-caching`, `build-with-claude/refusals-and-fallback`, `build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5`, `release-notes/overview`; https://www.anthropic.com/news/claude-sonnet-5-5 ; https://www.anthropic.com/news/claude-opus-5-5 ; https://www.anthropic.com/claude-fable-and-mythos-5-2
+
+Claude Code: code.claude.com/docs/en/ `sub-agents`, `model-config`, `workflows`, `prompt-caching`, `costs`, `errors`; https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md ; https://support.claude.com/en/articles/11647753-understanding-usage-and-length-limits ; https://github.com/anthropics/claude-code/issues/103309
+
+Others: https://www.tbench.ai/leaderboard/terminal-bench/4.1 ; developers.openai.com/api/docs `guides/reasoning`, `pricing` ; https://learn.chatgpt.com/docs/models ; https://github.com/openai/codex/releases ; aistudio.google.com/docs `thinking`, `pricing` ; https://opencode.ai/docs/agents/ ; https://cursor.com/docs/context/subagents ; https://docs.github.com/en/copilot/concepts/auto-model-selection ; https://github.blog/changelog/2026-11-17-github-copilot-fusion-updates-more-availability-benchmarks-and-models ; https://agents.md ; https://agentskills.io/specification ; https://www.coderabbit.ai/blog/gpt-6-2-sol-and-astra-review
+
+Papers: arXiv 2607.21656, 2611.33639, 2611.27139, 2611.29162, 2611.10098, 2603.26458.
+
+Repo files: `hex/hex-core/references/models.md:44-61`; `hex/hex-init/SKILL.md:353-354`; `hex/hex-core/references/protocol.md:314-317`; `hex/DESIGN.md:2582-2588, 2605-2609`; `.agents/research/adr0012-precedent.md:51,57,59`; `.agents/research/harness-capability-landscape.md:49-52, 61-74`; `.agents/research/hex-inner-loop-overhaul.md:94-97`; `.agents/research/handover-ocx-interface-contract-loop.md`; `.agents/research/rca-review-fix-loop-wall-clock.md:17`; `.agents/research/plan0011-domain.md:290-300`; `.agents/research/discuss-nox-vendor.md:10-14`; `.agents/adrs/adr_0012_per_wp_effective_tier.md:719-737`; `.agents/plans/plan_arcana_overhaul.md` (Appendix B).

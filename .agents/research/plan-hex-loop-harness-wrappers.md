@@ -8,7 +8,7 @@
 command exists, else plain prompt); fills gaps left by
 `discuss-goal-loop-priorart.md`/`-community.md`/`-recon.md` (Claude Code
 `/goal` mechanics, Ralph-loop prior art — not repeated here)
-**Expires:** 2027-03-23
+**Expires:** 2026-11-27 (superseded in part by claude-code-primitives-2026-11.md; was 2027-03-23)
 
 ## Direct Answer
 

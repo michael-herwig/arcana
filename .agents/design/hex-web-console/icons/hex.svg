@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t"><title id="t">hex</title>
+<path d="M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z" fill="#0c1723" stroke="#e3b766" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M40 32h15.4M28 38.93 20.3 52.25M28 25.07 20.3 11.75" fill="none" stroke="#e3b766" stroke-width="3.6"/>
+<path d="M40 32 36 38.93H28L24 32l4-6.93h8z" fill="#55dcec"/>
+</svg>

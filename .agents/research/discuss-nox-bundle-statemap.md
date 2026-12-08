@@ -5,7 +5,7 @@
 **Date:** 2026-09-06
 **Domain:** cli
 **Triggered by:** discussion `.agents/discussions/nox-hex-init-state-split.md` — entry recon (codebase)
-**Expires:** 2027-03-06
+**Expires:** 2026-11-27 (superseded in part by grim-0.17-packaging-and-dogfood-2026-11.md; was 2027-03-06)
 
 ## Direct Answer
 

@@ -1,6 +1,6 @@
 # Pre-plan discussion phases in SDD tools — field survey
 
-Researched: 2026-08-27. Expires: 2027-02-28.
+Researched: 2026-08-27. Expires: 2026-11-27 (superseded in part by discussion-elicitation-2026-11.md; was 2027-02-28).
 Lane: named tools (deep pass; complements `discuss-github.md` breadth pass).
 
 ## Sources

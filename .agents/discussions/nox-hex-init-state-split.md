@@ -1,6 +1,6 @@
 # Discussion: nox as a bundle — core contract, dispatch, init, and the team/user/detected state split
 
-State: active · Updated: 2026-10-03
+State: parked · Updated: 2026-11-27
 
 ## Intent
 
@@ -243,3 +243,7 @@ Carried to the receiving orchestrator's docket; none blocks the drain.
   configured `model_literal`, `ephemeral` mode returns a patch that applies
   cleanly; `in-place` mode from a hex WP worktree leaves edits in that
   worktree only.
+
+## Status note (2026-11-27)
+
+This discussion is parked. It was `active` since 2026-10-03 with no later write. The overhaul plan (`.agents/plans/plan_arcana_overhaul.md`) supersedes it. Its nox questions (launch, harness pins, capability probes, `nox init`) are covered by adr_0027. Its hex-init questions (team, user and detected state split, re-entrant setup) are covered by Phase 3 of the overhaul plan. Do not resume it; open a new discussion if a point stays open after those land.

@@ -2,10 +2,10 @@
 
 ## Status
 
-- State:   plan-approved
+- State:   done
 - Tier:    high
-- Updated: 2026-07-21
-- Next:    /hex-execute .agents/plans/plan_adr_0004_cross_repo_federation.md
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.1.0; state corrected 2026-11-27)
 
 ---
 
@@ -211,7 +211,7 @@ with a pasteable relaunch line.
 | P3-W3d | hex-execute federation: C-303 pre-flight procedure (6 clauses, write probe, trunk discovery, barrier, echo), `Repos:` ledger, satellite worktrees from frozen SHA, back-pointer write, `git -C` merge + per-owning-repo verify + trailer, landing enumeration, slug removal on `done`, workspace-scope gates (C-303, C-305, C-306, C-307, C-308, C-312, C-313, C-317, C-318, C-321, C-324) | `hex/hex-execute/SKILL.md` (§ Dispatch 1/2, § The plan artifact, § Work packages, § Handoff), `hex/hex-execute/tier-{low,medium,high}.md` (§ Phase 7/8 Merge and commit, § Upkeep and handoff, § Phase 1 Discover), `hex/hex-execute/tier-high.md` (Phase 2 + Phase 5 gates) | L | 4 | P3-W3a | panel | pending |
 | P3-W3e | hex-review federation: union-diff scope, C-320 read pre-flight, Approve→`landing` (C-309, C-320, C-324) — **built on the post-plan-2 write contract** | `hex/hex-review/SKILL.md` (§ Dispatch 2 target/baseline, § The review report, § Constraints) | M | 4 | P3-W3a | panel | pending |
 
-```mermaid
+```mermaid {title="Federation wave plan" desc="The memory halt and the federation grammar come first, then the protocol change model, then four federation consumers: plan template, hex-plan, hex-execute and hex-review."}
 graph TD
   subgraph W1["Wave 1 — FM6 guard (independently shippable)"]
     A[P3-W1 · memory.md halt + refusals]
@@ -544,3 +544,7 @@ Per adr_0004 § Migration (Rollback), aligned to the waves:
 | Date | Update |
 |------|--------|
 | 2026-07-21 | Plan authored from adr_0004 (Accepted) + reconcile brief §2 PLAN 3; anchors verified against the current shipped tree; State plan-approved, Tier high. |
+
+## Status note (2026-11-27)
+
+The State was `plan-approved` since 2026-07-21 with no later write. The work shipped in hex 0.1.0 (the federation contract, now `hex-execute/federation.md`); the state is corrected to `done`. adr_0004 stays in force; the overhaul plan keeps it, loaded on demand only.

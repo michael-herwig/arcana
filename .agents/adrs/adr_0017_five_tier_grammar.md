@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Accepted (shipped in release 0.4.1; amendment planned, see the status note at the end)
 **Date:** 2026-09-06
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A — owner request during `adr_0016`'s planning:
@@ -209,3 +209,9 @@ announce and proceed when confident.
 ## Changelog
 
 - 2026-09-06 — Proposed.
+
+## Status note (2026-11-27)
+
+- Shipped in release 0.4.1 (2026-09-06, `1c3e52f`): `low | medium | high | xhigh | max` plus `auto`. The header said Proposed until this date.
+- Since release 0.5.1 (`353f5da`) `/hex-execute` takes no tier and has no tier files. `/hex-plan`, `/hex-review` and `/hex-architect` keep `tier-{low,medium,high,xhigh,max}.md`.
+- Planned, not yet made: an amendment in Phase 3 (rewrite of `/hex-plan` and `/hex-architect` to the budgets of `adr_0026`) that gives the tier files of `/hex-plan` and `/hex-architect` one source instead of two near-copies. The status word stays Accepted until then.

@@ -1,6 +1,6 @@
 # Pre-Implementation Discussion — OpenAI/Codex Lane
 
-Researched: 2026-08-28. Expires: 2027-02-28.
+Researched: 2026-08-28. Expires: 2026-11-27 (superseded in part by authoring-guidance-2026-11.md; was 2027-02-28).
 
 ## Sources
 

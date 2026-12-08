@@ -7,7 +7,7 @@
 **Triggered by:** proposed feature — subagents record "friction" as structured
 entries during skill use; a new `retro` skill later summarizes them into
 proposed skill/config improvements
-**Expires:** 2026-12 (re-verify against `hex/DESIGN.md` and `protocol.md`
+**Expires:** 2026-11-27 (superseded by review-verify-land-learn-2026-11.md; was 2026-12) (re-verify against `hex/DESIGN.md` and `protocol.md`
 after any further ADR touches Worker coordination, Upkeep, or `hex.md`
 Memory)
 

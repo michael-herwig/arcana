@@ -215,7 +215,7 @@ Every WP sits at or above the overhead floor: the smallest, WP 6, spans four
 files across three tiers and cannot fold into a sibling without breaking
 file-disjointness with WP 5.
 
-```mermaid
+```mermaid {title="Wave 0 quick wins work package waves" desc="Wave 1 runs the protocol, config and memory, and workers and personas packages in parallel. Wave 2 follows with the hex-plan, hex-execute and hex-review packages."}
 graph TD
   subgraph Wave1
     WP1[WP 1 · protocol.md · L · panel]

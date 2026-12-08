@@ -6,9 +6,9 @@
 - Tier:    high
 - Approved: owner autonomous-goal directive 2026-09-05
 - Verify-default: scoped
-- Updated: 2026-09-06
+- Updated: 2026-11-27
 - Reviewed: fbc89f0dd89f4e9997ff1157cc27514ac94dd4b4
-- Next:    (none — approved)
+- Next:    none (shipped in 0.4.1; superseded by adr_0020 in 0.5.1; see Status note)
 - Finalized: 2026-09-06 by /hex-finalize — branch recomposed to 5 commits on main; verification green (task publish -- --dry-run, task nox:verify)
 
 ## Overview
@@ -397,7 +397,7 @@ prefix guard), WP 5 (the `adr_0010` `C-901` firing-condition change and the
 leaf carve-out), WP 6 (the coordinator identity split) and WP 8 (the
 constitution round).
 
-```mermaid
+```mermaid {title="Runtime contracts wave plan" desc="Four waves of eight work packages: protocol and resources first, remaining protocol sections and coordinator next, then hex-execute, then release and the constitution round."}
 graph TD
   subgraph W1["Wave 1"]
     WP1["WP 1 · protocol.md<br/>§ Worker coordination · L · panel"]
@@ -1021,3 +1021,7 @@ shell block was touched by either fix commit; no new literal model name in any
 shipped file; every anchor added resolves.
 
 **Verdict: APPROVE.**
+
+## Status note (2026-11-27)
+
+The work shipped in hex 0.4.1 (heartbeats, `resources.md`, `limits.heavy`, the decomposing coordinator). hex 0.5.1 removed the heartbeats, the heavy semaphore and the decomposing coordinator (adr_0020 supersedes adr_0013 in part). Planned, not yet done: adr_0022 (runtime stance) keeps its floor, that no contract requires a hook. The state stays `done`: the plan was executed. Do not read it as current behaviour.

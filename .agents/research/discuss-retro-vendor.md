@@ -15,7 +15,7 @@ product, not landscape/academic framing.
 **Date:** 2026-09-23
 **Domain:** cli / agent-config / observability
 **Triggered by:** discussion `.agents/discussions/retro.md` — deep vendor pass
-**Expires:** 2027-03-23 (fast-moving; several sources <2mo old already)
+**Expires:** 2026-11-27 (superseded in part by review-verify-land-learn-2026-11.md; was 2027-03-23) (fast-moving; several sources <2mo old already)
 
 ## Direct Answer
 

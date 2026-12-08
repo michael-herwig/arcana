@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Accepted (in effect since release 0.5.1; baseline validation 2026-11-27, see the validation note)
 **Date:** 2026-10-04
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A
@@ -163,3 +163,18 @@ contract, mitigated by the contract tests committed in the wave and the
 |------|--------|--------|
 | 2026-10-04 | Michael Herwig / Claude | Initial draft (Proposed) |
 | 2026-10-04 | Michael Herwig / Claude | Planning: lowest-fit classifier, 0-1 research axis, panel + codex only for one-way-door ADRs, a plan from an accepted ADR reviews its decomposition only (DESIGN round 25 item 12) |
+
+## Status note (2026-11-27)
+
+- In effect since release 0.5.1 (2026-10-04, `353f5da`). The header said Proposed until this date.
+- No validation run is recorded. Rollout step 3 ("validate on the next real run against the ocx numbers above") was not done as a measured run.
+- Planned: Phase 1 of the overhaul plan measures it, with five baseline runs at `da5ee2c` under the rules of `adr_0023`. The ADR's numbers must fall inside the observed range, or the deviation is recorded here. Until then the status is Accepted with the validation pending.
+
+## Validation note (2026-11-27)
+
+Five baseline-tier runs (`adr_0023`) of the 0.6.0 text on the `exec-rust` eval fixture, Opus main loop; record: [`eval-baseline-execute-2026-11.md`](../research/eval-baseline-execute-2026-11.md).
+
+- Inside the observed range in 5 of 5 runs: one integration gate per execute run (plus one re-run after the fix pass), 1 review call (cap 3), 1 fix round per call (cap 2), no worker wait or poll, two orchestration levels.
+- Outside: in 1 of 5 runs every sub-agent ran on the session model because the spawns named none (cost 11.20 USD against 6.30 to 7.76); in 4 of 5 runs review or re-check seats ran workspace-wide test or lint commands that the gate count does not include.
+- Not shown by this fixture: a red gate, a failed step, escalation, the 20-minute wake, gate cost on a slow build (a gate took 1 to 7 s here), the release gate.
+- Reading: the fixed counts hold where they were exercised. The two deviations are carrier defects (a model the prose asks for but does not pass; read-only seats that can run builds), handled in Phases 3 and 4 of the overhaul plan by passing model and effort from `hex.py config resolve` and by read-only review seats. The header status stays Accepted; the cost rationale still rests on the 2026-10-04 field run plus this one small fixture.

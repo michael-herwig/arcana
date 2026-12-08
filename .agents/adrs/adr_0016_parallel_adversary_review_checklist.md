@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Accepted (shipped in release 0.4.1; amendment planned, see the status note at the end)
 **Date:** 2026-09-06
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A — raised by the owner on reading `adr_0015`
@@ -193,3 +193,8 @@ tuned?".
 ## Changelog
 
 - 2026-09-06 — Proposed.
+
+## Status note (2026-11-27)
+
+- Shipped in release 0.4.1 (2026-09-06, `fd243e9`): the adversary launches in the review's own batch, and `adversary.md`, `checklist.md` and `severity.md` exist in `hex-core/references/`. The header said Proposed until this date.
+- Planned, not yet made: an amendment in Phase 4 (rewrite of `/hex-review`) that adds a configured fallback order for the adversary seat, reports its availability as a count, and lets an adversary finding raise severity only with evidence. It is recorded in the overhaul plan; no new ADR number is assigned unless the review bake-off in Phase 1 says to rebuild the engine. The status word stays Accepted until then.
