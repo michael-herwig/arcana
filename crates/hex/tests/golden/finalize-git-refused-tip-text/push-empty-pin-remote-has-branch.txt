@@ -1,0 +1,1 @@
+refused: an empty pin means 'must not exist yet': the remote carries `feat` (or was unreadable)

@@ -1,0 +1,57 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "nope",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": true
+    },
+    {
+      "id": "not-satellite",
+      "passed": true
+    },
+    {
+      "id": "fetch",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "local_sha": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "pin": null,
+  "target_sha": null,
+  "remote_branch": null,
+  "halt": {
+    "id": "fetch-failed",
+    "error": "Error: the pre-flight fetch of `nope/feat` and `nope/main`\n       failed: \"fatal: 'nope' does not appear to be a git repository fatal: Could not read from remote repository. Please make sure you \u2026\". With no fetched target there is nothing\n       trustworthy to rebase onto.",
+    "fix": "Fix:   restore remote access, then re-run. The local target ref is not a\n       fallback \u2014 a stale base publishes commits the remote has never seen."
+  }
+}

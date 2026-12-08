@@ -1,0 +1,7 @@
+NOT DONE
+- dod: the Definition of done changed since start
+- clean: uncommitted changes: goal.md
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.loop-rounds = 1 (block, line 11)
+  models.light = "haiku" (block, line 14)
+  warning: [config-key] Error: unknown key 'wrong'. Fix: remove it. Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows.

@@ -1,0 +1,42 @@
+@layer hex {
+  /* Styled from the caution callout: a static block, not an alert. */
+  hex-error {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--sp-4);
+    margin: var(--sp-4) 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid color-mix(in srgb, var(--fail) 45%, var(--line));
+    border-left-width: 4px;
+    background: color-mix(in srgb, var(--fail) 8%, var(--panel));
+    font: 400 var(--fs-2) / 1.5 var(--font-sans);
+  }
+
+  hex-error > .hex-error-line {
+    grid-row: 1 / span 2;
+    align-self: start;
+    color: var(--fail);
+    font: 600 var(--fs-1) / 1.5 var(--font-mono);
+  }
+
+  hex-error > .hex-error-line::before {
+    content: "line ";
+  }
+
+  hex-error > code {
+    grid-column: 2;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  hex-error > p {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  @media (forced-colors: active) {
+    hex-error {
+      border-color: CanvasText;
+    }
+  }
+}

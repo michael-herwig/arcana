@@ -1,0 +1,9 @@
+stateDiagram-v2
+  accTitle: Plan step lifecycle
+  accDescr: A step waits, runs, and ends done or failed; a failed step can retry.
+  [*] --> pending
+  pending --> active: claimed
+  active --> done: tests pass
+  active --> failed: tests fail
+  failed --> active: retry
+  done --> [*]

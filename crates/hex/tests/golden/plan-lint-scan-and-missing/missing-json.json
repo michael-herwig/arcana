@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/none.md",
+      "line": null,
+      "message": "plan file not found"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 0,
+    "pipelines": 0
+  }
+}

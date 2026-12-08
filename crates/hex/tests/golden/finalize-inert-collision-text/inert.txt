@@ -1,0 +1,5 @@
+Error: cannot release the lock: `backup/feat-80e59b2` already exists and points at
+       8be7c9f7f1b9a623330c97dea4464eb95afc5d51, not at 80e59b22996c679fad4d8ee0ded8572146177804. A foreign ref occupies the inert name.
+Fix:   git rev-parse backup/feat-pre-finalize backup/feat-80e59b2   # inspect both refs
+       git branch -m backup/feat-80e59b2 backup/feat-80e59b2-stray   # move the stray name aside by hand
+       git branch -m backup/feat-pre-finalize backup/feat-80e59b2   # then run the rename yourself

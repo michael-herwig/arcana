@@ -1,0 +1,9 @@
+gantt
+  accTitle: Track schedule
+  accDescr: The spike gates the engine; release one follows it.
+  dateFormat YYYY-MM-DD
+  section Spike
+    Engine spike      :spike, 2026-12-07, 3d
+  section Release 1
+    Emitter and lint  :r1, after spike, 10d
+    Skill and evals   :sk, after spike, 7d

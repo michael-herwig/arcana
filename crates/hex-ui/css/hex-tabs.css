@@ -1,0 +1,78 @@
+@layer hex {
+  /* The tab list is hidden until script runs; until then each panel shows under its own title. */
+  :is(hex-tabs, hex-formats) {
+    display: block;
+    margin: var(--sp-4) 0;
+  }
+
+  :is(hex-tabs, hex-formats) [role="tablist"] {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+  }
+
+  :is(hex-tabs, hex-formats) [role="tablist"][hidden] {
+    display: none;
+  }
+
+  :is(hex-tabs, hex-formats) [role="tab"] {
+    min-height: var(--hit);
+    margin-bottom: -1px;
+    padding: 0 12px;
+    font: 500 var(--fs-2) / 1 var(--font-sans);
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+
+  :is(hex-tabs, hex-formats) [role="tab"][aria-selected="true"] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  :is(hex-tabs, hex-formats) [role="tablist"]:not([hidden]) ~ [role="tabpanel"] > .tab-title {
+    display: none;
+  }
+
+  /* A hidden until-found panel keeps no padding: its box would stay non-empty, so it would still count as shown. */
+  :is(hex-tabs, hex-formats) [role="tabpanel"]:not([hidden]) {
+    padding: var(--sp-3) 0;
+  }
+
+  /* A vertical list sits beside the panel it shows. */
+  hex-tabs:has(> [aria-orientation="vertical"]) {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0 var(--sp-4);
+  }
+
+  hex-tabs > [aria-orientation="vertical"] {
+    flex-direction: column;
+    grid-row: 1 / span 9;
+    border: 0;
+    border-inline-end: 1px solid var(--line);
+  }
+
+  hex-tabs > [aria-orientation="vertical"] [role="tab"] {
+    margin: 0 -1px 0 0;
+    text-align: start;
+    border-bottom: 0;
+    border-inline-end: 2px solid transparent;
+  }
+
+  hex-tabs > [aria-orientation="vertical"] [aria-selected="true"] {
+    border-inline-end-color: var(--ink);
+  }
+
+  hex-tabs:has(> [aria-orientation="vertical"]) > [role="tabpanel"] {
+    grid-column: 2;
+  }
+
+  @media (forced-colors: active) {
+    :is(hex-tabs, hex-formats) [role="tab"][aria-selected="true"] {
+      border-color: Highlight;
+    }
+  }
+}

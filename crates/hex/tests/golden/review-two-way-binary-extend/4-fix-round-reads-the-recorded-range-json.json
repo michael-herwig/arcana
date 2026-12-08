@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "fix-round",
+  "base_sha": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+  "head_sha": "c4481588e3a6c4be0410a9541f3da4fd4d546297",
+  "worktree": false,
+  "merge_base": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 2,
+  "insertions": 13,
+  "deletions": 0,
+  "lines": 13,
+  "empty": false,
+  "paths": [
+    "lib/util.js",
+    "src/a.py"
+  ],
+  "range": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f..c4481588e3a6c4be0410a9541f3da4fd4d546297"
+}

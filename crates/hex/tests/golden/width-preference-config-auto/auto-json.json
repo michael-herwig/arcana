@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "command": "width",
+  "kind": "free",
+  "width": 6,
+  "inputs": {
+    "items": 6,
+    "items_source": "flag",
+    "preference": "auto",
+    "preference_source": "config",
+    "assumed": true,
+    "cores_per_worker": 2,
+    "ram_per_worker_gb": 4,
+    "disk_per_worker_gb": 10,
+    "cores": null,
+    "ram_gb": null,
+    "disk_free_gb": null,
+    "disk_path": null,
+    "wsl": null
+  },
+  "bounds": {
+    "items": 6,
+    "preference": null,
+    "cores": null,
+    "ram": null,
+    "disk": null
+  },
+  "bound_by": [
+    "items"
+  ],
+  "unknown": []
+}

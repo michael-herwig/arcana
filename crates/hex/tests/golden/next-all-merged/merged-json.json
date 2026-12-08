@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "command": "next",
+  "plan": ".agents/plans/p.md",
+  "state": "merged",
+  "batch": [],
+  "width": {
+    "ok": true,
+    "command": "width",
+    "kind": "build",
+    "width": 0,
+    "inputs": {
+      "items": 0,
+      "items_source": "flag",
+      "preference": 1,
+      "preference_source": "config",
+      "assumed": true,
+      "cores_per_worker": 2,
+      "ram_per_worker_gb": 4,
+      "disk_per_worker_gb": 10,
+      "cores": 12,
+      "ram_gb": 49.03733825683594,
+      "disk_free_gb": 30.904029846191406,
+      "disk_path": "<FIXTURE>/repo/.agents",
+      "wsl": false
+    },
+    "bounds": {
+      "items": 0,
+      "preference": 1,
+      "cores": 6,
+      "ram": 12,
+      "disk": 3
+    },
+    "bound_by": [
+      "items"
+    ],
+    "unknown": []
+  },
+  "complete": [],
+  "merged": [
+    "P1",
+    "P2"
+  ],
+  "failed": [],
+  "stranded": [],
+  "remaining": 0
+}

@@ -1,0 +1,2 @@
+Error: "full" is not a valid seat name
+Fix: use 1-41 characters of a-z 0-9 - starting with a letter or digit; `full` is reserved

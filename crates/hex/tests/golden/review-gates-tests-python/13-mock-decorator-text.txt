@@ -1,0 +1,2 @@
+[warn] tests/test_calc.py:13 test-weakened — CalcTest.test_sub now mocks a symbol of calc, the module this file tests.
+1 finding(s): test-weakened 1

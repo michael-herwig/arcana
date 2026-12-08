@@ -1,0 +1,157 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": null,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": "on",
+      "source": "block",
+      "line": 10,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "workflows": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    }
+  },
+  "warnings": [
+    {
+      "key": "limits.max-workers",
+      "line": 12,
+      "message": "Error: limits.max-workers 'true' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "limits.loop-rounds",
+      "line": 13,
+      "message": "Error: limits.loop-rounds 'off' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands.",
+      "check": "config-value",
+      "level": "error"
+    }
+  ],
+  "announcements": [],
+  "classes": {
+    "light": {
+      "model": "haiku",
+      "effort": "low",
+      "source": "example",
+      "line": null
+    },
+    "standard": {
+      "model": "sonnet",
+      "effort": "medium",
+      "source": "example",
+      "line": null
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [
+    {
+      "path": ".agents/discussions/d.md",
+      "state": "handed-off \u2192 architect",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "b9d0b066e3f4b2deec0c0160c64cd560239ad359",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 1,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  },
+  "dossier": {
+    "engaged": true,
+    "path": ".agents/discussions/d.md",
+    "reason": null,
+    "note": null,
+    "canonical": "<FIXTURE>/repo/.agents/discussions/d.md",
+    "state": "handed-off \u2192 architect",
+    "ratified": {
+      "ok": true,
+      "reason": null
+    },
+    "research": [
+      {
+        "path": ".agents/research/full.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/full.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Full research",
+        "expires": "2999-12-31",
+        "expired": false,
+        "triggered_by": "new ADR",
+        "domain": "rust"
+      },
+      {
+        "path": ".agents/research/bold.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/bold.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Bold",
+        "expires": "2999-12-31 (renewed)",
+        "expired": false,
+        "triggered_by": "a bold word",
+        "domain": "y"
+      },
+      {
+        "path": ".agents/research/bullet.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/bullet.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Bullet title",
+        "expires": "2000-01-01 long ago",
+        "expired": true,
+        "triggered_by": "indented",
+        "domain": "z"
+      },
+      {
+        "path": ".agents/research/nodate.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/nodate.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "No date",
+        "expires": "never",
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/noexpires.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/noexpires.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Only title",
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/empty-expires.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/empty-expires.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Empty",
+        "expires": "",
+        "expired": true,
+        "triggered_by": null,
+        "domain": "z"
+      },
+      {
+        "path": ".agents/research/baddate.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/baddate.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Bad",
+        "expires": "2026-13-45",
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/notitle.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/notitle.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": null,
+        "expires": "2999-01-01",
+        "expired": false,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/second-h1.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/second-h1.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "First",
+        "expires": "2000-06-01T10:00",
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/",
+        "canonical": "<FIXTURE>/repo/.agents/research",
+        "contained": true,
+        "readable": false,
+        "evidence": false,
+        "title": null,
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": "../outside.md",
+        "canonical": "<FIXTURE>/outside.md",
+        "contained": false,
+        "readable": false,
+        "evidence": false,
+        "title": null,
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/esc.md",
+        "canonical": "<FIXTURE>/outside.md",
+        "contained": false,
+        "readable": false,
+        "evidence": false,
+        "title": null,
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/link.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/full.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Full research",
+        "expires": "2999-12-31",
+        "expired": false,
+        "triggered_by": "new ADR",
+        "domain": "rust"
+      },
+      {
+        "path": ".agents/research/missing.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/missing.md",
+        "contained": true,
+        "readable": false,
+        "evidence": false,
+        "title": null,
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": ".agents/research/../research/full.md",
+        "canonical": "<FIXTURE>/repo/.agents/research/full.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Full research",
+        "expires": "2999-12-31",
+        "expired": false,
+        "triggered_by": "new ADR",
+        "domain": "rust"
+      },
+      {
+        "path": "https://example.com/a/b.md",
+        "canonical": "<FIXTURE>/repo/https:/example.com/a/b.md",
+        "contained": true,
+        "readable": false,
+        "evidence": false,
+        "title": null,
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": "notes.md",
+        "canonical": "<FIXTURE>/repo/notes.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Notes at the root",
+        "expires": "2999-12-31",
+        "expired": false,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": "other.md",
+        "canonical": "<FIXTURE>/repo/other.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Other",
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      },
+      {
+        "path": "my file.md",
+        "canonical": "<FIXTURE>/repo/my file.md",
+        "contained": true,
+        "readable": true,
+        "evidence": true,
+        "title": "Spaced",
+        "expires": null,
+        "expired": true,
+        "triggered_by": null,
+        "domain": null
+      }
+    ],
+    "refusal": null
+  }
+}

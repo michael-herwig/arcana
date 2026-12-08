@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.never = ["builder"] (block, line 11)
+  warning: [config-role] Error: unknown role 'wizard' in perspectives.never[0]. Fix: use a role from workers.md's role index; this entry was ignored.

@@ -1,0 +1,12 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "reset",
+    "--soft",
+    "--hard",
+    "HEAD"
+  ],
+  "ok": false,
+  "refused": "git reset takes one mode",
+  "exit": 2
+}

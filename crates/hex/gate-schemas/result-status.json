@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate status result",
+  "description": "The daemon's state. With no answering daemon the same object, as far as the state files fill it, is the error's partial.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "running",
+    "reachable",
+    "version",
+    "protocol",
+    "pid",
+    "origin",
+    "hosts",
+    "control_port",
+    "state",
+    "kid",
+    "trust_seq",
+    "pin_kid",
+    "key",
+    "pairings",
+    "sessions",
+    "audit",
+    "pairing_stalled"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "status"
+    },
+    "running": {
+      "type": "boolean",
+      "description": "A daemon process holds the lock."
+    },
+    "reachable": {
+      "type": "boolean",
+      "description": "The control port answered."
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "protocol": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "pid": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "origin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hosts": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "control_port": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "state": {
+      "enum": [
+        "running",
+        "draining",
+        null
+      ]
+    },
+    "kid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The active signing key."
+    },
+    "trust_seq": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "pin_kid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The key verifiers pin."
+    },
+    "key": {
+      "enum": [
+        "ok",
+        "missing",
+        null
+      ]
+    },
+    "pairings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "origin",
+          "created",
+          "last_seen"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "last_seen": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "server_id",
+          "session_id",
+          "worktree",
+          "state",
+          "open_decisions"
+        ],
+        "properties": {
+          "server_id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "worktree": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "live",
+              "unbound",
+              "incompatible"
+            ]
+          },
+          "open_decisions": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "audit": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "seq",
+        "head"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer"
+        },
+        "head": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The audit log's last line."
+    },
+    "pairing_stalled": {
+      "type": "boolean",
+      "description": "No browser opened the pairing page after an offer."
+    }
+  },
+  "additionalProperties": false
+}

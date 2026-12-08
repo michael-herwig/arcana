@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "command": "review ledger",
+  "ledger": "<FIXTURE>/repo/.git/hex/review/ledger/k.json",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 2,
+      "graded": false
+    },
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "security",
+      "severity": "block",
+      "source": "finder",
+      "summary": "leaks AKIA\u2026 and glpa\u2026",
+      "remediation": "rotate ghp_\u2026",
+      "anchor": "key = 'AKIA\u2026'",
+      "symbol": "alpha",
+      "evidence": "password = \"Zq8L\u2026\"\nsecond line",
+      "actionable": true,
+      "fingerprint": "1a820aab17dc2c4c",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 2,
+      "graded": false
+    }
+  ],
+  "rounds": []
+}

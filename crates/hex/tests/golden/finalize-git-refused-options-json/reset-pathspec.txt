@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "reset",
+    "HEAD",
+    "b.txt"
+  ],
+  "ok": false,
+  "refused": "git reset takes one revision here (pathspecs are not allowed)",
+  "exit": 2
+}

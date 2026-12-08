@@ -1,0 +1,29 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/a-unknown.md",
+      "line": 5,
+      "message": "State 'frozen' is not one of planning, plan-approved, executing, review, landing, done"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/b-landing.md",
+      "line": 5,
+      "message": "State landing needs a Repo column (federated plans only)"
+    },
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/c-nostate.md",
+      "line": null,
+      "message": "no `- State:` line in the first 40 lines"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 4,
+    "pipelines": 4
+  }
+}

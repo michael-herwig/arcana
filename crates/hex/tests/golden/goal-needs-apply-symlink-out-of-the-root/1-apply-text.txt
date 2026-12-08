@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo/.claude/settings.local.json resolves outside the project root
+Fix: make .claude/ a plain directory of the project

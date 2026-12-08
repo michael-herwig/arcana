@@ -1,0 +1,12 @@
+graph TD
+    subgraph W1["Wave 1 — parallel"]
+        T8P1[T8P1 shipped text]
+        T8P2[T8P2 shim and arming]
+        T8P3[T8P3 doctor ocx checks]
+        T8P4[T8P4 golden setup snapshots]
+        T8P5[T8P5 workflows]
+    end
+    subgraph W2["Wave 2"]
+        T8P6[T8P6 eval cases]
+    end
+    T8P2 --> T8P6

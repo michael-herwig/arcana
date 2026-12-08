@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "constraints-dev.txt",
+      "line": 1,
+      "summary": "pytest was an exact pin (==8.0.0) and is now >=8.0.0.",
+      "evidence": "@@ -1 +1 @@\n-pytest==8.0.0\n+pytest>=8.0.0",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "pytest>=8.0.0",
+      "fingerprint": "138ee64f4d1558bb"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-02d7f68847d4"
+}

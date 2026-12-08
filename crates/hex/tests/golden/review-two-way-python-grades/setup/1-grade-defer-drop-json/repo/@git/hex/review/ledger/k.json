@@ -1,0 +1,157 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {
+    "ee24f95cb6652299": {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "high",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": true
+    },
+    "3022920b3d6000a3": {
+      "file": "src/a.py",
+      "line": 9,
+      "class": "test",
+      "severity": "high",
+      "source": "adversary",
+      "summary": "gamma has no test",
+      "remediation": "",
+      "anchor": "return 2",
+      "symbol": "gamma",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "3022920b3d6000a3",
+      "sources": [
+        "adversary"
+      ],
+      "status": "deferred",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "752c9fdaac7a9d46": {
+      "file": "lib/util.js",
+      "line": 3,
+      "class": "security",
+      "severity": "block",
+      "source": "seat:sec",
+      "summary": "helper trusts its input",
+      "remediation": "",
+      "anchor": "return a * 2;",
+      "symbol": "helper",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "752c9fdaac7a9d46",
+      "sources": [
+        "seat:sec"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "5010114201d669e9": {
+      "file": "src/a.py",
+      "line": 1,
+      "class": "quality",
+      "severity": null,
+      "source": "finder",
+      "summary": "unused import",
+      "remediation": "",
+      "anchor": "import os",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "5010114201d669e9",
+      "sources": [
+        "finder"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    },
+    "1886a493457e847c": {
+      "file": "src/a.py",
+      "line": 5,
+      "class": "quality",
+      "severity": "suggest",
+      "source": "finder",
+      "summary": "name the result",
+      "remediation": "",
+      "anchor": "return y",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "1886a493457e847c",
+      "sources": [
+        "finder"
+      ],
+      "status": "dropped",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": false
+    }
+  },
+  "rounds": []
+}

@@ -1,0 +1,2 @@
+Error: the findings input is not a JSON array or a gates.json object
+Fix: pass a JSON array of finding objects, or the gates.json object

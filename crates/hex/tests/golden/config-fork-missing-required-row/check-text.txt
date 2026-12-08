@@ -1,0 +1,4 @@
+config check: 3 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:8 [workflow-2] Error: phase 'Decompose' depends on unknown phase 'Design'. Fix: name a declared Phase id.
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file).

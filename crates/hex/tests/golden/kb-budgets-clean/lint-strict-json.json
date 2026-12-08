@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-a": {
+        "lines": 5,
+        "tokens": 18,
+        "description_chars": 5,
+        "bare_never": 0
+      }
+    },
+    "rule_lines": 2,
+    "contract_ids": 0
+  }
+}

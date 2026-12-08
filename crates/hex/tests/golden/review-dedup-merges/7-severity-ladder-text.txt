@@ -1,0 +1,2 @@
+[block] src/a.py:1 — "pinned" (finder, seat:docs, adversary, gate)
+1 finding(s), 4 merged, 0 rejected

@@ -1,0 +1,2 @@
+{"type":"assistant","timestamp":"2026-01-01T10:20:00Z","cwd":"<FIXTURE>/repo","version":"2.1.0","message":{"content":[{"type":"tool_use","id":"a1","name":"Bash","input":{"command":"cargo clippy --all"}}]}}
+{"type":"user","timestamp":"2026-01-01T10:35:00Z","cwd":"<FIXTURE>/repo","version":"2.1.0","message":{"content":[{"type":"tool_result","tool_use_id":"a1","content":"x"}]}}

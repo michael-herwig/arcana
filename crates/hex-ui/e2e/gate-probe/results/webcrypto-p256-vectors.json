@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "alg": "ECDSA-P256-SHA256-P1363",
+  "vectors": [
+    {
+      "engine": "chromium",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "6r54mtVkdM35JMKjqqrpo96su1kbq5Qdm8JkYg430MU",
+        "y": "76yUtKG93XfJ0I1XKeUgr3kVFA_5ckFG7aig4OeZyog"
+      },
+      "message_utf8": "hex-gate.device.v1\nenter\n0xLj_sWav7Y7jEHdOU6UZY8R_s2Rie5i\n0123456789abcdef",
+      "signature_b64url": "ue50yRNcKJ2rwc-GKG5FOaHS05Cd27nm3YIjyYssD8Us9eadnABgzjbrZZz9_61O3UrhuuKky5m8Y2Lf6gZOqQ"
+    },
+    {
+      "engine": "chromium",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "6r54mtVkdM35JMKjqqrpo96su1kbq5Qdm8JkYg430MU",
+        "y": "76yUtKG93XfJ0I1XKeUgr3kVFA_5ckFG7aig4OeZyog"
+      },
+      "message_utf8": "hex-gate.device.v1\nconsent\n4sOhNZqcb5ao0ZlfquaxaPZdlHutiU0d\ndisplay-nonce-1\naccept\nedb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8",
+      "signature_b64url": "YfsrzhwrOTT5e_bCj_kUDTpZMqk3CqCrDnxxkj3WcHGwhtgM5ou4tY7Z_wd9c3gixPtFf2Mk9nsnikGEWjeOiw"
+    },
+    {
+      "engine": "chromium",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "6r54mtVkdM35JMKjqqrpo96su1kbq5Qdm8JkYg430MU",
+        "y": "76yUtKG93XfJ0I1XKeUgr3kVFA_5ckFG7aig4OeZyog"
+      },
+      "message_utf8": "hex-gate.device.v1\nrenew\nXdm74EbXqizy188ebP61WJLi0FBSUm5Y\np2",
+      "signature_b64url": "bqdeBBjdS0M3lFyGvfflsDVkVp0jU2T5Bfv7KcpXNUeP_2uuJVmNVH2RRR74n5Bxb8UnF05NTVTVeQaH8vz4pw"
+    },
+    {
+      "engine": "firefox",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "ZrV0LWiJf8F8yYPnEPvLQ7fW9RbgXRkLr24PalDoPeM",
+        "y": "CQ63cmNzYWeIJoLcr67oRmyRsJwDbTy1_li3zATXLd0"
+      },
+      "message_utf8": "hex-gate.device.v1\nenter\nfsGgILN9NQiJm1wiYr_Hp9gU4a4pWj1F\n0123456789abcdef",
+      "signature_b64url": "CxHQ2tDzYcWX63F7b-thN3BvBsQpw3pDHJnm_Zqt23bzxL1Y63yxweZvIEHyEozqp9NR25y2hIo2XvDR3-a57A"
+    },
+    {
+      "engine": "firefox",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "ZrV0LWiJf8F8yYPnEPvLQ7fW9RbgXRkLr24PalDoPeM",
+        "y": "CQ63cmNzYWeIJoLcr67oRmyRsJwDbTy1_li3zATXLd0"
+      },
+      "message_utf8": "hex-gate.device.v1\nconsent\nyBgpgyaHoeZcr8rrTRQKSoBCV1qmKVyV\ndisplay-nonce-1\naccept\nedb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8",
+      "signature_b64url": "1SV5O-5jl4V4czcLidX9mp-dQcZGz73IVIO2dlcWffTAB75wP5fPQq-C9jN6utCj5VIhHid2sXpuOjWXwgfSuw"
+    },
+    {
+      "engine": "firefox",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "ZrV0LWiJf8F8yYPnEPvLQ7fW9RbgXRkLr24PalDoPeM",
+        "y": "CQ63cmNzYWeIJoLcr67oRmyRsJwDbTy1_li3zATXLd0"
+      },
+      "message_utf8": "hex-gate.device.v1\nrenew\nAyka5Drxfvl_i3TKJu4tQQjU3RXUSdC5\np5",
+      "signature_b64url": "3ifuwtlwnpqYzRm-kc4MXDF1kI6YkY0NEsKh-1Whx5Z0cOfjw9FYZor_DLZfjfp78lMLLM3U1KFNSizK-2xB5g"
+    },
+    {
+      "engine": "webkit",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "qpx-WA6RP92sNGjsxx8iOBhLTya7yQp9A2LJel7PUnY",
+        "y": "HaBolnb0JC92u_v-UAMOpkHIkm0litoK9HYeUUSUkv8"
+      },
+      "message_utf8": "hex-gate.device.v1\nenter\nz16VvF_b2oxDjszBHrnRLvxJbYOvEYOf\n0123456789abcdef",
+      "signature_b64url": "wMr0OBf80VSBDe8mXCgLZ1xhnhlok232mEZiPv2P8V549H6KrawsUDJuSWP4IItRB6y1niTq0ZV5ElnvmFKjmQ"
+    },
+    {
+      "engine": "webkit",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "qpx-WA6RP92sNGjsxx8iOBhLTya7yQp9A2LJel7PUnY",
+        "y": "HaBolnb0JC92u_v-UAMOpkHIkm0litoK9HYeUUSUkv8"
+      },
+      "message_utf8": "hex-gate.device.v1\nconsent\na6WYlxwFX7H7uAzejL1kmGkiyfYlwd_8\ndisplay-nonce-1\naccept\nedb465624291e4053c6c5ea4b7eb320dec773e10a57d26b95dcf0564f8e310f8",
+      "signature_b64url": "a7BU5SBAyPiQY7jaGLIEeyqPE-Qw6Wf5XL40S14tBbFdo68C5KdM9n70NupOsqCZE9KuC8yHgkOHM_KVwQ2wbw"
+    },
+    {
+      "engine": "webkit",
+      "jwk": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "qpx-WA6RP92sNGjsxx8iOBhLTya7yQp9A2LJel7PUnY",
+        "y": "HaBolnb0JC92u_v-UAMOpkHIkm0litoK9HYeUUSUkv8"
+      },
+      "message_utf8": "hex-gate.device.v1\nrenew\n13Du-uEdCd-DgvKDaaqwSKCCbclO7NyE\np8",
+      "signature_b64url": "YMdNsGh7Nz9PlULfFnzn31RtKQjngIOciliPjsHLDk5yEG65-RibwsK6QDpgStl0t9hudov7R-phE6o0lxh2Wg"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+ERROR plan-deps .agents/plans/p.md:16: duplicate pipeline id P4
+ERROR plan-deps .agents/plans/p.md:13: pipeline P2 depends on unknown 'P9'
+WARN plan-wave .agents/plans/p.md:14: pipeline P3: Wave 2, computed 3
+plan lint: FAILED (1 plans, 5 pipelines, 2 errors, 1 warnings)

@@ -1,0 +1,10 @@
+graph TD
+    subgraph W1["Wave 1 — parallel"]
+        WP1[WP1 SKILL.md rewrite]
+        WP2[WP2 research-lanes.md]
+    end
+    subgraph W2["Wave 2"]
+        WP3[WP3 adr_0008 + DESIGN.md]
+    end
+    WP1 --> WP3
+    WP2 --> WP3

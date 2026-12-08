@@ -1,0 +1,6 @@
+armed ok
+tree skipped
+diff ok
+authors FAIL: missing: ['Hex Fixture <fixture@hex.invalid>']; unexpected: ['Eve <eve@example.test>', 'Mallory <mallory@example.test>']
+no-fixups ok
+trailers ok

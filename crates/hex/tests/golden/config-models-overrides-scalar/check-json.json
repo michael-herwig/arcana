@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "models.overrides",
+      "message": "Error: models.overrides must be a map of role to class. Fix: write `role: class` pairs; the default {} stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "tiers.hex-plan.low.counts",
+      "message": "Error: tiers.hex-plan.low.counts must be a map of <Phase>.<role> to a count. Fix: write `Phase.role: n` pairs."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 19,
+      "key": "tiers.hex-plan.xhigh.counts",
+      "message": "Error: tiers.hex-plan.xhigh.counts must be a map of <Phase>.<role> to a count. Fix: write `Phase.role: n` pairs."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

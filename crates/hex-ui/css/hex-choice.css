@@ -1,0 +1,428 @@
+@layer hex {
+  /* hex-choice and hex-option: the fieldset, its options and the recommended mark. */
+  hex-choice {
+    container-type: inline-size;
+    display: block;
+    margin: var(--sp-4) 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+
+  hex-choice fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  hex-choice legend {
+    float: left;
+    width: 100%;
+    padding: 8px 12px;
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  hex-choice legend + * {
+    clear: both;
+  }
+
+  hex-option {
+    display: block;
+    border-top: 1px solid var(--line);
+  }
+
+  hex-option:first-of-type {
+    border-top: 0;
+  }
+
+  hex-option label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: var(--hit);
+    padding: 3px 12px;
+    font-size: var(--fs-2);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  hex-option:hover {
+    background: var(--panel-2);
+  }
+
+  hex-option:has(input:checked) {
+    background: var(--brass-wash);
+    box-shadow: inset 3px 0 0 var(--brass);
+  }
+
+  hex-option:has(input:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  hex-option:has(input:disabled) label {
+    cursor: default;
+  }
+
+  /* The input keeps a full hit box; the diamond (square for checkboxes) is drawn inside it. */
+  hex-option input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: var(--hit);
+    height: var(--hit);
+    margin: 0;
+    background: transparent;
+    cursor: inherit;
+  }
+
+  hex-option input::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--panel);
+    border: 1.5px solid var(--ink-3);
+    transform: rotate(45deg);
+  }
+
+  hex-option input[type="checkbox"]::before {
+    transform: none;
+  }
+
+  hex-option input:checked::before {
+    background: var(--brass);
+    border-color: var(--brass);
+    box-shadow: inset 0 0 0 2px var(--panel);
+  }
+
+  /* The word and the brass mark together: the mark alone would be colour only. */
+  hex-option .rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    font: 600 var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--brass);
+    white-space: nowrap;
+  }
+
+  .rec::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: currentcolor;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  hex-choice form > button[type="submit"]:not([hidden]) {
+    margin: 8px 12px 12px;
+  }
+
+  hex-choice form > p {
+    margin: 0;
+    padding: 8px 12px;
+  }
+
+  hex-choice .glyph {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+    color: var(--ink);
+  }
+
+  hex-choice .glyph::before {
+    color: var(--c);
+  }
+
+  hex-choice .note {
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    background: var(--sunk);
+  }
+
+  /* The explorer: list and panel stack, and sit side by side once the choice is 900px wide. */
+  hex-choice .ex {
+    display: grid;
+    gap: var(--sp-4);
+  }
+
+  @container (min-width: 900px) {
+    hex-choice .ex {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 0;
+    }
+
+    hex-choice .list {
+      border-inline-end: 1px solid var(--line);
+    }
+
+    hex-choice .view {
+      padding-inline-start: var(--sp-4);
+    }
+  }
+
+  hex-choice .view {
+    min-width: 0;
+  }
+
+  hex-choice .sum {
+    flex-basis: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    color: var(--ink-2);
+    font-size: var(--fs-1);
+  }
+
+  hex-option kbd {
+    color: var(--ink-2);
+  }
+
+  hex-choice .ttl {
+    font-weight: 600;
+  }
+
+  hex-option:has(input:checked) .ttl {
+    font-weight: 700;
+  }
+
+  hex-choice .chip {
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    font: 500 var(--fs-1) / 1.5 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  hex-choice .other-row {
+    border-top: 1px solid var(--line);
+  }
+
+  hex-choice .other-row label {
+    display: flex;
+    align-items: center;
+    min-height: var(--hit);
+    padding: 3px 12px;
+    cursor: pointer;
+  }
+
+  hex-choice .other-row input {
+    margin-inline-end: 10px;
+  }
+
+  hex-choice .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  hex-choice .bar .pick {
+    flex-basis: 100%;
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+  }
+
+  hex-choice .cap {
+    margin: 0;
+    padding: 4px 0;
+    color: var(--ink-2);
+    font: 500 var(--fs-1) / 1.4 var(--font-sans);
+  }
+
+  hex-choice .panel {
+    padding: var(--sp-3) 12px;
+  }
+
+  /* A hidden until-found panel keeps its box: without this its border and padding show as an empty strip. */
+  hex-choice .panel[hidden="until-found"] {
+    padding: 0;
+    border-width: 0;
+  }
+
+  hex-choice .panel h3,
+  hex-choice .panel h4 {
+    margin: 0 0 var(--sp-2);
+    font: 600 var(--fs-2) / 1.4 var(--font-sans);
+  }
+
+  hex-choice .panel ul {
+    margin: 0 0 var(--sp-3);
+    padding-inline-start: 1.2em;
+  }
+
+  hex-choice .pv {
+    overflow: auto;
+    margin-bottom: var(--sp-3);
+  }
+
+  hex-choice .missing {
+    color: var(--ink-2);
+  }
+
+  /* The answered explorer: a vertical tab list, the chosen option marked. */
+  hex-choice [role="tablist"] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  hex-choice [role="tablist"][hidden] {
+    display: none;
+  }
+
+  hex-choice [role="tab"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    padding: 6px 12px;
+    text-align: start;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+  }
+
+  hex-choice [role="tab"][aria-selected="true"] {
+    background: var(--brass-wash);
+    box-shadow: inset 3px 0 0 var(--brass);
+    font-weight: 700;
+  }
+
+  hex-choice [role="tab"]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  /* Compare: the facet table and the preview diff replace the panels. */
+  hex-choice[data-cmp] .view > .cap,
+  hex-choice[data-cmp] .view > .panel {
+    display: none;
+  }
+
+  hex-choice .cmp {
+    container-type: inline-size;
+    padding: var(--sp-3) 0;
+  }
+
+  hex-choice .cmp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3) var(--sp-5);
+    margin: var(--sp-3) 0;
+  }
+
+  hex-choice .cmp .scroll {
+    overflow: auto;
+    border: 1px solid var(--line);
+  }
+
+  hex-choice .cmp table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: var(--fs-1);
+  }
+
+  hex-choice .cmp th,
+  hex-choice .cmp td {
+    padding: 4px 8px;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+
+  hex-choice .cmp tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    background: var(--panel);
+  }
+
+  @container (max-width: 720px) {
+    hex-choice .cmp [data-col="other"] {
+      display: none;
+    }
+  }
+
+  hex-choice .cmp .sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-3);
+  }
+
+  @container (max-width: 900px) {
+    hex-choice .cmp .sides {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  hex-choice .cmp pre,
+  hex-choice .cmp .diff-body {
+    overflow: auto;
+    margin: 0;
+    font: 400 var(--fs-1) / 1.5 var(--font-mono);
+  }
+
+  hex-choice .cmp .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  hex-choice .cmp .dl {
+    display: block;
+  }
+
+  hex-choice .cmp .gut {
+    display: inline-block;
+    width: 2ch;
+    color: var(--ink-2);
+    user-select: none;
+  }
+
+  hex-choice .cmp del,
+  hex-choice .cmp ins {
+    display: inline-block;
+    text-decoration: none;
+  }
+
+  hex-choice .cmp del {
+    background: color-mix(in srgb, var(--fail) 12%, transparent);
+  }
+
+  hex-choice .cmp ins {
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+  }
+
+  hex-choice .cmp mark {
+    color: inherit;
+    background: none;
+    text-decoration: underline;
+  }
+
+  @media (forced-colors: active) {
+    hex-choice,
+    hex-option input::before {
+      border-color: CanvasText;
+    }
+
+    hex-option input:checked::before {
+      background: CanvasText;
+      box-shadow: none;
+      forced-color-adjust: none;
+    }
+
+    hex-option .rec::before {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}

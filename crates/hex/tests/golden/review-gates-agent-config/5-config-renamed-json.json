@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "agent-config",
+      "class": "config",
+      "severity": "warn",
+      "file": "docs/claude-notes.md",
+      "line": 1,
+      "summary": "Agent configuration was renamed; review it as code that steers an agent.",
+      "evidence": "R docs/claude-notes.md",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "renamed docs/claude-notes.md",
+      "fingerprint": "8b9d195b47053fbc"
+    }
+  ],
+  "counts": {
+    "agent-config": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/fa0f7c40b5e6-cc09b79bbcbf"
+}

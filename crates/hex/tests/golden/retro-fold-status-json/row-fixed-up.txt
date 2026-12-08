@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2099-01-01",
+  "entries": [],
+  "expires": "2099-06-01",
+  "first_seen": null,
+  "fixed": {
+    "at": "2026-01-01T00:00:00Z",
+    "by": "someone",
+    "stale_versions": []
+  },
+  "folded_at": null,
+  "folds": 0,
+  "id": "fixed-up",
+  "kind": "pitfall",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "alice",
+  "scope": "harness",
+  "severity": null,
+  "status": "deferred",
+  "title": "A row",
+  "v": 1,
+  "versions": []
+}

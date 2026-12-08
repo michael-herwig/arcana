@@ -1,0 +1,1 @@
+{"decision": "ask", "reason": "hex-guard: `gh pr merge` would merge a pull request; merging is the owner's act."}

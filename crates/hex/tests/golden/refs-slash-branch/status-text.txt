@@ -1,0 +1,7 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: hex/feature
+edit lock: none
+finalize lock: ARMED backup/hex/feature-pre-finalize
+open plans: none
+counts: plans=0, open_plans=0, discussions=0, locking_discussions=0, armed_refs=2, inert_refs=0, goals=0, worktrees=1

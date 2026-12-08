@@ -1,0 +1,4 @@
+run dir: <FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5
+full: 7 files, 10 lines
+new: 1 files, 1 lines
+unassigned: .github/workflows/ci.yml, README.md, config/settings.py, src/deep/y.py, src/x.py, tests/test_x.py

@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "models.light",
+      "message": "Error: models.light must be a model name string. Fix: write the literal model name; unset stands."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "models.deep",
+      "message": "Error: models.deep must be a model name string. Fix: write the literal model name; unset stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

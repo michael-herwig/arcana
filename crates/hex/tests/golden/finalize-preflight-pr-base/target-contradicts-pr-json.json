@@ -1,0 +1,43 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "target-agrees-with-pr",
+      "passed": false
+    }
+  ],
+  "rung": "full",
+  "forge": {
+    "forge": "github",
+    "host": null,
+    "repo": null,
+    "source": "pointer"
+  },
+  "probe": {
+    "cli": "gh",
+    "present": true,
+    "authenticated": true,
+    "identity": "octo",
+    "credential_source": "ambient",
+    "scopes": null,
+    "raw_code": 0
+  },
+  "pr": {
+    "number": 7,
+    "base": "develop",
+    "draft": false,
+    "auto_merge": false,
+    "state": "OPEN",
+    "url": "https://example.test/pr/7"
+  },
+  "target": "main",
+  "target_source": "argument",
+  "halt": {
+    "id": "target-contradicts-pr",
+    "error": "Error: the target argument `main` (source: the explicit argument) contradicts the open\n       pull request's base `develop` (source: the pull request's base field).\n       Acting would rebase the branch onto one target while readying a pull\n       request that lands another.",
+    "fix": "Fix:   re-invoke without the argument (the base field wins by precedence), or\n       retarget the pull request by hand, then re-invoke:\n             gh pr edit 7 --base main   # a human's act; finalize never retargets"
+  }
+}

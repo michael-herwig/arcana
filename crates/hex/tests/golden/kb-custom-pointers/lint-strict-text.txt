@@ -1,0 +1,4 @@
+ERROR adr-status docs/adr/adr_0001_x.md:3: Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+ERROR plan-state docs/plans/p.md:1: State 'wobbly' is not one of planning, plan-approved, executing, review, landing, done
+ERROR research-index docs/research/a.md: not listed in INDEX.md
+kb lint: 3 errors, 0 warnings

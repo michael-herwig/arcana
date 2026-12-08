@@ -1,0 +1,1 @@
+Error: --tree must be a full tree id

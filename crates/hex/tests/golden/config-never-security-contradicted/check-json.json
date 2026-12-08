@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-security",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "perspectives.never[0]",
+      "message": "Error: never [reviewer:security] refused \u2014 src/** matched, contradicting security-sensitive-paths: none. Fix: narrow the always rule's when: glob, or drop the attestation and the never entry."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

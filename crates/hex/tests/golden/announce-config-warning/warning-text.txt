@@ -1,0 +1,5 @@
+hex-execute announce
+Config:   .agents/memory/hex.md · block present
+Values:   all shipped defaults
+Classes:  light haiku @low (example) · standard sonnet @medium (example) · standard-high sonnet @high (example) · deep opus @high (example)
+Warning:  Error: limits.max-workers '0' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands.

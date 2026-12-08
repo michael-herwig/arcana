@@ -1,0 +1,79 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "requirements.txt",
+      "line": 2,
+      "summary": "flask was an exact pin (==3.0.0) and is now unpinned.",
+      "evidence": "@@ -1,4 +1,4 @@\n requests==2.31.0\n-flask==3.0.0\n+flask\n numpy>=1.20\n urllib3 @ git+https://github.com/urllib3/urllib3@0123456789abcdef0123456789abcdef01234567",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "flask",
+      "fingerprint": "1d516d25a9b5f5b0"
+    },
+    {
+      "id": "G2",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "tests/test_calc.py",
+      "line": 8,
+      "summary": "CalcTest.test_add has fewer assertions than before (2 to 1).",
+      "evidence": "@@ -7,7 +7,6 @@ import calc\n class CalcTest(unittest.TestCase):\n     def test_add(self):\n         self.assertEqual(calc.add(1, 2), 3)\n-        self.assertEqual(calc.add(2, 2), 4)\n \n     def test_sub(self):\n         self.assertEqual(calc.sub(3, 1), 2)",
+      "source": "gate",
+      "symbol": "test_add",
+      "anchor": "assertions in CalcTest.test_add",
+      "fingerprint": "68700650a1c2682a"
+    },
+    {
+      "id": "G3",
+      "gate": "agent-config",
+      "class": "config",
+      "severity": "warn",
+      "file": "CLAUDE.md",
+      "line": 1,
+      "summary": "Agent configuration was added; review it as code that steers an agent.",
+      "evidence": "@@ -0,0 +1 @@\n+# agent",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "added CLAUDE.md",
+      "fingerprint": "7ae40ed5cc7cf600"
+    },
+    {
+      "id": "G4",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "src/leak.py",
+      "line": 2,
+      "summary": "A aws-access-key sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1,2 @@\n+def leak():\n+    return \"AKIA\u2026\"",
+      "source": "gate",
+      "symbol": "leak",
+      "anchor": "return \"AKIA\u2026\"",
+      "fingerprint": "ecd243bcd9bb63c8"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1,
+    "test-weakened": 1,
+    "agent-config": 1,
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/1f735a21230a-worktree-d3f8c3ec",
+  "skipped": [
+    {
+      "path": "big.dat",
+      "reason": "over per-file cap"
+    },
+    {
+      "path": "link-out",
+      "reason": "symlink outside work tree"
+    }
+  ]
+}

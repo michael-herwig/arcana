@@ -1,0 +1,86 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-000000a1.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-01T00:00:00Z",
+        "kind": "pitfall",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell"
+      }
+    },
+    {
+      "file": "20260102T000000Z-000000a2.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-02T00:00:00Z",
+        "kind": "slow",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell",
+        "severity": "high",
+        "cost_min": 3.5,
+        "role": "builder",
+        "proposed_change": "Cut it.",
+        "evidence": "log 1",
+        "version": "1.2.3"
+      }
+    },
+    {
+      "file": "20260103T000000Z-000000a3.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-03T00:00:00.500Z",
+        "kind": "inconvenient",
+        "scope": "unknown",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell",
+        "source": "trajectory",
+        "cost_min": 0,
+        "extra": {
+          "a": [
+            1,
+            2.5,
+            null,
+            true,
+            "x"
+          ],
+          "b": {}
+        }
+      }
+    },
+    {
+      "file": "20260104T000000Z-000000a4.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-04T00:00:00+00:00",
+        "kind": "pitfall",
+        "scope": "project",
+        "artifact": "project",
+        "what": "what happened",
+        "tell": "the observable tell",
+        "source": "seed",
+        "cost_min": 12.25
+      }
+    },
+    {
+      "file": "20260105T000000Z-000000a5.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-05T00:00:00Z",
+        "kind": "defect",
+        "scope": "harness",
+        "artifact": "hex-plan.v2_x",
+        "what": "caf\u00e9 \u2713 \ud83d\ude00",
+        "tell": "line one\nline two",
+        "severity": "medium"
+      }
+    }
+  ],
+  "skipped": []
+}

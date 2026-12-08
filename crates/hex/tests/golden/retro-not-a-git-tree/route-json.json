@@ -1,0 +1,5 @@
+{
+  "mode": "loop",
+  "proposals": [],
+  "brief": "Protected gate files \u2014 hex-core/references/finalize.md, hex-core/references/protocol.md, hex-core/references/severity.md, hex-core/references/adversary.md, hex-core/references/loop.md, hex-core/references/verify.md, hex-loop/assets/goal-prompt.md, hex-state.md \u2014 and every file below a directory hex-core/scripts, hex-core/workflows, hex-guard, evals are routed candidate and deferred, whatever the size, even inside an allow-listed directory; a proposal with one such target is candidate whole. A retro proposal may be applied or routed in-loop only when every target path lies inside a path-sourced skill or rule source directory (`grim status --format json` item `source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred."
+}

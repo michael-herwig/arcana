@@ -1,0 +1,1 @@
+{ "name": "beta", "version": "2.0.0", "license": "ISC", "module": "index.js", "dependencies": { "iota": "1.0.0" } }

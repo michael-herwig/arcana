@@ -1,0 +1,45 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": true,
+  "halt": {
+    "id": "dirty-armed",
+    "error": "Error: an armed backup ref `backup/feat-pre-finalize` exists and the\n       working tree is not clean \u2014 a recomposition was interrupted between\n       `reset --soft` and its last commit.",
+    "fix": "Fix:   git status                    # inspect FIRST: the reset below discards\n                                     # every uncommitted change, including any\n                                     # edit unrelated to the interrupted run\n       git stash push -u             # if anything there is worth keeping\n       git rebase --abort            # if a rebase is in progress\n       git reset --hard backup/feat-pre-finalize   # then re-run"
+  }
+}

@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  adversary = "on" (block, line 10)
+  warning: [config-value] Error: limits.max-workers 'true' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands.
+  warning: [config-value] Error: limits.loop-rounds 'off' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands.

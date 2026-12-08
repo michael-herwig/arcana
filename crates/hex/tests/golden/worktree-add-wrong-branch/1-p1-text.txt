@@ -1,0 +1,1 @@
+worktree add: refused: worktree <FIXTURE>/repo/.agents/worktrees/p1 is on branch other, expected hex/p--p1

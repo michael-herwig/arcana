@@ -1,0 +1,5 @@
+Error: `feat` has no commits that `main` lacks — there is nothing to
+       recompose and nothing to open a pull request for.
+Fix:   git log --oneline main..feat   # confirm it is empty, then
+                                              # commit the work, or switch to
+                                              # the branch that carries it

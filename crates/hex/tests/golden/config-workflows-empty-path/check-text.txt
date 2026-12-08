@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: workflows.hex-plan.high must be a path to a markdown file. Fix: write the workflow file path.

@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HookIngestOutput",
+  "description": "The JSON object the client reads as hook output, or empty text. It has no schema_version: the client owns that object.",
+  "type": "object",
+  "x-schema-version": 1
+}

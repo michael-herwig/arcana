@@ -1,0 +1,2 @@
+Error: an --unprotect path is not a safe repo-relative path
+Fix: pass the CI configuration path

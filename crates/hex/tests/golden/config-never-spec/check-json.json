@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-never-spec",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "perspectives.never[0]",
+      "message": "Error: never [reviewer:spec] refused \u2014 the traceability check is a contract gate. Fix: drop the entry."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

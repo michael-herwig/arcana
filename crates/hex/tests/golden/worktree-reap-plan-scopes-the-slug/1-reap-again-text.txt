@@ -1,0 +1,3 @@
+removed <FIXTURE>/repo/.agents/worktrees/p4 (hex/p--p4)
+kept <FIXTURE>/repo/.agents/worktrees/qq (hex/q--p1): feature branch hex/q missing
+marked merged: (none)

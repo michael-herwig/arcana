@@ -1,0 +1,1 @@
+worktree add: refused: worktree has its own commits and lacks wave; reconcile by hand

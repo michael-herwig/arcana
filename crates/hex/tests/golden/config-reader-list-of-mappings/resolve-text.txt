@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "reviewer:quality", "when": "**/*.py", "skills": null, "phase": null, "line": 12}, {"role": "tester:validation", "when": null, "skills": ["hex-plan", "hex-review"], "phase": null, "line": 14}, {"role": "simulator", "when": null, "skills": null, "phase": "Discover", "line": 16}] (block, line 11)

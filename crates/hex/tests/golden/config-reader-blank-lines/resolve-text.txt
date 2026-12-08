@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 2 (block, line 16)
+  limits.loop-rounds = 1 (block, line 13)

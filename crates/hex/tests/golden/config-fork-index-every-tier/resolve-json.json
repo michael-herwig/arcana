@@ -1,0 +1,223 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": null,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [
+        {
+          "role": "explorer",
+          "when": null,
+          "skills": [
+            "hex-plan"
+          ],
+          "phase": "Triage",
+          "line": 22
+        },
+        {
+          "role": "explorer",
+          "when": null,
+          "skills": null,
+          "phase": "Research",
+          "line": 28
+        },
+        {
+          "role": "explorer",
+          "when": null,
+          "skills": [
+            "hex-plan"
+          ],
+          "phase": "Discover",
+          "line": 30
+        }
+      ],
+      "source": "block",
+      "line": 18,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {
+        "hex-plan": {
+          "high": {
+            "inherits": null,
+            "counts": {
+              "Triage.explorer": 2,
+              "Discover.explorer": 3
+            },
+            "overlays": {}
+          }
+        }
+      },
+      "source": "block",
+      "line": 33,
+      "note": null
+    },
+    "workflows": {
+      "value": {
+        "hex-plan": {
+          "low": ".agents/workflows/fork.md",
+          "medium": ".agents/workflows/fork.md",
+          "high": ".agents/workflows/fork.md",
+          "xhigh": ".agents/workflows/fork.md",
+          "max": ".agents/workflows/fork.md"
+        }
+      },
+      "source": "block",
+      "line": 10,
+      "note": null
+    }
+  },
+  "warnings": [
+    {
+      "key": "perspectives.always[0].phase",
+      "line": 19,
+      "message": "Error: phase 'Research' in perspectives.always[0].phase was removed by workflow fork .agents/workflows/fork.md. Fix: drop the rule or restore the phase in the fork; the rule was ignored.",
+      "check": "config-value",
+      "level": "warning"
+    },
+    {
+      "key": "perspectives.always[2].phase",
+      "line": 25,
+      "message": "Error: unknown phase 'Nonexistent' in perspectives.always[2].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Research",
+      "line": 38,
+      "message": "Error: phase 'Research' in tiers.hex-plan.high.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored.",
+      "check": "config-value",
+      "level": "warning"
+    },
+    {
+      "key": "tiers.hex-plan.high.counts.Nope",
+      "line": 42,
+      "message": "Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for the fork .agents/workflows/fork.md are Discover, Classify, Design, Decompose, Review, Triage.",
+      "check": "config-value",
+      "level": "error"
+    },
+    {
+      "key": "tiers.hex-plan.medium.counts.Research",
+      "line": 48,
+      "message": "Error: phase 'Research' in tiers.hex-plan.medium.counts was removed by workflow fork .agents/workflows/fork.md. Fix: drop the entry or restore the phase in the fork; the entry was ignored.",
+      "check": "config-value",
+      "level": "warning"
+    }
+  ],
+  "announcements": [],
+  "classes": {
+    "light": {
+      "model": "haiku",
+      "effort": "low",
+      "source": "example",
+      "line": null
+    },
+    "standard": {
+      "model": "sonnet",
+      "effort": "medium",
+      "source": "example",
+      "line": null
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

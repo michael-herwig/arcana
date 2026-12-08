@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: 'tiers' must be a map. Fix: nest <skill>.<tier> under it; the default {} stands.

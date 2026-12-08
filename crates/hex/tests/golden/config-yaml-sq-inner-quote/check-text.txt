@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-yaml] Error: the config block is not parseable (line 11: bad single-quoted scalar). Fix: use only the shipped vocabulary's YAML subset; the whole block was skipped.

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "c01JEB0000000000000000PRE0",
+  "kind": "comment",
+  "record": "@RECORD@",
+  "anchor_id": "old",
+  "thread": "t01JEB0000000000000000PRE0",
+  "body": "An old note from before the part anchors.",
+  "credential": "link",
+  "created": "2026-12-01T10:00:00Z",
+  "state": "pending",
+  "offers": 0
+}

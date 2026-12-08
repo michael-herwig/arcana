@@ -1,0 +1,65 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": true
+    },
+    {
+      "id": "has-commits",
+      "passed": true
+    },
+    {
+      "id": "not-satellite",
+      "passed": true
+    },
+    {
+      "id": "fetch",
+      "passed": true
+    },
+    {
+      "id": "pin-ancestor",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "local_sha": "5aa0fb03bb5a61d1fa35744413b794ef6305e353",
+  "pin": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "target_sha": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "remote_branch": "present",
+  "halt": {
+    "id": "pin-not-ancestor",
+    "error": "Error: the fetched tip of `origin/feat` (80e59b22996c679fad4d8ee0ded8572146177804) is not an\n       ancestor of `feat` (5aa0fb03bb5a61d1fa35744413b794ef6305e353). This checkout has not\n       integrated what the remote already carries, so a force-push would\n       discard it.",
+    "fix": "Fix:   git log --oneline feat..origin/feat   # exactly what is at risk\n       # someone else's work \u2192 reconcile by hand, then re-run\n       # work this checkout lost track of (fresh clone, hard reset, dropped\n       #   reflog) \u2192 establish integration locally, e.g.\n       #   git rebase origin/feat, then re-run\n       # never force past this halt"
+  }
+}

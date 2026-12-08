@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InboxItem",
+  "description": "One item of console input waiting for, or already given to, the agent.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this record.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 1
+    },
+    "id": {
+      "description": "The action id that created it.",
+      "type": "string"
+    },
+    "kind": {
+      "description": "What it carries.",
+      "$ref": "#/$defs/InboxKind"
+    },
+    "record": {
+      "description": "Repo-relative path of the record it concerns.",
+      "type": "string"
+    },
+    "anchor_id": {
+      "description": "Anchor id the input points at.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "thread": {
+      "description": "Thread of a comment or reply.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "control": {
+      "description": "Control id of a press or choice.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "values": {
+      "description": "Selected values of a choice.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "decision": {
+      "description": "Decision id of a decision answer.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "class": {
+      "description": "Class of the answered decision.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "proposal": {
+      "description": "True when the answer is an unattested proposal.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "body": {
+      "description": "The text, cut to 2,000 characters in a frame.",
+      "type": "string"
+    },
+    "credential": {
+      "description": "What vouches for it.",
+      "$ref": "#/$defs/Credential"
+    },
+    "created": {
+      "description": "RFC 3339 UTC creation time.",
+      "type": "string"
+    },
+    "state": {
+      "description": "Where it is in its life.",
+      "$ref": "#/$defs/InboxState"
+    },
+    "handed_off_at": {
+      "description": "When it was handed off.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rung": {
+      "description": "The boundary of the last hand-off.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Rung"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "offers": {
+      "description": "How often it was offered.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "default": 0
+    },
+    "acknowledged_at": {
+      "description": "When the agent confirmed it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "action_id": {
+      "description": "The action id of the withdraw or reassign that last changed it.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "context": {
+      "description": "What the server knew of the record and the view when the item was made,\nat most 8 KiB serialised."
+    },
+    "routed_from": {
+      "description": "The session that verified the input, when it named another receiver.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "anchor_state": {
+      "description": "Where the anchor sat at the last hand-off.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AnchorState"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "record",
+    "body",
+    "credential",
+    "created",
+    "state"
+  ],
+  "$defs": {
+    "InboxKind": {
+      "description": "What an inbox item carries.",
+      "oneOf": [
+        {
+          "description": "A root comment.",
+          "type": "string",
+          "const": "comment"
+        },
+        {
+          "description": "A human reply in an open thread.",
+          "type": "string",
+          "const": "reply"
+        },
+        {
+          "description": "A pressed button.",
+          "type": "string",
+          "const": "press"
+        },
+        {
+          "description": "A submitted choice.",
+          "type": "string",
+          "const": "choice"
+        },
+        {
+          "description": "An answer to a decision card.",
+          "type": "string",
+          "const": "decision_answer"
+        }
+      ]
+    },
+    "Credential": {
+      "description": "What vouches for a piece of human input.",
+      "oneOf": [
+        {
+          "description": "A browser holding the session cookie; the origin is unverified.",
+          "type": "string",
+          "const": "link"
+        },
+        {
+          "description": "A browser paired through the gate.",
+          "type": "string",
+          "const": "paired"
+        },
+        {
+          "description": "A signed consent record.",
+          "type": "string",
+          "const": "signed"
+        }
+      ]
+    },
+    "InboxState": {
+      "description": "Where an inbox item is in its life.",
+      "oneOf": [
+        {
+          "description": "Waiting for a boundary.",
+          "type": "string",
+          "const": "pending"
+        },
+        {
+          "description": "Returned in a hook output.",
+          "type": "string",
+          "const": "handed_off"
+        },
+        {
+          "description": "The agent confirmed it.",
+          "type": "string",
+          "const": "acknowledged"
+        },
+        {
+          "description": "The human took it back.",
+          "type": "string",
+          "const": "withdrawn"
+        },
+        {
+          "description": "Pending for over 7 days.",
+          "type": "string",
+          "const": "expired"
+        }
+      ]
+    },
+    "Rung": {
+      "description": "The boundary a hand-off used.",
+      "oneOf": [
+        {
+          "description": "Between tool calls.",
+          "type": "string",
+          "const": "r1"
+        },
+        {
+          "description": "At a user prompt.",
+          "type": "string",
+          "const": "r2"
+        },
+        {
+          "description": "At a stop.",
+          "type": "string",
+          "const": "r3"
+        },
+        {
+          "description": "While idle.",
+          "type": "string",
+          "const": "r4"
+        },
+        {
+          "description": "In the output of a spine call.",
+          "type": "string",
+          "const": "floor"
+        }
+      ]
+    },
+    "AnchorState": {
+      "description": "How far an anchor could be placed in the current record.",
+      "oneOf": [
+        {
+          "description": "Found at its stored place or by its exact text.",
+          "type": "string",
+          "const": "anchored"
+        },
+        {
+          "description": "Found by a fuzzy match.",
+          "type": "string",
+          "const": "fuzzy"
+        },
+        {
+          "description": "Not found; shown under its block or at the record top.",
+          "type": "string",
+          "const": "orphaned"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

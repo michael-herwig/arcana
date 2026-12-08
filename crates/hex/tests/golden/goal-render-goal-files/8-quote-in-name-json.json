@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal render",
+  "error": "we\"ird.md is not a goal file in this repository",
+  "fix": "name a goal file under the repository with a `## Definition of done` checklist"
+}

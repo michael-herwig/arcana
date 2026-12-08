@@ -1,0 +1,29 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-cycle",
+      "path": ".agents/plans/p.md",
+      "line": 12,
+      "message": "dependency cycle: P1 -> P2 -> P1"
+    },
+    {
+      "check": "plan-cycle",
+      "path": ".agents/plans/p.md",
+      "line": 14,
+      "message": "dependency cycle: P3 -> P3"
+    },
+    {
+      "check": "plan-cycle",
+      "path": ".agents/plans/p.md",
+      "line": 15,
+      "message": "dependency cycle: P4 -> P5 -> P6 -> P4"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 1,
+    "pipelines": 6
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "budget-never",
+      "path": "hex/hex-a/SKILL.md",
+      "line": null,
+      "message": "10 bare 'never' sentences, cap 0 (give scope and reason); lines 5, 7, 8, 9, 16, 18, 21, 21, 21, 21"
+    },
+    {
+      "check": "budget-never",
+      "path": "hex/hex-b/SKILL.md",
+      "line": null,
+      "message": "1 bare 'never' sentences, cap 0 (give scope and reason); lines 5"
+    },
+    {
+      "check": "budget-never",
+      "path": "hex/hex-state.md",
+      "line": null,
+      "message": "1 bare 'never' sentences, cap 0 (give scope and reason); lines 2"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-a": {
+        "lines": 21,
+        "tokens": 91,
+        "description_chars": 1,
+        "bare_never": 10
+      },
+      "hex-b": {
+        "lines": 7,
+        "tokens": 26,
+        "description_chars": 1,
+        "bare_never": 1
+      }
+    },
+    "rule_lines": 1,
+    "contract_ids": 0
+  }
+}

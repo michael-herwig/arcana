@@ -1,0 +1,11 @@
+description = "Probe kit: the P-2 twin of hex-probe-mcp with the tool-call timeout raised for a long probe_wait. Throwaway; installed only into a probe project."
+summary = "Hex console probe server, long-wait twin"
+
+# timeout is 86400 s times 1000 plus 60000 ms, the adr_0029 amendment formula
+# for a descriptor that lists a wait tool. Same environment as hex-probe-mcp.
+[server]
+transport = "stdio"
+command = "${HEX_PROBE_BIN}"
+args = ["serve", "--log", "${HEX_PROBE_LOG}"]
+env = { HEX_PROBE_SPOOL = "${HEX_PROBE_SPOOL}" }
+timeout = 86460000

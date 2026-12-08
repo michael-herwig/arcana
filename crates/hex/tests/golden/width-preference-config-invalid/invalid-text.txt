@@ -1,0 +1,3 @@
+width: 6 (free)
+  bounds: items 6, preference -, cores -, ram -, disk -
+  bound by: items

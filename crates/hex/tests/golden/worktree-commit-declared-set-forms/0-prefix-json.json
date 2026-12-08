@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree commit",
+  "sha": "3ebd68d11ad0cd0d418500a23861aca148e9526d",
+  "branch": "hex/p--p1",
+  "pipeline": "P1",
+  "files": [
+    "lib/deep/x.rs"
+  ],
+  "step": null
+}

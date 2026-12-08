@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.loop-rounds = 2 (block, line 13)
+  warning: [config-key] Error: duplicate key 'limits.loop-rounds' declared twice. Fix: keep one; the later one (line 13) was used.

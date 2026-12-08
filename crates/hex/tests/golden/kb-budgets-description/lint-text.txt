@@ -1,0 +1,9 @@
+WARN budget-description hex/hex-folded/SKILL.md:2: description is 1199 characters, cap 1024
+WARN budget-description hex/hex-literal/SKILL.md:2: description is 1199 characters, cap 1024
+WARN budget-description hex/hex-long/SKILL.md:3: description is 1025 characters, cap 1024
+WARN budget-description hex/hex-loop/SKILL.md:3: description is 301 characters, cap 300
+WARN budget-description hex/hex-quoted/SKILL.md:3: description is 1025 characters, cap 1024
+WARN budget-description hex/hex-single/SKILL.md:3: description is 1025 characters, cap 1024
+WARN budget-description hex/hex-spaces/SKILL.md:3: description is 1201 characters, cap 1024
+WARN budget-description hex/agents/long.md:3: description is 1025 characters, cap 1024
+kb lint: 0 errors, 8 warnings

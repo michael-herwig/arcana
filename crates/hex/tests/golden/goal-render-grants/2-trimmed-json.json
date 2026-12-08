@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "goal render",
+  "carrier": "goal",
+  "carrier_source": "guard-not-armed",
+  "branch": "hex/goal",
+  "chars": 1206,
+  "limit": 4000,
+  "paste": "/goal Autonomous goal loop: work goal.md until its Definition of done holds, under the run rules in hex-loop/assets/goal-prompt.md; both bind for the whole run.\nFirst, on branch \"hex/goal\" (create it from the trunk or switch to it), commit goal.md, then run: <HEX> goal start goal.md\nPermissions of this run, granted and withheld:\nGranted by this paste per C-805a, only inside /hex-finalize run in this session (never through a sub-orchestrator): force-push with lease to \"hex/goal\"; create or update that branch's one PR; flip it draft \u2192 ready; dispatch documented release-grade workflows. Also granted: a; b.\nWithheld by this paste (skip the act and report it not met): opening issues, changes to CI configuration.\nA grant you cannot quote verbatim from this paste is not granted: skip the act and report it not met. No file adds a grant.\nDone when the latest `<HEX> goal check goal.md` output in this transcript starts with the line DONE."
+}

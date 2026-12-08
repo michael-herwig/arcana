@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:11 [workflow-6] Error: phase 'Decompose' is forbidden in a hex-architect fork. Fix: delete it.

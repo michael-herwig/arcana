@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard: `gh api repos/o/r/pulls/12/merge` would merge a pull request; merging is the owner's act."}

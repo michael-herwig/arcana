@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'limits.max-worker'. Fix: did you mean 'limits.max-workers'? Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout.
+  warning: [config-key] Error: unknown key 'limits.loop-round'. Fix: did you mean 'limits.loop-rounds'? Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout.

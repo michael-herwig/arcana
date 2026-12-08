@@ -1,0 +1,61 @@
+graph TD
+    accTitle: Pipeline waves of the re-planned track T11
+    accDescr: The oracle package starts now, the probes and the vendored script follow it; the server slice runs after T10P1 and T10P2 and ends in the subset deletion; the frame slice follows it; comments, the skill, the bundle and the end-to-end run close the track.
+    subgraph W1["Wave 1 - T11R2 now; T11R4 and T11R7 after T10P2"]
+        T11R2[T11R2 oracle, at-cap fixtures, lint config]
+        T11R4[T11R4 server contract wave]
+        T11R7[T11R7 Mermaid tokenizer]
+    end
+    subgraph W2["Wave 2"]
+        T11R1[T11R1 probes]
+        T11R3[T11R3 vendored script]
+        T11R5[T11R5 preflight]
+        T11R6[T11R6 reader]
+    end
+    subgraph W3["Wave 3"]
+        T11R8[T11R8 lint and backfill]
+        T11R9[T11R9 Rust security]
+        T11R10[T11R10 block and text]
+    end
+    subgraph W4["Wave 4"]
+        T11R14[T11R14 page CSS and shell - after T10P12]
+        T11R19[T11R19 node comments - after T10P12]
+        T11R20[T11R20 skill - after T10P9]
+    end
+    subgraph W5["Wave 5 - server slice gate"]
+        T11R11[T11R11 subset deletion]
+    end
+    subgraph W6["Wave 6 to 8 - frame slice"]
+        T11R12[T11R12 frame documents]
+        T11R13[T11R13 route and embed]
+        T11R15[T11R15 client lifecycle]
+    end
+    subgraph W9["Wave 9"]
+        T11R16[T11R16 browser security]
+        T11R17[T11R17 bench]
+        T11R18[T11R18 frame budget]
+    end
+    subgraph W10["Wave 10 to 11"]
+        T11R21[T11R21 final bundle - after T10P10]
+        T11R22[T11R22 end to end - after T10P13]
+    end
+    T11R2 --> T11R1 & T11R3 & T11R6 & T11R9
+    T11R4 --> T11R5 & T11R6
+    T11R5 --> T11R8 & T11R9 & T11R10
+    T11R6 --> T11R8 & T11R9 & T11R10
+    T11R7 --> T11R10
+    T11R10 --> T11R14 & T11R19
+    T11R8 --> T11R11 & T11R20
+    T11R9 --> T11R11 & T11R20
+    T11R10 --> T11R11
+    T11R14 --> T11R11
+    T11R11 --> T11R15
+    T11R1 --> T11R12 & T11R17
+    T11R3 --> T11R12
+    T11R12 --> T11R13
+    T11R13 --> T11R15
+    T11R15 --> T11R16 & T11R17 & T11R18 & T11R21
+    T11R18 --> T11R21
+    T11R16 --> T11R22
+    T11R19 --> T11R22
+    T11R21 --> T11R22

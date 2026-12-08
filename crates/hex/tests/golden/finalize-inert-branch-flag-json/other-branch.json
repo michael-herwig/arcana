@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "finalize inert",
+  "branch": "main",
+  "from": "backup/main-pre-finalize",
+  "to": "backup/main-8be7c9f",
+  "sha": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "changed": true,
+  "command_line": "git branch -m backup/main-pre-finalize backup/main-8be7c9f"
+}

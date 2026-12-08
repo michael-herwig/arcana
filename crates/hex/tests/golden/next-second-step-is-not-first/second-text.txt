@@ -1,0 +1,3 @@
+state: ready (3 steps left)
+  P1.2  P1  standard  sonnet @medium
+width: 1 (bound by items, preference)

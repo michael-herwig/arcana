@@ -1,0 +1,14 @@
+{
+  "ok": false,
+  "command": "brief",
+  "step": "P1.1",
+  "pipeline": "P1",
+  "worktree": "<FIXTURE>/repo/.agents/worktrees/p1",
+  "branch": "hex/p--p1",
+  "files": [
+    "a/",
+    "a/x1.rs"
+  ],
+  "reason": "pipeline P1 is marked failed in the plan table",
+  "text": "hex brief refused: pipeline P1 is marked failed in the plan table\nReturn {\"status\": \"done|failed|infeasible|blocked\", \"sha\": \"<commit sha, or empty>\", \"note\": \"<one paragraph>\"} with status \"blocked\" and this reason as the note."
+}

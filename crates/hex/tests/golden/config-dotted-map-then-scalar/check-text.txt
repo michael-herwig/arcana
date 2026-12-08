@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: key 'limits' is declared as both a scalar and a map. Fix: keep one shape; the map was kept and the scalar (line 11) dropped.

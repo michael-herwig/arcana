@@ -1,0 +1,1 @@
+config: memory -, block absent (written v?, reader v6)

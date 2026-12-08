@@ -1,0 +1,6 @@
+NOT DONE
+- dod: the Definition of done changed since start
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

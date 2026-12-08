@@ -1,0 +1,3 @@
+Error: /hex-finalize was invoked on `main`, which is its own target.
+       finalize rewrites and force-pushes the branch it runs on.
+Fix:   switch to the branch you meant to finalize, then re-run.

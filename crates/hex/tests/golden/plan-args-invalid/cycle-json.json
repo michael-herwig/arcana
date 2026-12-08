@@ -1,0 +1,13 @@
+{
+  "ok": false,
+  "command": "plan args",
+  "plan": ".agents/plans/a-cycle.md",
+  "errors": [
+    {
+      "check": "plan-cycle",
+      "path": ".agents/plans/a-cycle.md",
+      "line": 12,
+      "message": "dependency cycle: P1 -> P2 -> P1"
+    }
+  ]
+}

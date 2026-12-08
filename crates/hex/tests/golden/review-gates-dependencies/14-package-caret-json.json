@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "package.json",
+      "line": 4,
+      "summary": "lodash was an exact pin (4.17.21) and is now ^4.17.21.",
+      "evidence": "@@ -1,7 +1,7 @@\n {\n   \"dependencies\": {\n     \"left-pad\": \"1.3.0\",\n-    \"lodash\": \"4.17.21\",\n+    \"lodash\": \"^4.17.21\",\n     \"react\": \"^18.0.0\"\n   },\n   \"devDependencies\": {",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "\"lodash\": \"^4.17.21\",",
+      "fingerprint": "680b2646a52116c6"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-717a097905c4"
+}

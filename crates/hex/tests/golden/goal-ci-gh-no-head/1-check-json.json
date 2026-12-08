@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "command": "goal check",
+  "result": "DONE",
+  "failed": [],
+  "ci": {
+    "state": "unverified",
+    "detail": "the forge named no head sha",
+    "pr": 7
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

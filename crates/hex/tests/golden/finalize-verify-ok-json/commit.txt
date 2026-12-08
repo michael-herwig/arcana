@@ -1,0 +1,15 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "commit",
+    "-q",
+    "-m",
+    "feat: squashed"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "head_after": "168c8eb8396ba0d18f774730b286910cc4c0aaec",
+  "stdout": "",
+  "stderr": ""
+}

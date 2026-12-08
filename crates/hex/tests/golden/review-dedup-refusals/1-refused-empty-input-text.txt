@@ -1,0 +1,2 @@
+Error: cannot read findings from -: Expecting value: line 1 column 1 (char 0)
+Fix: pass a JSON array in a file, or - for stdin

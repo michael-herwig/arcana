@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo/.git/hex/review/ledger/k.json is unreadable or not a v1 review ledger
+Fix: remove it with review ledger --reset

@@ -1,0 +1,4 @@
+ERROR adr-status .agents/adrs/adr_0021_b_system_design.md:3: Status Proposed does not mirror adr_0021_b.md (Accepted)
+ERROR adr-status .agents/adrs/adr_0023_d_system_design.md:3: Status 'Maybe' is not one of Proposed, Accepted, Rejected, Deprecated, Superseded
+ERROR adr-status .agents/adrs/adr_0024_e.md: no Status line
+kb lint: 3 errors, 0 warnings

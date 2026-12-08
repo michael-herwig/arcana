@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "command": "review partition",
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5",
+  "full": {
+    "diff": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/full/diff.patch",
+    "files": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/full/files.txt",
+    "file_count": 7,
+    "lines": 10
+  },
+  "seats": [
+    {
+      "name": "top",
+      "diff": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/top/diff.patch",
+      "files": "<FIXTURE>/repo/.git/hex/review/runs/7051b3d4a3a7-d565a2a496a5/top/files.txt",
+      "file_count": 2,
+      "lines": 2
+    }
+  ],
+  "empty": [],
+  "unassigned": [
+    ".github/workflows/ci.yml",
+    "config/settings.py",
+    "src/deep/y.py",
+    "src/x.py",
+    "tests/test_x.py"
+  ]
+}

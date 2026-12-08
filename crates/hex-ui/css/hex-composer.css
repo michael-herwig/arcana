@@ -1,0 +1,82 @@
+@layer hex {
+  :where(hex-composer):not([hidden]) {
+    display: block;
+  }
+
+  hex-composer form {
+    padding: var(--sp-3) var(--sp-4) 0;
+  }
+
+  /* The page's composer is a bottom sheet, the width of main's column and never past half the viewport. */
+  hex-composer:not([data-thread]) form:not([hidden]) {
+    position: fixed;
+    inset: auto max(16px, 2vw) var(--hit);
+    z-index: 30;
+    box-sizing: border-box;
+    max-height: min(50vh, 24rem);
+    padding-bottom: var(--sp-3);
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    box-shadow: var(--shadow);
+  }
+
+  /* The target scrolls clear of the sheet while it is open. */
+  html:has(hex-composer:not([data-thread]) form:not([hidden])) {
+    scroll-padding-bottom: calc(min(50vh, 24rem) + var(--hit));
+  }
+
+  /* A page under the gate lists the clone's other sessions */
+  [data-hex-gate] option[data-gate-only][hidden] {
+    display: block;
+  }
+
+  hex-composer label {
+    display: block;
+    margin-bottom: var(--sp-2);
+    font: 600 var(--fs-1) / 1.3 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  /* WCAG 2.5.8: the Send to select is a target of at least 24 px; the native one is 19. */
+  hex-composer select {
+    min-height: var(--hit);
+  }
+
+  hex-composer blockquote {
+    margin: 0 0 var(--sp-3);
+    padding: 0 0 0 var(--sp-3);
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+    border-left: 1px dashed var(--line-2);
+    overflow-wrap: anywhere;
+  }
+
+  hex-composer blockquote:empty {
+    display: none;
+  }
+
+  /* the notice is text beside the field, never only a toast */
+  hex-composer [data-field="notice"] {
+    margin: var(--sp-3) 0 0;
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-1);
+    color: var(--ink);
+    border: 1px solid var(--fail);
+    border-left-width: 3px;
+  }
+
+  /* the reply form names its receiver under the field */
+  hex-composer [data-field="sends-to"] {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+  }
+
+  hex-composer .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    margin-top: var(--sp-3);
+  }
+}

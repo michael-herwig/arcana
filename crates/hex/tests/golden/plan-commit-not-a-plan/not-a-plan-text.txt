@@ -1,0 +1,1 @@
+plan commit: refused: .agents/memory/hex.md is not a plan file (no `- State:` line in its first 40 lines)

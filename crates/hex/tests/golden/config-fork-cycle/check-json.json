@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-3",
+      "path": ".agents/workflows/fork.md",
+      "line": 8,
+      "message": "Error: dependency cycle Discover -> Review -> Decompose -> Design -> Classify -> Discover (each phase depends on the next). Fix: remove one edge."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

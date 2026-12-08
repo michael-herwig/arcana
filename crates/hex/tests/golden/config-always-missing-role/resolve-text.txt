@@ -1,0 +1,8 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [] (block, line 11)
+  warning: [config-value] Error: perspectives.always[0] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[1] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[2] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[3] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[4] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[5] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored.

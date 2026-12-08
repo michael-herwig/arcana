@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: finder is missing high, xhigh. Fix: write all of skill, high and xhigh; no finder is used.

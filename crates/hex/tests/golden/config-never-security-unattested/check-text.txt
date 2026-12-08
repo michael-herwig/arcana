@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-security] Error: never [reviewer:security] refused — no perspectives.security-sensitive-paths attestation. Fix: add 'security-sensitive-paths: none' to assert this project has no security-sensitive path, or drop the never entry.

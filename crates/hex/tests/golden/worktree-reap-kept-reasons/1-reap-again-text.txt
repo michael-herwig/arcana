@@ -1,0 +1,4 @@
+kept <FIXTURE>/repo/.agents/worktrees/p2 (hex/p--p2): not merged
+kept <FIXTURE>/repo/.agents/worktrees/p3 (hex/p--p3): dirty: f1.txt, f2.txt, f3.txt, f4.txt, f5.txt
+kept <FIXTURE>/repo/.agents/worktrees/p4 (hex/p--p4): incomplete: steps not done
+marked merged: (none)

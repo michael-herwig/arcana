@@ -1,0 +1,2 @@
+{"ts": "2026-12-06T16:17:39Z", "argv": ["rebase", "--onto", "origin/main", "main~1", "feat"], "exit": 1, "head_before": "80e59b22996c679fad4d8ee0ded8572146177804", "head_after": "18689e302fcbe0536ec97c54d7f6b3d27d26e71c"}
+{"ts": "2026-12-06T16:17:47Z", "argv": ["rebase", "--abort"], "exit": 0, "head_before": "18689e302fcbe0536ec97c54d7f6b3d27d26e71c", "head_after": "80e59b22996c679fad4d8ee0ded8572146177804"}

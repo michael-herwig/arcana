@@ -1,0 +1,2 @@
+ERROR plan-columns .agents/plans/c-no-table.md: no pipeline table
+plan args: invalid graph

@@ -1,0 +1,41 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/a-executing.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/b-same-repo.md",
+      "line": 13,
+      "message": "pipelines P1 and P2 overlap in repo ocx: a/ ~ a/b"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/b-same-repo.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/c-planning.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/d-landing.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 4,
+    "pipelines": 16
+  }
+}

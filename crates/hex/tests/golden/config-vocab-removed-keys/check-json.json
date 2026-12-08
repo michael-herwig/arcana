@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "review.x",
+      "message": "Error: unknown key 'review.x'. Fix: remove it. Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "limits.heavy",
+      "message": "Error: unknown key 'limits.heavy'. Fix: remove it. Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "mode": "loop",
+  "proposals": [
+    {
+      "id": "ten",
+      "protected": [],
+      "outside": [
+        "hex/hex-plan/SKILL.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "eleven",
+      "protected": [],
+      "outside": [
+        "hex/hex-plan/SKILL.md"
+      ],
+      "size": "large",
+      "route": "candidate"
+    },
+    {
+      "id": "zero",
+      "protected": [],
+      "outside": [
+        "hex/hex-plan/SKILL.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "two-files",
+      "protected": [],
+      "outside": [
+        "hex/a.md",
+        "hex/b.md"
+      ],
+      "size": "large",
+      "route": "candidate"
+    },
+    {
+      "id": "one-file-twice",
+      "protected": [],
+      "outside": [
+        "hex/a.md",
+        "hex/a.md#x"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "dot-segments",
+      "protected": [],
+      "outside": [
+        "./hex/./a.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "upper-backslash",
+      "protected": [],
+      "outside": [
+        "HEX\\A.MD"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "sibling-source",
+      "protected": [],
+      "outside": [
+        "docs/guide/x.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "prefix-sibling",
+      "protected": [],
+      "outside": [
+        "docs/guidebook/x.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "outside",
+      "protected": [],
+      "outside": [
+        "other/x.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "retro-skill",
+      "protected": [],
+      "outside": [
+        "hex/hex-retro/SKILL.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "retro-nested",
+      "protected": [],
+      "outside": [
+        "hex/sub/hex-retro/x.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "retro-as-file",
+      "protected": [],
+      "outside": [
+        "hex/hex-retro"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences",
+      "protected": [],
+      "outside": [
+        "hex/hex.md#preferences"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-padded",
+      "protected": [],
+      "outside": [
+        "hex/hex.md# PREFERENCES "
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-long-s",
+      "protected": [],
+      "outside": [
+        "hex/hex.md#PREFERENCE\u017f"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "other-anchor",
+      "protected": [],
+      "outside": [
+        "hex/hex.md#Memory"
+      ],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "unicode-\u00e9",
+      "protected": [],
+      "outside": [
+        "hex/\u00e9.md"
+      ],
+      "size": "small",
+      "route": "candidate"
+    }
+  ],
+  "brief": "Protected gate files \u2014 hex-core/references/finalize.md, hex-core/references/protocol.md, hex-core/references/severity.md, hex-core/references/adversary.md, hex-core/references/loop.md, hex-core/references/verify.md, hex-loop/assets/goal-prompt.md, hex-state.md \u2014 and every file below a directory hex-core/scripts, hex-core/workflows, hex-guard, evals are routed candidate and deferred, whatever the size, even inside an allow-listed directory; a proposal with one such target is candidate whole. A retro proposal may be applied or routed in-loop only when every target path lies inside a path-sourced skill or rule source directory (`grim status --format json` item `source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred."
+}

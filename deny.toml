@@ -1,0 +1,40 @@
+[licenses]
+allow = [
+  "Apache-2.0",
+  "MIT",
+  # REMOVE when no crate in `cargo tree` carries Unicode-3.0 (unicode-ident and its data tables).
+  "Unicode-3.0",
+  # REMOVE when `cargo tree -i ruff_unicode_names2` finds no crate (ruff_python_parser's character name table is under the 2016 Unicode license).
+  "Unicode-DFS-2016",
+  # REMOVE when `cargo tree -i foldhash` finds no crate (foldhash is Zlib-licensed).
+  "Zlib",
+  # REMOVE when `cargo tree -i zstd-sys` finds no crate (zstd, zstd-safe and zstd-sys are BSD-licensed; rust-embed's compression feature pulls them in).
+  "BSD-3-Clause",
+  "BSD-2-Clause",
+  # REMOVE when `cargo tree -i inotify` finds no crate (notify's Linux backend, inotify and inotify-sys, is ISC-licensed).
+  "ISC",
+  # REMOVE when `cargo tree -i notify` finds no crate (notify is CC0-1.0).
+  "CC0-1.0",
+  # REMOVE when `cargo tree -i xxhash-rust` finds no crate (notify's file hasher is BSL-1.0).
+  "BSL-1.0",
+]
+confidence-threshold = 0.8
+
+[advisories]
+yanked = "warn"
+unmaintained = "workspace"
+ignore = [
+  # REMOVE when Cargo.lock holds serde_json >= 1.0.157 (publish-age eligible 2026-12-10T03:08Z).
+  { id = "RUSTSEC-2026-0649", reason = "serde_json 1.0.157 patches this; it is held by the 3-day global-min-publish-age in .cargo/config.toml until 2026-12-10T03:08Z; the bump follows and removes this entry." },
+  # REMOVE when Cargo.lock holds serde_json >= 1.0.157 (publish-age eligible 2026-12-10T03:08Z).
+  { id = "RUSTSEC-2026-0650", reason = "serde_json 1.0.157 patches this; it is held by the 3-day global-min-publish-age in .cargo/config.toml until 2026-12-10T03:08Z; the bump follows and removes this entry." },
+  # REMOVE when Cargo.lock holds serde_json >= 1.0.157 (publish-age eligible 2026-12-10T03:08Z).
+  { id = "RUSTSEC-2026-0659", reason = "serde_json >= 1.0.156 patches this; the planned 1.0.157 bump (held by the 3-day global-min-publish-age until 2026-12-10T03:08Z) covers it and removes this entry." },
+]
+
+[bans]
+multiple-versions = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

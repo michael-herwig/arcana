@@ -1,0 +1,14 @@
+sequenceDiagram
+  accTitle: Pairing
+  accDescr: The browser pairs once, then every call carries the cookie.
+  autonumber
+  participant B as Browser
+  participant G as Gate
+  B->>G: GET /pair?code
+  G-->>B: Set-Cookie
+  B->>G: POST /answer
+  alt signature valid
+    G-->>B: 204
+  else invalid
+    G-->>B: 403
+  end

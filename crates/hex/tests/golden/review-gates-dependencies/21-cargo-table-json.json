@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "Cargo.toml",
+      "line": 11,
+      "summary": "rand was an exact pin (=0.8.5) and is now 0.8.",
+      "evidence": "@@ -9,4 +9,4 @@ tokio = { version = \"=1.38.0\", features = [\"rt\"] }\n foo = { git = \"https://example.com/foo\", rev = \"0123456789abcdef0123456789abcdef01234567\" }\n \n [dependencies.rand]\n-version = \"=0.8.5\"\n+version = \"0.8\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "[dependencies.rand]",
+      "fingerprint": "147d6a8334b70fb9"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-3d4e8f69e7c9"
+}

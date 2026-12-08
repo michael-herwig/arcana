@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review dedup",
+  "error": "cannot read findings from -: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+  "fix": "pass a JSON array in a file, or - for stdin"
+}

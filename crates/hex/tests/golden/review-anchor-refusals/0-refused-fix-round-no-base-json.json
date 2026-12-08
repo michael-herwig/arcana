@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review anchor",
+  "error": "--fix-round needs --base, the sha the previous round reviewed",
+  "fix": "pass --base <the previous round's head sha>"
+}

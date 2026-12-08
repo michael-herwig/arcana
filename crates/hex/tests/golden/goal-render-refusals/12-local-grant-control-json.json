@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal render",
+  "error": "a grant holds a control character or a newline",
+  "fix": "pass each grant as one line of plain text"
+}

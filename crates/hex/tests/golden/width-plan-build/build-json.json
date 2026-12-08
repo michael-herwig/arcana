@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "command": "width",
+  "kind": "build",
+  "width": 2,
+  "inputs": {
+    "items": 2,
+    "items_source": "plan",
+    "preference": "auto",
+    "preference_source": "default",
+    "assumed": true,
+    "cores_per_worker": 1e-06,
+    "ram_per_worker_gb": 1e-06,
+    "disk_per_worker_gb": 1e-06,
+    "cores": 12,
+    "ram_gb": 49.20817184448242,
+    "disk_free_gb": 30.823299407958984,
+    "disk_path": "<FIXTURE>/repo/.agents",
+    "wsl": false
+  },
+  "bounds": {
+    "items": 2,
+    "preference": null,
+    "cores": 12000000,
+    "ram": 49208171,
+    "disk": 30823299
+  },
+  "bound_by": [
+    "items"
+  ],
+  "unknown": []
+}

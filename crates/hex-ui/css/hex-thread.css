@@ -1,0 +1,142 @@
+@layer hex {
+  /* anchor marks: the underline style carries the state, the wash is only a hint */
+  a.anchor {
+    color: inherit;
+    background: var(--brass-wash);
+    text-decoration: underline solid var(--brass) 1.5px;
+    text-underline-offset: 3px;
+    padding: 0 1px;
+  }
+
+  a.anchor sup {
+    margin-left: 2px;
+    font: 700 var(--fs-1) / 1 var(--font-mono);
+    color: var(--ink);
+  }
+
+  a.anchor[data-focus] {
+    background: color-mix(in srgb, var(--brass) 26%, transparent);
+  }
+
+  a.anchor[data-s="resolved"] {
+    background: none;
+    text-decoration: underline dotted var(--ink-3) 1.5px;
+  }
+
+  /* an approximate match: wavy, so it differs from an exact one without colour */
+  a.anchor[data-anchor="fuzzy"] {
+    text-decoration-style: wavy;
+  }
+
+  /* margin threads */
+  :where(hex-thread):not([hidden]) {
+    display: block;
+    padding-bottom: var(--sp-4);
+    border-top: 1px solid var(--line);
+  }
+
+  hex-thread[data-focus] {
+    background: color-mix(in srgb, var(--brass) 6%, var(--panel));
+    box-shadow: inset 3px 0 0 var(--brass);
+  }
+
+  hex-thread .head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) var(--sp-2);
+    font: var(--fs-1) / 1.3 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  hex-thread .head h4 {
+    margin: 0;
+    font: 600 var(--fs-2) / 1.3 var(--font-sans);
+    color: var(--ink);
+  }
+
+  hex-thread .num {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    font: 700 var(--fs-1) / 1 var(--font-mono);
+    color: var(--brass-ink);
+    background: var(--brass-fill);
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  }
+
+  hex-thread[data-s="resolved"] .num {
+    background: var(--ink-3);
+    color: var(--panel);
+  }
+
+  /* the state of the anchor, said in words */
+  hex-thread[data-anchor="fuzzy"] .head::after {
+    content: "approximate match";
+    margin-left: auto;
+  }
+
+  hex-thread[data-anchor="orphaned"] .head::after {
+    content: "text changed, no longer found";
+    margin-left: auto;
+  }
+
+  hex-thread blockquote {
+    margin: var(--sp-1) var(--sp-4) var(--sp-3);
+    padding: 0 0 0 var(--sp-3);
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+    border-left: 1px dashed var(--line-2);
+  }
+
+  hex-thread ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  hex-thread li {
+    --mc: var(--brass);
+    margin: var(--sp-3) var(--sp-4);
+    padding: var(--sp-1) 0 var(--sp-1) 10px;
+    font-size: var(--fs-2);
+    line-height: 1.45;
+    border-left: 2px solid var(--mc);
+  }
+
+  hex-thread li[data-author="agent"] {
+    --mc: var(--cyan);
+  }
+
+  hex-thread .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) 0;
+  }
+
+  @media (forced-colors: active) {
+    a.anchor[data-focus],
+    hex-thread[data-focus] {
+      outline: 2px solid Highlight;
+    }
+
+    /* a focused mark must differ from a lit one: a lit mark has the thin outline */
+    a.anchor[data-focus]:focus-visible,
+    a.anchor:focus-visible {
+      outline: 3px double Highlight;
+      outline-offset: 2px;
+    }
+
+    hex-thread li {
+      border-left-color: CanvasText;
+    }
+
+    hex-thread .num {
+      background: CanvasText;
+      color: Canvas;
+      forced-color-adjust: none;
+    }
+  }
+}

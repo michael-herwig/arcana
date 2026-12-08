@@ -1,0 +1,6 @@
+ERROR plan-disjoint .agents/plans/a-executing.md:15: pipelines P3 and P4 overlap in repo .: a/
+ERROR plan-disjoint .agents/plans/b-same-repo.md:13: pipelines P1 and P2 overlap in repo ocx: a/ ~ a/b
+ERROR plan-disjoint .agents/plans/b-same-repo.md:15: pipelines P3 and P4 overlap in repo .: a/
+ERROR plan-disjoint .agents/plans/c-planning.md:15: pipelines P3 and P4 overlap in repo .: a/
+ERROR plan-disjoint .agents/plans/d-landing.md:15: pipelines P3 and P4 overlap in repo .: a/
+plan lint: FAILED (4 plans, 16 pipelines, 5 errors, 0 warnings)

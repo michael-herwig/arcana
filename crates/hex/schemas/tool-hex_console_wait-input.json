@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConsoleWaitInput",
+  "description": "Input of `hex_console_wait`.",
+  "type": "object",
+  "properties": {
+    "timeout_s": {
+      "description": "Seconds to wait, 1 to 86,400.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 1,
+      "maximum": 86400
+    }
+  },
+  "required": [
+    "timeout_s"
+  ],
+  "x-schema-version": 1
+}

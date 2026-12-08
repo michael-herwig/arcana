@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": "landing",
+  "to": "done",
+  "changed": true,
+  "legal": []
+}

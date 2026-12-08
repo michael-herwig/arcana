@@ -1,0 +1,7 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [] (block, line 11)
+  warning: [config-value] Error: glob "/it's" in perspectives.always[0].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '/a\'b"c' in perspectives.always[1].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '/tab\there' in perspectives.always[2].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '/é' in perspectives.always[3].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '/\x07x' in perspectives.always[4].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.

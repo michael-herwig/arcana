@@ -1,0 +1,2 @@
+ERROR plan-deps .agents/plans/e-duplicate.md:13: duplicate pipeline id P1
+plan args: invalid graph

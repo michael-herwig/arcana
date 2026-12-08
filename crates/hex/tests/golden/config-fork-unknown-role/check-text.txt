@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:9 [workflow-4] Error: role 'wizard' in phase 'Design' is not in workers.md's role index and has no .agents/workers/wizard.md. Fix: use a known role or add the persona file.

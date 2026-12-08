@@ -1,0 +1,2 @@
+config check: 0 error(s), 1 warning(s)
+  warning .agents/memory/hex.md:11 [config-value] limits.adversary-timeout: 6 is above the ceiling and was clamped to 5.

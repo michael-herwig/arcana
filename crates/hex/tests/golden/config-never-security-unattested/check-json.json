@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-security",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "perspectives.never[0]",
+      "message": "Error: never [reviewer:security] refused \u2014 no perspectives.security-sensitive-paths attestation. Fix: add 'security-sensitive-paths: none' to assert this project has no security-sensitive path, or drop the never entry."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

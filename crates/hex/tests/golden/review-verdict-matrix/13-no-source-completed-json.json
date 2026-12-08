@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Needs Work",
+  "reasons": [
+    "no review source completed"
+  ],
+  "counts": {
+    "block": 0,
+    "high": 0,
+    "warn": 0,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 0,
+    "dropped": 0,
+    "oscillating": 0,
+    "by_source": {}
+  },
+  "fixed": [],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Needs Work (no review source completed)",
+    "Findings: block 0 \u00b7 high 0 \u00b7 warn 0 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 0",
+    "Gate: none \u00b7 Convergence: none \u00b7 Sources completed: 0",
+    "Finder: none",
+    "Adversary: 0 of 0 ran"
+  ]
+}

@@ -1,0 +1,6 @@
+ERROR research-header .agents/research/b.md: missing header field Expires
+ERROR research-header .agents/research/b.md: missing header field Status
+ERROR research-header .agents/research/b.md: missing header field Supersedes
+ERROR research-header .agents/research/b.md: missing header field Feeds
+WARN research-expires .agents/research/a.md:2: Status is current but Expires 2020-01-01 has passed
+kb lint: 4 errors, 1 warnings

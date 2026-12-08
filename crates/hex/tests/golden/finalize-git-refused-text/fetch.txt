@@ -1,0 +1,1 @@
+refused: git fetch is not allowed under finalize (allowed: add, commit, rebase, reset, push)

@@ -1,0 +1,3 @@
+started: goal.md (base c332cc1b20c5)
+session file: <FIXTURE>/repo/.git/hex/goal-session.json
+protected: none

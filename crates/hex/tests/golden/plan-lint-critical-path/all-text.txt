@@ -1,0 +1,3 @@
+ERROR plan-critical-path .agents/plans/a-none.md:10: no `**Critical path:**` line for 2 pipelines
+ERROR plan-critical-path .agents/plans/d-in-prose.md:10: no `**Critical path:**` line for 2 pipelines
+plan lint: FAILED (4 plans, 7 pipelines, 2 errors, 0 warnings)

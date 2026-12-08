@@ -1,0 +1,1 @@
+plan commit: refused: `main` is the trunk: hex commits its artifacts on the feature branch only

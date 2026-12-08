@@ -1,0 +1,30 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 9,
+   "form": "leaf",
+   "name": "pill",
+   "label": "ok",
+   "attrs": {}
+  }
+ ],
+ "errors": [
+  {
+   "line": 1,
+   "code": "inline_directive"
+  },
+  {
+   "line": 2,
+   "code": "inline_directive"
+  },
+  {
+   "line": 3,
+   "code": "inline_directive"
+  },
+  {
+   "line": 4,
+   "code": "inline_directive"
+  }
+ ]
+}

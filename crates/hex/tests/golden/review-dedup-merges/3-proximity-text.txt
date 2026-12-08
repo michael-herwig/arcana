@@ -1,0 +1,2 @@
+[high] src/a.py:4 — "y is computed twice" (finder, adversary)
+1 finding(s), 1 merged, 0 rejected

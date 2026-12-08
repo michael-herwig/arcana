@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: limits.max-workers '[4]' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands.

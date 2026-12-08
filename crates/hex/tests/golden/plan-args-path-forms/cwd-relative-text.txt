@@ -1,0 +1,7 @@
+plan: sub/q.md  state: plan-approved  federated: False
+wave 1: P1
+wave 2: P2
+P1 [merged] after -: P1
+P2 [pending] after P1: P2
+critical path: (none)
+ready: P2

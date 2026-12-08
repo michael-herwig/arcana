@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:9 [workflow-2] Error: phase 'Design' depends on unknown phase 'Missing'. Fix: name a declared Phase id.

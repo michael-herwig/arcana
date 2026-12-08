@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: unknown skill 'hex-foo' in tiers. Fix: valid skills are hex-plan, hex-review, hex-architect.
+  warning: [config-value] Error: unknown skill 'hex-plans' in tiers. Fix: valid skills are hex-plan, hex-review, hex-architect.

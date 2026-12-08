@@ -1,0 +1,2 @@
+Error: "a..b" is not a valid revision
+Fix: pass a branch, tag or commit id of this repository

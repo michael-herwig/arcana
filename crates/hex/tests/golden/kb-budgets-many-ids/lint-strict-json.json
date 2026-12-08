@@ -1,0 +1,57 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-a/SKILL.md",
+      "line": null,
+      "message": "14 contract id mentions that no test or eval reads, cap 0: C-100 (line 5), C-101 (line 5), C-102 (line 5), C-103 (line 5), C-104 (line 5), C-105 (line 5), C-106 (line 5), C-107 (line 5), C-108 (line 5), C-109 (line 5), ..."
+    },
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-b/SKILL.md",
+      "line": null,
+      "message": "12 contract id mentions that no test or eval reads, cap 0: S-200 (line 5), S-201 (line 5), S-202 (line 5), S-203 (line 5), S-204 (line 5), S-205 (line 5), S-206 (line 5), S-207 (line 5), S-208 (line 5), S-209 (line 5), ..."
+    },
+    {
+      "check": "budget-contract-id",
+      "path": "hex/hex-c/SKILL.md",
+      "line": null,
+      "message": "10 contract id mentions that no test or eval reads, cap 0: C-300 (line 5), C-301 (line 5), C-302 (line 5), C-303 (line 5), C-304 (line 5), C-305 (line 5), C-306 (line 5), C-307 (line 5), C-308 (line 5), C-309 (line 5)"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-a": {
+        "lines": 5,
+        "tokens": 29,
+        "description_chars": 1,
+        "bare_never": 0
+      },
+      "hex-b": {
+        "lines": 5,
+        "tokens": 26,
+        "description_chars": 1,
+        "bare_never": 0
+      },
+      "hex-c": {
+        "lines": 5,
+        "tokens": 23,
+        "description_chars": 1,
+        "bare_never": 0
+      }
+    },
+    "contract_ids": 36
+  }
+}

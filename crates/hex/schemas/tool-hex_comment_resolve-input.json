@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommentResolveInput",
+  "description": "Input of `hex_comment_resolve`.",
+  "type": "object",
+  "properties": {
+    "thread": {
+      "description": "The thread id.",
+      "type": "string"
+    },
+    "state": {
+      "description": "The state to set.",
+      "$ref": "#/$defs/ThreadState"
+    },
+    "note": {
+      "description": "A note, up to 1,000 characters.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1000,
+      "default": null
+    }
+  },
+  "required": [
+    "thread",
+    "state"
+  ],
+  "$defs": {
+    "ThreadState": {
+      "description": "The fold of a thread's events.",
+      "oneOf": [
+        {
+          "description": "Open.",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Resolved.",
+          "type": "string",
+          "const": "resolved"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

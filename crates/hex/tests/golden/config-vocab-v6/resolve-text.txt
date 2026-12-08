@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v6, reader v6)
+  finder = {"skill": "sweep", "high": "a", "xhigh": "b"} (block, line 11)
+  limits.loop-rounds = 2 (block, line 16)

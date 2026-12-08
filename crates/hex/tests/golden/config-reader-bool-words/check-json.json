@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "limits.max-workers",
+      "message": "Error: limits.max-workers 'true' is neither 'auto' nor an integer >= 1. Fix: write 'auto' or a whole number from 1 up; the default 'auto' stands."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "limits.loop-rounds",
+      "message": "Error: limits.loop-rounds 'off' is not an integer >= 1. Fix: write a whole number from 1 up; the default (2) stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

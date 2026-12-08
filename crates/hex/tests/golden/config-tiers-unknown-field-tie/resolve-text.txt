@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-key] Error: unknown key 'tiers.hex-plan.high.herys'. Fix: did you mean 'tiers.hex-plan.high.overlays'? Valid tier keys: inherits, counts, overlays.

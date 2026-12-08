@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "command": "plan commit",
+  "plan": ".agents/plans/p.md",
+  "branch": "feat",
+  "committed": [
+    ".agents/plans/p.md"
+  ],
+  "skipped": [
+    {
+      "path": ".agents/memory/hex.md",
+      "reason": "unchanged"
+    }
+  ],
+  "sha": "771c0f5779d80cd8a417e777871821f83031c5f2"
+}

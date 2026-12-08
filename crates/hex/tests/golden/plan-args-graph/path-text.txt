@@ -1,0 +1,12 @@
+plan: .agents/plans/p.md  state: executing  federated: False
+wave 1: P1 P5 P6
+wave 2: P2 P3
+wave 3: P4
+P1 [merged] after -: P1.1 P1.2
+P2 [pending] after P1: P2.1
+P3 [pending] after P1: P3
+P4 [pending] after P2,P3: P4
+P5 [failed] after -: P5
+P6 [active] after -: P6
+critical path: P1 -> P3 -> P4
+ready: P3 P2

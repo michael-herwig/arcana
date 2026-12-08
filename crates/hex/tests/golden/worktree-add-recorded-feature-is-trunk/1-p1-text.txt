@@ -1,0 +1,1 @@
+worktree add: refused: plan graph is invalid: feature branch 'main' is the trunk

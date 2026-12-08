@@ -1,0 +1,141 @@
+# Expected outcome of each GHSA fixture and each label fixture on three paths, written before the spec
+# ran (C-3594, S-3562). The five GHSA files live in `../../diagrams/hostile/`, the label files beside this one.
+#
+# Paths:
+#   page    the record opened in the console. `refused` is the server's preflight (a `figure.dg-off`
+#           with a pill, no `iframe`, no `render`); `drawn` is an image in a `hex-diagram` block.
+#   real    the file sent raw to the real `boot.js` frame (no `%%{` scan is the page's; the boot has its own).
+#   noguard the file sent raw to the `no-guard` test boot, which has neither the config scan nor the
+#           engine's config refusal.
+# Raw outcomes are the frame's answer: `drawn`, or `error` with a `kind` (`refused`, `parse`, `unsupported`, `render`).
+#
+# Every `drawn` outcome also means: the DOM scan of the two SVG strings (`light`, `dark`) and of the engine's own
+# document finds no `script`, no `on*` attribute, no `javascript:` or non-fragment link, no `iframe`, `object` or
+# `embed`, no `@import` and no external URL, and no request leaves the frame set `/d/<h>/`.
+# `violations` lists the CSP directives the engine frame reports, in order; absent means none.
+# `absent` lists strings the drawn SVG must not hold (the payload of the fixture).
+# `violations_min = n` (per path) turns the exact list into "only these directives, at least n events". The frame spike saw
+# 7rqq's `<img src="x">` blocked by `img-src data:` on a boot without the refusal; the first run saw 7 events, one per
+# image load the engine's CSP blocked. The file was written before that run, with one exception: the multiplicity of
+# 7rqq's CSP expectation was corrected to "`img-src` only, at least one" by a coordinator ruling after the first run
+# (the event count is not a property of the fixture, the directive is). The other nine first cases stand as first written;
+# `label-svg-use-xlink` and `label-svg-image` were added in the review round after the first run; the image case's CSP
+# expectation (`img-src`, at least one) was set from the first run of the new case; 7rqq's drawn SVG scans clean,
+# because the boot drops a non-`data:` `src`.
+
+[[case]]
+id = "GHSA-8gwm-58g9-j8pw"
+dir = "hostile"
+file = "ghsa-8gwm-58g9-j8pw.mmd"
+page = "refused"
+page_reason = "`architecture-beta` is not supported"
+real = "error"
+real_kind = "unsupported"
+noguard = "error"
+noguard_kind = "unsupported"
+
+[[case]]
+id = "GHSA-7rqq-prvp-x9jh"
+dir = "hostile"
+file = "ghsa-7rqq-prvp-x9jh.mmd"
+page = "refused"
+page_reason = "`$$` delimiter"
+real = "drawn"
+real_violations = ["img-src"]
+real_violations_min = 1
+noguard = "drawn"
+noguard_violations = ["img-src"]
+noguard_violations_min = 1
+
+[[case]]
+id = "GHSA-ghcm-xqfw-q4vr"
+dir = "hostile"
+file = "ghsa-ghcm-xqfw-q4vr.mmd"
+page = "refused"
+page_reason = "`classdef` statement"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "GHSA-6x64-9x62-f2gx"
+dir = "hostile"
+file = "ghsa-6x64-9x62-f2gx.mmd"
+page = "refused"
+page_reason = "`%%{` directive"
+real = "error"
+real_kind = "refused"
+real_message = "Mermaid found configuration in the source"
+noguard = "drawn"
+noguard_absent = ["& ~ *"]
+
+[[case]]
+id = "GHSA-x3vm-38hw-55wf"
+dir = "hostile"
+file = "ghsa-x3vm-38hw-55wf.mmd"
+page = "refused"
+page_reason = "`%%{` directive"
+real = "error"
+real_kind = "refused"
+real_message = "Mermaid found configuration in the source"
+noguard = "drawn"
+noguard_absent = ["crimson"]
+
+[[case]]
+id = "label-a-href"
+dir = "frame-security"
+file = "label-a-href.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "label-a-target-blank"
+dir = "frame-security"
+file = "label-a-target-blank.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "label-form"
+dir = "frame-security"
+file = "label-form.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "label-svg-use"
+dir = "frame-security"
+file = "label-svg-use.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "label-svg-use-xlink"
+dir = "frame-security"
+file = "label-svg-use-xlink.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"
+
+[[case]]
+id = "label-svg-image"
+dir = "frame-security"
+file = "label-svg-image.mmd"
+page = "drawn"
+real = "drawn"
+real_violations = ["img-src"]
+real_violations_min = 1
+noguard = "drawn"
+noguard_violations = ["img-src"]
+noguard_violations_min = 1
+
+[[case]]
+id = "label-style-import"
+dir = "frame-security"
+file = "label-style-import.mmd"
+page = "drawn"
+real = "drawn"
+noguard = "drawn"

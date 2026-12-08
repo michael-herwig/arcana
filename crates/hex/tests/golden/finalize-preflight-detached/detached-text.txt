@@ -1,0 +1,2 @@
+Error: HEAD is detached: /hex-finalize rewrites and force-pushes a named branch.
+Fix:   git switch <the branch you meant to finalize>, then re-run.

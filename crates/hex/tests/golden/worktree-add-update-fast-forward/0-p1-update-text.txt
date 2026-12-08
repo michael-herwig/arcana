@@ -1,0 +1,1 @@
+worktree add: P1 updated on hex/p--p1 from 421bfb10bb (<FIXTURE>/repo/.agents/worktrees/p1)

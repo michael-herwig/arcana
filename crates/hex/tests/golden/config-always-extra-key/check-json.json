@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.always[0].whenn",
+      "message": "Error: unknown key 'perspectives.always[0].whenn'. Fix: valid rule keys: role, when, skills, phase."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

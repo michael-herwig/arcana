@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "command": "finalize route",
+  "branch": "feat",
+  "armed": true,
+  "local": "4d2e3f91589fe95cc6eae2215e4ab23902126773",
+  "remote": "4d2e3f91589fe95cc6eae2215e4ab23902126773",
+  "pr": {
+    "number": 7,
+    "base": "main",
+    "draft": false,
+    "auto_merge": false,
+    "state": "OPEN",
+    "url": "https://example.test/pr/7"
+  },
+  "run": {
+    "id": 13,
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://example.test/run/13",
+    "attempt": 1,
+    "workflow": "ci"
+  },
+  "full_suite": {
+    "state": "red",
+    "url": "https://example.test/run/13",
+    "row": "other"
+  },
+  "published_rewrite": true,
+  "start": "RESUME_PUBLISHED",
+  "step": "WATCH",
+  "rung": "full",
+  "acts": [
+    "dispatch-and-read",
+    "pull-request"
+  ],
+  "gate_required": true,
+  "runs": [
+    {
+      "id": 11,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://example.test/run/11",
+      "attempt": 1,
+      "workflow": "ci"
+    },
+    {
+      "id": 13,
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://example.test/run/13",
+      "attempt": 1,
+      "workflow": "ci"
+    }
+  ]
+}

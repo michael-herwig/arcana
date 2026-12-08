@@ -1,0 +1,28 @@
+graph TD
+    W0["Contract wave: probe target, result types, schemas, server stub"]
+    subgraph W1["Wave 1 — parallel"]
+        Q1[Q1 P-10 leaf pass]
+        Q2[Q2 probe server, kit, P-7]
+    end
+    subgraph W2["Wave 2"]
+        Q4[Q4 tmux driver, P-5, P-6]
+    end
+    subgraph W3["Wave 3"]
+        Q3[Q3 P-9 alone, dispatch workflow]
+    end
+    subgraph W4["Wave 4"]
+        Q5[Q5 idle probes P-1 to P-4]
+    end
+    subgraph W5["Wave 5"]
+        Q6[Q6 adr_0030 amendment]
+    end
+    W0 --> Q1
+    W0 --> Q2
+    Q2 --> Q4
+    Q1 --> Q3
+    Q4 --> Q3
+    Q3 --> Q5
+    Q4 --> Q5
+    Q1 --> Q6
+    Q3 --> Q6
+    Q5 --> Q6

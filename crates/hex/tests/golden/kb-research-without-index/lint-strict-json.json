@@ -1,0 +1,49 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Expires"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Status"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Supersedes"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Feeds"
+    }
+  ],
+  "warnings": [
+    {
+      "check": "research-expires",
+      "path": ".agents/research/a.md",
+      "line": 2,
+      "message": "Status is current but Expires 2020-01-01 has passed"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 2,
+    "expires": {
+      "date": 1,
+      "na": 0,
+      "trigger": 0
+    }
+  }
+}

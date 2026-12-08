@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "finalize arm",
+  "usage": true,
+  "error": "invalid branch name: '-x'"
+}

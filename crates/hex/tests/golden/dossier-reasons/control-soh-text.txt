@@ -1,0 +1,10 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: main
+edit lock: none
+finalize lock: none
+open plans: none
+counts: plans=1, open_plans=0, discussions=6, locking_discussions=0, armed_refs=0, inert_refs=0, goals=0, worktrees=1
+dossier: free text (not-readable)
+Note: .agents/discussions/ok.md ran as free text — not readable.
+Fix: re-run with the corrected path if this was meant as a dossier.

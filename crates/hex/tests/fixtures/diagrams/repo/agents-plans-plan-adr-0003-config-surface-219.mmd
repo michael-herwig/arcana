@@ -1,0 +1,22 @@
+graph TD
+    subgraph W1["Wave 1 — semantics finish (independently shippable)"]
+        A[P1-W1 · verify semantics]
+    end
+    subgraph W2["Wave 2 — config.md SoT"]
+        B[P1-W2a · config.md]
+    end
+    subgraph W3["Wave 3 — carrier + wiring (parallel, file-disjoint)"]
+        C[P1-W2b · carrier + protocol]
+        D[P1-W2c · announce + tier prose]
+        E[P1-W2d · init block + DESIGN round]
+    end
+    subgraph W4["Wave 4 — Tier B workflows + wizard (non-blocking)"]
+        F[P1-W3 · workflows v2 + wizard]
+    end
+    A --> B
+    B --> C
+    B --> D
+    B --> E
+    C --> F
+    D --> F
+    E --> F

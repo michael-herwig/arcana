@@ -1,0 +1,265 @@
+@layer hex {
+  /* hex-shell: skip link, top bar, theme toggle, status bar, key sheet. */
+  hex-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .skip {
+    position: fixed;
+    top: -60px;
+    left: var(--sp-4);
+    z-index: 60;
+    padding: var(--sp-3) var(--sp-4);
+    font-weight: 600;
+    color: var(--brass-ink);
+    background: var(--brass-fill);
+    text-decoration: none;
+  }
+
+  .skip:focus {
+    top: var(--sp-3);
+  }
+
+  .top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--sp-5);
+    min-height: var(--bar);
+    padding: 0 max(16px, 2vw);
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    min-height: var(--hit);
+    font: 600 var(--fs-4) / 1 var(--font-display);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand span {
+    font-weight: 400;
+    color: var(--ink-2);
+  }
+
+  .brand svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+  }
+
+  .brand .mk-a {
+    stroke: var(--brass);
+  }
+
+  .brand .mk-heavy {
+    stroke-width: 5;
+  }
+
+  .brand .mk-light {
+    stroke-width: 0.8;
+    opacity: 0.45;
+  }
+
+  .brand .mk-b {
+    fill: var(--cyan);
+    stroke: none;
+  }
+
+  .views {
+    display: flex;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .views a {
+    display: flex;
+    align-items: center;
+    height: var(--bar);
+    padding: 0 var(--sp-4);
+    color: var(--ink-2);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .views a:hover {
+    color: var(--ink);
+  }
+
+  .views a[aria-current="page"] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .tools {
+    display: flex;
+    gap: var(--sp-2);
+    margin-left: auto;
+  }
+
+  main {
+    flex: 1;
+    padding: var(--sp-6) max(16px, 2vw);
+  }
+
+  /* Index links sit in a 32px row, above the 24px target minimum. */
+  .index ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .index a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit);
+    padding: 0 var(--sp-3);
+    color: var(--ink-2);
+    text-decoration: none;
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-1);
+  }
+
+  .index a:hover {
+    color: var(--ink);
+    border-color: var(--ink-2);
+  }
+
+  /* Status bar: in flow, so it never covers the last lines of a page (axe bgOverlap); sticky only while a comment control shows, so it stays in reach (C-3435). */
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-6);
+    min-height: var(--hit);
+    padding: var(--sp-2) max(16px, 2vw);
+    font: var(--fs-1) / 1.5 var(--font-mono);
+    color: var(--ink-2);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+  }
+
+  .bar:has(> [data-chip="comment-mode"]:not([hidden]), > [data-act="comment.open"]:not([hidden])) {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+
+  .bar b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* A flex box drops the space between the count and its words, so the gap puts it back. */
+  .bar a {
+    display: inline-flex;
+    align-items: center;
+    gap: 1ch;
+    min-height: 24px;
+    color: var(--brass);
+    text-decoration: none;
+  }
+
+  .bar a:hover {
+    text-decoration: underline;
+  }
+
+  .bar .glyph[data-s]:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--c);
+  }
+
+  .bar .hint {
+    margin-left: auto;
+  }
+
+  /* key sheet */
+  dialog {
+    max-width: calc(100vw - 32px);
+    padding: 0;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+  }
+
+  .sheet {
+    width: min(620px, calc(100vw - 32px));
+    /* The dialog's own UA cap is 100% - 6px - 2em; a 90vh cap scrolled the last key rows out of view on a 1600 px viewport. */
+    max-height: calc(100vh - 3rem);
+    overflow: auto;
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-3);
+  }
+
+  .sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .sheet :is(th, td) {
+    padding: var(--sp-2) var(--sp-3) var(--sp-2) 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sheet th {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+
+  /* On a short viewport (400% zoom, a phone held sideways) the sticky bars would cover the focused control. */
+  @media (max-height: 30rem) {
+    .top,
+    .bar {
+      position: static;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .brand svg .mk-a {
+      stroke: CanvasText;
+    }
+
+    .brand svg .mk-b {
+      fill: CanvasText;
+    }
+
+    .top,
+    .bar {
+      border-color: CanvasText;
+    }
+
+    .index a {
+      border-color: CanvasText;
+    }
+  }
+}

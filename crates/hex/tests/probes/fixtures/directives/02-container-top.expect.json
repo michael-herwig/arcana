@@ -1,0 +1,41 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 1,
+   "form": "container",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "kind": "tip"
+   }
+  },
+  {
+   "line": 5,
+   "form": "container",
+   "name": "choice",
+   "label": null,
+   "attrs": {
+    "#": "pick"
+   }
+  },
+  {
+   "line": 6,
+   "form": "leaf",
+   "name": "option",
+   "label": "Yes",
+   "attrs": {
+    "value": "y",
+    "recommended": "true"
+   }
+  },
+  {
+   "line": 7,
+   "form": "container",
+   "name": "callout",
+   "label": "Inner",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

@@ -1,0 +1,22 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2099-03-01",
+  "entries": [],
+  "expires": "2099-12-31",
+  "first_seen": null,
+  "fixed": null,
+  "folded_at": null,
+  "folds": 0,
+  "id": "owned-row",
+  "kind": "pitfall",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "bob",
+  "scope": "harness",
+  "severity": null,
+  "status": "open",
+  "title": "A row",
+  "v": 1,
+  "versions": []
+}

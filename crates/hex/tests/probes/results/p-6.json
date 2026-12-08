@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "probe": "P-6",
+  "question": "Is SubagentStart agent_id equal to the Agent call's tool_response.agentId, do subagent events carry agent_id and a worktree cwd, and do workflows fire hooks?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T13:17:40Z",
+  "method": "headless",
+  "runs": 1,
+  "observations": {
+    "agent_id_equal": true,
+    "subagent_events_carry_agent_id": true,
+    "cwd_is_worktree": true,
+    "workflow_fires_hooks": "fires",
+    "workflow_tool_offered": true,
+    "workflow_calls_seen": 2,
+    "agent_calls_foreground": 10,
+    "agent_calls_background": 10,
+    "post_tool_use_agent_ids": 20,
+    "post_tool_use_agent_without_id": 0,
+    "subagent_start_events": 21,
+    "subagent_start_ids": 21,
+    "subagent_stop_events": 21,
+    "subagent_stop_ids": 21,
+    "subagent_tool_events": 42,
+    "subagent_tool_events_with_agent_id": 42,
+    "subagent_tool_events_with_known_agent_id": 42,
+    "agent_tool_events": 40,
+    "agent_tool_events_cwd_differs": 40,
+    "agent_tool_events_cwd_worktree": 40,
+    "workflow_tool_events": 2,
+    "project_worktrees_after_run": 1,
+    "session_exit": {
+      "code": 0,
+      "timed_out": false
+    },
+    "session_result": {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 1
+    }
+  },
+  "pass": true,
+  "decision": "fifo_with_correction",
+  "estimate": false,
+  "unverified_platforms": [],
+  "cost": {
+    "sessions": 1,
+    "usd_cap": 1.0,
+    "wall_s": 68
+  },
+  "notes": "1 headless session, cap 1 USD, model sonnet, subagents inherit; ids and cwd are measured from the record log's client payloads."
+}

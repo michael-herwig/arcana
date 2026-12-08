@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.artifact-loop-rounds = 7 (block, line 13)
+  limits.loop-rounds = 1 (block, line 12)
+  limits.max-workers = 4 (block, line 11)
+  warning: [config-value] Error: limits.adversary-timeout '-2' is not an integer >= 1. Fix: write a whole number from 1 up; the default (5) stands.

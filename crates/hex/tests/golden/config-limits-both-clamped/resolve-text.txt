@@ -1,0 +1,7 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 5 (clamped, line 12)
+  limits.loop-rounds = 2 (clamped, line 11)
+  warning: [config-value] limits.loop-rounds: 7 is above the ceiling and was clamped to 2.
+  warning: [config-value] limits.adversary-timeout: 99 is above the ceiling and was clamped to 5.
+  note: loop rounds 2 (clamped from 7 · hex.md preference)
+  note: adversary timeout 5 (clamped from 99 · hex.md preference)

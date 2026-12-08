@@ -1,0 +1,2 @@
+{"ts": "2026-12-06T16:17:16Z", "argv": ["add", "-A", "--json"], "exit": 2, "refused": "git add option --json is not allowed", "head_before": "80e59b22996c679fad4d8ee0ded8572146177804", "head_after": "80e59b22996c679fad4d8ee0ded8572146177804"}
+{"ts": "2026-12-06T16:17:17Z", "argv": ["add", "-A", "--json"], "exit": 2, "refused": "git add option --json is not allowed", "head_before": "80e59b22996c679fad4d8ee0ded8572146177804", "head_after": "80e59b22996c679fad4d8ee0ded8572146177804"}

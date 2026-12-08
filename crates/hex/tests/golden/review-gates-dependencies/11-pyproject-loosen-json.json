@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "pyproject.toml",
+      "line": 3,
+      "summary": "click was an exact pin (==8.1.7) and is now >=8.1.",
+      "evidence": "@@ -1,6 +1,6 @@\n [project]\n dependencies = [\n-  \"click==8.1.7\",\n+  \"click>=8.1\",\n   \"rich>=13\",\n ]\n ",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "\"click>=8.1\",",
+      "fingerprint": "b06a778784a28d4f"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-56cc3751978d"
+}

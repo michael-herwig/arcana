@@ -1,0 +1,56 @@
+# Frozen at the T11R8 base (C-008, C-3552): tracked Markdown outside .claude/ holding a mermaid fence.
+# Columns: path, line count at the base, or `live` (a plan not yet `done`: count unchecked), state. `done` rows are backfilled in T11R8.3 to T11R8.5 and gated line-neutral;
+# `deferred` rows (a file another track may still edit, or one flipped by a later step) are skipped by the gate until their integration commit flips them.
+# hex/hex-init/assets/templates/plan.md flips in T11R20.6. The C-006 busy-file check for the named records is the orchestrator's, logged in the plan's Execution log.
+.agents/adrs/adr_0009_system_design.md 826 done
+.agents/adrs/adr_0013_system_design.md 1327 done
+.agents/adrs/adr_0029_rust_spine_runtime_floor.md 919 done
+.agents/adrs/adr_0035_console_diagrams.md 3211 done
+.agents/plans/plan_adr_0003_config_surface.md 564 done
+.agents/plans/plan_adr_0004_cross_repo_federation.md 550 done
+.agents/plans/plan_adr_0005_archive_fold_back.md 582 done
+.agents/plans/plan_adr_0008_discussion_mode.md 317 done
+.agents/plans/plan_adr_0009_finalize_phase.md 1467 done
+.agents/plans/plan_adr_0010_execution_performance.md 582 done
+.agents/plans/plan_adr_0011_nox_adversary.md 1568 done
+.agents/plans/plan_adr_0012_per_wp_effective_tier.md 1027 done
+.agents/plans/plan_adr_0013_runtime_contracts.md 1027 done
+.agents/plans/plan_adr_0014_instruction_diet.md 598 done
+.agents/plans/plan_finding_severity.md 261 done
+.agents/plans/plan_hex_discuss_ux_rework.md 396 done
+.agents/plans/plan_hex_loop.md 1411 done
+.agents/plans/plan_hex_web_console_m1_skeleton.md 616 done
+.agents/plans/plan_hex_web_console_t10_component_set_ii.md live done
+.agents/plans/plan_hex_web_console_t11_diagrams.md live done
+.agents/plans/plan_hex_web_console_t2_spine_port.md 1223 done
+.agents/plans/plan_hex_web_console_t3_components.md 992 done
+.agents/plans/plan_hex_web_console_t5_console.md 1248 done
+.agents/plans/plan_hex_web_console_t5_probes.md 669 done
+.agents/plans/plan_hex_web_console_t6a_autonomy_text.md 697 done
+.agents/plans/plan_hex_web_console_t6b_queue_verbs.md 1032 done
+.agents/plans/plan_hex_web_console_t7_gate.md live done
+.agents/plans/plan_hex_web_console_t7_probes.md 597 done
+.agents/plans/plan_hex_web_console_t8_flip_release.md live done
+.agents/plans/plan_hex_web_console_t9_python_deletion.md live done
+.agents/plans/plan_retro.md 922 done
+.agents/plans/plan_scheduling_recursion.md 362 done
+.agents/plans/plan_wave0_quick_wins.md 723 done
+.agents/research/hex-console-diagrams-2026-12.md 603 done
+crates/hex/tests/fixtures/adr-shapes/adr_0029_rust_spine_runtime_floor.md 919 deferred
+crates/hex/tests/fixtures/console/.agents/plans/plan_largest_real.md 1568 done
+crates/hex/tests/fixtures/console/.agents/plans/plan_pipelines.md 70 done
+crates/hex/tests/fixtures/console/.agents/plans/plan_reference_real.md 1027 done
+hex/evals/fixtures/exec-rust/repo/.agents/plans/plan_eval_feature.md 373 done
+hex/hex-core/references/record-blocks.md live done
+hex/hex-diagram/SKILL.md live done
+hex/hex-diagram/references/c4.md live done
+hex/hex-diagram/references/class.md live done
+hex/hex-diagram/references/er.md live done
+hex/hex-diagram/references/flow-activity.md live done
+hex/hex-diagram/references/pitfalls.md live done
+hex/hex-diagram/references/schedule.md live done
+hex/hex-diagram/references/sequence.md live done
+hex/hex-diagram/references/state.md live done
+hex/hex-diagram/references/text-alternatives.md live done
+hex/hex-init/assets/templates/adr.md live done
+hex/hex-init/assets/templates/plan.md live done

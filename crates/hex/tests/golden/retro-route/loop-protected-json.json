@@ -1,0 +1,182 @@
+{
+  "mode": "loop",
+  "proposals": [
+    {
+      "id": "finalize",
+      "protected": [
+        "hex/hex-core/references/finalize.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "protocol",
+      "protected": [
+        "hex/hex-core/references/protocol.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "severity",
+      "protected": [
+        "hex/hex-core/references/severity.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "adversary",
+      "protected": [
+        "hex/hex-core/references/adversary.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "loop",
+      "protected": [
+        "hex/hex-core/references/loop.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "verify",
+      "protected": [
+        "hex/hex-core/references/verify.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "goal-prompt",
+      "protected": [
+        "hex/hex-loop/assets/goal-prompt.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "state-rule",
+      "protected": [
+        "hex/rules/hex-state.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "scripts",
+      "protected": [
+        "hex/hex-core/scripts/hex.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "workflows",
+      "protected": [
+        "hex/hex-core/workflows/x.yml"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "guard",
+      "protected": [
+        "hex/hex-guard/guard.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "evals",
+      "protected": [
+        "hex/evals/case.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "case-folded",
+      "protected": [
+        "hex/HEX-CORE/References/Finalize.MD"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "long-s-file",
+      "protected": [
+        "hex/hex-core/references/\u017feverity.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "long-s-dir",
+      "protected": [
+        "hex/hex-core/\u017fcripts/x.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "sharp-s-dir",
+      "protected": [
+        "hex/hex-guard/stra\u00dfe/x.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "backslashes",
+      "protected": [
+        "hex\\hex-core\\references\\loop.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "mixed",
+      "protected": [
+        "hex/hex-guard/x.md"
+      ],
+      "outside": [],
+      "size": "large",
+      "route": "candidate"
+    },
+    {
+      "id": "file-named-scripts",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    },
+    {
+      "id": "loop-elsewhere",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "apply"
+    }
+  ],
+  "brief": "Protected gate files \u2014 hex-core/references/finalize.md, hex-core/references/protocol.md, hex-core/references/severity.md, hex-core/references/adversary.md, hex-core/references/loop.md, hex-core/references/verify.md, hex-loop/assets/goal-prompt.md, hex-state.md \u2014 and every file below a directory hex-core/scripts, hex-core/workflows, hex-guard, evals are routed candidate and deferred, whatever the size, even inside an allow-listed directory; a proposal with one such target is candidate whole. A retro proposal may be applied or routed in-loop only when every target path lies inside a path-sourced skill or rule source directory (`grim status --format json` item `source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred."
+}

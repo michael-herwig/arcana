@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-role] Error: unknown role '3' in perspectives.never[0]. Fix: use a role from workers.md's role index; this entry was ignored.

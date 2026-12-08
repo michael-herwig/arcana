@@ -1,0 +1,27 @@
+{
+  // Bundled app: esbuild reads the specifiers last, tsc only checks.
+  // erasableSyntaxOnly and allowImportingTsExtensions let `node --test` run
+  // the .ts unit tests by type stripping; verbatimModuleSyntax keeps type
+  // imports explicit for the same reason.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "noEmit": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  },
+  "include": ["web", "e2e", "tests/console", "playwright.config.ts", "playwright.console.config.ts"]
+}

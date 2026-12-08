@@ -1,0 +1,180 @@
+{
+  "ok": false,
+  "command": "kb lint",
+  "errors": [
+    {
+      "check": "research-index",
+      "path": ".agents/research/Z.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/a.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/c.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/d.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/e.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/f.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/g.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/h.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/i.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/j.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/k.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/l.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/m.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/n.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/o.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/p.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/q.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-index",
+      "path": ".agents/research/r.md",
+      "line": null,
+      "message": "not listed in INDEX.md"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Expires"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Status"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Supersedes"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/b.md",
+      "line": null,
+      "message": "missing header field Feeds"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/c.md",
+      "line": 3,
+      "message": "Status 'wip' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/d.md",
+      "line": 3,
+      "message": "Status '' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/f.md",
+      "line": 3,
+      "message": "Status 'wip' is not one of current, record, superseded-by, superseded-in-part-by, archived, stale"
+    },
+    {
+      "check": "research-header",
+      "path": ".agents/research/o.md",
+      "line": null,
+      "message": "missing header field Status"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 19,
+    "expires": {
+      "date": 13,
+      "na": 5,
+      "trigger": 0
+    }
+  }
+}

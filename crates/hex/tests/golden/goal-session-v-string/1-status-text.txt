@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo/.git/hex/goal-session.json is unreadable, not JSON, or not a v1 goal session
+Fix: remove it by hand

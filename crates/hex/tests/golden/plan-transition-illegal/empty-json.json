@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": "planning",
+  "to": "",
+  "changed": false,
+  "legal": [
+    "plan-approved"
+  ],
+  "error": "unknown state ''; states: planning, plan-approved, executing, review, landing, done"
+}

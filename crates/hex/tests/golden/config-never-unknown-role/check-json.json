@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "perspectives.never[0]",
+      "message": "Error: unknown role 'wizard' in perspectives.never[0]. Fix: use a role from workers.md's role index; this entry was ignored."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

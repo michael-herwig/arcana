@@ -1,0 +1,59 @@
+@layer hex {
+  hex-records {
+    display: block;
+  }
+
+  hex-records .rec-needs ul,
+  hex-records .rec-rows,
+  hex-records .rec-pipes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  hex-records .rec-rows {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  hex-records .rec-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  hex-records .rec-row[hidden] {
+    display: none;
+  }
+
+  hex-records .rec-cell {
+    padding: 0 var(--sp-2);
+    border: 1px solid var(--line-2);
+  }
+
+  hex-records .rec-ready {
+    outline: 2px solid var(--brass);
+    outline-offset: 1px;
+  }
+
+  hex-records .rec-kind,
+  hex-records .rec-state {
+    color: var(--ink-3);
+    font: var(--fs-1) / 1 var(--font-mono);
+  }
+
+  hex-records .rec-q {
+    min-height: 32px;
+    padding: 0 var(--sp-2);
+  }
+
+  hex-records .rec-closed > summary {
+    cursor: pointer;
+  }
+}

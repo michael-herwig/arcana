@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review ledger",
+  "error": "unknown fingerprint 0000000000000000",
+  "fix": "list fingerprints with review ledger"
+}

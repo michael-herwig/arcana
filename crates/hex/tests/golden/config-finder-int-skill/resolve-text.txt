@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: finder.skill must be a skill name. Fix: write one; no finder is used.

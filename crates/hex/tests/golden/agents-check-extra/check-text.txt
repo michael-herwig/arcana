@@ -1,0 +1,3 @@
+extra: hex-sub.md
+extra: hex-zzz.md
+run: <HEX> agents render --out <FIXTURE>/repo/chk

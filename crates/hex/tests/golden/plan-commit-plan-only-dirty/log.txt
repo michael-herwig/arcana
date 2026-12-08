@@ -1,0 +1,2 @@
+771c0f5779d80cd8a417e777871821f83031c5f2 docs(plan): record the plan status and the hex memory
+305b155006c416e0fc1098946298c2b85b935c2e chore: fixture

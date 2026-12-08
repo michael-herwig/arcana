@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "models.limit",
+      "message": "Error: unknown key 'models.limit'. Fix: did you mean 'models.light'? Valid 'models' keys: light, standard, standard-high, deep, overrides."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

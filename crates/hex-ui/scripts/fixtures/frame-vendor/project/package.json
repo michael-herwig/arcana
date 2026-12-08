@@ -1,0 +1,5 @@
+{
+  "name": "fixture-oracle",
+  "private": true,
+  "dependencies": { "@mermaid-js/tiny": "1.0.0", "mermaid": "1.0.0" }
+}

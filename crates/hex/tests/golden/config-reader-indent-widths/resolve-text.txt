@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 2 (block, line 12)
+  limits.loop-rounds = 1 (block, line 11)
+  models.light = "x" (block, line 14)

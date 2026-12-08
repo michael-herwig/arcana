@@ -1,0 +1,30 @@
+<section id="g-runtime" aria-labelledby="g-runtime-h">
+<h2 id="g-runtime-h">Runtime</h2>
+<p>The shared runtime upgrades server HTML and delegates actions: a control names its behaviour with <code>data-act</code>, and the nearest <code>data-path</code> above it gives the record the action targets.</p>
+<div class="panel" id="ex-runtime-action" data-path="records/example.md">
+<div class="panel-head"><h3>Action fixture</h3></div>
+<p><button type="button" class="btn" id="probe-press" data-act="probe.press">Press the probe</button></p>
+</div>
+<p>A live record is a list of keyed blocks. When the record changes, the page swaps the changed blocks and reorders the rest; a block you are using keeps its place and shows an <em>updated</em> chip until you leave it.</p>
+<div class="panel" id="ex-runtime-record" data-path="records/live.md" data-topic="record" data-key="records/live.md" data-rev="rev-1">
+<div class="panel-head"><h3>Live record</h3></div>
+<div data-block="b-intro" id="blk-intro"><p>The record opens with a short paragraph.</p></div>
+<div data-block="b-note" id="blk-note"><p><label for="in-note">Note</label> <input type="text" id="in-note" data-key="note" value="first draft"></p></div>
+<div data-block="b-quote" id="blk-quote"><p id="quote-text">Select a few words of this sentence and the block holds its place.</p></div>
+<div data-block="b-reply" id="blk-reply"><p><label for="in-reply">Reply</label></p><textarea id="in-reply" data-key="reply" rows="2" cols="40"></textarea></div>
+<div data-block="b-tail" id="blk-tail"><p>The record ends with a closing paragraph.</p></div>
+</div>
+<p>The page shows the state of its socket in words and a glyph, and announces every change once.</p>
+<div class="panel" id="ex-runtime-states">
+<div class="panel-head"><h3>Connection states</h3></div>
+<ul>
+<li><hex-pill id="ex-conn-open" state="active" data-s="active">Live</hex-pill></li>
+<li><hex-pill id="ex-conn-retry" state="pending" data-s="pending">Reconnecting</hex-pill></li>
+<li><hex-pill id="ex-conn-stopped" state="parked" data-s="parked">Console stopped</hex-pill></li>
+</ul>
+</div>
+<div class="panel" id="ex-runtime-chip">
+<div class="panel-head"><h3>Held change</h3></div>
+<p><span class="chip" data-proj="skip" id="ex-chip-updated">updated</span> marks a block whose new version waits until you leave it.</p>
+</div>
+</section>

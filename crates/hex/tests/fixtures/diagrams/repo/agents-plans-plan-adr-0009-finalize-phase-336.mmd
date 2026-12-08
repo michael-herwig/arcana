@@ -1,0 +1,22 @@
+graph TD
+    subgraph W1["Wave 1 — parallel"]
+        WP1["WP1 hex-finalize member · L · panel"]
+        WP2["WP2 finalize.md contract · M · panel"]
+        WP5["WP5 hex-init provisioning · S · light"]
+    end
+    subgraph W2["Wave 2"]
+        WP3["WP3 hex-core amendments · M · light+security"]
+        WP4["WP4 satellite skills + rule · M · light"]
+        WP6["WP6 bundle plumbing + 0.3.0 · S · light"]
+    end
+    subgraph W3["Wave 3"]
+        WP7["WP7 DESIGN round 10 + integration sweep · M · light"]
+    end
+    WP2 --> WP3
+    WP2 --> WP4
+    WP1 --> WP6
+    WP1 --> WP7
+    WP3 --> WP7
+    WP4 --> WP7
+    WP5 --> WP7
+    WP6 --> WP7

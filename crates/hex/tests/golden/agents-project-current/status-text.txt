@@ -1,0 +1,10 @@
+hex-explorer               current  <FIXTURE>/repo/.claude/agents/hex-explorer.md
+hex-architecture-explorer  current  <FIXTURE>/repo/.claude/agents/hex-architecture-explorer.md
+hex-researcher             current  <FIXTURE>/repo/.claude/agents/hex-researcher.md
+hex-reviewer               current  <FIXTURE>/repo/.claude/agents/hex-reviewer.md
+hex-doc-reviewer           current  <FIXTURE>/repo/.claude/agents/hex-doc-reviewer.md
+hex-simulator              current  <FIXTURE>/repo/.claude/agents/hex-simulator.md
+hex-architect-worker       current  <FIXTURE>/repo/.claude/agents/hex-architect-worker.md
+hex-builder                current  <FIXTURE>/repo/.claude/agents/hex-builder.md
+hex-tester                 current  <FIXTURE>/repo/.claude/agents/hex-tester.md
+9 of 9 installed, 9 current

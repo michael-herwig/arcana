@@ -1,0 +1,2 @@
+[warn] web/app.test.js:2 test-weakened — A skip marker was added to a test.
+1 finding(s): test-weakened 1

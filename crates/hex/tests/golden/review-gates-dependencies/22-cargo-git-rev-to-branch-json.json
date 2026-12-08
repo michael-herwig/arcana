@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "Cargo.toml",
+      "line": 9,
+      "summary": "foo was an exact pin (git 0123456789abcdef0123456789abcdef0123\u2026) and is now git main.",
+      "evidence": "@@ -6,7 +6,7 @@ version = \"0.1.0\"\n serde = \"=1.0.200\"\n anyhow = \"1\"\n tokio = { version = \"=1.38.0\", features = [\"rt\"] }\n-foo = { git = \"https://example.com/foo\", rev = \"0123456789abcdef0123456789abcdef01234567\" }\n+foo = { git = \"https://example.com/foo\", branch = \"main\" }\n \n [dependencies.rand]\n version = \"=0.8.5\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "foo = { git = \"https://example.com/foo\", branch = \"main\" }",
+      "fingerprint": "b18c02a43d12e660"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-aa8c3387d8d1"
+}

@@ -1,0 +1,1 @@
+paused: goal.md (wake: none: human must resume)

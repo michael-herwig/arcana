@@ -1,0 +1,16 @@
+graph TD
+    subgraph W1["Wave 1 — parallel, file-disjoint"]
+        WP1[WP 1 — hex-retro SKILL + report asset]
+        WP2[WP 2 — retro.py + selftest]
+        WP3[WP 3 — capture rule + hex-core lists]
+        WP4[WP 4 — hex-init audit + hex-loop]
+        WP5[WP 5 — roster + DESIGN r24 + docs]
+    end
+    subgraph W2["Wave 2"]
+        WP6[WP 6 — dogfood acceptance + install]
+    end
+    WP1 --> WP6
+    WP2 --> WP6
+    WP3 --> WP6
+    WP4 --> WP6
+    WP5 --> WP6

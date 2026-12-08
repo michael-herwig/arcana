@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "perspectives.security-sensitive-paths",
+      "message": "Error: security-sensitive-paths 'maybe' is not the literal 'none'. Fix: write 'none' to attest the project has no security-sensitive path, or drop the key."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

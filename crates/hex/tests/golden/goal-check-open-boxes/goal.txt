@@ -1,0 +1,8 @@
+# Goal
+
+Source: plans/x.md · Updated: 2026-12-01
+
+## Definition of done
+
+- [x] first
+- [ ] second

@@ -1,0 +1,28 @@
+<section id="g-hex-button" aria-labelledby="g-hex-button-h">
+<h2 id="g-hex-button-h">hex-button</h2>
+<p>A button wraps one native <code>button</code>. A press sends the action to the record named by the nearest <code>data-path</code>.</p>
+<div class="panel" id="ex-button-tones" data-path="records/example.md">
+<div class="panel-head"><h3>Tones</h3></div>
+<p>
+<hex-button id="ex-button-neutral" tone="neutral"><button type="button" class="btn" data-act="press">Open record</button></hex-button>
+<hex-button id="ex-button-primary" tone="primary"><button type="button" class="btn btn-p" data-act="press">Approve plan</button></hex-button>
+<hex-button id="ex-button-danger" tone="danger"><button type="button" class="btn btn-d" data-act="press">Reject plan</button></hex-button>
+</p>
+</div>
+<div class="panel" id="ex-button-variants" data-path="records/example.md">
+<div class="panel-head"><h3>Chrome variants</h3></div>
+<p>
+<button type="button" class="btn btn-c" id="ex-button-agent" data-act="press">Ask the agent</button>
+<button type="button" class="btn btn-g" id="ex-button-ghost" data-act="press">Dismiss</button>
+<button type="button" class="btn btn-g btn-i" id="ex-button-icon" data-act="press" aria-label="Copy path"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><rect x="3.8" y="3.8" width="6.6" height="6.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 8V2h6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></button>
+</p>
+</div>
+<div class="panel" id="ex-button-states" data-path="records/example.md">
+<div class="panel-head"><h3>States</h3></div>
+<p>
+<button type="button" class="btn" id="ex-button-pressed" data-act="press" aria-pressed="true">Pressed</button>
+<button type="button" class="btn" id="ex-button-disabled" data-act="press" disabled>Disabled</button>
+<button type="button" class="btn" id="ex-button-busy" data-act="press" aria-busy="true">Sending</button>
+</p>
+</div>
+</section>

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "session_id": "s1",
+  "goal_file": "docs/goal.md",
+  "state": "running",
+  "protected": [
+    ".github/workflows/",
+    "README.md"
+  ],
+  "base": "f8c39f84542afec80e56729ac7936c117f258266",
+  "dod_sha": "7857b85a28e189c1c16819ab684020807c75fca32245738b29886753ea276d47",
+  "started": "2026-12-06T16:18Z"
+}

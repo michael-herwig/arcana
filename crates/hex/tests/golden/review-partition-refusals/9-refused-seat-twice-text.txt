@@ -1,0 +1,2 @@
+Error: seat a is given twice
+Fix: name each seat once

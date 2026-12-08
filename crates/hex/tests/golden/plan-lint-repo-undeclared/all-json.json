@@ -1,0 +1,41 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-repo",
+      "path": ".agents/plans/a-planning.md",
+      "line": 10,
+      "message": "a Repo column marks a federated plan, but hex.md declares no `Federation:` repository: drop the column, or declare the repositories"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/a-planning.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    },
+    {
+      "check": "plan-repo",
+      "path": ".agents/plans/b-approved.md",
+      "line": 10,
+      "message": "a Repo column marks a federated plan, but hex.md declares no `Federation:` repository: drop the column, or declare the repositories"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/b-approved.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    },
+    {
+      "check": "plan-disjoint",
+      "path": ".agents/plans/c-executing.md",
+      "line": 15,
+      "message": "pipelines P3 and P4 overlap in repo .: a/"
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "plans": 3,
+    "pipelines": 12
+  }
+}

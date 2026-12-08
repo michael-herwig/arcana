@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hex console gallery</title>
+<link rel="stylesheet" href="{{asset:hex.css}}">
+<!--hex:diagram-css-->
+<script type="module" src="{{asset:hex.js}}"></script>
+</head>
+<body>
+<hex-shell{{ws}}>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="/gallery"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path class="mk-a mk-heavy" d="M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z" stroke-linejoin="round"/><path class="mk-a mk-light" d="M32 11.5 49.8 21.75v20.5L32 52.5 14.2 42.25v-20.5z"/><path class="mk-a mk-heavy" d="M40 32h15.4M28 38.93 20.3 52.25M28 25.07 20.3 11.75"/><path class="mk-b" d="M40 32 36 38.93H28L24 32l4-6.93h8z"/></svg>hex <span>console</span></a>
+<nav aria-label="Views">
+<ul class="views">
+<li><a href="/gallery" data-nav="home" aria-current="page">Gallery</a></li>
+<li><a href="#g-hex-inbox" data-nav="inbox">Inbox</a></li>
+</ul>
+</nav>
+<div class="tools">
+<button type="button" class="btn btn-g" data-act="comment.mode" aria-pressed="false" aria-keyshortcuts="c">Comment</button>
+<button type="button" class="btn btn-g" data-act="theme.cycle" aria-keyshortcuts="t">Theme: <span data-theme-name>auto</span></button>
+<button type="button" class="btn btn-g btn-i" data-act="keys.show" aria-keyshortcuts="?"><kbd>?</kbd><span class="sr-only"> Keyboard shortcuts</span></button>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<h1>hex console gallery</h1>
+<p>Every element, chrome element and part of the console in the server HTML shape the renderer emits. Each section holds labelled examples; they read without script.</p>
+<nav class="index" aria-label="Gallery sections">
+<!--hex:index-->
+</nav>
+<!--hex:fragments-->
+</main>
+<footer class="bar">
+<span class="glyph" data-s="idle" data-conn>No live session</span>
+<span class="glyph" data-s="idle" data-session hidden></span>
+<a href="#g-hex-inbox" data-needs>Nothing needs you</a>
+<span data-topic="inbox" hidden></span>
+<span class="chip" data-chip="comment-mode" hidden>Comment mode</span>
+<button type="button" class="btn btn-p" data-act="comment.open" hidden>Comment on selected text</button>
+<span id="cm-pos" role="status" aria-live="polite" hidden></span>
+<hex-status id="status" role="status" aria-live="polite" aria-atomic="true"></hex-status>
+<span class="hint"><kbd>?</kbd> shortcuts</span>
+</footer>
+<div class="toasts" data-toasts></div>
+<dialog id="keys" aria-labelledby="keys-title">
+<div class="sheet">
+<div class="sheet-head">
+<h2 id="keys-title">Keyboard shortcuts</h2>
+<button type="button" class="btn btn-g" data-act="layer.close">Close <kbd>Esc</kbd></button>
+</div>
+<p data-keys-off hidden>Single-key shortcuts are off in your preferences. Ctrl+K and Esc still work.</p>
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Action</th><th scope="col">Where</th></tr></thead>
+<tbody data-keys-rows></tbody>
+</table>
+</div>
+</dialog>
+</hex-shell>
+</body>
+</html>

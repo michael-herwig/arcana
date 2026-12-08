@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "branch",
+  "base_sha": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+  "head_sha": null,
+  "worktree": true,
+  "merge_base": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 8,
+  "insertions": 8,
+  "deletions": 0,
+  "lines": 8,
+  "empty": false,
+  "paths": [
+    "f1.dat",
+    "f2.dat",
+    "f3.dat",
+    "f4.dat",
+    "f5.dat",
+    "f6.dat",
+    "f7.dat",
+    "f8.dat"
+  ],
+  "range": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f..WORKTREE",
+  "skipped": [
+    {
+      "path": "f9.dat",
+      "reason": "over total cap"
+    }
+  ]
+}

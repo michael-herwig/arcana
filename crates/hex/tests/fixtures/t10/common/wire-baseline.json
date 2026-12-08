@@ -1,0 +1,571 @@
+{
+ "files": [
+  "error-body.json",
+  "hook-input.json",
+  "idle-probe.v1.json",
+  "probe-result.v1.json",
+  "run-comment-event.json",
+  "run-console-prefs.json",
+  "run-idle-probe.json",
+  "run-inbox-item.json",
+  "run-registration.json",
+  "run-session-lock.json",
+  "tool-hex_comment_reply-input.json",
+  "tool-hex_comment_reply-output.json",
+  "tool-hex_comment_resolve-input.json",
+  "tool-hex_comment_resolve-output.json",
+  "tool-hex_console_link-input.json",
+  "tool-hex_console_link-output.json",
+  "tool-hex_console_wait-input.json",
+  "tool-hex_console_wait-output.json",
+  "tool-hex_hook_ingest-output.json",
+  "tool-hex_inbox-input.json",
+  "tool-hex_inbox-output.json",
+  "tool-hex_inbox_ack-input.json",
+  "tool-hex_inbox_ack-output.json",
+  "tool-hex_record_check-input.json",
+  "tool-hex_record_check-output.json",
+  "ws-ack.json",
+  "ws-client-envelope.json",
+  "ws-server-envelope.json"
+ ],
+ "client_messages": [
+  "Unknown",
+  "choose",
+  "comment.create",
+  "comment.reply",
+  "decision.answer",
+  "hello",
+  "inbox.reassign",
+  "inbox.withdraw",
+  "prefs.set",
+  "press",
+  "subscribe",
+  "thread.reopen",
+  "thread.resolve",
+  "unsubscribe"
+ ],
+ "server_messages": [
+  "activity",
+  "agent",
+  "comment",
+  "decision",
+  "inbox.item",
+  "notice",
+  "plan.state",
+  "record.changed",
+  "record.removed",
+  "session",
+  "snapshot",
+  "thread.state",
+  "welcome"
+ ],
+ "inbox_kinds": [
+  "choice",
+  "comment",
+  "decision_answer",
+  "press",
+  "reply"
+ ],
+ "comment_kinds": [
+  "comment",
+  "reopen",
+  "reply",
+  "resolve",
+  "withdraw"
+ ],
+ "close_codes": [
+  1001,
+  1009,
+  4001,
+  4002,
+  4008,
+  4009,
+  4010
+ ],
+ "required": {
+  "error-body.json#": [
+   "error",
+   "schema_version"
+  ],
+  "error-body.json#/$defs/ErrorObject": [
+   "class",
+   "message",
+   "retryable"
+  ],
+  "hook-input.json#": [
+   "event",
+   "session_id",
+   "v"
+  ],
+  "idle-probe.v1.json#": [
+   "candidates",
+   "chosen",
+   "client",
+   "client_version",
+   "platform",
+   "run_at",
+   "schema_version"
+  ],
+  "idle-probe.v1.json#/$defs/candidate": [
+   "latency_ms_p95",
+   "notes",
+   "pass",
+   "runs",
+   "wakes"
+  ],
+  "idle-probe.v1.json#/properties/candidates": [
+   "asyncRewake",
+   "channel",
+   "socket",
+   "wait_call"
+  ],
+  "probe-result.v1.json#": [
+   "client",
+   "client_version",
+   "cost",
+   "decision",
+   "estimate",
+   "method",
+   "notes",
+   "observations",
+   "pass",
+   "platform",
+   "probe",
+   "question",
+   "run_at",
+   "runs",
+   "schema_version",
+   "unverified_platforms"
+  ],
+  "probe-result.v1.json#/properties/cost": [
+   "sessions",
+   "usd_cap",
+   "wall_s"
+  ],
+  "run-comment-event.json#": [
+   "anchor",
+   "author",
+   "body",
+   "branch",
+   "created",
+   "credential",
+   "id",
+   "kind",
+   "record",
+   "thread",
+   "worktree"
+  ],
+  "run-comment-event.json#/$defs/Pos": [
+   "end",
+   "start"
+  ],
+  "run-comment-event.json#/$defs/Quote": [
+   "exact",
+   "prefix",
+   "suffix"
+  ],
+  "run-comment-event.json#/properties/anchor": [
+   "block",
+   "pos",
+   "proj_version",
+   "quote",
+   "rev"
+  ],
+  "run-console-prefs.json#": [
+   "shortcuts",
+   "theme"
+  ],
+  "run-idle-probe.json#": [
+   "candidates",
+   "chosen",
+   "client",
+   "client_version",
+   "platform",
+   "run_at"
+  ],
+  "run-idle-probe.json#/$defs/ProbeCandidate": [
+   "pass",
+   "runs",
+   "wakes"
+  ],
+  "run-inbox-item.json#": [
+   "body",
+   "created",
+   "credential",
+   "id",
+   "kind",
+   "record",
+   "state"
+  ],
+  "run-registration.json#": [
+   "ancestry",
+   "api",
+   "common_dir",
+   "epoch",
+   "hook_secret",
+   "pid",
+   "port",
+   "server_id",
+   "session_id",
+   "started",
+   "worktree"
+  ],
+  "run-registration.json#/$defs/Ancestor": [
+   "pid",
+   "start_time"
+  ],
+  "run-registration.json#/$defs/ApiVersions": [
+   "gate",
+   "hook",
+   "ws"
+  ],
+  "run-registration.json#/$defs/ClientInfo": [
+   "name",
+   "version"
+  ],
+  "run-session-lock.json#": [
+   "server_id"
+  ],
+  "tool-hex_comment_reply-input.json#": [
+   "body",
+   "thread"
+  ],
+  "tool-hex_comment_reply-output.json#": [
+   "comment_id",
+   "schema_version",
+   "url"
+  ],
+  "tool-hex_comment_resolve-input.json#": [
+   "state",
+   "thread"
+  ],
+  "tool-hex_comment_resolve-output.json#": [
+   "schema_version",
+   "state",
+   "thread"
+  ],
+  "tool-hex_console_link-output.json#": [
+   "anchor",
+   "anchor_state",
+   "first_hop_url",
+   "schema_version",
+   "url"
+  ],
+  "tool-hex_console_wait-input.json#": [
+   "timeout_s"
+  ],
+  "tool-hex_console_wait-output.json#": [
+   "items",
+   "schema_version",
+   "timed_out"
+  ],
+  "tool-hex_inbox-output.json#": [
+   "frame",
+   "items",
+   "next_cursor",
+   "schema_version",
+   "total",
+   "truncated"
+  ],
+  "tool-hex_inbox-output.json#/$defs/InboxRow": [
+   "anchor_id",
+   "chars",
+   "created",
+   "credential",
+   "handed_off_at",
+   "id",
+   "kind",
+   "record",
+   "state"
+  ],
+  "tool-hex_inbox_ack-input.json#": [
+   "ids"
+  ],
+  "tool-hex_inbox_ack-output.json#": [
+   "acknowledged",
+   "schema_version",
+   "unknown"
+  ],
+  "tool-hex_record_check-output.json#": [
+   "findings",
+   "schema_version",
+   "total",
+   "truncated",
+   "type"
+  ],
+  "tool-hex_record_check-output.json#/$defs/Finding": [
+   "class",
+   "directive",
+   "line",
+   "message"
+  ],
+  "ws-ack.json#": [
+   "ok",
+   "outcome",
+   "re",
+   "schema_version",
+   "type"
+  ],
+  "ws-ack.json#/$defs/ErrorObject": [
+   "class",
+   "message",
+   "retryable"
+  ],
+  "ws-client-envelope.json#": [
+   "id",
+   "schema_version"
+  ],
+  "ws-client-envelope.json#/$defs/Choose": [
+   "control",
+   "path",
+   "values"
+  ],
+  "ws-client-envelope.json#/$defs/CommentCreate": [
+   "block",
+   "body",
+   "end",
+   "exact",
+   "path",
+   "prefix",
+   "proj_version",
+   "rev",
+   "start",
+   "suffix"
+  ],
+  "ws-client-envelope.json#/$defs/CommentReply": [
+   "body",
+   "thread"
+  ],
+  "ws-client-envelope.json#/$defs/DecisionAnswer": [
+   "decision",
+   "option"
+  ],
+  "ws-client-envelope.json#/$defs/InboxReassign": [
+   "id"
+  ],
+  "ws-client-envelope.json#/$defs/InboxRef": [
+   "id"
+  ],
+  "ws-client-envelope.json#/$defs/Press": [
+   "control",
+   "path"
+  ],
+  "ws-client-envelope.json#/$defs/Subscription": [
+   "topic"
+  ],
+  "ws-client-envelope.json#/$defs/ThreadRef": [
+   "thread"
+  ],
+  "ws-client-envelope.json#/oneOf/0": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/1": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/10": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/11": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/12": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/13": [
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/2": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/3": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/4": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/5": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/6": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/7": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/8": [
+   "data",
+   "type"
+  ],
+  "ws-client-envelope.json#/oneOf/9": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#": [
+   "schema_version",
+   "seq"
+  ],
+  "ws-server-envelope.json#/$defs/ActivityEvent": [
+   "phase",
+   "summary",
+   "tool_name",
+   "tool_use_id"
+  ],
+  "ws-server-envelope.json#/$defs/AgentEvent": [
+   "agent_id",
+   "agent_type",
+   "phase"
+  ],
+  "ws-server-envelope.json#/$defs/BlockUpdate": [
+   "html",
+   "key"
+  ],
+  "ws-server-envelope.json#/$defs/CommentPush": [
+   "anchor",
+   "author",
+   "body",
+   "branch",
+   "created",
+   "credential",
+   "id",
+   "kind",
+   "record",
+   "thread",
+   "worktree"
+  ],
+  "ws-server-envelope.json#/$defs/CommentPush/properties/anchor": [
+   "block",
+   "pos",
+   "proj_version",
+   "quote",
+   "rev"
+  ],
+  "ws-server-envelope.json#/$defs/InboxItemPublic": [
+   "created",
+   "credential",
+   "id",
+   "kind",
+   "record",
+   "state"
+  ],
+  "ws-server-envelope.json#/$defs/Notice": [
+   "level",
+   "message"
+  ],
+  "ws-server-envelope.json#/$defs/PlanStateData": [
+   "critical_path",
+   "path",
+   "pipelines",
+   "rev",
+   "steps"
+  ],
+  "ws-server-envelope.json#/$defs/Pos": [
+   "end",
+   "start"
+  ],
+  "ws-server-envelope.json#/$defs/Quote": [
+   "exact",
+   "prefix",
+   "suffix"
+  ],
+  "ws-server-envelope.json#/$defs/RecordChanged": [
+   "blocks",
+   "order",
+   "path",
+   "rev"
+  ],
+  "ws-server-envelope.json#/$defs/RecordRemoved": [
+   "path"
+  ],
+  "ws-server-envelope.json#/$defs/ServerInfo": [
+   "idle_rung",
+   "read_only",
+   "session_id",
+   "version"
+  ],
+  "ws-server-envelope.json#/$defs/SessionEvent": [
+   "bound",
+   "idle_rung",
+   "last_hook_seen",
+   "state"
+  ],
+  "ws-server-envelope.json#/$defs/Snapshot": [
+   "key",
+   "seq_head",
+   "topic"
+  ],
+  "ws-server-envelope.json#/$defs/StepStatus": [
+   "state"
+  ],
+  "ws-server-envelope.json#/$defs/ThreadStateEvent": [
+   "state",
+   "thread"
+  ],
+  "ws-server-envelope.json#/$defs/Welcome": [
+   "server"
+  ],
+  "ws-server-envelope.json#/oneOf/0": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/1": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/10": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/11": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/12": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/2": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/3": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/4": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/5": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/6": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/7": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/8": [
+   "data",
+   "type"
+  ],
+  "ws-server-envelope.json#/oneOf/9": [
+   "data",
+   "type"
+  ]
+ }
+}

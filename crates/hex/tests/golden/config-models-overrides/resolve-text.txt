@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.overrides = {"reviewer": "standard-high", "reviewer:security": "deep", "builder:stub": "light", "explorer": "light"} (block, line 11)

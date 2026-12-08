@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 10,
+      "key": "mod\u00e8ls",
+      "message": "Error: unknown key 'mod\u00e8ls'. Fix: did you mean 'models'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

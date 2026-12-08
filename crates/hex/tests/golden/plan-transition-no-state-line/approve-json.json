@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": null,
+  "to": "plan-approved",
+  "changed": false,
+  "legal": [],
+  "error": "no `- State:` line in the first 40 lines; nothing written"
+}

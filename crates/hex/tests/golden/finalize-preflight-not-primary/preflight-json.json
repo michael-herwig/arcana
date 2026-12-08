@@ -1,0 +1,40 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "side",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "halt": {
+    "id": "not-primary",
+    "error": "Error: this is an agent worktree (`<FIXTURE>/wt`), not the primary\n       checkout. Finalizing here would rewrite a branch this session did\n       not open.",
+    "fix": "Fix:   cd <FIXTURE>/repo && git switch side   # then re-run"
+  }
+}

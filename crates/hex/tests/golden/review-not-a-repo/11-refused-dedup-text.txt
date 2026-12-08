@@ -1,0 +1,2 @@
+Error: "<FIXTURE>/repo" is not inside a git work tree
+Fix: run it from a repository

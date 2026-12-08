@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "command": "goal check",
+  "result": "DONE",
+  "failed": [],
+  "ci": {
+    "state": "unverified",
+    "detail": "the PR line names no pull request number",
+    "pr": null
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

@@ -1,0 +1,22 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2099-01-01",
+  "entries": [],
+  "expires": "2099-06-01",
+  "first_seen": null,
+  "fixed": null,
+  "folded_at": null,
+  "folds": 0,
+  "id": "slow-build",
+  "kind": "slow",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "alice",
+  "scope": "harness",
+  "severity": null,
+  "status": "open",
+  "title": "Slow build",
+  "v": 1,
+  "versions": []
+}

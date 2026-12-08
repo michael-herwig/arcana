@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate audit verify result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "seq",
+    "head",
+    "receipts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "audit verify"
+    },
+    "seq": {
+      "type": "integer",
+      "description": "The number of the last line; 0 for an empty log."
+    },
+    "head": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "description": "The SHA-256 of the last line in lower-case hex."
+    },
+    "receipts": {
+      "type": "integer",
+      "description": "How many consent receipts of the repository were compared; 0 without --repo."
+    }
+  },
+  "additionalProperties": false
+}

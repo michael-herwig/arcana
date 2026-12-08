@@ -1,0 +1,160 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 1,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 2,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 3,
+   "form": "leaf",
+   "name": "pill",
+   "label": "",
+   "attrs": {}
+  },
+  {
+   "line": 4,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go",
+   "attrs": {
+    "#": "go"
+   }
+  },
+  {
+   "line": 5,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go",
+   "attrs": {
+    "#": "go2",
+    "tone": "primary"
+   }
+  },
+  {
+   "line": 6,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {
+    "state": "done"
+   }
+  },
+  {
+   "line": 7,
+   "form": "leaf",
+   "name": "step",
+   "label": null,
+   "attrs": {
+    "ref": "a.b_c:d/e#f-g"
+   }
+  },
+  {
+   "line": 8,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {
+    "state": "done"
+   }
+  },
+  {
+   "line": 9,
+   "form": "leaf",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "title": "two words"
+   }
+  },
+  {
+   "line": 10,
+   "form": "leaf",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "title": "say \"hi\" and \\ done"
+   }
+  },
+  {
+   "line": 11,
+   "form": "leaf",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "title": "brace } inside {"
+   }
+  },
+  {
+   "line": 12,
+   "form": "leaf",
+   "name": "callout",
+   "label": null,
+   "attrs": {
+    "title": ""
+   }
+  },
+  {
+   "line": 13,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {
+    "#": "a",
+    "state": "done"
+   }
+  },
+  {
+   "line": 14,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {
+    "#": "a",
+    "state": "done",
+    "k-1": "x"
+   }
+  },
+  {
+   "line": 15,
+   "form": "leaf",
+   "name": "a",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 16,
+   "form": "leaf",
+   "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 17,
+   "form": "leaf",
+   "name": "a-b-2",
+   "label": "x",
+   "attrs": {}
+  },
+  {
+   "line": 18,
+   "form": "leaf",
+   "name": "pill",
+   "label": null,
+   "attrs": {
+    "#": "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+   }
+  }
+ ],
+ "errors": []
+}

@@ -1,0 +1,6 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "builder", "when": null, "skills": ["hex-plan"], "phase": null, "line": 20}] (block, line 11)
+  warning: [config-value] Error: perspectives.always[0].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[1].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[2].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.
+  warning: [config-value] Error: perspectives.always[3].skills must be a list drawn from hex-plan, hex-review, hex-architect. Fix: fix the list; this rule was ignored.

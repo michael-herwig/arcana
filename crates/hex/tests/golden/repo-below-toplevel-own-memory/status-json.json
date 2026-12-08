@@ -1,0 +1,117 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo/pkg",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [
+    {
+      "path": ".agents/discussions/a-clean.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/b-dirty.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "modified",
+      "locks": true
+    },
+    {
+      "path": ".agents/discussions/c-new.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "untracked",
+      "locks": true
+    }
+  ],
+  "edit_lock": {
+    "locked": true,
+    "by": [
+      ".agents/discussions/b-dirty.md",
+      ".agents/discussions/c-new.md"
+    ]
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "6473e16ff3f7a27c2ed0e34af18d27ab3e090e87",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 3,
+    "locking_discussions": 2,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

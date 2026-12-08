@@ -1,0 +1,3 @@
+state: merged (0 steps left)
+width: 0 (bound by items)
+merged: P1, P2

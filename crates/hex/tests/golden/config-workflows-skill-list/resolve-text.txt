@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: workflows.hex-plan must be a map of tiers. Fix: nest the tier names.

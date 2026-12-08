@@ -1,0 +1,135 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [
+    {
+      "ref": "refs/heads/backup/main-abcd",
+      "name": "backup/main-abcd",
+      "branch": "main",
+      "kind": "inert",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    },
+    {
+      "ref": "refs/heads/backup/main-pre-finalize",
+      "name": "backup/main-pre-finalize",
+      "branch": "main",
+      "kind": "armed",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    },
+    {
+      "ref": "refs/heads/backup/main-pre-finalize-abcd1",
+      "name": "backup/main-pre-finalize-abcd1",
+      "branch": "main-pre-finalize",
+      "kind": "inert",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    },
+    {
+      "ref": "refs/heads/backup/odd",
+      "name": "backup/odd",
+      "branch": null,
+      "kind": "other",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    },
+    {
+      "ref": "refs/heads/backup/old-0000000000",
+      "name": "backup/old-0000000000",
+      "branch": "old",
+      "kind": "inert",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    },
+    {
+      "ref": "refs/heads/backup/other-pre-finalize",
+      "name": "backup/other-pre-finalize",
+      "branch": "other",
+      "kind": "armed",
+      "sha": "d936427809f523eff99a9f4587d082155afad360"
+    }
+  ],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": true,
+    "ref": "backup/main-pre-finalize"
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "d936427809f523eff99a9f4587d082155afad360",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 0,
+    "locking_discussions": 0,
+    "armed_refs": 2,
+    "inert_refs": 3,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

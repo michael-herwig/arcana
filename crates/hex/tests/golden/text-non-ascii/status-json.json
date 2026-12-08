@@ -1,0 +1,137 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": "w\u00f6rk/pl\u00e4ne",
+      "source": "pointer",
+      "line": 5
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": {
+      "value": "github",
+      "host": "gh\u00e9.example.com",
+      "line": 6,
+      "valid": true
+    },
+    "full_suite": null,
+    "federation": [
+      {
+        "value": "`spiegel` \u2192 `../spiegel`",
+        "line": 7
+      }
+    ],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [
+    {
+      "path": "w\u00f6rk/pl\u00e4ne/gr\u00f6\u00dfe.md",
+      "state": "planning",
+      "line": 3,
+      "tier": null,
+      "next": "/hex-execute \u8a08\u753b.md \u2014 \u00fcn\u00efcode",
+      "federated": false,
+      "pipelines": 0,
+      "pipeline_status": {}
+    }
+  ],
+  "open_plans": [
+    "w\u00f6rk/pl\u00e4ne/gr\u00f6\u00dfe.md"
+  ],
+  "active_plan_pointers": [
+    {
+      "path": "w\u00f6rk/pl\u00e4ne/gr\u00f6\u00dfe.md",
+      "line": 11,
+      "exists": true
+    }
+  ],
+  "discussions": [
+    {
+      "path": ".agents/discussions/\u00fcberlegung.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [
+    {
+      "path": ".agents/goals/ziel.md",
+      "source": "\u65e5\u672c\u8a9e",
+      "done": 1,
+      "open": 1
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "b08d215bda2e194311cb826c484f432d74395eb1",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 1,
+    "open_plans": 1,
+    "discussions": 1,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 1,
+    "worktrees": 1
+  }
+}

@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  finder = {"skill": "a b/c", "high": "x", "xhigh": "y"} (block, line 10)

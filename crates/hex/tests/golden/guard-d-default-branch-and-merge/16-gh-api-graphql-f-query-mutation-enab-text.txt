@@ -1,0 +1,1 @@
+{"decision": "ask", "reason": "hex-guard: `gh api graphql` (a merge mutation) would merge a pull request; merging is the owner's act."}

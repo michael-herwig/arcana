@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v4, reader v6)
+  limits.loop-rounds = 1 (block, line 11)

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "worktree commit",
+  "sha": null,
+  "branch": null,
+  "pipeline": null,
+  "files": [],
+  "step": null,
+  "error": "<FIXTURE>/repo is the primary checkout; step agents commit only in their pipeline worktree"
+}

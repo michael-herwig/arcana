@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "tests/calc.rs",
+      "line": 2,
+      "summary": "A skip marker was added to a test.",
+      "evidence": "@@ -1,4 +1,5 @@\n #[test]\n+#[ignore]\n fn adds() {\n     assert!(add(1, 2) == 3);\n     assert!(add(2, 2) == 4);",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "#[ignore]",
+      "fingerprint": "39f42d6b5828b887"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/bb11270047ca-284dcb9fb3b5"
+}

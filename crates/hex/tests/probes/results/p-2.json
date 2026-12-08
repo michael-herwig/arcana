@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "probe": "P-2",
+  "question": "Does a spool file wake an idle interactive session through the probe_wait MCP call, which the model re-makes without a prompt, within 5 s at 30 s and 300 s idle?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T15:29:58Z",
+  "method": "tmux",
+  "runs": 10,
+  "observations": {
+    "lengths": {
+      "30": {
+        "runs": 5,
+        "wakes": 5,
+        "latency_ms": [
+          38.0,
+          44.0,
+          23.0,
+          57.0,
+          35.0
+        ],
+        "marker_counts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "rearmed": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "auto_backgrounded": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "early_result_s": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "wake_is_tool_result": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "prompts_after_first": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "load_1m_at_wake": [
+          10.23,
+          12.72,
+          10.14,
+          13.88,
+          13.77
+        ],
+        "wall_s": [
+          39,
+          36,
+          36,
+          36,
+          37
+        ],
+        "run_notes": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "stage_wall_s": 194
+      },
+      "300": {
+        "runs": 5,
+        "wakes": 5,
+        "latency_ms": [
+          33.0,
+          84.0,
+          40.0,
+          60.0,
+          62.0
+        ],
+        "marker_counts": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "rearmed": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "auto_backgrounded": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "early_result_s": [
+          120.057,
+          120.069,
+          120.059,
+          120.094,
+          120.086
+        ],
+        "wake_is_tool_result": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "prompts_after_first": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "load_1m_at_wake": [
+          4.33,
+          7.38,
+          6.41,
+          19.82,
+          20.41
+        ],
+        "wall_s": [
+          309,
+          306,
+          306,
+          306,
+          307
+        ],
+        "run_notes": [
+          [],
+          [],
+          [],
+          [],
+          []
+        ],
+        "stage_wall_s": 1566
+      }
+    },
+    "latency_ms": {
+      "p50": 40.0,
+      "p95": 84.0,
+      "p99": 84.0
+    },
+    "latency_method": "transcript_marker_line_minus_spool_rename",
+    "descriptor_timeout_ms": 86460000
+  },
+  "pass": true,
+  "decision": "pass",
+  "estimate": false,
+  "unverified_platforms": [],
+  "cost": {
+    "sessions": 10,
+    "usd_cap": 0.0,
+    "wall_s": 1760
+  },
+  "notes": "10 interactive sessions (sonnet, 600 s wall cap each, no budget flag in the TUI; spend not visible). The kit's Stop asyncRewake waiter was removed from the project so only the MCP call can wake. Latency is the first user-side transcript line holding the marker minus the unix time just after the spool rename. auto_backgrounded means a marker-less tool_result for the wait call came back before the post. 1-minute load at each wake: 30 s Array [Number(10.23), Number(12.72), Number(10.14), Number(13.88), Number(13.77)], 300 s Array [Number(4.33), Number(7.38), Number(6.41), Number(19.82), Number(20.41)]. p95 limit 5000 ms."
+}

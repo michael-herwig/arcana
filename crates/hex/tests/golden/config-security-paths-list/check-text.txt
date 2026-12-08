@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: security-sensitive-paths '['none']' is not the literal 'none'. Fix: write 'none' to attest the project has no security-sensitive path, or drop the key.

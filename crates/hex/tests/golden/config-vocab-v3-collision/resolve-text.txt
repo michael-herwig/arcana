@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v3, reader v6)
+  tiers = {"hex-plan": {"xhigh": {"inherits": null, "counts": {}, "overlays": {"a": 2}}}} (block, line 11)
+  warning: [config-key] Error: duplicate key 'tiers.hex-plan.xhigh.overlays.a' declared as both nested and flat. Fix: keep one spelling; the later one (line 18) was used.
+  note: hex.md config is vocabulary v3: every tier segment of tiers.* and workflows.* is read one step up (low -> medium, medium -> high, high -> xhigh); the block is not rewritten.

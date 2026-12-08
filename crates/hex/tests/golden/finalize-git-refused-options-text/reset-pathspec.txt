@@ -1,0 +1,1 @@
+refused: git reset takes one revision here (pathspecs are not allowed)

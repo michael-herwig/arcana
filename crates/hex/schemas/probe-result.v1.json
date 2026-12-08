@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Console probe result",
+  "description": "One result file of a console probe, results/p-<n>.json. Keys appear in the order of `properties`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "probe",
+    "question",
+    "client",
+    "client_version",
+    "platform",
+    "run_at",
+    "method",
+    "runs",
+    "observations",
+    "pass",
+    "decision",
+    "estimate",
+    "unverified_platforms",
+    "cost",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "probe": { "type": "string", "pattern": "^P-[0-9]+$" },
+    "question": { "type": "string" },
+    "client": { "const": "claude-code" },
+    "client_version": { "type": "string" },
+    "platform": { "type": "string", "pattern": "^[a-z]+-[a-z0-9_]+$" },
+    "run_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "method": { "enum": ["headless", "tmux", "offline", "composition"] },
+    "runs": { "type": "integer", "minimum": 0 },
+    "observations": { "type": "object" },
+    "pass": { "type": "boolean" },
+    "decision": { "type": "string" },
+    "estimate": { "type": "boolean" },
+    "unverified_platforms": { "type": "array", "items": { "type": "string" } },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessions", "usd_cap", "wall_s"],
+      "properties": {
+        "sessions": { "type": "integer", "minimum": 0 },
+        "usd_cap": { "type": "number", "minimum": 0 },
+        "wall_s": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "notes": { "type": "string", "maxLength": 2000 }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "probe": "P-9",
+      "question": "Is the command path under p95 60 ms?",
+      "client": "claude-code",
+      "client_version": "2.1.337",
+      "platform": "linux-x86_64",
+      "run_at": "2026-12-05T12:00:00Z",
+      "method": "composition",
+      "runs": 1000,
+      "observations": { "calls": 1000, "latency_ms": { "p50": 8.1, "p95": 12.4, "p99": 20.0 }, "path": "composition" },
+      "pass": true,
+      "decision": "ocx_launch",
+      "estimate": true,
+      "unverified_platforms": ["macos", "windows"],
+      "cost": { "sessions": 0, "usd_cap": 0, "wall_s": 42 },
+      "notes": "Measured by composition."
+    }
+  ]
+}

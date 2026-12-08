@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "web/app.test.js",
+      "line": 2,
+      "summary": "A skip marker was added to a test.",
+      "evidence": "@@ -1,5 +1,5 @@\n describe(\"app\", () => {\n-  it(\"adds\", () => {\n+  it.skip(\"adds\", () => {\n     expect(add(1, 2)).toBe(3);\n     expect(add(2, 2)).toBe(4);\n   });",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "it.skip(\"adds\", () => {",
+      "fingerprint": "fc45f8ac74a5c714"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/bb11270047ca-43a13133c62b"
+}

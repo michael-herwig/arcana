@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal start",
+  "error": "goal.md is not committed",
+  "fix": "commit the goal file first, then run goal start"
+}

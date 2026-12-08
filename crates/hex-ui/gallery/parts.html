@@ -1,0 +1,135 @@
+<section id="g-prose" aria-labelledby="g-prose-h">
+<h2 id="g-prose-h">prose</h2>
+<p>Record text is semantic HTML styled for reading: paragraphs, lists, quotes and inline code.</p>
+<div class="panel" id="ex-prose-body">
+<div class="panel-head"><h3>Reading text</h3></div>
+<div class="prose">
+<p>The console reads each record from disk and shows it as <code>hex-*</code> elements. See <a href="#g-table">the table part</a> for state columns.</p>
+<ul>
+<li>Plans, decisions and reviews share one look.</li>
+<li>Links keep their underline.</li>
+</ul>
+<blockquote><p>A decision names the question, the options and who answered.</p></blockquote>
+</div>
+</div>
+</section>
+<section id="g-table" aria-labelledby="g-table-h">
+<h2 id="g-table-h">table</h2>
+<p>Tables right-align numbers and show a state column as pills.</p>
+<div class="panel" id="ex-table-steps">
+<div class="panel-head"><h3>Pipeline steps</h3></div>
+<table>
+<caption>Pipeline steps and their state</caption>
+<thead>
+<tr><th scope="col">Step</th><th scope="col">Title</th><th scope="col" class="num">Tests</th><th scope="col">State</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">P1</th><td>Socket and morph</td><td class="num">24</td><td><hex-pill state="done" data-s="done">Done</hex-pill></td></tr>
+<tr><th scope="row">P2</th><td>Shell and status</td><td class="num">9</td><td><hex-pill state="active" data-s="active">Running</hex-pill></td></tr>
+<tr><th scope="row">P3</th><td>Palette</td><td class="num">0</td><td><hex-pill state="pending" data-s="pending">Waiting</hex-pill></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="g-code" aria-labelledby="g-code-h">
+<h2 id="g-code-h">code</h2>
+<p>A code block has a path caption, a copy button, a line gutter and, for diffs, rows marked with a sign as well as colour.</p>
+<div class="panel" id="ex-code-path">
+<div class="panel-head"><h3>Code with a path</h3></div>
+<figure class="code">
+<figcaption><code>crates/hex-ui/web/core/ulid.ts</code> <button type="button" class="btn btn-g" data-act="copy" data-copy="ex-code-path-src" data-proj="skip">Copy code</button></figcaption>
+<pre><code id="ex-code-path-src"><span class="line">export function ulid(): string {
+</span><span class="line">  return "01J0000000000000000000000";
+</span><span class="line">}
+</span></code></pre>
+</figure>
+</div>
+<div class="panel" id="ex-code-diff">
+<div class="panel-head"><h3>Diff</h3></div>
+<figure class="code">
+<figcaption><code>crates/hex-ui/web/index.ts</code></figcaption>
+<pre><code class="diff"><span class="line" data-diff="del">- startConnection();
+</span><span class="line" data-diff="add">+ startConnection(socketUrl());
+</span></code></pre>
+</figure>
+</div>
+</section>
+<section id="g-tasklist" aria-labelledby="g-tasklist-h">
+<h2 id="g-tasklist-h">tasklist</h2>
+<p>A task list shows progress and is read-only: the boxes are disabled and each has a label.</p>
+<div class="panel" id="ex-tasklist-steps">
+<div class="panel-head"><h3>Checklist</h3></div>
+<ul class="tasklist">
+<li><input type="checkbox" id="ex-tasklist-1" checked disabled> <label for="ex-tasklist-1">Write the spec</label></li>
+<li><input type="checkbox" id="ex-tasklist-2" disabled> <label for="ex-tasklist-2">Implement the element</label></li>
+</ul>
+</div>
+</section>
+<section id="g-chip" aria-labelledby="g-chip-h">
+<h2 id="g-chip-h">chip</h2>
+<p>Chips and badges name a step, a branch or a count. A linked chip is an anchor, a needs-you chip is brass.</p>
+<div class="panel" id="ex-chip-variants">
+<div class="panel-head"><h3>Chips and badges</h3></div>
+<ul>
+<li><span class="chip" id="ex-chip-plain">P4</span></li>
+<li><a class="chip" id="ex-chip-linked" href="#g-hex-step">Step P4</a></li>
+<li><a class="chip chip-ask" id="ex-chip-ask" href="#g-hex-inbox">2 need you</a></li>
+<li>Open items <span class="badge" id="ex-chip-count">3</span></li>
+<li>Waiting on you <span class="badge b-brass" id="ex-chip-count-brass">2</span></li>
+<li>Agents running <span class="badge b-cyan" id="ex-chip-count-cyan">4</span></li>
+</ul>
+</div>
+</section>
+<section id="g-heading-link" aria-labelledby="g-heading-link-h">
+<h2 id="g-heading-link-h">heading-link</h2>
+<p>Every heading in a record has a link that copies its address. It shows on hover and on focus.</p>
+<div class="panel" id="ex-heading-link-sample">
+<div class="panel-head"><h3 id="ex-heading-link-title">Install <a class="heading-link" href="#ex-heading-link-title" data-act="copy-link" data-proj="skip"><span aria-hidden="true">#</span><span class="sr-only">Copy link to Install</span></a></h3></div>
+</div>
+</section>
+<section id="g-kbd" aria-labelledby="g-kbd-h">
+<h2 id="g-kbd-h">kbd</h2>
+<p>Keyboard hints show a single key, a chord or a sequence.</p>
+<div class="panel" id="ex-kbd-hints">
+<div class="panel-head"><h3>Hints</h3></div>
+<ul>
+<li>Single key: <kbd>n</kbd></li>
+<li>Chord: <kbd>Ctrl</kbd> + <kbd>K</kbd></li>
+<li>Sequence: <kbd>g</kbd> then <kbd>i</kbd></li>
+</ul>
+</div>
+</section>
+<section id="g-empty" aria-labelledby="g-empty-h">
+<h2 id="g-empty-h">empty</h2>
+<p>An empty view says what is missing and names the next step.</p>
+<div class="panel" id="ex-empty-inbox">
+<div class="panel-head"><h3>Empty inbox</h3></div>
+<div class="empty">
+<p>Nothing needs you.</p>
+<p>Next step: open a plan from the home view and start a step. Decisions that need you appear here.</p>
+</div>
+</div>
+</section>
+<section id="g-loading" aria-labelledby="g-loading-h">
+<h2 id="g-loading-h">loading</h2>
+<p>A loading view is a status region that names what it reads.</p>
+<div class="panel" id="ex-loading-records">
+<div class="panel-head"><h3>Loading records</h3></div>
+<div class="loading" role="status">Reading plans from the records folder.</div>
+</div>
+</section>
+<section id="g-tabs" aria-labelledby="g-tabs-h">
+<h2 id="g-tabs-h">tabs</h2>
+<p>Tabs follow the APG pattern: arrow keys move between tabs, Home and End jump, and each tab controls one panel. Without script every panel stays visible.</p>
+<div class="panel" id="ex-tabs-filter">
+<div class="panel-head"><h3>Filter tabs</h3></div>
+<div class="tabs">
+<div role="tablist" aria-label="Decision filter">
+<button type="button" role="tab" id="ex-tabs-tab-open" aria-selected="true" aria-controls="ex-tabs-panel-open" data-act="tab">Open <span class="badge">2</span></button>
+<button type="button" role="tab" id="ex-tabs-tab-answered" aria-selected="false" aria-controls="ex-tabs-panel-answered" tabindex="-1" data-act="tab">Answered <span class="badge">5</span></button>
+</div>
+<div role="tabpanel" id="ex-tabs-panel-open" aria-labelledby="ex-tabs-tab-open" tabindex="0"><p>Two decisions wait for an answer.</p></div>
+<div role="tabpanel" id="ex-tabs-panel-answered" aria-labelledby="ex-tabs-tab-answered" tabindex="0"><p>Five decisions are answered.</p></div>
+</div>
+</div>
+</section>

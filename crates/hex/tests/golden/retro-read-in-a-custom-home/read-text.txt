@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-000000a1.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-01T00:00:00Z",
+        "kind": "pitfall",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell"
+      }
+    }
+  ],
+  "skipped": []
+}

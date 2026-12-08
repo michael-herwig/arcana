@@ -1,0 +1,144 @@
+{
+  "ok": true,
+  "command": "config resolve",
+  "memory": ".agents/memory/hex.md",
+  "block": "present",
+  "vocabulary": {
+    "written": 2,
+    "reader": 6
+  },
+  "values": {
+    "models.light": {
+      "value": "# hex config, vocabulary v2",
+      "source": "block",
+      "line": 11,
+      "note": null
+    },
+    "models.standard": {
+      "value": "x",
+      "source": "legacy",
+      "line": 12,
+      "note": "read from models.fast-balanced (vocabulary v2)"
+    },
+    "models.standard-high": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.deep": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "adversary": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "finder": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.security-sensitive-paths": {
+      "value": null,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "models.overrides": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.max-workers": {
+      "value": "auto",
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.loop-rounds": {
+      "value": 2,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.artifact-loop-rounds": {
+      "value": 1,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "limits.adversary-timeout": {
+      "value": 5,
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.always": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "perspectives.never": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "research-axes": {
+      "value": [],
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "tiers": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    },
+    "workflows": {
+      "value": {},
+      "source": "default",
+      "line": null,
+      "note": null
+    }
+  },
+  "warnings": [],
+  "announcements": [
+    "models.fast-balanced as models.standard read (vocabulary v2); the block is not rewritten."
+  ],
+  "classes": {
+    "light": {
+      "model": "# hex config, vocabulary v2",
+      "effort": "low",
+      "source": "block",
+      "line": 11
+    },
+    "standard": {
+      "model": "x",
+      "effort": "medium",
+      "source": "block",
+      "line": 12
+    },
+    "standard-high": {
+      "model": "sonnet",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    },
+    "deep": {
+      "model": "opus",
+      "effort": "high",
+      "source": "example",
+      "line": null
+    }
+  }
+}

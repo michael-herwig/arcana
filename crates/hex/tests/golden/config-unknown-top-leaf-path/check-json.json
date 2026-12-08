@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "limit.loop-rounds",
+      "message": "Error: unknown key 'limit.loop-rounds'. Fix: did you mean 'limits.loop-rounds'? Valid top-level keys: models, adversary, finder, limits, perspectives, research-axes, tiers, workflows."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

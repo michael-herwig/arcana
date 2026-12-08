@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v4, reader v6)
+  models.deep = "opus" (legacy, line 12)
+  models.light = "haiku" (block, line 13)
+  note: models.deep-reasoning as models.deep read (vocabulary v4); the block is not rewritten.

@@ -1,0 +1,154 @@
+{
+  "ok": true,
+  "command": "finalize forge",
+  "forge": {
+    "forge": "github",
+    "host": null,
+    "repo": null,
+    "source": "pointer"
+  },
+  "probe": {
+    "cli": "gh",
+    "present": true,
+    "authenticated": true,
+    "identity": "octo",
+    "credential_source": "ambient",
+    "scopes": null,
+    "raw_code": 0
+  },
+  "commands": {
+    "auth-status": [
+      "gh",
+      "auth",
+      "status"
+    ],
+    "merge-strategy": [
+      "gh",
+      "api",
+      "repos/{owner}/{repo}"
+    ],
+    "protection": [
+      "gh",
+      "api",
+      "repos/{owner}/{repo}/rules/branches/feat"
+    ],
+    "required-checks": [
+      "gh",
+      "api",
+      "repos/{owner}/{repo}/rules/branches/feat"
+    ],
+    "pr-view": [
+      "gh",
+      "pr",
+      "view",
+      "feat",
+      "--json",
+      "number,baseRefName,isDraft,autoMergeRequest,state,url"
+    ],
+    "pr-create": [
+      "gh",
+      "pr",
+      "create",
+      "--head",
+      "feat",
+      "--base",
+      "<base>",
+      "--title",
+      "<title>",
+      "--body",
+      "<body>"
+    ],
+    "pr-edit-body": [
+      "gh",
+      "pr",
+      "edit",
+      "<number>",
+      "--title",
+      "<title>",
+      "--body",
+      "<body>"
+    ],
+    "pr-retarget": [
+      "gh",
+      "pr",
+      "edit",
+      "<number>",
+      "--base",
+      "<base>"
+    ],
+    "pr-ready": [
+      "gh",
+      "pr",
+      "ready",
+      "<number>"
+    ],
+    "workflow-dispatch": [
+      "gh",
+      "workflow",
+      "run",
+      "<workflow>",
+      "--ref",
+      "feat"
+    ],
+    "run-watch": [
+      "gh",
+      "run",
+      "watch",
+      "<run-id>"
+    ],
+    "run-rerun-failed": [
+      "gh",
+      "run",
+      "rerun",
+      "<run-id>",
+      "--failed"
+    ],
+    "full-suite-runs": [
+      "gh",
+      "run",
+      "list",
+      "--commit",
+      "<sha>",
+      "--workflow",
+      "<workflow>",
+      "--json",
+      "databaseId,event,status,conclusion,url"
+    ],
+    "run-jobs": [
+      "gh",
+      "run",
+      "view",
+      "<run-id>",
+      "--json",
+      "jobs"
+    ],
+    "own-runs": [
+      "gh",
+      "run",
+      "list",
+      "--commit",
+      "<sha>",
+      "--event",
+      "workflow_dispatch",
+      "--json",
+      "databaseId,status,conclusion,url,workflowName,attempt"
+    ]
+  },
+  "reads": {
+    "pr": null,
+    "target": "main",
+    "required_checks": {
+      "kind": "list",
+      "value": null,
+      "state": "unknown"
+    },
+    "merge_strategy": {
+      "state": "unknown",
+      "value": null
+    },
+    "protection": {
+      "state": "unknown",
+      "value": null
+    }
+  }
+}

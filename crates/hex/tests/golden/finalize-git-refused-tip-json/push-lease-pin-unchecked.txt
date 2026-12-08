@@ -1,0 +1,16 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--force-with-lease=feat:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "origin",
+    "418d6b4ab8d1c5a2b51abd90418c99b315215c54:refs/heads/feat"
+  ],
+  "ok": false,
+  "exit": 1,
+  "head_before": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "head_after": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "git_exit": 1,
+  "stdout": "",
+  "stderr": "To <FIXTURE>/origin.git\n ! [rejected]        418d6b4ab8d1c5a2b51abd90418c99b315215c54 -> feat (stale info)\nerror: failed to push some refs to '<FIXTURE>/origin.git'\n"
+}

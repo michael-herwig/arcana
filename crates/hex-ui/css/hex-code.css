@@ -1,0 +1,189 @@
+@layer hex {
+  /* The code part: scroller, numbered lines, token colours and the own languages. */
+  .code .scroll {
+    overflow-x: auto;
+    counter-reset: ln;
+  }
+
+  .code .scroll pre {
+    counter-reset: none;
+    overflow: visible;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .code .l {
+    display: block;
+    padding-right: var(--sp-4);
+  }
+
+  .code .l::before {
+    counter-increment: ln;
+    content: counter(ln);
+    display: inline-block;
+    width: 34px;
+    margin-right: var(--sp-4);
+    padding-right: var(--sp-3);
+    text-align: right;
+    color: var(--ink-3);
+    border-right: 1px solid var(--line);
+    user-select: none;
+  }
+
+  .code .l[data-n]::before {
+    content: attr(data-n);
+  }
+
+  .code .l.hl {
+    background: var(--brass-wash);
+    box-shadow: inset 3px 0 var(--brass);
+  }
+
+  .code .l:target {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  .code .gn::before {
+    content: "\25CF";
+    margin-right: var(--sp-2);
+    color: var(--brass);
+  }
+
+  .code .gc,
+  .code-comments {
+    font: var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  .code details > summary {
+    padding: var(--sp-2) var(--sp-4);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .code .part {
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  .code .err {
+    color: var(--fail);
+    font-weight: 600;
+  }
+
+  .code.caution {
+    border: 2px solid var(--fail);
+  }
+
+  .code-pair {
+    margin: var(--sp-4) 0;
+  }
+
+  .code-pair > .code {
+    margin: 0;
+  }
+
+  .code .ps {
+    color: var(--ink-3);
+    user-select: none;
+  }
+
+  .code .out {
+    color: var(--ink-2);
+  }
+
+  .tree-view {
+    padding: var(--sp-3) var(--sp-4);
+    font: var(--fs-1) / 1.6 var(--font-mono);
+  }
+
+  .tree-view details details,
+  .tree-view details > .leaf {
+    margin-left: var(--sp-5);
+  }
+
+  .tree-view summary {
+    cursor: pointer;
+  }
+
+  .tree-view .m {
+    font-weight: 700;
+  }
+
+  .tree-view .add {
+    color: var(--ok);
+  }
+
+  .tree-view .del {
+    color: var(--fail);
+  }
+
+  .tree-view .chg {
+    color: var(--brass);
+  }
+
+  .tree-view :is(.n, .note) {
+    color: var(--ink-2);
+  }
+
+  .line-notes {
+    margin: 0 0 var(--sp-4);
+    padding-left: var(--sp-6);
+    font: var(--fs-2) / 1.5 var(--font-sans);
+  }
+
+  .line-notes .to {
+    font-family: var(--font-mono);
+  }
+
+  .t-punctuation,
+  .t-punct {
+    color: var(--tok-punct);
+  }
+
+  .t-keyword,
+  .t-storage {
+    color: var(--tok-keyword);
+  }
+
+  .t-string {
+    color: var(--tok-string);
+  }
+
+  .t-number,
+  .t-numeric {
+    color: var(--tok-number);
+  }
+
+  .t-function {
+    color: var(--tok-function);
+  }
+
+  .t-type {
+    color: var(--tok-type);
+  }
+
+  .t-variable {
+    color: var(--tok-variable);
+  }
+
+  .t-invalid {
+    color: var(--tok-invalid);
+  }
+
+  .t-comment {
+    color: var(--tok-comment);
+  }
+
+  @media (forced-colors: active) {
+    .code .l span,
+    .tree-view .m {
+      color: CanvasText;
+    }
+
+    .code .l.hl {
+      border-left: 3px solid CanvasText;
+    }
+  }
+}

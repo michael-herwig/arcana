@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "command": "next",
+  "plan": ".agents/plans/p.md",
+  "state": "ready",
+  "batch": [
+    {
+      "id": "P5.1",
+      "pipeline": "P5",
+      "class": "standard-high",
+      "model": "sonnet",
+      "effort": "high",
+      "agent": null,
+      "first": true,
+      "brief": "<HEX> --root <FIXTURE>/repo brief .agents/plans/p.md P5.1"
+    }
+  ],
+  "width": {
+    "ok": true,
+    "command": "width",
+    "kind": "build",
+    "width": 1,
+    "inputs": {
+      "items": 2,
+      "items_source": "flag",
+      "preference": 1,
+      "preference_source": "config",
+      "assumed": true,
+      "cores_per_worker": 2,
+      "ram_per_worker_gb": 4,
+      "disk_per_worker_gb": 10,
+      "cores": 12,
+      "ram_gb": 48.70061492919922,
+      "disk_free_gb": 30.903697967529297,
+      "disk_path": "<FIXTURE>/repo/.agents",
+      "wsl": false
+    },
+    "bounds": {
+      "items": 2,
+      "preference": 1,
+      "cores": 6,
+      "ram": 12,
+      "disk": 3
+    },
+    "bound_by": [
+      "preference"
+    ],
+    "unknown": []
+  },
+  "complete": [
+    "P3"
+  ],
+  "merged": [
+    "P1"
+  ],
+  "failed": [
+    "P2"
+  ],
+  "stranded": [
+    {
+      "id": "P4",
+      "blocked_by": [
+        "P2"
+      ]
+    }
+  ],
+  "remaining": 4
+}

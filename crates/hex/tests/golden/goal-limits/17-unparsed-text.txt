@@ -1,0 +1,6 @@
+NOT DONE
+- session: no goal session for unparsed.md; run goal start
+ci: unverified (no forge detected)
+budget: 3 hours of work
+deadline: soon (unparsed)
+spend: not measured by the spine

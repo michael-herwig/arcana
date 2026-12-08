@@ -1,0 +1,199 @@
+{
+  "ok": false,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "Z.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "a.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "b.md",
+      "date": "2026-11-27",
+      "status": "(no header)"
+    },
+    {
+      "file": "c.md",
+      "date": "2026-11-27",
+      "status": "wip"
+    },
+    {
+      "file": "d.md",
+      "date": "2026-11-27",
+      "status": "Current"
+    },
+    {
+      "file": "e.md",
+      "date": "2026-10-31",
+      "status": "wip"
+    },
+    {
+      "file": "f.md",
+      "date": "2026-11-01",
+      "status": "wip"
+    },
+    {
+      "file": "g.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "h.md",
+      "date": "(no header)",
+      "status": "wip"
+    },
+    {
+      "file": "i.md",
+      "date": "soon",
+      "status": "wip"
+    },
+    {
+      "file": "j.md",
+      "date": "2026-11-27",
+      "status": "superseded-by adr_0001"
+    },
+    {
+      "file": "k.md",
+      "date": "2026-11-27",
+      "status": "superseded-in-part-by x"
+    },
+    {
+      "file": "l.md",
+      "date": "2026-11-27",
+      "status": "archived"
+    },
+    {
+      "file": "m.md",
+      "date": "2026-11-27",
+      "status": "stale"
+    },
+    {
+      "file": "n.md",
+      "date": "2026-11-27",
+      "status": "current (reviewed)"
+    },
+    {
+      "file": "o.md",
+      "date": "2026-11-27",
+      "status": "(no header)"
+    },
+    {
+      "file": "p.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "q.md",
+      "date": "(no header)",
+      "status": "(no header)"
+    },
+    {
+      "file": "r.md",
+      "date": "2026-11-28",
+      "status": "record"
+    }
+  ],
+  "errors": [
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for Z.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for a.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for c.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for d.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for e.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for f.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for g.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for h.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for i.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for j.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for k.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for l.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for m.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for n.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for p.md"
+    },
+    {
+      "check": "index-row",
+      "path": ".agents/research/INDEX.md",
+      "line": null,
+      "message": "no row for r.md"
+    }
+  ]
+}

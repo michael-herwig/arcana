@@ -1,0 +1,2 @@
+[warn] package.json:4 dependency-loosened — lodash was an exact pin (4.17.21) and is now ^4.17.21.
+1 finding(s): dependency-loosened 1

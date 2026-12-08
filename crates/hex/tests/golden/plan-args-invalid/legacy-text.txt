@@ -1,0 +1,2 @@
+ERROR plan-columns .agents/plans/d-legacy.md: no pipeline table
+plan args: invalid graph

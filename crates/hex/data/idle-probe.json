@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T16:02:23Z",
+  "candidates": {
+    "asyncRewake": {
+      "pass": false,
+      "runs": 10,
+      "wakes": 0,
+      "latency_ms_p95": null,
+      "notes": "0 of 10 wakes at 30 s and 300 s: grim's grim-hook launcher swallows the waiter's exit 2 (its exit table forbids 2; payload stderr is discarded), so the session never wakes. Measured through a grim-installed hook only; a hand-written hook was not run. The 60 s timeout run passed. linux-x86_64 only; macos and windows not run."
+    },
+    "wait_call": {
+      "pass": true,
+      "runs": 10,
+      "wakes": 10,
+      "latency_ms_p95": 84.0,
+      "notes": "10 of 10 wakes at 30 s and 300 s, re-armed 10 of 10 without a prompt. At 300 s the call auto-backgrounded near 120 s and the spool file woke the session as a new turn. linux-x86_64 only; macos and windows not run."
+    },
+    "socket": {
+      "pass": true,
+      "runs": 3,
+      "wakes": 3,
+      "latency_ms_p95": 41.0,
+      "notes": "3 of 3 via the hidden flag --messaging-socket-path; probed, not built. linux-x86_64 only."
+    },
+    "channel": {
+      "pass": false,
+      "runs": 3,
+      "wakes": 2,
+      "latency_ms_p95": 20.0,
+      "notes": "2 of 3 via the hidden flag --dangerously-load-development-channels; probed, not built. linux-x86_64 only."
+    }
+  },
+  "chosen": "wait_call"
+}

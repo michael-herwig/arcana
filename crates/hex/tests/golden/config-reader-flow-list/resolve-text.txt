@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  research-axes = ["alpha", "be, ta", "ga, mma", "4"] (block, line 10)

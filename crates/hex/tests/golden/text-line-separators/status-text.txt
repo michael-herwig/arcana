@@ -1,0 +1,7 @@
+root: <FIXTURE>/repo
+memory: .agents/memory/hex.md
+branch: main
+edit lock: none
+finalize lock: none
+open plans: p/a.md, p/b.md
+counts: plans=3, open_plans=2, discussions=2, locking_discussions=0, armed_refs=0, inert_refs=0, goals=0, worktrees=1

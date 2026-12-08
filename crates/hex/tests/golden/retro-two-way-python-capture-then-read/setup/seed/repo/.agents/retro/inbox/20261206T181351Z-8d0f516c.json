@@ -1,0 +1,9 @@
+{
+  "artifact": "hex-plan",
+  "kind": "pitfall",
+  "scope": "harness",
+  "tell": "exit 1 with no output",
+  "ts": "2026-12-06T18:13:51Z",
+  "v": 1,
+  "what": "a tool call failed"
+}

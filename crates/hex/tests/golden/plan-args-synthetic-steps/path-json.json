@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "command": "plan args",
+  "plan": ".agents/plans/p.md",
+  "state": "plan-approved",
+  "federated": false,
+  "pipelines": [
+    {
+      "id": "P1",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "a"
+      ],
+      "depends_on": [],
+      "marks": [],
+      "status": "merged",
+      "wave": 1,
+      "steps": [
+        "P1"
+      ]
+    },
+    {
+      "id": "P2",
+      "repo": ".",
+      "scope": "C-001",
+      "files": [
+        "b"
+      ],
+      "depends_on": [
+        "P1"
+      ],
+      "marks": [],
+      "status": "pending",
+      "wave": 2,
+      "steps": [
+        "P2"
+      ]
+    }
+  ],
+  "steps": {
+    "P1": {
+      "pipeline": "P1",
+      "title": "C-001",
+      "files": [
+        "a"
+      ],
+      "done": true,
+      "covers": [
+        "C-001"
+      ],
+      "line": 12
+    },
+    "P2": {
+      "pipeline": "P2",
+      "title": "C-001",
+      "files": [
+        "b"
+      ],
+      "done": false,
+      "covers": [
+        "C-001"
+      ],
+      "line": 13
+    }
+  },
+  "chains": [
+    [
+      "P1"
+    ],
+    [
+      "P2"
+    ]
+  ],
+  "edges": [
+    [
+      "P1",
+      "P2"
+    ]
+  ],
+  "waves": [
+    [
+      "P1"
+    ],
+    [
+      "P2"
+    ]
+  ],
+  "critical_path": [],
+  "ready": [
+    "P2"
+  ]
+}

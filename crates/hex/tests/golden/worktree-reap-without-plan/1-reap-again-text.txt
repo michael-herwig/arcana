@@ -1,0 +1,2 @@
+kept <FIXTURE>/repo/.agents/worktrees/qq (hex/q--p1): feature branch hex/q missing
+marked merged: (none)

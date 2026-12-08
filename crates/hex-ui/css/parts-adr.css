@@ -1,0 +1,91 @@
+@layer hex {
+  /* parts-adr: the one-column ADR page, its overview, slot ruler, placeholders and contract index. */
+  .adr-page :is(p, li) {
+    max-width: 74ch;
+  }
+
+  .adr-page :is(table, .derived) {
+    max-width: 100%;
+  }
+
+  .adr-page :is(td, th, code, summary, .chip) {
+    overflow-wrap: anywhere;
+  }
+
+  .adr-page th {
+    white-space: normal;
+  }
+
+  .adr-page .derived {
+    margin-block: var(--sp-4);
+  }
+
+  .derived summary {
+    padding-block: var(--sp-1);
+  }
+
+  .overview footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  .overview footer,
+  .slots ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-4);
+  }
+
+  .slots ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .slot-ph {
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px dashed var(--line-2);
+  }
+
+  .contract-index {
+    overflow-x: auto;
+  }
+
+  .group > summary,
+  .contract-card {
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--line);
+  }
+
+  hex-choice.clarify[data-s="answered"] {
+    opacity: 0.85;
+  }
+
+  hex-choice.clarify .note {
+    border-left: 3px solid var(--brass);
+    padding-left: var(--sp-3);
+  }
+
+  tr[data-s="stale"] .state {
+    color: var(--brass);
+  }
+
+  /* At 320 px a matrix of four options does not fit with its bars: the score number stays. */
+  @media (max-width: 480px) {
+    .adr-page hex-matrix .bar {
+      display: none;
+    }
+
+    .adr-page :is(td, th) {
+      padding-inline: 4px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .adr-page :is(hex-option:has(input:checked), [role="tab"][aria-selected="true"]) {
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
+  }
+}

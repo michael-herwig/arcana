@@ -1,0 +1,12 @@
+# Plan
+
+## Status
+
+- State: plan-approved
+- Tier: high
+
+## Pipelines
+
+| Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
+|---|---|---|---|---|---|---|
+| P1 | C-001 | `a` | 1 | — |  | pending |

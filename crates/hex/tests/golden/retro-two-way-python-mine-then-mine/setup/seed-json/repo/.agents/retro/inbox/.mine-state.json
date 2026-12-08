@@ -1,0 +1,55 @@
+{
+  "files": {
+    "cfg/projects/@fixture-root@/s1.jsonl": {
+      "mtime": 1796580834057077361,
+      "totals": {
+        "hex-plan|Bash": {
+          "errors": 0,
+          "ms": 630000
+        },
+        "hex-plan|Read": {
+          "errors": 0,
+          "ms": 1200000
+        },
+        "hex-plan|make slow": {
+          "errors": 0,
+          "ms": 900000
+        },
+        "hex-plan|python3.11": {
+          "errors": 0,
+          "ms": 660000
+        },
+        "project|cargo build": {
+          "errors": 0,
+          "ms": 720000
+        },
+        "project|cargo test": {
+          "errors": 2,
+          "ms": 0
+        }
+      }
+    },
+    "cfg/projects/@fixture-root@/s1/subagents/agent-a.jsonl": {
+      "mtime": 1796580834052077361,
+      "totals": {
+        "hex-plan|cargo clippy": {
+          "errors": 0,
+          "ms": 900000
+        }
+      }
+    },
+    "cfg/projects/@fixture-root@/s2.jsonl": {
+      "mtime": 1796580834055077361,
+      "totals": {}
+    }
+  },
+  "written": [
+    "20260101T111430Z-2a091a28.json",
+    "20260101T110300Z-9cba2aae.json",
+    "20260101T103000Z-2b155e23.json",
+    "20260101T104200Z-f353725c.json",
+    "20260101T101200Z-121105a4.json",
+    "20260101T101315Z-3dbd55bc.json",
+    "20260101T103500Z-45e8f7d8.json"
+  ]
+}

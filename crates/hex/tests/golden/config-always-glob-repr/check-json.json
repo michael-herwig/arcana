@@ -1,0 +1,47 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.always[0].when",
+      "message": "Error: glob \"/it's\" in perspectives.always[0].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "perspectives.always[1].when",
+      "message": "Error: glob '/a\\'b\"c' in perspectives.always[1].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "perspectives.always[2].when",
+      "message": "Error: glob '/tab\\there' in perspectives.always[2].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 18,
+      "key": "perspectives.always[3].when",
+      "message": "Error: glob '/\u00e9' in perspectives.always[3].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 20,
+      "key": "perspectives.always[4].when",
+      "message": "Error: glob '/\\x07x' in perspectives.always[4].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 5,
+    "warnings": 0
+  }
+}

@@ -4,7 +4,7 @@
 .claude/state
 .claude/settings.local.json
 
-# hex (retro.py is the bundle's first shipped executable)
+# hex
 __pycache__/
 
 # user
@@ -24,3 +24,6 @@ nox/.ruff_cache/
 nox/.task/
 # the live matrix's per-run transcripts (WP16); evidence, never a build product
 nox/.manual-runs/
+
+# rust
+/target/

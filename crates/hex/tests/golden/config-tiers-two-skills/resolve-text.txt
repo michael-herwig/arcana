@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  tiers = {"hex-plan": {"low": {"inherits": null, "counts": {}, "overlays": {"a": 1}}}, "hex-review": {"low": {"inherits": null, "counts": {}, "overlays": {"a": 2}}, "high": {"inherits": "max", "counts": {}, "overlays": {}}}} (block, line 10)

@@ -1,0 +1,27 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 2,
+   "form": "leaf",
+   "name": "pill",
+   "label": "after-spaces",
+   "attrs": {}
+  },
+  {
+   "line": 5,
+   "form": "leaf",
+   "name": "pill",
+   "label": "after-backslash",
+   "attrs": {}
+  },
+  {
+   "line": 8,
+   "form": "leaf",
+   "name": "pill",
+   "label": "in-list",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

@@ -1,0 +1,8 @@
+[licenses]
+allow = [
+  "Apache-2.0",
+  # a comment with "quotes" that is not an entry
+  "MIT",
+  "ISC",
+]
+confidence-threshold = 0.8

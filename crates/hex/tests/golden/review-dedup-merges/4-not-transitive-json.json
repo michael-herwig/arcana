@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 10,
+      "class": "quality",
+      "severity": "high",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "a1",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "126743dc81289b4e",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 16,
+      "class": "quality",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "pinned",
+      "remediation": "",
+      "anchor": "a3",
+      "symbol": "s",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "8b97b29ce371cc1b",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 1,
+  "rejected": []
+}

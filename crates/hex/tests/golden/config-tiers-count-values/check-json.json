@@ -1,0 +1,54 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plan.high.counts.Discover.wizard",
+      "message": "Error: unknown role 'wizard' in tiers.hex-plan.high.counts. Fix: use a role from workers.md's role index."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "tiers.hex-plan.high.counts.Discover.explorer",
+      "message": "Error: count '-1' at tiers.hex-plan.high.counts.Discover.explorer is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 17,
+      "key": "tiers.hex-plan.high.counts.Discover.researcher",
+      "message": "Error: count 'x' at tiers.hex-plan.high.counts.Discover.researcher is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 18,
+      "key": "tiers.hex-plan.high.counts.Discover.builder",
+      "message": "Error: count 'true' at tiers.hex-plan.high.counts.Discover.builder is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 19,
+      "key": "tiers.hex-plan.high.counts.Discover.tester",
+      "message": "Error: count '1.5' at tiers.hex-plan.high.counts.Discover.tester is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 21,
+      "key": "tiers.hex-plan.high.counts.Discover.simulator",
+      "message": "Error: key 'tiers.hex-plan.high.counts.Discover.simulator' is a map, not a value. Fix: write a single value; the default stands."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 6,
+    "warnings": 0
+  }
+}

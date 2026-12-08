@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "workflows.hex-plan.bogus",
+      "message": "Error: unknown tier 'bogus' in workflows.hex-plan.bogus. Fix: valid tiers are low, medium, high, xhigh, max."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "workflows.nosuchskill",
+      "message": "Error: unknown skill 'nosuchskill' in workflows. Fix: valid skills are hex-plan, hex-review, hex-architect."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

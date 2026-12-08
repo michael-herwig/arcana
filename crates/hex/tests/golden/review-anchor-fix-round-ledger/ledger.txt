@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "key": "k",
+  "findings": {},
+  "rounds": [
+    {
+      "call": 1,
+      "round": 1,
+      "base_sha": "7051b3d4a3a70fd62058f75f79b414140c6e9d0f",
+      "head_sha": "f09c10da9a36d4519fcbd2bf59226ce0e47733d2",
+      "lines": 14
+    }
+  ]
+}

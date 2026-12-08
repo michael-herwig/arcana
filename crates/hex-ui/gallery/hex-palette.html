@@ -1,0 +1,82 @@
+<section id="g-hex-palette" aria-labelledby="g-hex-palette-h">
+<h2 id="g-hex-palette-h">hex-palette</h2>
+<p>The command palette opens with <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>/</kbd> as a native dialog holding a combobox over a listbox of headings, steps, decisions and commands. Without script it stays closed. The four examples below show its states as static markup.</p>
+<div class="panel" id="ex-palette-live">
+<div class="panel-head"><h3>Live palette</h3></div>
+<p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> to open it. It is closed until then.</p>
+<hex-palette id="ex-palette">
+<dialog id="ex-palette-dialog" aria-labelledby="ex-palette-title" data-act="palette.backdrop">
+<div class="palbox">
+<h2 id="ex-palette-title" class="sr-only">Command palette</h2>
+<div class="palin">
+<label for="ex-palette-input" class="sr-only">Go to a heading, step or decision, or run a command</label>
+<input type="text" id="ex-palette-input" role="combobox" aria-expanded="false" aria-controls="ex-palette-list" aria-autocomplete="list" autocomplete="off" placeholder="Go to a step or decision, or run a command" data-act="palette.query">
+<kbd>Esc</kbd>
+</div>
+<ul id="ex-palette-list" role="listbox" aria-label="Results"></ul>
+<p data-none hidden></p>
+<p class="sr-only" role="status" data-count></p>
+<p class="hint"><span><kbd>Up</kbd> <kbd>Down</kbd> move</span> <span><kbd>Enter</kbd> follow</span> <span><kbd>Esc</kbd> close</span></p>
+</div>
+</dialog>
+</hex-palette>
+<table>
+<caption>Pipelines the palette lists</caption>
+<tbody>
+<tr id="pipe-t5p3"><th scope="row">T5P3</th><td>Palette pipeline</td></tr>
+</tbody>
+</table>
+</div>
+<div class="panel" id="ex-palette-query">
+<div class="panel-head"><h3>Query</h3></div>
+<div class="palbox">
+<div class="palin">
+<label for="ex-palette-query-input" class="sr-only">Query example</label>
+<input type="text" id="ex-palette-query-input" role="combobox" aria-expanded="true" aria-controls="ex-palette-query-list" aria-autocomplete="list" autocomplete="off" readonly value="step">
+</div>
+<ul id="ex-palette-query-list" role="listbox" aria-label="Query results">
+<li role="option" id="ex-palette-query-o1" aria-selected="false"><span class="l">P1 Socket and morph</span><span class="k">Step</span></li>
+<li role="option" id="ex-palette-query-o2" aria-selected="false"><span class="l">P3 Shell and status</span><span class="k">Step</span></li>
+</ul>
+</div>
+</div>
+<div class="panel" id="ex-palette-results">
+<div class="panel-head"><h3>Results</h3></div>
+<div class="palbox">
+<div class="palin">
+<label for="ex-palette-results-input" class="sr-only">Results example</label>
+<input type="text" id="ex-palette-results-input" role="combobox" aria-expanded="true" aria-controls="ex-palette-results-list" aria-autocomplete="list" autocomplete="off" readonly value="">
+</div>
+<ul id="ex-palette-results-list" role="listbox" aria-label="All results">
+<li role="option" id="ex-palette-results-o1" aria-selected="false"><span class="l">Go to the inbox</span><span class="k">Command</span></li>
+<li role="option" id="ex-palette-results-o2" aria-selected="false"><span class="l">Go home</span><span class="k">Command</span></li>
+<li role="option" id="ex-palette-results-o3" aria-selected="false"><span class="l">hex-palette</span><span class="k">Heading</span></li>
+<li role="option" id="ex-palette-results-o4" aria-selected="false"><span class="l">D-031 Merge the console branch into main?</span><span class="k">Decision</span></li>
+</ul>
+</div>
+</div>
+<div class="panel" id="ex-palette-selected">
+<div class="panel-head"><h3>Selected</h3></div>
+<div class="palbox">
+<div class="palin">
+<label for="ex-palette-selected-input" class="sr-only">Selected example</label>
+<input type="text" id="ex-palette-selected-input" role="combobox" aria-expanded="true" aria-controls="ex-palette-selected-list" aria-activedescendant="ex-palette-selected-o2" aria-autocomplete="list" autocomplete="off" readonly value="go">
+</div>
+<ul id="ex-palette-selected-list" role="listbox" aria-label="Selected results">
+<li role="option" id="ex-palette-selected-o1" aria-selected="false"><span class="l">Go to the inbox</span><span class="k">Command</span></li>
+<li role="option" id="ex-palette-selected-o2" aria-selected="true"><span class="l">Go home</span><span class="k">Command</span></li>
+</ul>
+</div>
+</div>
+<div class="panel" id="ex-palette-none">
+<div class="panel-head"><h3>No match</h3></div>
+<div class="palbox">
+<div class="palin">
+<label for="ex-palette-none-input" class="sr-only">No match example</label>
+<input type="text" id="ex-palette-none-input" role="combobox" aria-expanded="false" aria-controls="ex-palette-none-list" aria-autocomplete="list" autocomplete="off" readonly value="qqzz">
+</div>
+<ul id="ex-palette-none-list" role="listbox" aria-label="No results" hidden></ul>
+<p data-none>No entry matches “qqzz”.</p>
+</div>
+</div>
+</section>

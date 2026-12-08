@@ -1,0 +1,13 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "builder", "when": "{a,b}/[x-z]/**", "skills": null, "phase": null, "line": 34}, {"role": "builder", "when": "..hidden", "skills": null, "phase": null, "line": 36}, {"role": "builder", "when": null, "skills": null, "phase": null, "line": 38}] (block, line 11)
+  warning: [config-value] Error: glob '' in perspectives.always[0].when is empty. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '  ' in perspectives.always[1].when is empty. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '/abs/**' in perspectives.always[2].when is absolute. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob './rel' in perspectives.always[3].when starts with './'. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '!neg' in perspectives.always[4].when negates with '!'. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob 'a/../b' in perspectives.always[5].when has a '..' segment. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '..' in perspectives.always[6].when has a '..' segment. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '[abc' in perspectives.always[7].when has an unterminated character class. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob 'a]' in perspectives.always[8].when has an unterminated character class. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob '{a,b' in perspectives.always[9].when has an unterminated alternation. Fix: write a repository-relative glob (C-217); this rule was ignored.
+  warning: [config-value] Error: glob 'a}' in perspectives.always[10].when has an unterminated alternation. Fix: write a repository-relative glob (C-217); this rule was ignored.

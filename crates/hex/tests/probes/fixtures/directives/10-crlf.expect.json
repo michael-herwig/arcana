@@ -1,0 +1,43 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 1,
+   "form": "leaf",
+   "name": "pill",
+   "label": "a",
+   "attrs": {
+    "state": "done"
+   }
+  },
+  {
+   "line": 3,
+   "form": "container",
+   "name": "callout",
+   "label": null,
+   "attrs": {}
+  },
+  {
+   "line": 4,
+   "form": "leaf",
+   "name": "pill",
+   "label": "in",
+   "attrs": {}
+  },
+  {
+   "line": 7,
+   "form": "leaf",
+   "name": "pill",
+   "label": "l",
+   "attrs": {}
+  },
+  {
+   "line": 8,
+   "form": "leaf",
+   "name": "pill",
+   "label": "q",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

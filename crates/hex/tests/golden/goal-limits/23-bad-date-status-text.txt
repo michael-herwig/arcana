@@ -1,0 +1,4 @@
+no goal session
+budget: 3 hours of work
+deadline: 2026-13-45 (unparsed)
+spend: not measured by the spine

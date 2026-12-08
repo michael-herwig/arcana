@@ -1,0 +1,10 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: main
+edit lock: none
+finalize lock: none
+open plans: none
+counts: plans=0, open_plans=0, discussions=14, locking_discussions=0, armed_refs=0, inert_refs=0, goals=0, worktrees=1
+dossier: REFUSED
+Error: .agents/discussions/dropped.md is State: "handed-off → dropped" — a discussion is fast-path input only at 'handed-off → architect'.
+Fix: this discussion ratified not building — a new /hex-discuss "<topic>" revisits it — the dropped artifact stays dropped — or paste the decision as free text.

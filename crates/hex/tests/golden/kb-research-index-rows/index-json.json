@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "a.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "b.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "c.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "d.md",
+      "date": "2026-11-27",
+      "status": "record"
+    },
+    {
+      "file": "unlisted.md",
+      "date": "2026-11-27",
+      "status": "record"
+    }
+  ],
+  "errors": []
+}

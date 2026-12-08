@@ -1,0 +1,5 @@
+repo/.agents
+repo/.agents/retro
+repo/.agents/retro/inbox
+repo/.agents/retro/inbox/consumed
+repo/.agents/retro/inbox/rejected

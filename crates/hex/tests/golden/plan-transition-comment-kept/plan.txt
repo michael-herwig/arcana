@@ -1,0 +1,4 @@
+# Plan
+
+- State:   review   <!-- planning → plan-approved -->
+- Next: x

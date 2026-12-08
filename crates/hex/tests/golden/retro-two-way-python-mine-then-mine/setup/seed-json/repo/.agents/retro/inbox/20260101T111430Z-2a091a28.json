@@ -1,0 +1,13 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 10.5,
+  "evidence": "session s1",
+  "kind": "slow",
+  "scope": "unknown",
+  "source": "trajectory",
+  "tell": "paired tool_use/tool_result timing in the transcript",
+  "ts": "2026-01-01T11:14:30Z",
+  "v": 1,
+  "version": "pin1",
+  "what": "`Bash` spent 10.5 min of tool-busy time"
+}

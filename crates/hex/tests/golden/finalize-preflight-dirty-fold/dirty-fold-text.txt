@@ -1,0 +1,5 @@
+Error: the working tree is not clean, and the dirty paths are /hex-review's
+       fold write: `.agents/specs/spec.md` (the resolved spec) and `.agents/plans/plan_x.md`
+       (the `Folded:` receipt).
+Fix:   git add .agents/specs/spec.md .agents/plans/plan_x.md
+       git commit -m "docs(spec): fold back the approved deltas"   # then re-run

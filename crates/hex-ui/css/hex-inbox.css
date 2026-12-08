@@ -1,0 +1,90 @@
+@layer hex {
+  /* hex-inbox: rows, filter tabs and the detail pane. */
+  hex-inbox {
+    display: grid;
+    gap: var(--sp-4);
+    align-items: start;
+  }
+
+  hex-inbox ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  hex-inbox li[data-key] {
+    border-top: 1px solid var(--line);
+    font-size: var(--fs-2);
+  }
+
+  hex-inbox li[data-key]:first-child {
+    border-top: 0;
+  }
+
+  hex-inbox li[data-key] > a {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    min-height: var(--hit);
+    padding: var(--sp-3) var(--sp-4);
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  hex-inbox li[data-key] > a:hover {
+    background: var(--panel-2);
+  }
+
+  hex-inbox li[data-s="answered"] > a,
+  hex-inbox li[data-s="expired"] > a {
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+
+  /* Selected is drawn as a bar and a background, never colour alone: the word is in the glyph. */
+  hex-inbox li > a[aria-current="true"] {
+    background: var(--panel-2);
+    box-shadow: inset 3px 0 0 var(--ink);
+  }
+
+  hex-inbox li[data-key] > a:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  hex-inbox .glyph {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 var(--fs-1) / 1.4 var(--font-sans);
+  }
+
+  hex-inbox [data-empty]:not([hidden]) {
+    margin: 0;
+    padding: var(--sp-4);
+    color: var(--ink-2);
+  }
+
+  hex-inbox [data-detail]:not([hidden]) {
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  hex-inbox [data-detail] > .btn {
+    margin-inline-end: var(--sp-3);
+  }
+
+  hex-inbox [data-detail]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    hex-inbox li > a[aria-current="true"] {
+      border-inline-start: 3px solid Highlight;
+    }
+  }
+}

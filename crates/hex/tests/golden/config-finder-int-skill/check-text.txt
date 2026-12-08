@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-value] Error: finder.skill must be a skill name. Fix: write one; no finder is used.

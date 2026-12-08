@@ -1,0 +1,2 @@
+.mine-state.json
+consumed/

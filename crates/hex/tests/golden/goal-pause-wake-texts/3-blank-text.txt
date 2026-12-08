@@ -1,0 +1,2 @@
+Error: --wake is empty
+Fix: name what wakes the loop, or pass `none: human must resume`

@@ -1,0 +1,27 @@
+[package]
+name = "hex-testkit"
+description = "Test kit for the hex port: deterministic git fixtures, golden oracle, comparison"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+base64.workspace = true
+# The test-only signer behind `gate::Forger`: no `rand_core`, keys come from a seed.
+ed25519-dalek.workspace = true
+hmac.workspace = true
+regex.workspace = true
+sha2.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+
+# Nothing ships from the test kit.
+[package.metadata.dist]
+dist = false
+
+[lints]
+workspace = true

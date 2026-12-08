@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate trust accept result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "kid",
+    "trust_seq",
+    "dry_run"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "trust accept"
+    },
+    "kid": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "description": "The key that is, or with --dry-run would be, pinned."
+    },
+    "trust_seq": {
+      "type": "integer",
+      "description": "The trust file's sequence number at that key."
+    },
+    "dry_run": {
+      "type": "boolean",
+      "description": "True when nothing was written."
+    }
+  },
+  "additionalProperties": false
+}

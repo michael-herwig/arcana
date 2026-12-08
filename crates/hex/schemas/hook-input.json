@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HookInput",
+  "description": "The input of one hook call. A hook template fills every field it names and\nleaves an absent path as `\"\"`, so every string but the three required\nfields may be empty.",
+  "type": "object",
+  "properties": {
+    "v": {
+      "description": "Version of this input.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "event": {
+      "description": "The client event.",
+      "$ref": "#/$defs/HookEvent"
+    },
+    "session_id": {
+      "description": "The client's session id.",
+      "type": "string"
+    },
+    "source": {
+      "description": "`SessionStart`: `clear` or `compact`.",
+      "type": "string",
+      "default": ""
+    },
+    "prompt_id": {
+      "description": "`UserPromptSubmit`: the prompt id.",
+      "type": "string",
+      "default": ""
+    },
+    "prompt": {
+      "description": "`UserPromptSubmit`: the prompt; `PreToolUse`: the `Agent` tool's prompt.",
+      "type": "string",
+      "default": ""
+    },
+    "agent_id": {
+      "description": "Set when the event comes from a subagent.",
+      "type": "string",
+      "default": ""
+    },
+    "agent_type": {
+      "description": "Type of the subagent.",
+      "type": "string",
+      "default": ""
+    },
+    "tool_name": {
+      "description": "The tool's name.",
+      "type": "string",
+      "default": ""
+    },
+    "tool_use_id": {
+      "description": "The tool call's id.",
+      "type": "string",
+      "default": ""
+    },
+    "cwd": {
+      "description": "The working directory of the call.",
+      "type": "string",
+      "default": ""
+    },
+    "path": {
+      "description": "The tool input's file path.",
+      "type": "string",
+      "default": ""
+    },
+    "command": {
+      "description": "The tool input's command.",
+      "type": "string",
+      "default": ""
+    },
+    "subagent_type": {
+      "description": "The `Agent` tool input's subagent type.",
+      "type": "string",
+      "default": ""
+    },
+    "agent_result": {
+      "description": "The agent id in an `Agent` tool response.",
+      "type": "string",
+      "default": ""
+    },
+    "answer": {
+      "description": "The answer in the client's question tool response.",
+      "type": "string",
+      "default": ""
+    },
+    "stop_hook_active": {
+      "description": "`Stop`: `true` when a stop hook already continued this turn.",
+      "type": "string",
+      "default": ""
+    },
+    "notification_type": {
+      "description": "`Notification`: the notification type.",
+      "type": "string",
+      "default": ""
+    }
+  },
+  "required": [
+    "v",
+    "event",
+    "session_id"
+  ],
+  "$defs": {
+    "HookEvent": {
+      "description": "The client events the console listens to.",
+      "oneOf": [
+        {
+          "description": "A session starts after a clear or compact.",
+          "type": "string",
+          "const": "SessionStart"
+        },
+        {
+          "description": "The user sends a prompt.",
+          "type": "string",
+          "const": "UserPromptSubmit"
+        },
+        {
+          "description": "Before a tool runs.",
+          "type": "string",
+          "const": "PreToolUse"
+        },
+        {
+          "description": "After a tool ran.",
+          "type": "string",
+          "const": "PostToolUse"
+        },
+        {
+          "description": "After a tool failed.",
+          "type": "string",
+          "const": "PostToolUseFailure"
+        },
+        {
+          "description": "After a batch of tool calls.",
+          "type": "string",
+          "const": "PostToolBatch"
+        },
+        {
+          "description": "The agent stops.",
+          "type": "string",
+          "const": "Stop"
+        },
+        {
+          "description": "A subagent starts.",
+          "type": "string",
+          "const": "SubagentStart"
+        },
+        {
+          "description": "A subagent stops.",
+          "type": "string",
+          "const": "SubagentStop"
+        },
+        {
+          "description": "The client raises a notification.",
+          "type": "string",
+          "const": "Notification"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

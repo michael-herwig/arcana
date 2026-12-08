@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree add",
+  "pipeline": "P1",
+  "branch": "hex/p--p1",
+  "path": "<FIXTURE>/repo/.agents/worktrees/p1",
+  "base": "45f5d02178514c398db504de20599dfd61fb972f",
+  "feature": "feat",
+  "created": true,
+  "updated": false
+}

@@ -1,0 +1,42 @@
+@layer hex {
+  hex-evidence {
+    display: block;
+    margin: var(--sp-3) 0;
+    padding-left: var(--sp-3);
+    border-left: 3px solid var(--line-2);
+    font: 400 var(--fs-2) / 1.5 var(--font-sans);
+  }
+
+  hex-evidence[result="pass"] {
+    border-left-color: var(--ok);
+  }
+
+  hex-evidence[result="fail"] {
+    border-left-color: var(--fail);
+  }
+
+  /* The review view's grid: every cell prints its words, none a score. */
+  .rv-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-1);
+  }
+
+  .rv-grid :is(th, td) {
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--line);
+    text-align: left;
+  }
+
+  .rv-grid td[data-state="fail"] {
+    color: var(--fail);
+  }
+
+  .rv-grid td[data-state="pass"] {
+    color: var(--ok);
+  }
+
+  .rv-grid :is([data-state="muted"], [data-state="none"]) {
+    color: var(--mute);
+  }
+}

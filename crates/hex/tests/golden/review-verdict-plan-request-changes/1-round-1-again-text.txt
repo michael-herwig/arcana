@@ -1,0 +1,7 @@
+Verdict: Request Changes (1 finding(s) at block)
+Findings: block 1 · high 0 · warn 0 · suggest 0 · ungraded 0 · deferred 0
+Gate: none · Convergence: none · Sources completed: 1
+Finder: none
+Adversary: 0 of 0 ran
+- src/a.py:4 — "finding 00000000000000a1" (finder)
+Plan: .agents/plans/p.md executing -> executing (State: executing; Next: /hex-execute .agents/plans/p.md; Reviewed: 1111111111111111111111111111111111111111)

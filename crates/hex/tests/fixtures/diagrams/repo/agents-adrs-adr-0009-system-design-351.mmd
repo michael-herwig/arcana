@@ -1,0 +1,40 @@
+graph TD
+  I[invoke] --> P[Pre-flight: 3 resolutions, 6 halts]
+  P -->|halt: on-target / worktree / dirty<br/>/ no-commits / satellite / no-trustworthy-base| X1[Halt · Error+Fix · no writes]
+  P -->|no forge CLI, git transport OK| LO[rung: local-only]
+  P --> C[Resolve conventions A + B]
+  LO --> C
+  C --> V[Local verify]
+  V -->|fail| X2[Halt · nothing rewritten yet]
+  V --> R[Arm backup ref<br/>rebase --onto fetched target]
+  R -->|conflict| X2b[Halt · ref armed → renamed inert]
+  R --> RC[reset --soft + staged re-commit<br/>sign-off · re-sign · Co-authored-by]
+  RC --> RV{base advanced?}
+  RV -->|yes| V2[Re-verify once] --> G
+  RV -->|no| G
+  V2 -->|fail| X2b
+  G{{GATE — one approval, every rung}}
+  G -->|no| X3[Stop · rewrite stands<br/>ref renamed INERT · restore printed]
+  G -->|yes, local-only rung| LOD[Handoff: remote acts listed as manual<br/>ref renamed INERT]
+  G -->|yes| PU[Force-push · pinned lease · 1 refspec]
+  PU -->|rejected: remote != pinned| X4[Hard stop · both SHAs<br/>ref renamed INERT]
+  PU --> D{documented workflows?}
+  D -->|none| F
+  D -->|yes| DP[Dispatch once on final SHA]
+  DP --> W[Watch, bounded retry]
+  W -->|red, ceiling left| RR[Rerun failed jobs] --> W
+  W -->|red, ceiling spent| X5[Stop · PR stays draft<br/>ref renamed INERT]
+  W -->|green| F[PR body ledger block]
+  F --> AM{auto-merge / merge queue armed?}
+  AM -->|yes| HELD[Do NOT flip · report ready-but-held]
+  AM -->|no| FL[draft → ready] --> WF[Watch flip-triggered checks]
+  HELD --> PO
+  WF --> PO[Rename backup ref INERT<br/>append 1 Status line]
+  LOD --> H
+  PO --> H[Handoff block]
+  X1 --> H
+  X2 --> H
+  X2b --> H
+  X3 --> H
+  X4 --> H
+  X5 --> H

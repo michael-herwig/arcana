@@ -1,0 +1,9 @@
+{
+  "main": "<FIXTURE>/repo",
+  "toplevel": "<FIXTURE>/wt",
+  "home": ".agents/retro/",
+  "inbox": "<FIXTURE>/repo/.agents/retro/inbox",
+  "ledger": "<FIXTURE>/wt/.agents/retro/ledger",
+  "reports": "<FIXTURE>/wt/.agents/retro/reports",
+  "ignored": true
+}

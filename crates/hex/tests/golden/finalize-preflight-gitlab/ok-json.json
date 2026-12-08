@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": true
+    },
+    {
+      "id": "has-commits",
+      "passed": true
+    },
+    {
+      "id": "not-satellite",
+      "passed": true
+    },
+    {
+      "id": "fetch",
+      "passed": true
+    },
+    {
+      "id": "pin-ancestor",
+      "passed": true
+    }
+  ],
+  "rung": "full",
+  "forge": {
+    "forge": "gitlab",
+    "host": null,
+    "repo": null,
+    "source": "pointer"
+  },
+  "probe": {
+    "cli": "glab",
+    "present": true,
+    "authenticated": true,
+    "identity": "octo",
+    "credential_source": "ambient",
+    "scopes": null,
+    "raw_code": 0
+  },
+  "pr": {
+    "number": 3,
+    "base": "main",
+    "draft": false,
+    "auto_merge": false,
+    "state": "OPEN",
+    "url": "https://example.test/mr/3"
+  },
+  "target": "main",
+  "target_source": "pr-base",
+  "armed": false,
+  "local_sha": "eca713fea7fc33cbf31cc0305aadf7650d30e5bd",
+  "pin": "eca713fea7fc33cbf31cc0305aadf7650d30e5bd",
+  "target_sha": "d5f8a6eb100faf124efdb9c0daf6f5caa85132fe",
+  "remote_branch": "present"
+}

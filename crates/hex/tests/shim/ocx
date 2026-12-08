@@ -1,0 +1,28 @@
+#!/bin/sh
+# Kind: TOOL
+# Test stand-in for ocx: accepts `[--offline] package exec ocx.sh/arcana/hex:<V> -- hex <args>`
+# and runs "$HEX_SPINE_BIN" <args>; any other argv is refused.
+# Exit: 0 or the spine's status, 64 unexpected arguments, 69 HEX_SPINE_BIN unset,
+#       79 HEX_SHIM_VERSION set and not <V>.
+set -u
+
+refuse() {
+    printf 'Error: %s\n' "$1" >&2
+    exit "$2"
+}
+
+[ "${1-}" = "--offline" ] && shift
+[ "${1-}" = "package" ] && [ "${2-}" = "exec" ] || refuse "ocx shim: unexpected arguments" 64
+case ${3-} in
+ocx.sh/arcana/hex:?*) version=${3#ocx.sh/arcana/hex:} ;;
+*) refuse "ocx shim: unexpected arguments" 64 ;;
+esac
+[ "${4-}" = "--" ] && [ "${5-}" = "hex" ] || refuse "ocx shim: unexpected arguments" 64
+shift 5
+
+if [ -n "${HEX_SHIM_VERSION+x}" ] && [ "$HEX_SHIM_VERSION" != "$version" ]; then
+    refuse "ocx shim: package version $version is not $HEX_SHIM_VERSION" 79
+fi
+[ -n "${HEX_SPINE_BIN:-}" ] || refuse "ocx shim: HEX_SPINE_BIN is not set" 69
+
+exec "$HEX_SPINE_BIN" "$@"

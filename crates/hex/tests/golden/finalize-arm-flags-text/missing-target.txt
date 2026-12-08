@@ -1,0 +1,7 @@
+Error: the armed backup ref `backup/feat-pre-finalize` already exists — an interrupted run's
+       only anchor. Re-arming over it would destroy that anchor.
+Fix:   git range-diff backup/feat-pre-finalize...feat   # inspect what the armed ref holds
+       # then either put the branch back and release the lock:
+       git reset --hard backup/feat-pre-finalize
+       git branch -m backup/feat-pre-finalize backup/feat-80e59b2
+       # or reconcile the two by hand — never re-arm over it

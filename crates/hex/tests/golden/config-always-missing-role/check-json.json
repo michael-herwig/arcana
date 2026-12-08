@@ -1,0 +1,54 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "perspectives.always[0]",
+      "message": "Error: perspectives.always[0] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "perspectives.always[1]",
+      "message": "Error: perspectives.always[1] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "perspectives.always[2]",
+      "message": "Error: perspectives.always[2] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "perspectives.always[3]",
+      "message": "Error: perspectives.always[3] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 16,
+      "key": "perspectives.always[4]",
+      "message": "Error: perspectives.always[4] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 17,
+      "key": "perspectives.always[5]",
+      "message": "Error: perspectives.always[5] needs a 'role'. Fix: write `- role: role[:focus]`; this rule was ignored."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 6,
+    "warnings": 0
+  }
+}

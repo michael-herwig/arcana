@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate start result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "outcome",
+    "pid"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": true
+    },
+    "command": {
+      "const": "start"
+    },
+    "outcome": {
+      "enum": [
+        "started",
+        "already",
+        "replaced"
+      ]
+    },
+    "pid": {
+      "type": "integer",
+      "description": "The daemon that now runs."
+    },
+    "replaced_pid": {
+      "type": "integer",
+      "description": "The older daemon a newer version drained, when the outcome is replaced."
+    }
+  },
+  "additionalProperties": false
+}

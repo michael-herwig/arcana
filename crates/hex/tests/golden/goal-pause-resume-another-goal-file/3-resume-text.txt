@@ -1,0 +1,2 @@
+Error: no live goal session for goal.md
+Fix: run <HEX> goal start goal.md first

@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree add",
+  "pipeline": "P3",
+  "branch": "hex/p--p3",
+  "path": "<FIXTURE>/repo/.agents/worktrees/p3",
+  "base": "faaf6e33e1f4dfcd62f9a386ebb6e1f4c1b2b2f5",
+  "feature": "hex/p",
+  "created": false,
+  "updated": false
+}

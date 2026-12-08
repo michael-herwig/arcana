@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:13 [config-value] Error: inherits '5' in tiers.hex-plan.high is not a shipped tier other than itself. Fix: write one of low, medium, high, xhigh, max; the shipped baseline stands.

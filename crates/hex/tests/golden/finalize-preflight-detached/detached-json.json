@@ -1,0 +1,9 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "halt": {
+    "id": "detached",
+    "error": "Error: HEAD is detached: /hex-finalize rewrites and force-pushes a named branch.",
+    "fix": "Fix:   git switch <the branch you meant to finalize>, then re-run."
+  }
+}

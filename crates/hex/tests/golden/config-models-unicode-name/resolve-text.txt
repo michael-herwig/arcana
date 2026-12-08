@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.light = "mod\u00e8le-\u00fc" (block, line 11)

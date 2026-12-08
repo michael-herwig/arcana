@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "Cargo.toml",
+      "line": 8,
+      "summary": "tokio was an exact pin (=1.38.0) and is now 1.38.",
+      "evidence": "@@ -5,7 +5,7 @@ version = \"0.1.0\"\n [dependencies]\n serde = \"=1.0.200\"\n anyhow = \"1\"\n-tokio = { version = \"=1.38.0\", features = [\"rt\"] }\n+tokio = { version = \"1.38\", features = [\"rt\"] }\n foo = { git = \"https://example.com/foo\", rev = \"0123456789abcdef0123456789abcdef01234567\" }\n \n [dependencies.rand]",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "tokio = { version = \"1.38\", features = [\"rt\"] }",
+      "fingerprint": "c583dce6e4a04971"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-6d100df25e7a"
+}

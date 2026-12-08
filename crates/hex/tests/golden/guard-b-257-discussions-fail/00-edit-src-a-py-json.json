@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard failed: discussions home holds over 256 files, a non-regular file or one over 1 MiB"}

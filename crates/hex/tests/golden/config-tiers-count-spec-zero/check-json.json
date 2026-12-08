@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-never-spec",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plan.high.counts.Review.reviewer:spec",
+      "message": "Error: tiers.hex-plan.high.counts.Review.reviewer:spec: 0 refused \u2014 reviewer:spec cannot be removed (the traceability check is a contract gate). Fix: drop the entry or write a count >= 1."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

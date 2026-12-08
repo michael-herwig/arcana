@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "command": "plan lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "plan-wave",
+      "path": ".agents/plans/p.md",
+      "line": 12,
+      "message": "pipeline P1: Wave 2, computed 1"
+    },
+    {
+      "check": "plan-wave",
+      "path": ".agents/plans/p.md",
+      "line": 13,
+      "message": "pipeline P2: Wave 3, computed 2"
+    }
+  ],
+  "counts": {
+    "plans": 1,
+    "pipelines": 5
+  }
+}

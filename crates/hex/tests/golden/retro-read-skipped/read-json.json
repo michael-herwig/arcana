@@ -1,0 +1,138 @@
+{
+  "entries": [
+    {
+      "file": "20260101T000000Z-000000a1.json",
+      "entry": {
+        "v": 1,
+        "ts": "2026-01-01T00:00:00Z",
+        "kind": "pitfall",
+        "scope": "harness",
+        "artifact": "hex-plan",
+        "what": "what happened",
+        "tell": "the observable tell"
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "file": "20260101T000100Z-000000fd.json",
+      "reason": "tracked in git (planted)"
+    },
+    {
+      "file": "20260101T000101Z-000000fe.json",
+      "reason": "symlink"
+    },
+    {
+      "file": "20260101T000200Z-00000001.json",
+      "reason": "bad JSON"
+    },
+    {
+      "file": "20260102T000200Z-00000002.json",
+      "reason": "not a JSON object"
+    },
+    {
+      "file": "20260103T000200Z-00000003.json",
+      "reason": "nested over 32 levels"
+    },
+    {
+      "file": "20260104T000200Z-00000004.json",
+      "reason": "over 16 KiB"
+    },
+    {
+      "file": "20260105T000200Z-00000005.json",
+      "reason": "missing or invalid v"
+    },
+    {
+      "file": "20260106T000200Z-00000006.json",
+      "reason": "unsupported v"
+    },
+    {
+      "file": "20260107T000200Z-00000007.json",
+      "reason": "missing or invalid v"
+    },
+    {
+      "file": "20260108T000200Z-00000008.json",
+      "reason": "missing or invalid v"
+    },
+    {
+      "file": "20260109T000200Z-00000009.json",
+      "reason": "missing or invalid v"
+    },
+    {
+      "file": "20260110T000200Z-0000000a.json",
+      "reason": "missing or invalid kind"
+    },
+    {
+      "file": "20260111T000200Z-0000000b.json",
+      "reason": "missing or invalid source"
+    },
+    {
+      "file": "20260112T000200Z-0000000c.json",
+      "reason": "missing or invalid scope"
+    },
+    {
+      "file": "20260113T000200Z-0000000d.json",
+      "reason": "missing or invalid scope"
+    },
+    {
+      "file": "20260114T000200Z-0000000e.json",
+      "reason": "missing or invalid artifact"
+    },
+    {
+      "file": "20260115T000200Z-0000000f.json",
+      "reason": "missing or invalid artifact"
+    },
+    {
+      "file": "20260116T000200Z-00000010.json",
+      "reason": "missing or invalid artifact"
+    },
+    {
+      "file": "20260117T000200Z-00000011.json",
+      "reason": "missing or invalid severity"
+    },
+    {
+      "file": "20260118T000200Z-00000012.json",
+      "reason": "missing or invalid cost_min"
+    },
+    {
+      "file": "20260119T000200Z-00000013.json",
+      "reason": "missing or invalid cost_min"
+    },
+    {
+      "file": "20260120T000200Z-00000014.json",
+      "reason": "missing or invalid what"
+    },
+    {
+      "file": "20260121T000200Z-00000015.json",
+      "reason": "missing or invalid what"
+    },
+    {
+      "file": "20260122T000200Z-00000016.json",
+      "reason": "missing or invalid tell"
+    },
+    {
+      "file": "20260123T000200Z-00000017.json",
+      "reason": "missing or invalid proposed_change"
+    },
+    {
+      "file": "20260124T000200Z-00000018.json",
+      "reason": "missing or invalid role"
+    },
+    {
+      "file": "20260125T000200Z-00000019.json",
+      "reason": "missing or invalid ts"
+    },
+    {
+      "file": "20260126T000200Z-0000001a.json",
+      "reason": "missing or invalid ts"
+    },
+    {
+      "file": "20260127T000200Z-0000001b.json",
+      "reason": "missing or invalid ts"
+    },
+    {
+      "file": "20260128T000200Z-0000001c.json",
+      "reason": "missing or invalid ts"
+    }
+  ]
+}

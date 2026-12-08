@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.light = "sonnet" (block, line 7)
+  models.standard = "x" (block, line 8)

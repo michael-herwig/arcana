@@ -1,0 +1,14 @@
+config check: 13 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:6 [workflow-1] Error: duplicate Phase id 'discover' (first at line 5). Fix: keep one row per phase.
+  error .agents/workflows/fork.md:5 [workflow-2] Error: phase 'Discover' depends on unknown phase 'Nowhere'. Fix: name a declared Phase id.
+  error .agents/workflows/fork.md:7 [workflow-3] Error: dependency cycle Review -> Review (each phase depends on the next). Fix: remove one edge.
+  error .agents/workflows/fork.md:5 [workflow-4] Error: role 'wizard' in phase 'Discover' is not in workers.md's role index and has no .agents/workers/wizard.md. Fix: use a known role or add the persona file.
+  error .agents/workflows/fork.md:5 [workflow-5] Error: Count '0' in phase Discover is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:7 [workflow-5] Error: Count 'q' in phase Review is not an integer >= 1 or '—'. Fix: write one integer (delete the row instead of 0).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Decompose' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:- [workflow-6] Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file).
+  error .agents/workflows/fork.md:7 [workflow-6] Error: required phase 'Review' has no non-empty '## Phase: Review' section. Fix: write the section.
+  error .agents/workflows/fork.md:- [workflow-6] Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title.
+  error .agents/workflows/fork.md:5 [workflow-7] Error: the Gate of phase 'Discover' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.
+  error .agents/workflows/fork.md:7 [workflow-7] Error: the Gate of phase 'Review' asks the user. Fix: state a machine-checkable condition; the meta-plan gate is the only approval point.

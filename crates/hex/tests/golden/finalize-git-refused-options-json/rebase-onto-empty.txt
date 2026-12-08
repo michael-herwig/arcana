@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "--onto=",
+    "main"
+  ],
+  "ok": false,
+  "refused": "--onto needs a revision that does not start with `-`",
+  "exit": 2
+}

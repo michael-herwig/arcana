@@ -1,0 +1,1 @@
+refused: --force-if-includes is deliberately not issued (a no-op beside the pinned lease)

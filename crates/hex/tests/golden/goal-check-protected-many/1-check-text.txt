@@ -1,0 +1,6 @@
+NOT DONE
+- protected: changed since base: src/f1.txt, src/f2.txt, src/f3.txt, src/f4.txt, src/f5.txt
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

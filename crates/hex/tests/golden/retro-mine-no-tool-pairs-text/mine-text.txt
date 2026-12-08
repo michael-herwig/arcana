@@ -1,0 +1,7 @@
+{
+  "written": 0,
+  "span_min": 1.0,
+  "degraded": [
+    "transcript shape: no tool call paired in 1 scanned file(s)"
+  ]
+}

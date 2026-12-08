@@ -1,0 +1,2 @@
+Error: the working tree is not clean (7 paths: `stray0.txt`, `stray1.txt`, `stray2.txt`, `stray3.txt`, `stray4.txt` and 2 more).
+Fix:   git status   # inspect, then commit or stash what belongs to this work, and re-run

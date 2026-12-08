@@ -1,0 +1,53 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": true
+    },
+    {
+      "id": "has-commits",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "local_sha": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "pin": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "target_sha": "8be7c9f7f1b9a623330c97dea4464eb95afc5d51",
+  "remote_branch": "present",
+  "halt": {
+    "id": "no-commits",
+    "error": "Error: `feat` has no commits that `main` lacks \u2014 there is nothing to\n       recompose and nothing to open a pull request for.",
+    "fix": "Fix:   git log --oneline main..feat   # confirm it is empty, then\n                                              # commit the work, or switch to\n                                              # the branch that carries it"
+  }
+}

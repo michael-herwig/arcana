@@ -1,0 +1,6 @@
+ERROR plan-repo .agents/plans/a-planning.md:10: a Repo column marks a federated plan, but hex.md declares no `Federation:` repository: drop the column, or declare the repositories
+ERROR plan-disjoint .agents/plans/a-planning.md:15: pipelines P3 and P4 overlap in repo .: a/
+ERROR plan-repo .agents/plans/b-approved.md:10: a Repo column marks a federated plan, but hex.md declares no `Federation:` repository: drop the column, or declare the repositories
+ERROR plan-disjoint .agents/plans/b-approved.md:15: pipelines P3 and P4 overlap in repo .: a/
+ERROR plan-disjoint .agents/plans/c-executing.md:15: pipelines P3 and P4 overlap in repo .: a/
+plan lint: FAILED (3 plans, 12 pipelines, 5 errors, 0 warnings)

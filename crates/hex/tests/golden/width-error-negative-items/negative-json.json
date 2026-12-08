@@ -1,0 +1,5 @@
+{
+  "ok": false,
+  "command": "width",
+  "error": "--items must be >= 0"
+}

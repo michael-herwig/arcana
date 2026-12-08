@@ -1,0 +1,23 @@
+graph TD
+  subgraph W1["Wave 1 — parallel"]
+    WP1[WP 1 · protocol.md · L · panel]
+    WP3[WP 3 · plan template · S · light]
+    WP5[WP 5 · hex-plan · S · light]
+  end
+  subgraph W2["Wave 2 — parallel"]
+    WP2[WP 2 · models + memory + archive · S · light]
+    WP4[WP 4 · hex-execute ×5 · M · light]
+    WP6[WP 6 · hex-review ×3 · S · light]
+  end
+  subgraph W3["Wave 3"]
+    WP7[WP 7 · DESIGN + CHANGELOG + README · M · full]
+  end
+  WP1 --> WP2
+  WP1 --> WP4
+  WP1 --> WP6
+  WP1 --> WP7
+  WP2 --> WP7
+  WP3 --> WP7
+  WP4 --> WP7
+  WP5 --> WP7
+  WP6 --> WP7

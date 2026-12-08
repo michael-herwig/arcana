@@ -1,0 +1,1 @@
+worktree add: wave unchanged on hex/p--wave from bcd1c5e898 (<FIXTURE>/repo/.agents/worktrees/wave)

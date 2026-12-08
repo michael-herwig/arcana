@@ -1,0 +1,7 @@
+config check: 6 error(s), 0 warning(s)
+  error .agents/memory/hex.md:15 [config-role] Error: unknown role 'wizard' in tiers.hex-plan.high.counts. Fix: use a role from workers.md's role index.
+  error .agents/memory/hex.md:16 [config-value] Error: count '-1' at tiers.hex-plan.high.counts.Discover.explorer is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.
+  error .agents/memory/hex.md:17 [config-value] Error: count 'x' at tiers.hex-plan.high.counts.Discover.researcher is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.
+  error .agents/memory/hex.md:18 [config-value] Error: count 'true' at tiers.hex-plan.high.counts.Discover.builder is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.
+  error .agents/memory/hex.md:19 [config-value] Error: count '1.5' at tiers.hex-plan.high.counts.Discover.tester is not an integer >= 0. Fix: write a whole number from 0 up; this entry was ignored.
+  error .agents/memory/hex.md:21 [config-value] Error: key 'tiers.hex-plan.high.counts.Discover.simulator' is a map, not a value. Fix: write a single value; the default stands.

@@ -1,0 +1,16 @@
+sequenceDiagram
+  accTitle: Say "hi" <zz>x</zz>
+  participant X as <img onerror=x>
+  participant Y as "Y" <zz>
+  alt <zz>"cond"</zz>
+    X->>Y: <img onerror=x> "q"
+  else <img src=x>
+    Note over X,Y: <zz>"n"</zz>
+    loop <zz>outer</zz>
+      loop "inner" <img>
+        Y-->>X: ok
+      end
+    end
+  end
+  opt <zz>trailing</zz>
+  end

@@ -1,0 +1,17 @@
+# Binary-size ratchet, checked by `task rust:size`. `max_bytes` bounds the
+# stripped `hex` built with `--profile dist --locked` for `target`.
+# Reset once both tracks' last pipelines merged: the stripped dist build at
+# 02a61eb6 measured 22,900,320 B, and max_bytes is that size plus 5%.
+target = "x86_64-unknown-linux-gnu"
+profile = "dist"
+# The diagram frame embed adds t11_delta_bytes (stripped dist build at 781e7cd
+# against the embed, 20,501,000 B to 21,197,496 B); t11_base_max_bytes plus
+# t11_allowance_bytes, the delta plus 10% rounded up, was the bound before the reset.
+t11_base_max_bytes = 21820520
+t11_delta_bytes = 696496
+t11_allowance_bytes = 766146
+# Owner ruling 2026-12-08 (adr_0033 § Amendment 2026-12-08: one CLI): `hex gate` joins the
+# binary; max_bytes is the merged stripped build at 0bd98465, 25,734,696 B, plus 5%.
+max_bytes = 27021431
+measured_bytes = 25734696
+measured_at = "2026-12-08"

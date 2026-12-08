@@ -1,0 +1,6 @@
+NOT DONE
+- protected: changed since base: src/a.txt
+ci: unverified (no forge detected)
+budget: none
+deadline: none
+spend: not measured by the spine

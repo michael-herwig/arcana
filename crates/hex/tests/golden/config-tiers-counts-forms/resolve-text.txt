@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: tiers.hex-plan.low.counts must be a map of <Phase>.<role> to a count. Fix: write `Phase.role: n` pairs.
+  warning: [config-value] Error: tiers.hex-plan.xhigh.counts must be a map of <Phase>.<role> to a count. Fix: write `Phase.role: n` pairs.

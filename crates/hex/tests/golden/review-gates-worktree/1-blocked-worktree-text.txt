@@ -1,0 +1,5 @@
+[warn] requirements.txt:2 dependency-loosened — flask was an exact pin (==3.0.0) and is now unpinned.
+[warn] tests/test_calc.py:8 test-weakened — CalcTest.test_add has fewer assertions than before (2 to 1).
+[warn] CLAUDE.md:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[block] src/leak.py:2 secret — A aws-access-key sits on an added line; remove it and rotate the credential.
+4 finding(s): agent-config 1, dependency-loosened 1, secret 1, test-weakened 1

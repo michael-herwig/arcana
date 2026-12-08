@@ -1,0 +1,48 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Decompose' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Discover' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Review' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 6,
+    "warnings": 0
+  }
+}

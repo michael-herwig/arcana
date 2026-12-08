@@ -1,0 +1,314 @@
+{
+  "mode": "interactive",
+  "proposals": [
+    {
+      "id": "ten",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "eleven",
+      "protected": [],
+      "outside": [],
+      "size": "large",
+      "route": "ask"
+    },
+    {
+      "id": "zero",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "two-files",
+      "protected": [],
+      "outside": [],
+      "size": "large",
+      "route": "ask"
+    },
+    {
+      "id": "one-file-twice",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "dot-segments",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "upper-backslash",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "sibling-source",
+      "protected": [],
+      "outside": [
+        "docs/guide/x.md"
+      ],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "prefix-sibling",
+      "protected": [],
+      "outside": [
+        "docs/guidebook/x.md"
+      ],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "outside",
+      "protected": [],
+      "outside": [
+        "other/x.md"
+      ],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "retro-skill",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "retro-nested",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "retro-as-file",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "preferences",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-padded",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "preferences-long-s",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "candidate"
+    },
+    {
+      "id": "other-anchor",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "unicode-\u00e9",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "finalize",
+      "protected": [
+        "hex/hex-core/references/finalize.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "protocol",
+      "protected": [
+        "hex/hex-core/references/protocol.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "severity",
+      "protected": [
+        "hex/hex-core/references/severity.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "adversary",
+      "protected": [
+        "hex/hex-core/references/adversary.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "loop",
+      "protected": [
+        "hex/hex-core/references/loop.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "verify",
+      "protected": [
+        "hex/hex-core/references/verify.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "goal-prompt",
+      "protected": [
+        "hex/hex-loop/assets/goal-prompt.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "state-rule",
+      "protected": [
+        "hex/rules/hex-state.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "scripts",
+      "protected": [
+        "hex/hex-core/scripts/hex.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "workflows",
+      "protected": [
+        "hex/hex-core/workflows/x.yml"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "guard",
+      "protected": [
+        "hex/hex-guard/guard.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "evals",
+      "protected": [
+        "hex/evals/case.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "case-folded",
+      "protected": [
+        "hex/HEX-CORE/References/Finalize.MD"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "long-s-file",
+      "protected": [
+        "hex/hex-core/references/\u017feverity.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "long-s-dir",
+      "protected": [
+        "hex/hex-core/\u017fcripts/x.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "sharp-s-dir",
+      "protected": [
+        "hex/hex-guard/stra\u00dfe/x.py"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "backslashes",
+      "protected": [
+        "hex\\hex-core\\references\\loop.md"
+      ],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "mixed",
+      "protected": [
+        "hex/hex-guard/x.md"
+      ],
+      "outside": [],
+      "size": "large",
+      "route": "ask"
+    },
+    {
+      "id": "file-named-scripts",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    },
+    {
+      "id": "loop-elsewhere",
+      "protected": [],
+      "outside": [],
+      "size": "small",
+      "route": "ask"
+    }
+  ],
+  "brief": "Protected gate files \u2014 hex-core/references/finalize.md, hex-core/references/protocol.md, hex-core/references/severity.md, hex-core/references/adversary.md, hex-core/references/loop.md, hex-core/references/verify.md, hex-loop/assets/goal-prompt.md, hex-state.md \u2014 and every file below a directory hex-core/scripts, hex-core/workflows, hex-guard, evals are routed candidate and deferred, whatever the size, even inside an allow-listed directory; a proposal with one such target is candidate whole. A retro proposal may be applied or routed in-loop only when every target path lies inside a path-sourced skill or rule source directory (`grim status --format json` item `source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred."
+}

@@ -1,0 +1,2 @@
+Error: HEAD is detached: there is no current branch to use.
+Fix:   git switch <branch>, or pass --branch.

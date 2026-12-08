@@ -1,0 +1,74 @@
+@layer hex {
+  /* One vocabulary: an element carrying data-s gets its colour (--c) and glyph shape (--glyph) here. */
+  [data-s],
+  [data-s="pending"] {
+    --c: var(--mute);
+    --glyph: path(evenodd, "M6 .5 10.9 3.3v5.4L6 11.5 1.1 8.7V3.3zM6 2 9.6 4.1v3.8L6 10 2.4 7.9V4.1z");
+  }
+
+  [data-s="idle"],
+  [data-s="expired"] {
+    --c: var(--mute);
+    --glyph: path(evenodd, "M6 .7a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 1 0 0-10.6zM6 2.1a3.9 3.9 0 1 1 0 7.8 3.9 3.9 0 1 1 0-7.8zM5.3 3.3h1.4v2.4l1.6 1.2-.8 1.1-2.2-1.6z");
+  }
+
+  [data-s="active"],
+  [data-s="running"],
+  [data-s="executing"],
+  [data-s="reviewing"] {
+    --c: var(--cyan);
+    --glyph: path("M6 .8 10.6 3.4v5.2L6 11.2 1.4 8.6V3.4z");
+  }
+
+  [data-s="merged"],
+  [data-s="done"],
+  [data-s="answered"],
+  [data-s="resolved"] {
+    --c: var(--ok);
+    --glyph: path("M1.15 7.09 4.88 10.57 10.92 3.41 9.48 2.19 4.72 8.83 2.45 5.71z");
+  }
+
+  [data-s="failed"] {
+    --c: var(--fail);
+    --glyph: path("M2.5 1.2 6 4.7 9.5 1.2 10.8 2.5 7.3 6 10.8 9.5 9.5 10.8 6 7.3 2.5 10.8 1.2 9.5 4.7 6 1.2 2.5z");
+  }
+
+  [data-s="parked"] {
+    --c: var(--park);
+    --glyph: path("M2.8 2h2v8h-2zM7.2 2h2v8h-2z");
+  }
+
+  [data-s="open"] {
+    --c: var(--brass);
+    --glyph: path(evenodd, "M6 .2 11.8 6 6 11.8.2 6zM6 1.9 10.1 6 6 10.1 1.9 6zM6 4.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 1 0 0-3.4z");
+  }
+
+  [data-s="proceeded"] {
+    --c: var(--brass);
+    --glyph: path("M1 4.9h6.2V2.2L11.4 6 7.2 9.8V7.1H1z");
+  }
+
+  [data-s="blocked"] {
+    --c: var(--brass);
+    --glyph: path("M6 1.2 10.8 6 6 10.8 1.2 6z");
+  }
+
+  [data-s="info"] {
+    --c: var(--ink-2);
+    --glyph: path(evenodd, "M6 .7a5.3 5.3 0 1 0 0 10.6 5.3 5.3 0 1 0 0-10.6zM6 2.1a3.9 3.9 0 1 1 0 7.8 3.9 3.9 0 1 1 0-7.8zM5.3 5.2h1.4v3.4H5.3zM6 2.9a.85 .85 0 1 0 0 1.7 .85 .85 0 1 0 0-1.7z");
+  }
+
+  /* Glyph plus word: colour is never the only cue. The glyph is clipped from currentColor, so it needs no image request. */
+  :is(.pill, hex-pill, .glyph)[data-s]::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: currentcolor;
+    clip-path: var(--glyph);
+  }
+
+  :is(.pill, hex-pill, .glyph)[data-s]:empty::after {
+    content: attr(data-s);
+  }
+}

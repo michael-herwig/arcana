@@ -1,0 +1,3 @@
+state: ready (4 steps left)
+  P1.1  P1  standard-high  sonnet @high  (first step: brief prepares the worktree)
+width: 1 (bound by preference)

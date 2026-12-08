@@ -1,0 +1,10 @@
+| [both.md](both.md) | 2026-11-27 | current |
+| [date.md](date.md) | 2026-11-27 | current |
+| [nodate.md](nodate.md) | (no header) | record |
+| [noheader.md](noheader.md) | (no header) | (no header) |
+| [nonisodate.md](nonisodate.md) | soon | record |
+| [nostatus.md](nostatus.md) | 2026-11-27 | (no header) |
+| [ok.md](ok.md) | 2026-11-27 | current |
+| [short.md](short.md) | 2026-11-27 | current |
+| [stamp.md](stamp.md) | 2026-11-27 | current - fine |
+| [status.md](status.md) | 2026-11-27 | current |

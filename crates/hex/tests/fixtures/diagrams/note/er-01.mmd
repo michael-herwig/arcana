@@ -1,0 +1,18 @@
+erDiagram
+  accTitle: Comment store
+  accDescr: A record has many threads; a thread has many comments.
+  RECORD ||--o{ THREAD : has
+  THREAD ||--|{ COMMENT : holds
+  RECORD {
+    string path PK
+    int proj_version
+  }
+  THREAD {
+    string id PK
+    string record_path FK
+  }
+  COMMENT {
+    string id PK
+    string thread_id FK
+    string body
+  }

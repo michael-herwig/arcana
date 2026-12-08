@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal start",
+  "error": "the live loop belongs to another session",
+  "fix": "pass --rebind to take it over"
+}

@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  tiers = {"hex-review": {"low": {"inherits": "high", "counts": {"Root-cause analysis.reviewer": 1}, "overlays": {}}}} (block, line 10)

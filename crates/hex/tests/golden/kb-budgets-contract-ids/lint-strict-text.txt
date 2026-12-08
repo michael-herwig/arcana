@@ -1,0 +1,5 @@
+ERROR budget-contract-id hex/hex-a/SKILL.md: 1 contract id mentions that no test or eval reads, cap 0: C-424 (line 7)
+ERROR budget-contract-id hex/hex-a/references/deep.md: 1 contract id mentions that no test or eval reads, cap 0: C-777 (line 1)
+ERROR budget-contract-id hex/hex-a/references/sub/deeper.md: 1 contract id mentions that no test or eval reads, cap 0: S-900 (line 1)
+ERROR budget-contract-id hex/hex-state.md: 1 contract id mentions that no test or eval reads, cap 0: C-998 (line 4)
+kb lint: 4 errors, 0 warnings

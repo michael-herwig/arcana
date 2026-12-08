@@ -1,0 +1,4 @@
+[warn] __tests__/b.js:1 test-weakened — A skip marker was added to a test.
+[warn] spec/c.js:1 test-weakened — A skip marker was added to a test.
+[warn] test/d.js:1 test-weakened — A skip marker was added to a test.
+3 finding(s): test-weakened 3

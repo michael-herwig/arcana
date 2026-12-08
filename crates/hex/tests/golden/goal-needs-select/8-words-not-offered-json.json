@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal needs",
+  "error": "words:1 is not an option of this list",
+  "fix": "pick ids from `goal needs goal.md` that are offered (ask: true) or client items"
+}

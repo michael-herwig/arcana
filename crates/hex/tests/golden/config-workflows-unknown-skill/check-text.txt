@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:12 [config-value] Error: unknown skill 'hex-foo' in workflows. Fix: valid skills are hex-plan, hex-review, hex-architect.

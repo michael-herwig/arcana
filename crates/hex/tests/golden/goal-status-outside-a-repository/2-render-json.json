@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal render",
+  "error": "<FIXTURE>/repo is not inside a git repository",
+  "fix": "run <HEX> inside the repository"
+}

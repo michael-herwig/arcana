@@ -1,0 +1,36 @@
+{
+  "ok": false,
+  "command": "plan lint",
+  "errors": [
+    {
+      "check": "plan-status",
+      "path": ".agents/plans/p.md",
+      "line": 13,
+      "message": "pipeline P2: Status 'queued' is not one of pending, active, merged, failed"
+    },
+    {
+      "check": "plan-status",
+      "path": ".agents/plans/p.md",
+      "line": 14,
+      "message": "pipeline P3: Status '' is not one of pending, active, merged, failed"
+    },
+    {
+      "check": "plan-marks",
+      "path": ".agents/plans/p.md",
+      "line": 16,
+      "message": "pipeline P5: Mark 'bogus' is not one of hard, review"
+    }
+  ],
+  "warnings": [
+    {
+      "check": "plan-marks",
+      "path": ".agents/plans/p.md",
+      "line": null,
+      "message": "3 pipelines marked hard (P4, P5, P6); at most one in four"
+    }
+  ],
+  "counts": {
+    "plans": 1,
+    "pipelines": 6
+  }
+}

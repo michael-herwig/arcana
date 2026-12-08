@@ -1,0 +1,13 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 10,
+   "form": "leaf",
+   "name": "pill",
+   "label": "three-space-indent-is-not-code",
+   "attrs": {}
+  }
+ ],
+ "errors": []
+}

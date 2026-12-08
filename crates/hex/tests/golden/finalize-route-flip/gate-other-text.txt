@@ -1,0 +1,1 @@
+start RESUME_PUBLISHED, step FLIP, gate required

@@ -1,0 +1,1 @@
+worktree commit: refused: no path given; name the files to commit after `--`

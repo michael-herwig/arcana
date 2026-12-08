@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-value] Error: finder is missing xhigh. Fix: write all of skill, high and xhigh; no finder is used.

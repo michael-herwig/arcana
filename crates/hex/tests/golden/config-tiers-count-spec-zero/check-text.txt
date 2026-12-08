@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:15 [config-never-spec] Error: tiers.hex-plan.high.counts.Review.reviewer:spec: 0 refused — reviewer:spec cannot be removed (the traceability check is a contract gate). Fix: drop the entry or write a count >= 1.

@@ -1,0 +1,54 @@
+{
+ "hostile": false,
+ "directives": [
+  {
+   "line": 1,
+   "form": "leaf",
+   "name": "pill",
+   "label": "**bold** and *em*",
+   "attrs": {
+    "state": "info"
+   }
+  },
+  {
+   "line": 2,
+   "form": "leaf",
+   "name": "pill",
+   "label": "`code` label",
+   "attrs": {}
+  },
+  {
+   "line": 3,
+   "form": "leaf",
+   "name": "pill",
+   "label": "a [link](https://example.com/x) here",
+   "attrs": {}
+  },
+  {
+   "line": 4,
+   "form": "leaf",
+   "name": "button",
+   "label": "Go \\] now",
+   "attrs": {
+    "#": "go"
+   }
+  },
+  {
+   "line": 5,
+   "form": "leaf",
+   "name": "pill",
+   "label": "<b>html</b> & entity &amp;",
+   "attrs": {}
+  },
+  {
+   "line": 6,
+   "form": "container",
+   "name": "callout",
+   "label": "**Heads up**: `x`",
+   "attrs": {
+    "kind": "tip"
+   }
+  }
+ ],
+ "errors": []
+}

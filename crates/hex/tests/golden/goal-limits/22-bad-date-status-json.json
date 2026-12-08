@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "command": "goal status",
+  "session": null,
+  "budget": "3 hours of work",
+  "deadline": "2026-13-45",
+  "deadline_passed": false,
+  "spend": "not measured"
+}

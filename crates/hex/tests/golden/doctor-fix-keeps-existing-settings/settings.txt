@@ -1,0 +1,29 @@
+{
+  "env": {
+    "A": "é",
+    "ratio": 1.5,
+    "n": 12
+  },
+  "permissions": {
+    "deny": [
+      "Bash(rm *)"
+    ],
+    "allow": [
+      "Bash(ls *)",
+      "Workflow(hex-drive)",
+      "Bash(<HEX> *)"
+    ],
+    "ask": []
+  },
+  "extra": {},
+  "list": [
+    1,
+    [
+      2,
+      {
+        "k": null
+      }
+    ],
+    true
+  ]
+}

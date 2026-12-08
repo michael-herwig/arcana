@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard: `tests/t.py` is protected by the goal loop `.agents/goals/g.md`; the loop may not edit its own gate files."}

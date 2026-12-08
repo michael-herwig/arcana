@@ -1,0 +1,1 @@
+worktree commit: refused: git add failed: fatal: pathspec 'a/missing.rs' did not match any files

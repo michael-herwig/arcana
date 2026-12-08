@@ -1,0 +1,77 @@
+<section id="g-hex-inbox" aria-labelledby="g-hex-inbox-h">
+<h2 id="g-hex-inbox-h">hex-inbox</h2>
+<p>The inbox lists decisions that need you. Rows are open, proceeded, answered or expired; filter tabs show counts. <kbd>j</kbd> and <kbd>k</kbd> move between rows, <kbd>f</kbd> cycles the filter. In the detail, <kbd>1</kbd> to <kbd>9</kbd> pick an option, <kbd>a</kbd> accepts, <kbd>x</kbd> reverses.</p>
+<div class="panel" id="ex-inbox-panel" data-path="records/example.md">
+<div class="panel-head"><h3>Inbox</h3></div>
+<hex-inbox id="ex-inbox">
+<div class="tabs">
+<div role="tablist" aria-label="Inbox filter">
+<button type="button" role="tab" id="ex-inbox-tab-open" aria-selected="true" aria-controls="ex-inbox-panel-open" data-act="tab">Open <span class="badge">2</span></button>
+<button type="button" role="tab" id="ex-inbox-tab-answered" aria-selected="false" aria-controls="ex-inbox-panel-answered" tabindex="-1" data-act="tab">Answered <span class="badge">1</span></button>
+</div>
+<div role="tabpanel" id="ex-inbox-panel-open" aria-labelledby="ex-inbox-tab-open" data-states="open proceeded">
+<ul aria-label="Open decisions">
+<li id="ex-inbox-row-1" data-key="I-101" data-s="open"><a href="#ex-inbox-detail-1" data-act="inbox.select" aria-current="true"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/console.md</span> <span data-field="anchor_id">D-041</span> <span data-field="decision">D-041</span> <span class="chip">P4</span> <span class="badge b-brass">blocks 2</span></a></li>
+<li id="ex-inbox-row-2" data-key="I-102" data-s="proceeded"><a href="#ex-inbox-detail-2" data-act="inbox.select"><span class="glyph" data-s="proceeded" data-field="state">Proceeded</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/store.md</span> <span data-field="anchor_id">D-042</span> <span data-field="decision">D-042</span></a></li>
+</ul>
+<p data-empty hidden>Nothing needs you. Next step: ask the agent to continue the plan.</p>
+</div>
+<div role="tabpanel" id="ex-inbox-panel-answered" aria-labelledby="ex-inbox-tab-answered" data-states="answered expired">
+<ul aria-label="Answered decisions">
+<li id="ex-inbox-row-3" data-key="I-103" data-s="answered"><a href="#ex-inbox-detail-3" data-act="inbox.select"><span class="glyph" data-s="answered" data-field="state">Answered</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/branch.md</span> <span data-field="anchor_id">D-043</span> <span data-field="decision">D-043</span></a></li>
+</ul>
+<p data-empty hidden>Nothing is answered yet. Next step: answer an open decision.</p>
+</div>
+</div>
+<template id="ex-inbox-row-template"><li data-s="open"><a href="#ex-inbox" data-act="inbox.select"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind"></span> <span data-field="record"></span> <span data-field="anchor_id"></span> <span data-field="control"></span> <span data-field="decision"></span> <span data-field="created"></span></a></li></template>
+<div id="ex-inbox-detail-1" tabindex="-1" data-detail="I-101">
+<hex-decision ref="D-041" data-s="open">
+<p id="ex-inbox-q-1"><span class="glyph" data-s="open">Open</span> Merge the console branch into main?</p>
+<div role="group" aria-labelledby="ex-inbox-q-1">
+<button type="button" class="btn btn-p" data-act="decision.answer" data-option="merge"><kbd>1</kbd> Merge now <span class="rec">recommended</span></button>
+<button type="button" class="btn" data-act="decision.answer" data-option="wait"><kbd>2</kbd> Wait for review</button>
+</div>
+</hex-decision>
+<button type="button" class="btn btn-g" data-act="inbox.withdraw" data-key="I-101">Withdraw</button>
+<button type="button" class="btn btn-g" data-act="inbox.reassign" data-key="I-101">Reassign</button>
+</div>
+<div id="ex-inbox-detail-2" tabindex="-1" data-detail="I-102">
+<hex-decision ref="D-042" data-s="proceeded">
+<p id="ex-inbox-q-2"><span class="glyph" data-s="proceeded">Proceeded</span> Which store should hold the console state? The agent went on with: Plain files.</p>
+<div role="group" aria-labelledby="ex-inbox-q-2">
+<button type="button" class="btn btn-p" data-act="decision.confirm" data-option="files"><kbd>a</kbd> Accept Plain files</button>
+<button type="button" class="btn" data-act="decision.reverse" data-option="sqlite"><kbd>x</kbd> Reverse to SQLite</button>
+</div>
+</hex-decision>
+<button type="button" class="btn btn-g" data-act="inbox.withdraw" data-key="I-102">Withdraw</button>
+<button type="button" class="btn btn-g" data-act="inbox.reassign" data-key="I-102">Reassign</button>
+</div>
+<div id="ex-inbox-detail-3" tabindex="-1" data-detail="I-103">
+<hex-decision ref="D-043" data-s="answered">
+<p id="ex-inbox-q-3"><span class="glyph" data-s="answered">Answered</span> Which branch should receive the change?</p>
+<p data-field="answer">Answer: main</p>
+</hex-decision>
+</div>
+</hex-inbox>
+</div>
+<div class="panel" id="ex-inbox-empty-panel" data-path="records/example.md">
+<div class="panel-head"><h3>Empty inbox</h3></div>
+<hex-inbox id="ex-inbox-empty">
+<div class="tabs">
+<div role="tablist" aria-label="Empty inbox filter">
+<button type="button" role="tab" id="ex-inbox-empty-tab-open" aria-selected="true" aria-controls="ex-inbox-empty-panel-open" data-act="tab">Open <span class="badge">0</span></button>
+<button type="button" role="tab" id="ex-inbox-empty-tab-answered" aria-selected="false" aria-controls="ex-inbox-empty-panel-answered" tabindex="-1" data-act="tab">Answered <span class="badge">0</span></button>
+</div>
+<div role="tabpanel" id="ex-inbox-empty-panel-open" aria-labelledby="ex-inbox-empty-tab-open" data-states="open proceeded">
+<ul aria-label="Open decisions"></ul>
+<p data-empty>Nothing needs you. Next step: ask the agent to continue the plan.</p>
+</div>
+<div role="tabpanel" id="ex-inbox-empty-panel-answered" aria-labelledby="ex-inbox-empty-tab-answered" data-states="answered expired">
+<ul aria-label="Answered decisions"></ul>
+<p data-empty>Nothing is answered yet. Next step: answer an open decision.</p>
+</div>
+</div>
+<template id="ex-inbox-empty-row-template"><li data-s="open"><a href="#ex-inbox-empty" data-act="inbox.select"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind"></span> <span data-field="record"></span> <span data-field="anchor_id"></span> <span data-field="control"></span> <span data-field="decision"></span> <span data-field="created"></span></a></li></template>
+</hex-inbox>
+</div>
+</section>

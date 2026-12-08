@@ -1,0 +1,11 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "reset",
+    "--merge",
+    "HEAD"
+  ],
+  "ok": false,
+  "refused": "git reset option --merge is not allowed",
+  "exit": 2
+}

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": "done",
+  "to": "planning",
+  "changed": false,
+  "legal": [],
+  "error": "illegal move done -> planning; legal from done: none (terminal)"
+}

@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: adversary must be a skill name, a list of skill names, or 'none'. Fix: write one of those; the per-tier default stands.

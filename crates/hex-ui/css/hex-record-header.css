@@ -1,0 +1,146 @@
+@layer hex {
+  /* hex-record-header: title, pills, breadcrumb and readouts. */
+  hex-record-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-4) var(--sp-6);
+    align-items: end;
+    padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  }
+
+  hex-record-header > nav {
+    grid-column: 1 / -1;
+  }
+
+  hex-record-header > nav ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  hex-record-header > nav li + li::before {
+    content: "/";
+    margin-right: var(--sp-2);
+    color: var(--ink-3);
+  }
+
+  hex-record-header > nav [aria-current] {
+    color: var(--ink);
+  }
+
+  hex-record-header > :is(h1, h2, h3, h4) {
+    grid-column: 1;
+    margin: 0;
+    font: 600 var(--fs-6) / 1.05 var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  hex-record-header > p {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 0;
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+  }
+
+  hex-record-header > dl {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    display: grid;
+    margin: 0;
+    border: 1px solid var(--line);
+    /* No wrapper per readout: column flow over two rows puts each dt above its dd. */
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    grid-auto-columns: minmax(86px, 1fr);
+    /* An auto track takes the dl's max-content, which a long readout makes wider than the header and leaves the title no width. */
+    max-width: 48rem;
+  }
+
+  hex-record-header dt {
+    padding: 8px 12px 0;
+    font: var(--fs-1) / 1.2 var(--font-sans);
+    color: var(--ink-2);
+    border-left: 1px solid var(--line);
+  }
+
+  hex-record-header dd {
+    margin: 0;
+    padding: 4px 12px 8px;
+    font: 600 var(--fs-4) / 1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    border-left: 1px solid var(--line);
+  }
+
+  hex-record-header dt:first-of-type,
+  hex-record-header dt:first-of-type + dd {
+    border-left: 0;
+  }
+
+  hex-record-header dd a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    font: var(--fs-2) / 1 var(--font-mono);
+  }
+
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    padding: 0 var(--sp-5) var(--sp-3);
+  }
+
+  .strip .chip {
+    display: inline-block;
+    padding-block: 6px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .strip :is(.banner, .note) {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .strip summary {
+    padding-block: var(--sp-1);
+  }
+
+  .strip .banner {
+    padding: var(--sp-2) var(--sp-3);
+    background: var(--panel-2);
+    border-left: 4px solid var(--brass);
+  }
+
+  @media (max-width: 980px) {
+    hex-record-header {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    hex-record-header > dl {
+      grid-column: 1;
+      grid-row: auto;
+      overflow-x: auto;
+    }
+  }
+
+  @media (forced-colors: active) {
+    hex-record-header > dl,
+    hex-record-header dt,
+    hex-record-header dd {
+      border-color: CanvasText;
+    }
+  }
+}

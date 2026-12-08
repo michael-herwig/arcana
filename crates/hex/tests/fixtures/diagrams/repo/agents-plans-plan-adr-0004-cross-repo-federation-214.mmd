@@ -1,0 +1,21 @@
+graph TD
+  subgraph W1["Wave 1 — FM6 guard (independently shippable)"]
+    A[P3-W1 · memory.md halt + refusals]
+  end
+  subgraph W2["Wave 2 — substrate"]
+    B[P3-W2 · Federation grammar + one-hex.md]
+  end
+  subgraph W3["Wave 3 — change-model spine"]
+    C[P3-W3a · protocol.md + DESIGN round]
+  end
+  subgraph W4["Wave 4 — federation consumers (parallel)"]
+    D[P3-W3b · plan template]
+    E[P3-W3c · hex-plan]
+    F[P3-W3d · hex-execute]
+    G[P3-W3e · hex-review]
+  end
+  A --> B --> C
+  C --> D
+  C --> E
+  C --> F
+  C --> G

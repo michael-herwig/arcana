@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo is not inside a git repository
+Fix: run <HEX> inside the repository

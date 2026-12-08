@@ -1,0 +1,45 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "pointer"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "halt": {
+    "id": "dirty-hex",
+    "error": "Error: the working tree is not clean, and the dirty paths are hex's own status writes,\n       left uncommitted by /hex-execute or /hex-review: `.agents/memory/hex.md`, `.agents/plans/plan_x.md`.",
+    "fix": "Fix:   <HEX> plan commit .agents/plans/plan_x.md\n       # then re-run"
+  }
+}

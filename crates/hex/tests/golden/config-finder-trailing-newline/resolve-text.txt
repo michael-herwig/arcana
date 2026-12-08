@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: finder.high must be an argument string of letters, digits, space and - _ . = (at most 200 characters). Fix: write one; no finder is used.

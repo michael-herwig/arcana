@@ -1,0 +1,5 @@
+config check: 4 error(s), 0 warning(s)
+  error .agents/memory/hex.md:14 [config-value] Error: unknown phase 'Nope' in perspectives.always[1].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.
+  error .agents/memory/hex.md:16 [config-value] Error: unknown phase 3 in perspectives.always[2].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.
+  error .agents/memory/hex.md:18 [config-value] Error: unknown phase ['a'] in perspectives.always[3].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.
+  error .agents/memory/hex.md:23 [config-value] Error: unknown phase 'Stage 1' in perspectives.always[5].phase. Fix: name a `## Phase N:` identifier of a shipped tier file; this rule was ignored.

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "finalize recompose rebase",
+  "branch": "feat",
+  "halt": {
+    "id": "not-armed",
+    "error": "Error: no armed backup ref `backup/feat-pre-finalize` exists: refusing to rewrite history before\n       the recovery anchor is armed.",
+    "fix": "Fix:   <HEX> finalize arm   # then re-run the recompose step"
+  }
+}

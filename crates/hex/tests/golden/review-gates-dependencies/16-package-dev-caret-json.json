@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "dependency-loosened",
+      "class": "dependency",
+      "severity": "warn",
+      "file": "package.json",
+      "line": 8,
+      "summary": "jest was an exact pin (29.7.0) and is now ^29.7.0.",
+      "evidence": "@@ -5,6 +5,6 @@\n     \"react\": \"^18.0.0\"\n   },\n   \"devDependencies\": {\n-    \"jest\": \"29.7.0\"\n+    \"jest\": \"^29.7.0\"\n   }\n }",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "\"jest\": \"^29.7.0\"",
+      "fingerprint": "c6103fc0dc3bdf97"
+    }
+  ],
+  "counts": {
+    "dependency-loosened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/10c57a0eaf5e-2eecc7b71769"
+}

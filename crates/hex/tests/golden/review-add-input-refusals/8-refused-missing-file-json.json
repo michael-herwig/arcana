@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review add",
+  "error": "cannot read findings from nope.json: [Errno 2] No such file or directory: 'nope.json'",
+  "fix": "pass a JSON array in a file, or - for stdin"
+}

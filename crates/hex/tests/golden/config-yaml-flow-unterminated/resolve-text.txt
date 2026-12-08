@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block unparseable (written v?, reader v6)
+  warning: [config-yaml] Error: the config block is not parseable (line 10: unterminated flow list). Fix: use only the shipped vocabulary's YAML subset; the whole block was skipped.
+  note: hex.md config block skipped (unparseable at line 10: unterminated flow list); shipped defaults apply.

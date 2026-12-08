@@ -1,0 +1,4 @@
+ee24f95cb6652299 [deferred/warn] src/a.py:4 — "y is computed twice"
+3022920b3d6000a3 [dropped/high] src/a.py:9 — "gamma has no test"
+1886a493457e847c [open/warn] src/a.py:5 — "name the result"
+3 finding(s) in <FIXTURE>/repo/.git/hex/review/ledger/k.json

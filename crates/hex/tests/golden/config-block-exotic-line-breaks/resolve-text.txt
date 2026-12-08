@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  adversary = "z" (block, line 12)
+  limits.loop-rounds = 1 (block, line 8)
+  models.deep = "y" (block, line 11)
+  models.light = "x" (block, line 10)

@@ -1,0 +1,122 @@
+<section id="g-hex-dag" aria-labelledby="g-hex-dag-h">
+<h2 id="g-hex-dag-h">hex-dag</h2>
+<p>The server lays the graph out. Nodes are links in an ordered list in topological order, each with an integer column and row; the edge layer is an SVG in the same grid units. Without script the list reads as it stands. Focus a node and press j or k to move, Enter to open it.</p>
+<div class="panel" id="ex-dag-plan" data-path="records/example.md">
+<div class="panel-head"><h3>Plan graph</h3></div>
+<hex-dag id="ex-dag" plan="records/example.md" focus="P3">
+<ol aria-label="Pipelines in topological order">
+<li><a href="#ex-step-p1" data-id="P1" data-col="0" data-row="0" data-s="merged" data-critical><span class="id">P1</span> <span class="nh">Socket and morph</span><span class="sr-only">, </span> <span class="glyph" data-s="merged"></span> <span class="tag">critical path</span></a></li>
+<li><a href="#ex-step-p2" data-id="P2" data-col="0" data-row="1" data-s="merged"><span class="id">P2</span> <span class="nh">Contract wave</span><span class="sr-only">, </span> <span class="glyph" data-s="merged"></span> <span class="tag" hidden>critical path</span></a></li>
+<li><a href="#ex-step-p3" data-id="P3" data-col="1" data-row="0" data-s="active" data-critical aria-current="true"><span class="id">P3</span> <span class="nh">Shell and status</span><span class="sr-only">, </span> <span class="glyph" data-s="active"></span> <span class="tag">critical path</span></a></li>
+<li><a href="#ex-step-p4" data-id="P4" data-col="1" data-row="1" data-s="failed"><span class="id">P4</span> <span class="nh">Palette</span><span class="sr-only">, </span> <span class="glyph" data-s="failed"></span> <span class="tag" hidden>critical path</span></a></li>
+<li><a href="#ex-step-p5" data-id="P5" data-col="1" data-row="2" data-s="parked"><span class="id">P5</span> <span class="nh">Inbox</span><span class="sr-only">, </span> <span class="glyph" data-s="parked"></span> <span class="tag" hidden>critical path</span></a></li>
+<li><a href="#ex-step-p6" data-id="P6" data-col="2" data-row="0" data-s="pending" data-critical><span class="id">P6</span> <span class="nh">Comments</span><span class="sr-only">, </span> <span class="glyph" data-s="pending"></span> <span class="tag">critical path</span></a></li>
+<li><a href="#ex-step-p7" data-id="P7" data-col="2" data-row="1" data-s="pending"><span class="id">P7</span> <span class="nh">Parts</span><span class="sr-only">, </span> <span class="glyph" data-s="pending"></span> <span class="tag" hidden>critical path</span></a></li>
+<li><a href="#ex-step-p8" data-id="P8" data-col="3" data-row="0" data-s="pending" data-critical><span class="id">P8</span> <span class="nh">Integration</span><span class="sr-only">, </span> <span class="glyph" data-s="pending"></span> <span class="tag">critical path</span></a></li>
+</ol>
+<svg aria-hidden="true" focusable="false" viewBox="0 0 4 3" preserveAspectRatio="none">
+<path data-from="P1" data-to="P3" data-s="feed" data-critical d="M0.5 0.5H1.5" fill="none"/>
+<path data-from="P2" data-to="P4" data-s="done" d="M0.5 1.5H1.5" fill="none"/>
+<path data-from="P2" data-to="P5" data-s="wait" d="M0.5 1.5L1.5 2.5" fill="none"/>
+<path data-from="P3" data-to="P6" data-s="wait" data-critical d="M1.5 0.5H2.5" fill="none"/>
+<path data-from="P4" data-to="P7" data-s="block" d="M1.5 1.5H2.5" fill="none"/>
+<path data-from="P6" data-to="P8" data-s="wait" data-critical d="M2.5 0.5H3.5" fill="none"/>
+<path data-from="P7" data-to="P8" data-s="wait" d="M2.5 1.5L3.5 0.5" fill="none"/>
+</svg>
+<ul aria-label="Legend">
+<li><span class="glyph" data-s="merged">Merged</span></li>
+<li><span class="glyph" data-s="active">Active</span></li>
+<li><span class="glyph" data-s="failed">Failed</span></li>
+<li><span class="glyph" data-s="pending">Pending</span></li>
+<li><span class="glyph" data-s="parked">Parked</span></li>
+<li><svg aria-hidden="true" focusable="false" viewBox="0 0 28 10"><path data-s="done" d="M0 5H28" fill="none"/></svg>Done</li>
+<li><svg aria-hidden="true" focusable="false" viewBox="0 0 28 10"><path data-s="feed" d="M0 5H28" fill="none"/></svg>Feeds</li>
+<li><svg aria-hidden="true" focusable="false" viewBox="0 0 28 10"><path data-s="wait" d="M0 5H28" fill="none"/></svg>Waits</li>
+<li><svg aria-hidden="true" focusable="false" viewBox="0 0 28 10"><path data-s="block" d="M0 5H28" fill="none"/></svg>Blocked</li>
+<li><svg aria-hidden="true" focusable="false" viewBox="0 0 28 10"><path data-s="done" data-critical d="M0 5H28" fill="none"/></svg>Critical path</li>
+</ul>
+</hex-dag>
+</div>
+</section>
+<section id="g-hex-step" aria-labelledby="g-hex-step-h">
+<h2 id="g-hex-step-h">hex-step</h2>
+<p>A step card shows its id, title, state, agent, current tool, elapsed time and the contracts it covers. The elapsed time is static.</p>
+<div class="panel" id="ex-step-cards" data-path="records/example.md">
+<div class="panel-head"><h3>Step cards</h3></div>
+<hex-step id="ex-step-p1" ref="P1" data-s="merged">
+<h4><span class="id">P1</span> Socket and morph</h4>
+<hex-pill state="done" data-s="merged"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+<div><dt>Elapsed</dt><dd data-field="elapsed"><time datetime="PT41M7S">00:41:07</time></dd></div>
+<div><dt>Covers</dt><dd><a href="#g-runtime">Runtime</a></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p2" ref="P2" data-s="merged">
+<h4><span class="id">P2</span> Contract wave</h4>
+<hex-pill state="done" data-s="merged"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p3" ref="P3" data-s="active">
+<h4><span class="id">P3</span> Shell and status</h4>
+<hex-pill state="active" data-s="active"></hex-pill>
+<dl>
+<div data-row="agent"><dt>Agent</dt><dd data-field="agent">builder-2</dd></div>
+<div data-row="tool"><dt>Tool</dt><dd data-field="tool">Edit crates/hex-ui/web/elements/hex-shell.ts</dd></div>
+<div><dt>Elapsed</dt><dd data-field="elapsed"><time datetime="PT14M32S">00:14:32</time></dd></div>
+<div><dt>Covers</dt><dd><a href="#g-hex-shell">hex-shell</a>, <a href="#g-hex-status">hex-status</a></dd></div>
+</dl>
+<ul class="tasklist">
+<li><input type="checkbox" id="ex-step-p3-c1" checked disabled> <label for="ex-step-p3-c1">Write the spec</label></li>
+<li><input type="checkbox" id="ex-step-p3-c2" disabled> <label for="ex-step-p3-c2">Implement the shell</label></li>
+</ul>
+</hex-step>
+<hex-step id="ex-step-p4" ref="P4" data-s="failed">
+<h4><span class="id">P4</span> Palette</h4>
+<hex-pill state="failed" data-s="failed"></hex-pill>
+<dl>
+<div data-row="agent"><dt>Agent</dt><dd data-field="agent">builder-3</dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+<div><dt>Elapsed</dt><dd data-field="elapsed"><time datetime="PT8M50S">00:08:50</time></dd></div>
+<div><dt>Covers</dt><dd><a href="#g-hex-palette">hex-palette</a></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p5" ref="P5" data-s="parked">
+<h4><span class="id">P5</span> Inbox</h4>
+<hex-pill state="parked" data-s="parked"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p6" ref="P6" data-s="pending">
+<h4><span class="id">P6</span> Comments</h4>
+<hex-pill state="pending" data-s="pending"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+<div><dt>Covers</dt><dd><a href="#g-hex-thread">hex-thread</a></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p7" ref="P7" data-s="pending">
+<h4><span class="id">P7</span> Parts</h4>
+<hex-pill state="pending" data-s="pending"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+</dl>
+</hex-step>
+<hex-step id="ex-step-p8" ref="P8" data-s="pending">
+<h4><span class="id">P8</span> Integration</h4>
+<hex-pill state="pending" data-s="pending"></hex-pill>
+<dl>
+<div data-row="agent" hidden><dt>Agent</dt><dd data-field="agent"></dd></div>
+<div data-row="tool" hidden><dt>Tool</dt><dd data-field="tool"></dd></div>
+</dl>
+</hex-step>
+</div>
+</section>

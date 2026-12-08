@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree commit",
+  "sha": "8a06bdb9292d732f1fa54b30517b43281851cdaa",
+  "branch": "hex/p--p2",
+  "pipeline": "P2",
+  "files": [
+    "docs/a.md"
+  ],
+  "step": null
+}

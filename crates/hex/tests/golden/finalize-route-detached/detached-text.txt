@@ -1,0 +1,2 @@
+Error: HEAD is detached: there is no branch to route.
+Fix:   git switch <branch>, then re-run.

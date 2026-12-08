@@ -1,0 +1,426 @@
+<section id="g-hex-diagram" aria-labelledby="g-hex-diagram-h">
+<h2 id="g-hex-diagram-h">hex-diagram</h2>
+<p>A diagram is a figure around a Mermaid source. The server writes the caption, the takeaway, the legend, the hidden toolbar, an empty stage, the highlighted source and a text alternative with one row per node; script in the console draws the image. This gallery starts no engine, so every block below reads as the server wrote it, except the blocks of the last group, which show what the page leaves after a failed or deferred draw.</p>
+<h3>Server markup of the seven examples</h3>
+<div class="panel" id="ex-dg-flowchart-panel">
+<div class="panel-head"><h3>Flowchart with human and agent accents and a dotted edge</h3></div>
+<hex-diagram id="ex-dg-flowchart"><figure><figcaption id="ex-dg-flowchart-cap">Answer path</figcaption><p id="ex-dg-flowchart-desc">The owner&#39;s answer reaches the agent through the gate.</p><ul class="legend"><li>brass outline: human</li><li>cyan outline: agent</li><li>dotted line: wait or return</li></ul><div class="tools" role="group" aria-label="Controls for Answer path" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Answer path, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-flowchart-cap" aria-describedby="ex-dg-flowchart-desc" data-nodes="3" data-edges="3" data-draw="auto"></div></div><pre class="src" hidden>
+flowchart LR
+
+
+  subgraph console[&quot;Console&quot;]
+    Q[&quot;Decision card&quot;]:::human
+  end
+  Q --&gt;|answer| G{&quot;Signed?&quot;}
+  G --&gt;|yes| A[&quot;Agent resumes&quot;]:::agent
+  G -.-&gt;|no| Q
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-flowchart-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">9 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-flowchart-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-flowchart-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-flowchart-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 9 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-flowchart-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-flowchart-src-l2">  <span class="t-keyword">accTitle</span>: Answer path
+</span><span class="l" id="ex-dg-flowchart-src-l3">  <span class="t-keyword">accDescr</span>: The owner&#39;s answer reaches the agent through the gate.
+</span><span class="l" id="ex-dg-flowchart-src-l4">  <span class="t-keyword">subgraph</span> <span class="t-variable">console</span><span class="t-string">[&quot;Console&quot;]</span>
+</span><span class="l" id="ex-dg-flowchart-src-l5">    <span class="t-variable">Q</span><span class="t-string">[&quot;Decision card&quot;]</span><span class="t-type">:::human</span>
+</span><span class="l" id="ex-dg-flowchart-src-l6">  <span class="t-keyword">end</span>
+</span><span class="l" id="ex-dg-flowchart-src-l7">  <span class="t-variable">Q</span> <span class="t-punct">--&gt;</span><span class="t-string">|answer|</span> <span class="t-variable">G</span><span class="t-string">{&quot;Signed?&quot;}</span>
+</span><span class="l" id="ex-dg-flowchart-src-l8">  <span class="t-variable">G</span> <span class="t-punct">--&gt;</span><span class="t-string">|yes|</span> <span class="t-variable">A</span><span class="t-string">[&quot;Agent resumes&quot;]</span><span class="t-type">:::agent</span>
+</span><span class="l" id="ex-dg-flowchart-src-l9">  <span class="t-variable">G</span> <span class="t-punct">-.-&gt;</span><span class="t-string">|no|</span> <span class="t-variable">Q</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li>Console<ul><li id="ex-dg-flowchart--q" data-n="1" data-c="n-Q">Step 1: Decision card <span class="chip">human</span> <a class="cm" href="#ex-dg-flowchart--q" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Decision card" aria-label="Comment on node &quot;Decision card&quot; in diagram &quot;Answer path&quot;">Comment</a><ul><li>If answer, go to step 2</li></ul></li></ul></li><li id="ex-dg-flowchart--g" data-n="2" data-c="n-G">Step 2, question: Signed? <a class="cm" href="#ex-dg-flowchart--g" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Signed?" aria-label="Comment on node &quot;Signed?&quot; in diagram &quot;Answer path&quot;">Comment</a><ul><li>If yes, go to step 3</li><li>If no, return to step 1</li></ul></li><li id="ex-dg-flowchart--a" data-n="3" data-c="n-A">Step 3: Agent resumes <span class="chip">agent</span> <a class="cm" href="#ex-dg-flowchart--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Agent resumes" aria-label="Comment on node &quot;Agent resumes&quot; in diagram &quot;Answer path&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-activity-panel">
+<div class="panel-head"><h3>Activity pattern: fork, join and a decision</h3></div>
+<hex-diagram id="ex-dg-activity"><figure><figcaption id="ex-dg-activity-cap">Release activity</figcaption><p id="ex-dg-activity-desc">Build and test run in parallel; release waits for both.</p><div class="tools" role="group" aria-label="Controls for Release activity" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Release activity, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-activity-cap" aria-describedby="ex-dg-activity-desc" data-nodes="8" data-edges="8" data-draw="auto"></div></div><pre class="src" hidden>
+flowchart TD
+
+
+  S([&quot;Start&quot;]) --&gt; fork1[&quot;fork&quot;]
+  fork1 --&gt; B[&quot;Build&quot;]
+  fork1 --&gt; T[&quot;Test&quot;]
+  B --&gt; join1[&quot;join&quot;]
+  T --&gt; join1
+  join1 --&gt; R{&quot;All green?&quot;}
+  R --&gt;|yes| P[&quot;Publish&quot;]
+  R --&gt;|no| X([&quot;Stop&quot;])
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-activity-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">11 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-activity-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-activity-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-activity-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 11 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-activity-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">TD</span>
+</span><span class="l" id="ex-dg-activity-src-l2">  <span class="t-keyword">accTitle</span>: Release activity
+</span><span class="l" id="ex-dg-activity-src-l3">  <span class="t-keyword">accDescr</span>: Build and test run in parallel; release waits for both.
+</span><span class="l" id="ex-dg-activity-src-l4">  <span class="t-variable">S</span><span class="t-string">([&quot;Start&quot;])</span> <span class="t-punct">--&gt;</span> <span class="t-variable">fork1</span><span class="t-string">[&quot;fork&quot;]</span>
+</span><span class="l" id="ex-dg-activity-src-l5">  <span class="t-variable">fork1</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Build&quot;]</span>
+</span><span class="l" id="ex-dg-activity-src-l6">  <span class="t-variable">fork1</span> <span class="t-punct">--&gt;</span> <span class="t-variable">T</span><span class="t-string">[&quot;Test&quot;]</span>
+</span><span class="l" id="ex-dg-activity-src-l7">  <span class="t-variable">B</span> <span class="t-punct">--&gt;</span> <span class="t-variable">join1</span><span class="t-string">[&quot;join&quot;]</span>
+</span><span class="l" id="ex-dg-activity-src-l8">  <span class="t-variable">T</span> <span class="t-punct">--&gt;</span> <span class="t-variable">join1</span>
+</span><span class="l" id="ex-dg-activity-src-l9">  <span class="t-variable">join1</span> <span class="t-punct">--&gt;</span> <span class="t-variable">R</span><span class="t-string">{&quot;All green?&quot;}</span>
+</span><span class="l" id="ex-dg-activity-src-l10">  <span class="t-variable">R</span> <span class="t-punct">--&gt;</span><span class="t-string">|yes|</span> <span class="t-variable">P</span><span class="t-string">[&quot;Publish&quot;]</span>
+</span><span class="l" id="ex-dg-activity-src-l11">  <span class="t-variable">R</span> <span class="t-punct">--&gt;</span><span class="t-string">|no|</span> <span class="t-variable">X</span><span class="t-string">([&quot;Stop&quot;])</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-activity--s" data-n="1" data-c="n-S">Step 1: Start <a class="cm" href="#ex-dg-activity--s" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Start" aria-label="Comment on node &quot;Start&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-activity--fork1" data-n="2" data-c="n-fork1">Step 2: fork <a class="cm" href="#ex-dg-activity--fork1" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="fork" aria-label="Comment on node &quot;fork&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>Then go to step 3</li><li>Or go to step 4</li></ul></li><li id="ex-dg-activity--b" data-n="3" data-c="n-B">Step 3: Build <a class="cm" href="#ex-dg-activity--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Build" aria-label="Comment on node &quot;Build&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>Then go to step 5</li></ul></li><li id="ex-dg-activity--t" data-n="4" data-c="n-T">Step 4: Test <a class="cm" href="#ex-dg-activity--t" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Test" aria-label="Comment on node &quot;Test&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>Then go to step 5</li></ul></li><li id="ex-dg-activity--join1" data-n="5" data-c="n-join1">Step 5: join <a class="cm" href="#ex-dg-activity--join1" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="join" aria-label="Comment on node &quot;join&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>Then go to step 6</li></ul></li><li id="ex-dg-activity--r" data-n="6" data-c="n-R">Step 6, question: All green? <a class="cm" href="#ex-dg-activity--r" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="All green?" aria-label="Comment on node &quot;All green?&quot; in diagram &quot;Release activity&quot;">Comment</a><ul><li>If yes, go to step 7</li><li>If no, go to step 8</li></ul></li><li id="ex-dg-activity--p" data-n="7" data-c="n-P">Step 7: Publish <a class="cm" href="#ex-dg-activity--p" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Publish" aria-label="Comment on node &quot;Publish&quot; in diagram &quot;Release activity&quot;">Comment</a></li><li id="ex-dg-activity--x" data-n="8" data-c="n-X">Step 8: Stop <a class="cm" href="#ex-dg-activity--x" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Stop" aria-label="Comment on node &quot;Stop&quot; in diagram &quot;Release activity&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-c4-panel">
+<div class="panel-head"><h3>C4-style pattern: people, systems and containers</h3></div>
+<hex-diagram id="ex-dg-c4"><figure><figcaption id="ex-dg-c4-cap">Console containers</figcaption><p id="ex-dg-c4-desc">The agent talks MCP to hex mcp, which serves the page.</p><ul class="legend"><li>brass outline: human</li><li>cyan outline: agent</li></ul><div class="tools" role="group" aria-label="Controls for Console containers" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Console containers, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-c4-cap" aria-describedby="ex-dg-c4-desc" data-nodes="4" data-edges="3" data-draw="auto"></div></div><pre class="src" hidden>
+flowchart TB
+
+
+  dev[&quot;Developer [Person]&quot;]:::human
+  agent[&quot;Coding agent [Software System]&quot;]:::agent
+  subgraph hex[&quot;hex (single binary)&quot;]
+    mcp[&quot;hex mcp [Container: Rust]&quot;]
+    web[&quot;Console page [Container: HTML, SVG]&quot;]
+  end
+  agent --&gt;|&quot;MCP over stdio&quot;| mcp
+  mcp --&gt;|&quot;HTTP and WebSocket&quot;| web
+  dev --&gt;|&quot;reads, answers&quot;| web
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-c4-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">12 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-c4-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-c4-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-c4-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 12 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-c4-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">TB</span>
+</span><span class="l" id="ex-dg-c4-src-l2">  <span class="t-keyword">accTitle</span>: Console containers
+</span><span class="l" id="ex-dg-c4-src-l3">  <span class="t-keyword">accDescr</span>: The agent talks MCP to hex mcp, which serves the page.
+</span><span class="l" id="ex-dg-c4-src-l4">  <span class="t-variable">dev</span><span class="t-string">[&quot;Developer [Person]&quot;]</span><span class="t-type">:::human</span>
+</span><span class="l" id="ex-dg-c4-src-l5">  <span class="t-variable">agent</span><span class="t-string">[&quot;Coding agent [Software System]&quot;]</span><span class="t-type">:::agent</span>
+</span><span class="l" id="ex-dg-c4-src-l6">  <span class="t-keyword">subgraph</span> <span class="t-variable">hex</span><span class="t-string">[&quot;hex (single binary)&quot;]</span>
+</span><span class="l" id="ex-dg-c4-src-l7">    <span class="t-variable">mcp</span><span class="t-string">[&quot;hex mcp [Container: Rust]&quot;]</span>
+</span><span class="l" id="ex-dg-c4-src-l8">    <span class="t-variable">web</span><span class="t-string">[&quot;Console page [Container: HTML, SVG]&quot;]</span>
+</span><span class="l" id="ex-dg-c4-src-l9">  <span class="t-keyword">end</span>
+</span><span class="l" id="ex-dg-c4-src-l10">  <span class="t-variable">agent</span> <span class="t-punct">--&gt;</span><span class="t-string">|&quot;MCP over stdio&quot;|</span> <span class="t-variable">mcp</span>
+</span><span class="l" id="ex-dg-c4-src-l11">  <span class="t-variable">mcp</span> <span class="t-punct">--&gt;</span><span class="t-string">|&quot;HTTP and WebSocket&quot;|</span> <span class="t-variable">web</span>
+</span><span class="l" id="ex-dg-c4-src-l12">  <span class="t-variable">dev</span> <span class="t-punct">--&gt;</span><span class="t-string">|&quot;reads, answers&quot;|</span> <span class="t-variable">web</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-c4--dev" data-n="1" data-c="n-dev">Step 1: Developer [Person] <span class="chip">human</span> <a class="cm" href="#ex-dg-c4--dev" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Developer [Person]" aria-label="Comment on node &quot;Developer [Person]&quot; in diagram &quot;Console containers&quot;">Comment</a><ul><li>If reads, answers, go to step 4</li></ul></li><li id="ex-dg-c4--agent" data-n="2" data-c="n-agent">Step 2: Coding agent [Software System] <span class="chip">agent</span> <a class="cm" href="#ex-dg-c4--agent" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Coding agent [Software System]" aria-label="Comment on node &quot;Coding agent [Software System]&quot; in diagram &quot;Console containers&quot;">Comment</a><ul><li>If MCP over stdio, go to step 3</li></ul></li><li>hex (single binary)<ul><li id="ex-dg-c4--mcp" data-n="3" data-c="n-mcp">Step 3: hex mcp [Container: Rust] <a class="cm" href="#ex-dg-c4--mcp" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="hex mcp [Container: Rust]" aria-label="Comment on node &quot;hex mcp [Container: Rust]&quot; in diagram &quot;Console containers&quot;">Comment</a><ul><li>If HTTP and WebSocket, go to step 4</li></ul></li><li id="ex-dg-c4--web" data-n="4" data-c="n-web">Step 4: Console page [Container: HTML, SVG] <a class="cm" href="#ex-dg-c4--web" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console page [Container: HTML, SVG]" aria-label="Comment on node &quot;Console page [Container: HTML, SVG]&quot; in diagram &quot;Console containers&quot;">Comment</a></li></ul></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-sequence-panel">
+<div class="panel-head"><h3>Sequence diagram</h3></div>
+<hex-diagram id="ex-dg-sequence"><figure><figcaption id="ex-dg-sequence-cap">Pairing</figcaption><p id="ex-dg-sequence-desc">The browser pairs once, then every call carries the cookie.</p><div class="tools" role="group" aria-label="Controls for Pairing" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Pairing, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-sequence-cap" aria-describedby="ex-dg-sequence-desc" data-nodes="2" data-edges="5" data-draw="auto"></div></div><pre class="src" hidden>
+sequenceDiagram
+
+
+  autonumber
+  participant B as Browser
+  participant G as Gate
+  B-&gt;&gt;G: GET /pair?code
+  G--&gt;&gt;B: Set-Cookie
+  B-&gt;&gt;G: POST /answer
+  alt signature valid
+    G--&gt;&gt;B: 204
+  else invalid
+    G--&gt;&gt;B: 403
+  end
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-sequence-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">14 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-sequence-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-sequence-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-sequence-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 14 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-sequence-src-l1"><span class="t-keyword">sequenceDiagram</span>
+</span><span class="l" id="ex-dg-sequence-src-l2">  <span class="t-keyword">accTitle</span>: Pairing
+</span><span class="l" id="ex-dg-sequence-src-l3">  <span class="t-keyword">accDescr</span>: The browser pairs once, then every call carries the cookie.
+</span><span class="l" id="ex-dg-sequence-src-l4">  <span class="t-keyword">autonumber</span>
+</span><span class="l" id="ex-dg-sequence-src-l5">  <span class="t-keyword">participant</span> <span class="t-variable">B</span> <span class="t-variable">as</span> <span class="t-variable">Browser</span>
+</span><span class="l" id="ex-dg-sequence-src-l6">  <span class="t-keyword">participant</span> <span class="t-variable">G</span> <span class="t-variable">as</span> <span class="t-variable">Gate</span>
+</span><span class="l" id="ex-dg-sequence-src-l7">  <span class="t-variable">B</span><span class="t-punct">-&gt;&gt;</span><span class="t-variable">G</span>: GET /pair?code
+</span><span class="l" id="ex-dg-sequence-src-l8">  <span class="t-variable">G</span><span class="t-punct">--&gt;&gt;</span><span class="t-variable">B</span>: Set-Cookie
+</span><span class="l" id="ex-dg-sequence-src-l9">  <span class="t-variable">B</span><span class="t-punct">-&gt;&gt;</span><span class="t-variable">G</span>: POST /answer
+</span><span class="l" id="ex-dg-sequence-src-l10">  <span class="t-keyword">alt</span> <span class="t-variable">signature</span> <span class="t-variable">valid</span>
+</span><span class="l" id="ex-dg-sequence-src-l11">    <span class="t-variable">G</span><span class="t-punct">--&gt;&gt;</span><span class="t-variable">B</span>: 204
+</span><span class="l" id="ex-dg-sequence-src-l12">  <span class="t-keyword">else</span> <span class="t-variable">invalid</span>
+</span><span class="l" id="ex-dg-sequence-src-l13">    <span class="t-variable">G</span><span class="t-punct">--&gt;&gt;</span><span class="t-variable">B</span>: 403
+</span><span class="l" id="ex-dg-sequence-src-l14">  <span class="t-keyword">end</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul class="dg-parts"><li id="ex-dg-sequence--b" data-n="1" data-c="n-B">Participant: Browser <a class="cm" href="#ex-dg-sequence--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Pairing&quot;">Comment</a></li><li id="ex-dg-sequence--g" data-n="2" data-c="n-G">Participant: Gate <a class="cm" href="#ex-dg-sequence--g" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Gate" aria-label="Comment on node &quot;Gate&quot; in diagram &quot;Pairing&quot;">Comment</a></li></ul><ul class="dg-seq"><li>1. Browser to Gate: GET /pair?code</li><li>2. Gate to Browser: Set-Cookie</li><li>3. Browser to Gate: POST /answer</li><li class="dg-frame">Alternative: signature valid<ul><li>4. Gate to Browser: 204</li></ul></li><li class="dg-frame">Otherwise: invalid<ul><li>5. Gate to Browser: 403</li></ul></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-state-panel">
+<div class="panel-head"><h3>State diagram</h3></div>
+<hex-diagram id="ex-dg-state"><figure><figcaption id="ex-dg-state-cap">Plan step lifecycle</figcaption><p id="ex-dg-state-desc">A step waits, runs, and ends done or failed; a failed step can retry.</p><div class="tools" role="group" aria-label="Controls for Plan step lifecycle" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Plan step lifecycle, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-state-cap" aria-describedby="ex-dg-state-desc" data-nodes="6" data-edges="6" data-draw="auto"></div></div><pre class="src" hidden>
+stateDiagram-v2
+
+
+  [*] --&gt; pending
+  pending --&gt; active: claimed
+  active --&gt; done: tests pass
+  active --&gt; failed: tests fail
+  failed --&gt; active: retry
+  done --&gt; [*]
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-state-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">9 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-state-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-state-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-state-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 9 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-state-src-l1"><span class="t-keyword">stateDiagram-v2</span>
+</span><span class="l" id="ex-dg-state-src-l2">  <span class="t-keyword">accTitle</span>: Plan step lifecycle
+</span><span class="l" id="ex-dg-state-src-l3">  <span class="t-keyword">accDescr</span>: A step waits, runs, and ends done or failed; a failed step can retry.
+</span><span class="l" id="ex-dg-state-src-l4">  <span class="t-string">[*]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">pending</span>
+</span><span class="l" id="ex-dg-state-src-l5">  <span class="t-variable">pending</span> <span class="t-punct">--&gt;</span> <span class="t-variable">active</span>: claimed
+</span><span class="l" id="ex-dg-state-src-l6">  <span class="t-variable">active</span> <span class="t-punct">--&gt;</span> <span class="t-variable">done</span>: tests pass
+</span><span class="l" id="ex-dg-state-src-l7">  <span class="t-variable">active</span> <span class="t-punct">--&gt;</span> <span class="t-variable">failed</span>: tests fail
+</span><span class="l" id="ex-dg-state-src-l8">  <span class="t-variable">failed</span> <span class="t-punct">--&gt;</span> <span class="t-variable">active</span>: retry
+</span><span class="l" id="ex-dg-state-src-l9">  <span class="t-variable">done</span> <span class="t-punct">--&gt;</span> <span class="t-string">[*]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul class="dg-states"><li id="ex-dg-state--pending" data-n="2" data-c="n-pending">State: pending <a class="cm" href="#ex-dg-state--pending" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="pending" aria-label="Comment on node &quot;pending&quot; in diagram &quot;Plan step lifecycle&quot;">Comment</a></li><li id="ex-dg-state--active" data-n="3" data-c="n-active">State: active <a class="cm" href="#ex-dg-state--active" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="active" aria-label="Comment on node &quot;active&quot; in diagram &quot;Plan step lifecycle&quot;">Comment</a></li><li id="ex-dg-state--done" data-n="4" data-c="n-done">State: done <a class="cm" href="#ex-dg-state--done" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="done" aria-label="Comment on node &quot;done&quot; in diagram &quot;Plan step lifecycle&quot;">Comment</a></li><li id="ex-dg-state--failed" data-n="5" data-c="n-failed">State: failed <a class="cm" href="#ex-dg-state--failed" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="failed" aria-label="Comment on node &quot;failed&quot; in diagram &quot;Plan step lifecycle&quot;">Comment</a></li></ul><ul class="dg-moves"><li>Starts at pending</li><li>From pending on claimed to active</li><li>From active on tests pass to done</li><li>From active on tests fail to failed</li><li>From failed on retry to active</li><li>Ends after done</li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-class-panel">
+<div class="panel-head"><h3>Class diagram</h3></div>
+<hex-diagram id="ex-dg-class"><figure><figcaption id="ex-dg-class-cap">Record model</figcaption><p id="ex-dg-class-desc">A record holds blocks; a decision is one kind of block.</p><div class="tools" role="group" aria-label="Controls for Record model" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Record model, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-class-cap" aria-describedby="ex-dg-class-desc" data-nodes="3" data-edges="2" data-draw="auto"></div></div><pre class="src" hidden>
+classDiagram
+
+
+  class Record {
+    +path: String
+    +blocks() Vec~Block~
+  }
+  class Block {
+    &lt;&lt;interface&gt;&gt;
+    +id() String
+  }
+  class Decision {
+    +options: Vec~Option~
+  }
+  Record &quot;1&quot; *-- &quot;many&quot; Block
+  Block &lt;|.. Decision
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-class-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">16 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-class-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-class-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-class-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 16 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-class-src-l1"><span class="t-keyword">classDiagram</span>
+</span><span class="l" id="ex-dg-class-src-l2">  <span class="t-keyword">accTitle</span>: Record model
+</span><span class="l" id="ex-dg-class-src-l3">  <span class="t-keyword">accDescr</span>: A record holds blocks; a decision is one kind of block.
+</span><span class="l" id="ex-dg-class-src-l4">  <span class="t-keyword">class</span> <span class="t-variable">Record</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-class-src-l5">    +<span class="t-variable">path</span>: String
+</span><span class="l" id="ex-dg-class-src-l6">    +<span class="t-variable">blocks</span><span class="t-string">()</span> <span class="t-variable">Vec</span>~<span class="t-variable">Block</span>~
+</span><span class="l" id="ex-dg-class-src-l7">  }
+</span><span class="l" id="ex-dg-class-src-l8">  <span class="t-keyword">class</span> <span class="t-variable">Block</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-class-src-l9">    &lt;&lt;<span class="t-variable">interface</span>&gt;&gt;
+</span><span class="l" id="ex-dg-class-src-l10">    +<span class="t-variable">id</span><span class="t-string">()</span> <span class="t-variable">String</span>
+</span><span class="l" id="ex-dg-class-src-l11">  }
+</span><span class="l" id="ex-dg-class-src-l12">  <span class="t-keyword">class</span> <span class="t-variable">Decision</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-class-src-l13">    +<span class="t-variable">options</span>: Vec~Option~
+</span><span class="l" id="ex-dg-class-src-l14">  }
+</span><span class="l" id="ex-dg-class-src-l15">  <span class="t-variable">Record</span> <span class="t-string">&quot;1&quot;</span> <span class="t-punct">*--</span> <span class="t-string">&quot;many&quot;</span> <span class="t-variable">Block</span>
+</span><span class="l" id="ex-dg-class-src-l16">  <span class="t-variable">Block</span> <span class="t-punct">&lt;|..</span> <span class="t-variable">Decision</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul class="dg-classes"><li id="ex-dg-class--record" data-n="1" data-c="n-Record">Class Record <a class="cm" href="#ex-dg-class--record" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Record" aria-label="Comment on node &quot;Record&quot; in diagram &quot;Record model&quot;">Comment</a><ul><li>+path: String</li><li>+blocks() Vec~Block~</li></ul></li><li id="ex-dg-class--block" data-n="2" data-c="n-Block">Class Block <a class="cm" href="#ex-dg-class--block" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Block" aria-label="Comment on node &quot;Block&quot; in diagram &quot;Record model&quot;">Comment</a><ul><li>+id() String</li></ul></li><li id="ex-dg-class--decision" data-n="3" data-c="n-Decision">Class Decision <a class="cm" href="#ex-dg-class--decision" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Decision" aria-label="Comment on node &quot;Decision&quot; in diagram &quot;Record model&quot;">Comment</a><ul><li>+options: Vec~Option~</li></ul></li></ul><ul class="dg-moves"><li>Record has many Block</li><li>Decision implements Block</li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-er-panel">
+<div class="panel-head"><h3>Entity-relationship diagram</h3></div>
+<hex-diagram id="ex-dg-er"><figure><figcaption id="ex-dg-er-cap">Comment store</figcaption><p id="ex-dg-er-desc">A record has many threads; a thread has many comments.</p><div class="tools" role="group" aria-label="Controls for Comment store" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Comment store, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-er-cap" aria-describedby="ex-dg-er-desc" data-nodes="3" data-edges="2" data-draw="auto"></div></div><pre class="src" hidden>
+erDiagram
+
+
+  RECORD ||--o{ THREAD : has
+  THREAD ||--|{ COMMENT : holds
+  RECORD {
+    string path PK
+    int proj_version
+  }
+  THREAD {
+    string id PK
+    string record_path FK
+  }
+  COMMENT {
+    string id PK
+    string thread_id FK
+    string body
+  }
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-er-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">18 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-er-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-er-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-er-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 18 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-er-src-l1"><span class="t-keyword">erDiagram</span>
+</span><span class="l" id="ex-dg-er-src-l2">  <span class="t-keyword">accTitle</span>: Comment store
+</span><span class="l" id="ex-dg-er-src-l3">  <span class="t-keyword">accDescr</span>: A record has many threads; a thread has many comments.
+</span><span class="l" id="ex-dg-er-src-l4">  <span class="t-variable">RECORD</span> <span class="t-punct">||--o{</span> <span class="t-variable">THREAD</span> : has
+</span><span class="l" id="ex-dg-er-src-l5">  <span class="t-variable">THREAD</span> <span class="t-punct">||--|{</span> <span class="t-variable">COMMENT</span> : holds
+</span><span class="l" id="ex-dg-er-src-l6">  <span class="t-variable">RECORD</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-er-src-l7">    <span class="t-variable">string</span> <span class="t-variable">path</span> <span class="t-variable">PK</span>
+</span><span class="l" id="ex-dg-er-src-l8">    <span class="t-variable">int</span> <span class="t-variable">proj_version</span>
+</span><span class="l" id="ex-dg-er-src-l9">  }
+</span><span class="l" id="ex-dg-er-src-l10">  <span class="t-variable">THREAD</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-er-src-l11">    <span class="t-variable">string</span> <span class="t-variable">id</span> <span class="t-variable">PK</span>
+</span><span class="l" id="ex-dg-er-src-l12">    <span class="t-variable">string</span> <span class="t-variable">record_path</span> <span class="t-variable">FK</span>
+</span><span class="l" id="ex-dg-er-src-l13">  }
+</span><span class="l" id="ex-dg-er-src-l14">  <span class="t-variable">COMMENT</span> <span class="t-string">{</span>
+</span><span class="l" id="ex-dg-er-src-l15">    <span class="t-variable">string</span> <span class="t-variable">id</span> <span class="t-variable">PK</span>
+</span><span class="l" id="ex-dg-er-src-l16">    <span class="t-variable">string</span> <span class="t-variable">thread_id</span> <span class="t-variable">FK</span>
+</span><span class="l" id="ex-dg-er-src-l17">    <span class="t-variable">string</span> <span class="t-variable">body</span>
+</span><span class="l" id="ex-dg-er-src-l18">  }
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul class="dg-entities"><li id="ex-dg-er--record" data-n="1" data-c="n-RECORD">Entity RECORD <a class="cm" href="#ex-dg-er--record" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="RECORD" aria-label="Comment on node &quot;RECORD&quot; in diagram &quot;Comment store&quot;">Comment</a><ul><li>string path PK</li><li>int proj_version</li></ul></li><li id="ex-dg-er--thread" data-n="2" data-c="n-THREAD">Entity THREAD <a class="cm" href="#ex-dg-er--thread" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="THREAD" aria-label="Comment on node &quot;THREAD&quot; in diagram &quot;Comment store&quot;">Comment</a><ul><li>string id PK</li><li>string record_path FK</li></ul></li><li id="ex-dg-er--comment" data-n="3" data-c="n-COMMENT">Entity COMMENT <a class="cm" href="#ex-dg-er--comment" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="COMMENT" aria-label="Comment on node &quot;COMMENT&quot; in diagram &quot;Comment store&quot;">Comment</a><ul><li>string id PK</li><li>string thread_id FK</li><li>string body</li></ul></li></ul><ul class="dg-moves"><li>RECORD has zero or more THREAD</li><li>THREAD holds one or more COMMENT</li></ul></details></figure></hex-diagram>
+</div>
+<h3>A block that waits for a click</h3>
+<p>A diagram over its family's draw budget carries <code>data-draw="click"</code>; the console offers a Draw diagram button instead of drawing it on its own.</p>
+<div class="panel" id="ex-dg-click-panel">
+<div class="panel-head"><h3>Over the draw budget</h3></div>
+<hex-diagram id="ex-dg-click"><figure><div class="tools" role="group" aria-label="Diagram controls" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="diagram, scrollable"><div class="pic" aria-hidden="true" data-nodes="21" data-edges="20" data-draw="click"></div></div><pre class="src" hidden>
+stateDiagram-v2
+    %% weight 41
+    S0 --&gt; S1
+    S1 --&gt; S2
+    S2 --&gt; S3
+    S3 --&gt; S4
+    S4 --&gt; S5
+    S5 --&gt; S6
+    S6 --&gt; S7
+    S7 --&gt; S8
+    S8 --&gt; S9
+    S9 --&gt; S10
+    S10 --&gt; S11
+    S11 --&gt; S12
+    S12 --&gt; S13
+    S13 --&gt; S14
+    S14 --&gt; S15
+    S15 --&gt; S16
+    S16 --&gt; S17
+    S17 --&gt; S18
+    S18 --&gt; S19
+    S19 --&gt; S20
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-click-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">22 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-click-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-click-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-click-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 22 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-click-src-l1"><span class="t-keyword">stateDiagram-v2</span>
+</span><span class="l" id="ex-dg-click-src-l2">    <span class="t-comment">%% weight 41</span>
+</span><span class="l" id="ex-dg-click-src-l3">    <span class="t-variable">S0</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S1</span>
+</span><span class="l" id="ex-dg-click-src-l4">    <span class="t-variable">S1</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S2</span>
+</span><span class="l" id="ex-dg-click-src-l5">    <span class="t-variable">S2</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S3</span>
+</span><span class="l" id="ex-dg-click-src-l6">    <span class="t-variable">S3</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S4</span>
+</span><span class="l" id="ex-dg-click-src-l7">    <span class="t-variable">S4</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S5</span>
+</span><span class="l" id="ex-dg-click-src-l8">    <span class="t-variable">S5</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S6</span>
+</span><span class="l" id="ex-dg-click-src-l9">    <span class="t-variable">S6</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S7</span>
+</span><span class="l" id="ex-dg-click-src-l10">    <span class="t-variable">S7</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S8</span>
+</span><span class="l" id="ex-dg-click-src-l11">    <span class="t-variable">S8</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S9</span>
+</span><span class="l" id="ex-dg-click-src-l12">    <span class="t-variable">S9</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S10</span>
+</span><span class="l" id="ex-dg-click-src-l13">    <span class="t-variable">S10</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S11</span>
+</span><span class="l" id="ex-dg-click-src-l14">    <span class="t-variable">S11</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S12</span>
+</span><span class="l" id="ex-dg-click-src-l15">    <span class="t-variable">S12</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S13</span>
+</span><span class="l" id="ex-dg-click-src-l16">    <span class="t-variable">S13</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S14</span>
+</span><span class="l" id="ex-dg-click-src-l17">    <span class="t-variable">S14</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S15</span>
+</span><span class="l" id="ex-dg-click-src-l18">    <span class="t-variable">S15</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S16</span>
+</span><span class="l" id="ex-dg-click-src-l19">    <span class="t-variable">S16</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S17</span>
+</span><span class="l" id="ex-dg-click-src-l20">    <span class="t-variable">S17</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S18</span>
+</span><span class="l" id="ex-dg-click-src-l21">    <span class="t-variable">S18</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S19</span>
+</span><span class="l" id="ex-dg-click-src-l22">    <span class="t-variable">S19</span> <span class="t-punct">--&gt;</span> <span class="t-variable">S20</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul class="dg-states"><li id="ex-dg-click--s0" data-n="1" data-c="n-S0">State: S0 <a class="cm" href="#ex-dg-click--s0" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S0" aria-label="Comment on node &quot;S0&quot;">Comment</a></li><li id="ex-dg-click--s1" data-n="2" data-c="n-S1">State: S1 <a class="cm" href="#ex-dg-click--s1" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S1" aria-label="Comment on node &quot;S1&quot;">Comment</a></li><li id="ex-dg-click--s2" data-n="3" data-c="n-S2">State: S2 <a class="cm" href="#ex-dg-click--s2" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S2" aria-label="Comment on node &quot;S2&quot;">Comment</a></li><li id="ex-dg-click--s3" data-n="4" data-c="n-S3">State: S3 <a class="cm" href="#ex-dg-click--s3" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S3" aria-label="Comment on node &quot;S3&quot;">Comment</a></li><li id="ex-dg-click--s4" data-n="5" data-c="n-S4">State: S4 <a class="cm" href="#ex-dg-click--s4" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S4" aria-label="Comment on node &quot;S4&quot;">Comment</a></li><li id="ex-dg-click--s5" data-n="6" data-c="n-S5">State: S5 <a class="cm" href="#ex-dg-click--s5" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S5" aria-label="Comment on node &quot;S5&quot;">Comment</a></li><li id="ex-dg-click--s6" data-n="7" data-c="n-S6">State: S6 <a class="cm" href="#ex-dg-click--s6" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S6" aria-label="Comment on node &quot;S6&quot;">Comment</a></li><li id="ex-dg-click--s7" data-n="8" data-c="n-S7">State: S7 <a class="cm" href="#ex-dg-click--s7" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S7" aria-label="Comment on node &quot;S7&quot;">Comment</a></li><li id="ex-dg-click--s8" data-n="9" data-c="n-S8">State: S8 <a class="cm" href="#ex-dg-click--s8" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S8" aria-label="Comment on node &quot;S8&quot;">Comment</a></li><li id="ex-dg-click--s9" data-n="10" data-c="n-S9">State: S9 <a class="cm" href="#ex-dg-click--s9" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S9" aria-label="Comment on node &quot;S9&quot;">Comment</a></li><li id="ex-dg-click--s10" data-n="11" data-c="n-S10">State: S10 <a class="cm" href="#ex-dg-click--s10" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S10" aria-label="Comment on node &quot;S10&quot;">Comment</a></li><li id="ex-dg-click--s11" data-n="12" data-c="n-S11">State: S11 <a class="cm" href="#ex-dg-click--s11" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S11" aria-label="Comment on node &quot;S11&quot;">Comment</a></li><li id="ex-dg-click--s12" data-n="13" data-c="n-S12">State: S12 <a class="cm" href="#ex-dg-click--s12" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S12" aria-label="Comment on node &quot;S12&quot;">Comment</a></li><li id="ex-dg-click--s13" data-n="14" data-c="n-S13">State: S13 <a class="cm" href="#ex-dg-click--s13" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S13" aria-label="Comment on node &quot;S13&quot;">Comment</a></li><li id="ex-dg-click--s14" data-n="15" data-c="n-S14">State: S14 <a class="cm" href="#ex-dg-click--s14" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S14" aria-label="Comment on node &quot;S14&quot;">Comment</a></li><li id="ex-dg-click--s15" data-n="16" data-c="n-S15">State: S15 <a class="cm" href="#ex-dg-click--s15" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S15" aria-label="Comment on node &quot;S15&quot;">Comment</a></li><li id="ex-dg-click--s16" data-n="17" data-c="n-S16">State: S16 <a class="cm" href="#ex-dg-click--s16" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S16" aria-label="Comment on node &quot;S16&quot;">Comment</a></li><li id="ex-dg-click--s17" data-n="18" data-c="n-S17">State: S17 <a class="cm" href="#ex-dg-click--s17" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S17" aria-label="Comment on node &quot;S17&quot;">Comment</a></li><li id="ex-dg-click--s18" data-n="19" data-c="n-S18">State: S18 <a class="cm" href="#ex-dg-click--s18" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S18" aria-label="Comment on node &quot;S18&quot;">Comment</a></li><li id="ex-dg-click--s19" data-n="20" data-c="n-S19">State: S19 <a class="cm" href="#ex-dg-click--s19" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S19" aria-label="Comment on node &quot;S19&quot;">Comment</a></li><li id="ex-dg-click--s20" data-n="21" data-c="n-S20">State: S20 <a class="cm" href="#ex-dg-click--s20" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="S20" aria-label="Comment on node &quot;S20&quot;">Comment</a></li></ul><ul class="dg-moves"><li>From S0 to S1</li><li>From S1 to S2</li><li>From S2 to S3</li><li>From S3 to S4</li><li>From S4 to S5</li><li>From S5 to S6</li><li>From S6 to S7</li><li>From S7 to S8</li><li>From S8 to S9</li><li>From S9 to S10</li><li>From S10 to S11</li><li>From S11 to S12</li><li>From S12 to S13</li><li>From S13 to S14</li><li>From S14 to S15</li><li>From S15 to S16</li><li>From S16 to S17</li><li>From S17 to S18</li><li>From S18 to S19</li><li>From S19 to S20</li></ul></details></figure></hex-diagram>
+</div>
+<h3>Server pills</h3>
+<p>A source the server refuses or caps shows its highlighted source and a pill that names the reason; it has no stage and no toolbar.</p>
+<div class="panel" id="ex-dg-unsupported-panel">
+<div class="panel-head"><h3>Unsupported type</h3></div>
+<figure class="dg-off" id="ex-dg-unsupported"><figcaption id="ex-dg-unsupported-cap"><hex-pill state="info" data-s="info">diagram not rendered: `gantt` is not supported: use the plan `dag` directive or a table until release 2</hex-pill></figcaption><figure class="code" id="ex-dg-unsupported-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">2 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-unsupported-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-unsupported-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-unsupported-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 2 lines"><pre><code class="language-mermaid"><span class="l err" id="ex-dg-unsupported-src-l1"><span class="sr-only" data-proj="skip">Error on this line: </span><span class="t-variable">gantt</span>
+</span><span class="l" id="ex-dg-unsupported-src-l2">  <span class="t-variable">title</span> <span class="t-variable">X</span>
+</span></code></pre></div></figure></figure>
+</div>
+<div class="panel" id="ex-dg-refused-panel">
+<div class="panel-head"><h3>Refused configuration</h3></div>
+<figure class="dg-off" id="ex-dg-refused"><figcaption id="ex-dg-refused-cap"><hex-pill state="info" data-s="info">diagram refused, line 3 (diagram line 2): `%%{` directive is not allowed</hex-pill></figcaption><figure class="code" id="ex-dg-refused-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">3 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-refused-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-refused-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-refused-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 3 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-refused-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">TD</span>
+</span><span class="l err" id="ex-dg-refused-src-l2"><span class="sr-only" data-proj="skip">Error on this line: </span>  <span class="t-comment">%%{init: {&quot;theme&quot;: &quot;dark&quot;}}%%</span>
+</span><span class="l" id="ex-dg-refused-src-l3">  <span class="t-variable">A</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span>
+</span></code></pre></div></figure></figure>
+</div>
+<div class="panel" id="ex-dg-size-panel">
+<div class="panel-head"><h3>Over a cap</h3></div>
+<figure class="dg-off" id="ex-dg-size"><figcaption id="ex-dg-size-cap"><hex-pill state="info" data-s="info">diagram too large: more than 20 participants</hex-pill></figcaption><figure class="code" id="ex-dg-size-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">23 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-size-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-size-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-size-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 23 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-size-src-l1"><span class="t-keyword">sequenceDiagram</span>
+</span><span class="l" id="ex-dg-size-src-l2">  <span class="t-keyword">participant</span> <span class="t-variable">P0</span>
+</span><span class="l" id="ex-dg-size-src-l3">  <span class="t-keyword">participant</span> <span class="t-variable">P1</span>
+</span><span class="l" id="ex-dg-size-src-l4">  <span class="t-keyword">participant</span> <span class="t-variable">P2</span>
+</span><span class="l" id="ex-dg-size-src-l5">  <span class="t-keyword">participant</span> <span class="t-variable">P3</span>
+</span><span class="l" id="ex-dg-size-src-l6">  <span class="t-keyword">participant</span> <span class="t-variable">P4</span>
+</span><span class="l" id="ex-dg-size-src-l7">  <span class="t-keyword">participant</span> <span class="t-variable">P5</span>
+</span><span class="l" id="ex-dg-size-src-l8">  <span class="t-keyword">participant</span> <span class="t-variable">P6</span>
+</span><span class="l" id="ex-dg-size-src-l9">  <span class="t-keyword">participant</span> <span class="t-variable">P7</span>
+</span><span class="l" id="ex-dg-size-src-l10">  <span class="t-keyword">participant</span> <span class="t-variable">P8</span>
+</span><span class="l" id="ex-dg-size-src-l11">  <span class="t-keyword">participant</span> <span class="t-variable">P9</span>
+</span><span class="l" id="ex-dg-size-src-l12">  <span class="t-keyword">participant</span> <span class="t-variable">P10</span>
+</span><span class="l" id="ex-dg-size-src-l13">  <span class="t-keyword">participant</span> <span class="t-variable">P11</span>
+</span><span class="l" id="ex-dg-size-src-l14">  <span class="t-keyword">participant</span> <span class="t-variable">P12</span>
+</span><span class="l" id="ex-dg-size-src-l15">  <span class="t-keyword">participant</span> <span class="t-variable">P13</span>
+</span><span class="l" id="ex-dg-size-src-l16">  <span class="t-keyword">participant</span> <span class="t-variable">P14</span>
+</span><span class="l" id="ex-dg-size-src-l17">  <span class="t-keyword">participant</span> <span class="t-variable">P15</span>
+</span><span class="l" id="ex-dg-size-src-l18">  <span class="t-keyword">participant</span> <span class="t-variable">P16</span>
+</span><span class="l" id="ex-dg-size-src-l19">  <span class="t-keyword">participant</span> <span class="t-variable">P17</span>
+</span><span class="l" id="ex-dg-size-src-l20">  <span class="t-keyword">participant</span> <span class="t-variable">P18</span>
+</span><span class="l" id="ex-dg-size-src-l21">  <span class="t-keyword">participant</span> <span class="t-variable">P19</span>
+</span><span class="l" id="ex-dg-size-src-l22">  <span class="t-keyword">participant</span> <span class="t-variable">P20</span>
+</span><span class="l" id="ex-dg-size-src-l23">  <span class="t-variable">P0</span><span class="t-punct">-&gt;&gt;</span><span class="t-variable">P1</span>: hi
+</span></code></pre></div></figure></figure>
+</div>
+<div class="panel" id="ex-dg-many-panel">
+<div class="panel-head"><h3>More than 32 diagrams in a record</h3></div>
+<figure class="dg-off" id="ex-dg-many"><figcaption id="ex-dg-many-cap">Block 33 <hex-pill state="info" data-s="info">diagram not rendered: more than 32 diagrams in this record</hex-pill></figcaption><figure class="code" id="ex-dg-many-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">3 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-many-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-many-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-many-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 3 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-many-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">TD</span>
+</span><span class="l" id="ex-dg-many-src-l2">  <span class="t-keyword">accTitle</span>: Block 33
+</span><span class="l" id="ex-dg-many-src-l3">  <span class="t-variable">A</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span>
+</span></code></pre></div></figure></figure>
+</div>
+<h3>What the page leaves when a draw fails</h3>
+<p>When script cannot draw a block it removes the stage and the toolbar, opens "Diagram source" and puts one pill in the caption; the text alternative stays. These states are static copies of that result.</p>
+<div class="panel" id="ex-dg-fail-parse-panel">
+<div class="panel-head"><h3>Parse error</h3></div>
+<hex-diagram id="ex-dg-fail-parse"><figure><figcaption id="ex-dg-fail-parse-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">diagram error, diagram line 2: Parse error on line 2</hex-pill></figcaption><p id="ex-dg-fail-parse-desc">The browser asks the console for a record.</p><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src" open><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-parse-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-parse-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-parse-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-parse-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-parse-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-parse-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-parse-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-parse-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-parse--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-parse--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-parse--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-parse--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-refused-panel">
+<div class="panel-head"><h3>Configuration found</h3></div>
+<hex-diagram id="ex-dg-fail-refused"><figure><figcaption id="ex-dg-fail-refused-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">diagram refused: Mermaid found configuration in the source</hex-pill></figcaption><p id="ex-dg-fail-refused-desc">The browser asks the console for a record.</p><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src" open><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-refused-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-refused-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-refused-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-refused-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-refused-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-refused-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-refused-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-refused-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-refused--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-refused--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-refused--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-refused--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-unsupported-panel">
+<div class="panel-head"><h3>Type not supported</h3></div>
+<hex-diagram id="ex-dg-fail-unsupported"><figure><figcaption id="ex-dg-fail-unsupported-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">diagram not rendered: this Mermaid type is not supported</hex-pill></figcaption><p id="ex-dg-fail-unsupported-desc">The browser asks the console for a record.</p><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src" open><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-unsupported-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-unsupported-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-unsupported-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-unsupported-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-unsupported-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-unsupported-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-unsupported-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-unsupported-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-unsupported--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-unsupported--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-unsupported--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-unsupported--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-render-panel">
+<div class="panel-head"><h3>Draw failed</h3></div>
+<hex-diagram id="ex-dg-fail-render"><figure><figcaption id="ex-dg-fail-render-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">diagram failed to draw</hex-pill></figcaption><p id="ex-dg-fail-render-desc">The browser asks the console for a record.</p><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src" open><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-render-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-render-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-render-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-render-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-render-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-render-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-render-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-render-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-render--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-render--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-render--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-render--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-slow-panel">
+<div class="panel-head"><h3>Engine too slow</h3></div>
+<hex-diagram id="ex-dg-fail-slow"><figure><figcaption id="ex-dg-fail-slow-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">diagram too slow to draw</hex-pill></figcaption><p id="ex-dg-fail-slow-desc">The browser asks the console for a record.</p><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src" open><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-slow-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-slow-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-slow-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-slow-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-slow-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-slow-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-slow-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-slow-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-slow--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-slow--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-slow--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-slow--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-model-panel">
+<div class="panel-head"><h3>Text alternative may differ</h3></div>
+<hex-diagram data-drawing id="ex-dg-fail-model"><figure><figcaption id="ex-dg-fail-model-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">Diagram as text may differ from the drawing</hex-pill></figcaption><p id="ex-dg-fail-model-desc">The browser asks the console for a record.</p><div class="tools" role="group" aria-label="Controls for Request flow" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Request flow, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-fail-model-cap" aria-describedby="ex-dg-fail-model-desc" data-nodes="2" data-edges="1" data-draw="auto"></div></div><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-model-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-model-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-model-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-model-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-model-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-model-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-model-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-model-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-model--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-model--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-model--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-model--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+<div class="panel" id="ex-dg-fail-reload-panel">
+<div class="panel-head"><h3>Reload to draw more diagrams</h3></div>
+<hex-diagram data-drawing id="ex-dg-fail-reload"><figure><figcaption id="ex-dg-fail-reload-cap">Request flow <hex-pill class="dg-pill" state="info" data-s="info">Reload to draw more diagrams</hex-pill></figcaption><p id="ex-dg-fail-reload-desc">The browser asks the console for a record.</p><div class="tools" role="group" aria-label="Controls for Request flow" hidden><button class="btn btn-g" type="button">Full view</button><button class="btn btn-g" type="button">Zoom out</button><button class="btn btn-g" type="button">Zoom in</button><button class="btn btn-g" type="button">Fit</button><button class="btn btn-g" type="button">Copy source</button></div><div class="stage" role="region" tabindex="0" aria-label="Request flow, diagram, scrollable"><div class="pic" role="img" aria-labelledby="ex-dg-fail-reload-cap" aria-describedby="ex-dg-fail-reload-desc" data-nodes="2" data-edges="1" data-draw="auto"></div><button>Draw diagram</button></div><pre class="src" hidden>
+flowchart LR
+
+
+  A[&quot;Browser&quot;] --&gt; B[&quot;Console&quot;]
+
+</pre><details class="dg-src"><summary>Diagram source</summary><figure class="code" id="ex-dg-fail-reload-src" data-lang="mermaid"><figcaption data-proj="skip"><span class="lang">mermaid</span> <span class="count">4 lines</span> <button type="button" class="btn" data-act="copy" data-copy="ex-dg-fail-reload-src-src">Copy</button> <button type="button" class="btn" data-act="comment.code" data-key="ex-dg-fail-reload-src">Comment on this code</button></figcaption><div class="scroll" id="ex-dg-fail-reload-src-src" role="region" tabindex="0" aria-label="Code: mermaid, 4 lines"><pre><code class="language-mermaid"><span class="l" id="ex-dg-fail-reload-src-l1"><span class="t-keyword">flowchart</span> <span class="t-keyword">LR</span>
+</span><span class="l" id="ex-dg-fail-reload-src-l2">  <span class="t-keyword">accTitle</span>: Request flow
+</span><span class="l" id="ex-dg-fail-reload-src-l3">  <span class="t-keyword">accDescr</span>: The browser asks the console for a record.
+</span><span class="l" id="ex-dg-fail-reload-src-l4">  <span class="t-variable">A</span><span class="t-string">[&quot;Browser&quot;]</span> <span class="t-punct">--&gt;</span> <span class="t-variable">B</span><span class="t-string">[&quot;Console&quot;]</span>
+</span></code></pre></div></figure></details><details class="dg-text"><summary>Diagram as text</summary><ul><li id="ex-dg-fail-reload--a" data-n="1" data-c="n-A">Step 1: Browser <a class="cm" href="#ex-dg-fail-reload--a" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Browser" aria-label="Comment on node &quot;Browser&quot; in diagram &quot;Request flow&quot;">Comment</a><ul><li>Then go to step 2</li></ul></li><li id="ex-dg-fail-reload--b" data-n="2" data-c="n-B">Step 2: Console <a class="cm" href="#ex-dg-fail-reload--b" role="button" data-act="comment.node" data-c-skip data-proj="skip" data-label="Console" aria-label="Comment on node &quot;Console&quot; in diagram &quot;Request flow&quot;">Comment</a></li></ul></details></figure></hex-diagram>
+</div>
+</section>

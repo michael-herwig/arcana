@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-2",
+      "path": ".agents/workflows/fork.md",
+      "line": 8,
+      "message": "Error: phase 'Decompose' depends on unknown phase 'Design'. Fix: name a declared Phase id."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Classify' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    },
+    {
+      "check": "workflow-6",
+      "path": ".agents/workflows/fork.md",
+      "line": null,
+      "message": "Error: required phase 'Design' has no row. Fix: restore it (it is in every shipped hex-plan tier file)."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 3,
+    "warnings": 0
+  }
+}

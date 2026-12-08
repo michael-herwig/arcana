@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "a.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "b.md",
+      "date": "2026-11-27",
+      "status": "(no header)"
+    }
+  ],
+  "errors": []
+}

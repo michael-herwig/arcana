@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v2, reader v6)
+  models.light = "# hex config, vocabulary v2" (block, line 11)
+  models.standard = "x" (legacy, line 12)
+  note: models.fast-balanced as models.standard read (vocabulary v2); the block is not rewritten.

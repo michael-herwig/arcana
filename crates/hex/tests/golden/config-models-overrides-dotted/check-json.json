@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "models.overrides.nobody",
+      "message": "Error: unknown role 'nobody' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/nobody.md."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "models.overrides.bad role",
+      "message": "Error: unknown role 'bad role' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/bad role.md."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "models.overrides.",
+      "message": "Error: key 'models.overrides.' is a map, not a value. Fix: write a single value; the default stands."
+    },
+    {
+      "check": "config-role",
+      "path": ".agents/memory/hex.md",
+      "line": 14,
+      "key": "models.overrides.a:b:c",
+      "message": "Error: unknown role 'a:b:c' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/a:b:c.md."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 3,
+    "warnings": 0
+  }
+}

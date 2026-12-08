@@ -1,0 +1,7 @@
+Error: the target argument `main` (source: the explicit argument) contradicts the open
+       pull request's base `develop` (source: the pull request's base field).
+       Acting would rebase the branch onto one target while readying a pull
+       request that lands another.
+Fix:   re-invoke without the argument (the base field wins by precedence), or
+       retarget the pull request by hand, then re-invoke:
+             gh pr edit 7 --base main   # a human's act; finalize never retargets

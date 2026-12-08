@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.loop-rounds = 1 (block, line 14)
+  research-axes = ["one", "two"] (block, line 10)

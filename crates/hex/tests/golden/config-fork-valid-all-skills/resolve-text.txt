@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  workflows = {"hex-plan": {"high": ".agents/workflows/plan.md"}, "hex-review": {"medium": ".agents/workflows/review.md"}, "hex-architect": {"low": ".agents/workflows/architect.md"}} (block, line 10)

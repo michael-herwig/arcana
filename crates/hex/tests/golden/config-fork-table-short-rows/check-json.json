@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: Count '' in phase Discover is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 8,
+      "message": "Error: Count '' in phase Classify is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

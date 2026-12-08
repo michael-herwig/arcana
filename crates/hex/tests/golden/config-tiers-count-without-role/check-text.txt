@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:14 [config-value] Error: count key 'Discover' in tiers.hex-plan.high.counts has no role. Fix: write <Phase>.<role[:focus]>: <int>.

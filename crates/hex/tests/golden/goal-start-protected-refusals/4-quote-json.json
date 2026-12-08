@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "goal start",
+  "error": "protected entry 'a\"b' is not a safe repo-relative path",
+  "fix": "use repo-relative paths without `..`, quotes or control characters"
+}

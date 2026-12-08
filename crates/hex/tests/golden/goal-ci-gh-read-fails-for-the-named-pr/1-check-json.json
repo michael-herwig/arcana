@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "command": "goal check",
+  "result": "DONE",
+  "failed": [],
+  "ci": {
+    "state": "unverified",
+    "detail": "the forge read for PR #7 failed",
+    "pr": 7
+  },
+  "budget": null,
+  "deadline": null,
+  "deadline_passed": false,
+  "spend": "not measured"
+}

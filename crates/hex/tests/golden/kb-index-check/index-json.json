@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "command": "kb index",
+  "rows": [
+    {
+      "file": "both.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "date.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "nodate.md",
+      "date": "(no header)",
+      "status": "record"
+    },
+    {
+      "file": "noheader.md",
+      "date": "(no header)",
+      "status": "(no header)"
+    },
+    {
+      "file": "nonisodate.md",
+      "date": "soon",
+      "status": "record"
+    },
+    {
+      "file": "nostatus.md",
+      "date": "2026-11-27",
+      "status": "(no header)"
+    },
+    {
+      "file": "ok.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "short.md",
+      "date": "2026-11-27",
+      "status": "current"
+    },
+    {
+      "file": "stamp.md",
+      "date": "2026-11-27",
+      "status": "current - fine"
+    },
+    {
+      "file": "status.md",
+      "date": "2026-11-27",
+      "status": "current"
+    }
+  ],
+  "errors": []
+}

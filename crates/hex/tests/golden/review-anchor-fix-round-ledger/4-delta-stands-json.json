@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "command": "review anchor",
+  "kind": "fix-round",
+  "base_sha": "bcb0508e4cb49ad6e2523363dae0d7fe3556b3ea",
+  "head_sha": "f09c10da9a36d4519fcbd2bf59226ce0e47733d2",
+  "worktree": false,
+  "merge_base": "bcb0508e4cb49ad6e2523363dae0d7fe3556b3ea",
+  "fallback_reason": null,
+  "reason": null,
+  "files": 1,
+  "insertions": 8,
+  "deletions": 0,
+  "lines": 8,
+  "empty": false,
+  "paths": [
+    "c.txt"
+  ],
+  "range": "bcb0508e4cb49ad6e2523363dae0d7fe3556b3ea..f09c10da9a36d4519fcbd2bf59226ce0e47733d2"
+}

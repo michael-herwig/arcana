@@ -1,0 +1,1 @@
+refused: push takes exactly one remote and one refspec <sha>:refs/heads/<branch>, got 1 argument(s)

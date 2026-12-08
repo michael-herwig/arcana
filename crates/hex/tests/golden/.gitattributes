@@ -1,0 +1,2 @@
+# Each golden holds the exact bytes the oracle answered; eol normalisation would turn CRLF into LF at commit.
+* -text

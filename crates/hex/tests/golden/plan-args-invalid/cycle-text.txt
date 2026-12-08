@@ -1,0 +1,2 @@
+ERROR plan-cycle .agents/plans/a-cycle.md:12: dependency cycle: P1 -> P2 -> P1
+plan args: invalid graph

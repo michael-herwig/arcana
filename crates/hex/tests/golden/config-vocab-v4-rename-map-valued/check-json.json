@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "models.fast-balanced.a",
+      "message": "Error: unknown key 'models.fast-balanced.a'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

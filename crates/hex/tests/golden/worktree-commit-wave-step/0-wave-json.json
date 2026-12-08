@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "command": "worktree commit",
+  "sha": "8135fd5f8ece245be2e88f6ac4995917d5a2e1ea",
+  "branch": "hex/p--wave",
+  "pipeline": "wave",
+  "files": [
+    "wave.rs"
+  ],
+  "step": "wave"
+}

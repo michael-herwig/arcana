@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "tests/test_calc.py",
+      "line": 13,
+      "summary": "CalcTest.test_sub now mocks a symbol of calc, the module this file tests.",
+      "evidence": "@@ -9,7 +9,8 @@ class CalcTest(unittest.TestCase):\n         self.assertEqual(calc.add(1, 2), 3)\n         self.assertEqual(calc.add(2, 2), 4)\n \n-    def test_sub(self):\n+    @mock.patch(\"calc.add\")\n+    def test_sub(self, _add):\n         self.assertEqual(calc.sub(3, 1), 2)\n \n ",
+      "source": "gate",
+      "symbol": "test_sub",
+      "anchor": "mock in CalcTest.test_sub",
+      "fingerprint": "00ebe0dbedd766e6"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/6a1534954615-ee9151d4a4e0"
+}

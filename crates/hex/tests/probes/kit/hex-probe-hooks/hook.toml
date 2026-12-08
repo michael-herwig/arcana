@@ -1,0 +1,195 @@
+schema = 2
+name = "hex-probe-hooks"
+description = "Probe kit: one mcp_tool handler per console hook event, an asyncRewake idle waiter on Stop and a record command per event. Throwaway; installed only into a probe project."
+
+# P-7 hook set: mcp_tool handlers at the probe MCP server (key hex-probe-mcp).
+# Environment contract, read at fire time: HEX_PROBE_BIN (the built probe-server
+# example), HEX_PROBE_RECORD_LOG, HEX_PROBE_SPOOL, HEX_PROBE_IDLE_S
+# (and HEX_PROBE_PORT_FILE in the command variant). The grim hook launcher
+# hands them to the shell; no path is baked into the artifact.
+# Non-canonical events are native-only entries (`[hooks.claude] event`); the
+# launch SessionStart is reached only by its record entry, since the client
+# skips it for a matcher-bound handler.
+
+[[hooks]]
+id = "session-start-clear"
+event = "SessionStart"
+tier = "observer"
+matcher = "clear"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SessionStart", session_id = "${session_id}", source = "${source}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "session-start-compact"
+event = "SessionStart"
+tier = "observer"
+matcher = "compact"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SessionStart", session_id = "${session_id}", source = "${source}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "user-prompt-submit"
+tier = "observer"
+
+[hooks.claude]
+event = "UserPromptSubmit"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "UserPromptSubmit", session_id = "${session_id}", prompt_id = "${prompt_id}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "pre-tool-use"
+event = "PreToolUse"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PreToolUse", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}", cwd = "${cwd}", path = "${tool_input.file_path}", command = "${tool_input.command}", prompt = "${tool_input.prompt}", subagent_type = "${tool_input.subagent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-use"
+event = "PostToolUse"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolUse", session_id = "${session_id}", agent_id = "${agent_id}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}", agent_result = "${tool_response.agentId}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-use-failure"
+tier = "observer"
+
+[hooks.claude]
+event = "PostToolUseFailure"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolUseFailure", session_id = "${session_id}", agent_id = "${agent_id}", tool_name = "${tool_name}", tool_use_id = "${tool_use_id}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "post-tool-batch"
+tier = "observer"
+
+[hooks.claude]
+event = "PostToolBatch"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "PostToolBatch", session_id = "${session_id}", agent_id = "${agent_id}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "stop"
+event = "Stop"
+tier = "observer"
+
+[hooks.claude]
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "Stop", session_id = "${session_id}", stop_hook_active = "${stop_hook_active}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "subagent-start"
+tier = "observer"
+
+[hooks.claude]
+event = "SubagentStart"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SubagentStart", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "subagent-stop"
+tier = "observer"
+
+[hooks.claude]
+event = "SubagentStop"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SubagentStop", session_id = "${session_id}", agent_id = "${agent_id}", agent_type = "${agent_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "notification"
+tier = "observer"
+matcher = "idle_prompt|agent_needs_input|permission_prompt|agent_completed"
+
+[hooks.claude]
+event = "Notification"
+handler = { type = "mcp_tool", server = "hex-probe-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "Notification", session_id = "${session_id}", notification_type = "${notification_type}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "idle-wait"
+event = "Stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" idle-wait --spool "$HEX_PROBE_SPOOL" --timeout-s "$HEX_PROBE_IDLE_S"'
+timeout = 3600
+
+[hooks.claude]
+asyncRewake = true
+
+[[hooks]]
+id = "record-sessionstart"
+event = "SessionStart"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-userpromptsubmit"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "UserPromptSubmit"
+
+[[hooks]]
+id = "record-pretooluse"
+event = "PreToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-posttooluse"
+event = "PostToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-posttoolusefailure"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolUseFailure"
+
+[[hooks]]
+id = "record-posttoolbatch"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolBatch"
+
+[[hooks]]
+id = "record-stop"
+event = "Stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-subagentstart"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStart"
+
+[[hooks]]
+id = "record-subagentstop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStop"
+
+[[hooks]]
+id = "record-notification"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "Notification"

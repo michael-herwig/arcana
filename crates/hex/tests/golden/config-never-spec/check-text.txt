@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:11 [config-never-spec] Error: never [reviewer:spec] refused — the traceability check is a contract gate. Fix: drop the entry.

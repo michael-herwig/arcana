@@ -1,0 +1,23 @@
+[package]
+name = "hex-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Own workspace: the root workspace (`crates/*`) must not pick this crate up,
+# and `cargo-fuzz` needs a nightly toolchain the merge gate does not have.
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+hex = { path = "..", features = ["test-seams"] }
+
+[[bin]]
+name = "diagram_source"
+path = "fuzz_targets/diagram_source.rs"
+test = false
+doc = false
+bench = false

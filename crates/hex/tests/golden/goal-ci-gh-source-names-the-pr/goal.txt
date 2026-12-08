@@ -1,0 +1,8 @@
+# Goal
+
+Source: https://github.com/o/r/pull/7 · Updated: 2026-12-01
+
+## Definition of done
+
+- [x] first
+- [x] second

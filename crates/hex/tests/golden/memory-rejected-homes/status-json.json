@@ -1,0 +1,130 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": ".agents/memory/hex.md",
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": "ok/retro",
+      "source": "pointer",
+      "line": 9
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": [
+      {
+        "home": "plans",
+        "value": "/abs/plans/",
+        "line": 5,
+        "reason": "absolute or outside the project; the default stands"
+      },
+      {
+        "home": "adrs",
+        "value": "../up/",
+        "line": 6,
+        "reason": "absolute or outside the project; the default stands"
+      },
+      {
+        "home": "research",
+        "value": "a/../b/",
+        "line": 7,
+        "reason": "absolute or outside the project; the default stands"
+      },
+      {
+        "home": "goals",
+        "value": "\\\\share/goals/",
+        "line": 8,
+        "reason": "absolute or outside the project; the default stands"
+      },
+      {
+        "home": "plans",
+        "value": "/etc/",
+        "line": 10,
+        "reason": "absolute or outside the project; the default stands"
+      },
+      {
+        "home": "research",
+        "value": "x/../y/",
+        "line": 10,
+        "reason": "absolute or outside the project; the default stands"
+      }
+    ]
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [],
+  "edit_lock": {
+    "locked": false,
+    "by": []
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "99fe16b9eaf3ecd2133903708529f506cdce7172",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 0,
+    "locking_discussions": 0,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

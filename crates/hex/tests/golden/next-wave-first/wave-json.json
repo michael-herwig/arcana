@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "command": "next",
+  "plan": ".agents/plans/p.md",
+  "state": "ready",
+  "batch": [
+    {
+      "id": "wave",
+      "pipeline": "wave",
+      "class": "standard",
+      "model": "sonnet",
+      "effort": "medium",
+      "agent": null,
+      "first": true,
+      "brief": "<HEX> --root <FIXTURE>/repo brief .agents/plans/p.md wave"
+    }
+  ],
+  "width": {
+    "ok": true,
+    "command": "width",
+    "kind": "build",
+    "width": 1,
+    "inputs": {
+      "items": 1,
+      "items_source": "flag",
+      "preference": 1,
+      "preference_source": "config",
+      "assumed": true,
+      "cores_per_worker": 2,
+      "ram_per_worker_gb": 4,
+      "disk_per_worker_gb": 10,
+      "cores": 12,
+      "ram_gb": 48.933441162109375,
+      "disk_free_gb": 30.905189514160156,
+      "disk_path": "<FIXTURE>/repo/.agents",
+      "wsl": false
+    },
+    "bounds": {
+      "items": 1,
+      "preference": 1,
+      "cores": 6,
+      "ram": 12,
+      "disk": 3
+    },
+    "bound_by": [
+      "items",
+      "preference"
+    ],
+    "unknown": []
+  },
+  "complete": [],
+  "merged": [],
+  "failed": [],
+  "stranded": [],
+  "remaining": 3
+}

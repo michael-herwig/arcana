@@ -1,0 +1,3 @@
+State: IDLE (execute)
+Decision: None.
+Evidence: plans_open=0, pipelines_failed=0, pipelines_pending=0, pipelines_merged=0, discussions_locking=0, armed_refs=0, inert_refs=0, worktrees=1, goals_open=0

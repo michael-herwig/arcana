@@ -1,0 +1,196 @@
+schema = 2
+name = "hex-probe-hooks-command"
+description = "Probe kit fallback: the same events as hex-probe-hooks as command hooks that post to the loopback endpoint, plus the asyncRewake idle waiter and a record command per event. Throwaway; installed only into a probe project."
+
+# P-7 fallback: command hooks of the C-3043 shape (probe-server hook).
+# Environment contract, read at fire time: HEX_PROBE_BIN (the built probe-server
+# example), HEX_PROBE_RECORD_LOG, HEX_PROBE_SPOOL, HEX_PROBE_IDLE_S
+# (and HEX_PROBE_PORT_FILE in the command variant). The grim hook launcher
+# hands them to the shell; no path is baked into the artifact.
+# Non-canonical events are native-only entries (`[hooks.claude] event`); the
+# launch SessionStart is reached only by its record entry, since the client
+# skips it for a matcher-bound handler.
+
+[[hooks]]
+id = "hook-session-start-clear"
+event = "SessionStart"
+tier = "observer"
+matcher = "clear"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[[hooks]]
+id = "hook-session-start-compact"
+event = "SessionStart"
+tier = "observer"
+matcher = "compact"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[[hooks]]
+id = "hook-user-prompt-submit"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "UserPromptSubmit"
+
+[[hooks]]
+id = "hook-pre-tool-use"
+event = "PreToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[[hooks]]
+id = "hook-post-tool-use"
+event = "PostToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[[hooks]]
+id = "hook-post-tool-use-failure"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolUseFailure"
+
+[[hooks]]
+id = "hook-post-tool-batch"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolBatch"
+
+[[hooks]]
+id = "hook-stop"
+event = "Stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[[hooks]]
+id = "hook-subagent-start"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStart"
+
+[[hooks]]
+id = "hook-subagent-stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStop"
+
+[[hooks]]
+id = "hook-notification"
+tier = "observer"
+matcher = "idle_prompt|agent_needs_input|permission_prompt|agent_completed"
+command = '"$HEX_PROBE_BIN" hook --port-file "$HEX_PROBE_PORT_FILE"'
+timeout = 5
+
+[hooks.claude]
+event = "Notification"
+
+[[hooks]]
+id = "idle-wait"
+event = "Stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" idle-wait --spool "$HEX_PROBE_SPOOL" --timeout-s "$HEX_PROBE_IDLE_S"'
+timeout = 3600
+
+[hooks.claude]
+asyncRewake = true
+
+[[hooks]]
+id = "record-sessionstart"
+event = "SessionStart"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-userpromptsubmit"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "UserPromptSubmit"
+
+[[hooks]]
+id = "record-pretooluse"
+event = "PreToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-posttooluse"
+event = "PostToolUse"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-posttoolusefailure"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolUseFailure"
+
+[[hooks]]
+id = "record-posttoolbatch"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "PostToolBatch"
+
+[[hooks]]
+id = "record-stop"
+event = "Stop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[[hooks]]
+id = "record-subagentstart"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStart"
+
+[[hooks]]
+id = "record-subagentstop"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "SubagentStop"
+
+[[hooks]]
+id = "record-notification"
+tier = "observer"
+command = '"$HEX_PROBE_BIN" record --log "$HEX_PROBE_RECORD_LOG"'
+timeout = 5
+
+[hooks.claude]
+event = "Notification"

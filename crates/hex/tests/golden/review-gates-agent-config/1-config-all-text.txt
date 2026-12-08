@@ -1,0 +1,14 @@
+[warn] .claude-plugin/plugin.json:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .claude/rules/x.md:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .codex/config.toml:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .cursor/rules/a.mdc:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .cursorrules:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .gemini/settings.json:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .github/copilot-instructions.md:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] .mcp.json:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] GEMINI.md:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] grimoire.toml:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] mcp.json:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] plugin/hooks.json:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+[warn] sub/AGENTS.md:1 agent-config — Agent configuration was added; review it as code that steers an agent.
+13 finding(s): agent-config 13

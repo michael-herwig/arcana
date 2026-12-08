@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "command": "finalize recompose reset",
+  "branch": "feat",
+  "argv": [
+    "reset",
+    "--soft",
+    "nosuchrev"
+  ],
+  "head_before": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "head_after": "418d6b4ab8d1c5a2b51abd90418c99b315215c54",
+  "halt": {
+    "id": "git-failed",
+    "error": "Error: `git reset` failed: \"fatal: ambiguous argument 'nosuchrev': unknown revision or path not in the working tree. Use '--' to separate paths from\u2026\"",
+    "fix": "Fix:   inspect `git status`; the armed backup ref `backup/feat-pre-finalize` still guards the original series."
+  }
+}

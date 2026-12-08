@@ -1,0 +1,44 @@
+<section id="g-hex-pill" aria-labelledby="g-hex-pill-h">
+<h2 id="g-hex-pill-h">hex-pill</h2>
+<p>A status pill shows a glyph and a word. The server writes the state twice: <code>state</code> from the record and <code>data-s</code> for the look, so the pill reads before any script runs.</p>
+<div class="panel" id="ex-pill-states">
+<div class="panel-head"><h3>States</h3></div>
+<ul>
+<li><hex-pill id="ex-pill-pending" state="pending" data-s="pending">Waiting</hex-pill></li>
+<li><hex-pill id="ex-pill-active" state="active" data-s="active">Running</hex-pill></li>
+<li><hex-pill id="ex-pill-done" state="done" data-s="done">Done</hex-pill></li>
+<li><hex-pill id="ex-pill-failed" state="failed" data-s="failed">Failed</hex-pill></li>
+<li><hex-pill id="ex-pill-blocked" state="blocked" data-s="blocked">Blocked</hex-pill></li>
+<li><hex-pill id="ex-pill-parked" state="parked" data-s="parked">Parked</hex-pill></li>
+<li><hex-pill id="ex-pill-info" state="info" data-s="info">Note</hex-pill></li>
+</ul>
+</div>
+<div class="panel" id="ex-pill-variants">
+<div class="panel-head"><h3>Without a label, and bound to a step</h3></div>
+<ul>
+<li><hex-pill id="ex-pill-fallback" state="done" data-s="done"></hex-pill></li>
+<li><hex-pill id="ex-pill-step" state="active" data-s="active" data-step="P4">Running</hex-pill></li>
+</ul>
+</div>
+</section>
+<section id="g-hex-callout" aria-labelledby="g-hex-callout-h">
+<h2 id="g-hex-callout-h">hex-callout</h2>
+<p>A callout carries a kind and an optional title. It is not a live region.</p>
+<div class="panel" id="ex-callout-kinds">
+<div class="panel-head"><h3>Kinds</h3></div>
+<hex-callout id="ex-callout-default"><p>A callout without a kind is a note.</p></hex-callout>
+<hex-callout id="ex-callout-note" kind="note"><p>The console reads records from disk.</p></hex-callout>
+<hex-callout id="ex-callout-tip" kind="tip"><p>Press <kbd>?</kbd> to list the keys of this page.</p></hex-callout>
+<hex-callout id="ex-callout-important" kind="important"><p>This decision needs you before the next step starts.</p></hex-callout>
+<hex-callout id="ex-callout-warning" kind="warning" title="Blocks P7"><p>The diagram step waits for this change.</p></hex-callout>
+<hex-callout id="ex-callout-caution" kind="caution"><p>The merge cannot be undone from the console.</p></hex-callout>
+</div>
+</section>
+<section id="g-hex-error" aria-labelledby="g-hex-error-h">
+<h2 id="g-hex-error-h">hex-error</h2>
+<p>An invalid directive renders in place as its source line, the line number and one sentence. It is static and is not an alert.</p>
+<div class="panel" id="ex-error-source">
+<div class="panel-head"><h3>Unknown state</h3></div>
+<hex-error id="ex-error-line" data-line="12"><code>::pill{state=bogus}</code><p>Line 12: the pill state "bogus" is not one of pending, active, done, failed, blocked, parked or info.</p></hex-error>
+</div>
+</section>

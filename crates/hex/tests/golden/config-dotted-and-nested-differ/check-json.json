@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "limits.loop-rounds",
+      "message": "Error: duplicate key 'limits.loop-rounds' declared as both nested and flat. Fix: keep one spelling; the later one (line 12) was used."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 1,
+    "warnings": 0
+  }
+}

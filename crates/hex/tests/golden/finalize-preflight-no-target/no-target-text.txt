@@ -1,0 +1,3 @@
+Error: no target branch could be resolved: no argument, no open pull
+       request base and no remote trunk.
+Fix:   re-run with the target branch as the argument.

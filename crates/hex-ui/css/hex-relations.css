@@ -1,0 +1,23 @@
+@layer hex {
+  hex-relations {
+    display: block;
+  }
+
+  /* A trace partial shows only while its fragment is the target; without script the link still works. */
+  .rec-trace {
+    display: none;
+    padding: var(--sp-3);
+    border: 1px solid var(--line-2);
+    background: var(--panel);
+  }
+
+  .rec-trace:target {
+    display: block;
+  }
+
+  hex-relations ul,
+  .rec-trace ol {
+    margin: 0;
+    padding-left: var(--sp-4);
+  }
+}

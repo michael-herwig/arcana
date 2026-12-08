@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "typed.py",
+      "line": 1,
+      "summary": "A secret-assignment sits on an added line; remove it and rotate the credential.",
+      "evidence": "@@ -0,0 +1 @@\n+token: str = \"Zq8L\u2026\"",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "token: str = \"Zq8L\u2026\"",
+      "fingerprint": "96c8aade0d112eb0"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-e327ee4cf1d3"
+}

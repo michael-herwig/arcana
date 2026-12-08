@@ -1,0 +1,18 @@
+graph TD
+    subgraph W1["Wave 1 — contracts (inert, no behaviour change)"]
+        W1x[P2-W1 — archive.md SoT + protocol hooks]
+    end
+    subgraph W2["Wave 2 — parallel (file-disjoint)"]
+        W2a[P2-W2a — hex-execute delta authoring]
+        W2b[P2-W2b — hex-review Fold-Back phase]
+        W2c[P2-W2c — templates + memory + DESIGN round]
+    end
+    subgraph W3["Wave 3 — init support (non-blocking)"]
+        W3x[P2-W3 — hex-init audit + dogfood]
+    end
+    W1x --> W2a
+    W1x --> W2b
+    W1x --> W2c
+    W2a --> W3x
+    W2b --> W3x
+    W2c --> W3x

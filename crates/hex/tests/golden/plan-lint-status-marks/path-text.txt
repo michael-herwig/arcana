@@ -1,0 +1,5 @@
+ERROR plan-status .agents/plans/p.md:13: pipeline P2: Status 'queued' is not one of pending, active, merged, failed
+ERROR plan-status .agents/plans/p.md:14: pipeline P3: Status '' is not one of pending, active, merged, failed
+ERROR plan-marks .agents/plans/p.md:16: pipeline P5: Mark 'bogus' is not one of hard, review
+WARN plan-marks .agents/plans/p.md: 3 pipelines marked hard (P4, P5, P6); at most one in four
+plan lint: FAILED (1 plans, 6 pipelines, 3 errors, 1 warnings)

@@ -1,0 +1,16 @@
+graph TD
+  subgraph wave1
+    WP1[WP1 protocol.md canonical]
+    WP2[WP2 plan template + hex-plan enum]
+    WP3[WP3 hex-execute + hex-review consumers]
+    WP4[WP4 hex-init audit + pointers]
+    WP5[WP5 DESIGN round 12 + ADR errata]
+  end
+  subgraph wave2
+    WP6[WP6 release bookkeeping]
+  end
+  WP1 --> WP6
+  WP2 --> WP6
+  WP3 --> WP6
+  WP4 --> WP6
+  WP5 --> WP6

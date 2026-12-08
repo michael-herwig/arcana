@@ -1,0 +1,10 @@
+# Goal
+
+Source: plans/x.md · Updated: 2026-12-01
+Protected: src/, docs/spec.md `lib/` goal.md
+Protected: ignored
+
+## Definition of done
+
+- [x] first
+- [x] second

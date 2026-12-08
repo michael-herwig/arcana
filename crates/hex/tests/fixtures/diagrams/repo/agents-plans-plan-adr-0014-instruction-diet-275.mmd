@@ -1,0 +1,19 @@
+graph TD
+    subgraph W1["Wave 1"]
+        WP1[WP 1 — re-measure]
+    end
+    subgraph W2["Wave 2"]
+        WP2[WP 2 — the cut + the migration]
+    end
+    subgraph W3["Wave 3 — parallel"]
+        WP2b[WP 2b — stale labels]
+        WP5[WP 5 — round 19]
+    end
+    subgraph W4["Wave 4"]
+        WP6[WP 6 — changelog + sweep]
+    end
+    WP1 --> WP2
+    WP2 --> WP2b
+    WP2 --> WP5
+    WP2b --> WP6
+    WP5 --> WP6

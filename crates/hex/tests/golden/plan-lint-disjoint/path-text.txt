@@ -1,0 +1,11 @@
+ERROR plan-disjoint .agents/plans/p.md:13: pipelines P1 and P2 overlap in repo .: a/ ~ a/b.rs
+ERROR plan-disjoint .agents/plans/p.md:16: pipelines P1 and P5 overlap in repo .: a/ ~ .
+ERROR plan-disjoint .agents/plans/p.md:16: pipelines P2 and P5 overlap in repo .: a/b.rs ~ .
+ERROR plan-disjoint .agents/plans/p.md:15: pipelines P3 and P4 overlap in repo .: ./c/** ~ c/*, c/d ~ c/*
+ERROR plan-disjoint .agents/plans/p.md:16: pipelines P3 and P5 overlap in repo .: ./c/** ~ ., c/d ~ .
+ERROR plan-disjoint .agents/plans/p.md:16: pipelines P4 and P5 overlap in repo .: c/* ~ .
+ERROR plan-disjoint .agents/plans/p.md:17: pipelines P5 and P6 overlap in repo .: . ~ x.rs, . ~ y.rs, . ~ z.rs
+ERROR plan-disjoint .agents/plans/p.md:18: pipelines P5 and P7 overlap in repo .: . ~ x.rs, . ~ y.rs, . ~ z.rs ...
+ERROR plan-disjoint .agents/plans/p.md:19: pipelines P5 and P8 overlap in repo .: . ~ q.rs
+ERROR plan-disjoint .agents/plans/p.md:18: pipelines P6 and P7 overlap in repo .: x.rs, y.rs, z.rs
+plan lint: FAILED (1 plans, 8 pipelines, 10 errors, 0 warnings)

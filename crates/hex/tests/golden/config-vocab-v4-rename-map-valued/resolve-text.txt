@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v4, reader v6)
+  warning: [config-key] Error: unknown key 'models.fast-balanced.a'. Fix: remove it. Valid 'models' keys: light, standard, standard-high, deep, overrides.

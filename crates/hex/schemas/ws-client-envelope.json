@@ -1,0 +1,650 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ClientEnvelope",
+  "description": "A client action with its envelope.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of the envelope.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "id": {
+      "description": "A client-made ULID; the dedupe key of the action.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id"
+  ],
+  "oneOf": [
+    {
+      "description": "The first frame.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "hello"
+        },
+        "data": {
+          "$ref": "#/$defs/Hello"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Subscribe to a topic.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "subscribe"
+        },
+        "data": {
+          "$ref": "#/$defs/Subscription"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Leave a topic.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "unsubscribe"
+        },
+        "data": {
+          "$ref": "#/$defs/Subscription"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Comment on a selection.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "comment.create"
+        },
+        "data": {
+          "$ref": "#/$defs/CommentCreate"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Reply in a thread.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "comment.reply"
+        },
+        "data": {
+          "$ref": "#/$defs/CommentReply"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Resolve a thread.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "thread.resolve"
+        },
+        "data": {
+          "$ref": "#/$defs/ThreadRef"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Reopen a thread.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "thread.reopen"
+        },
+        "data": {
+          "$ref": "#/$defs/ThreadRef"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Press an authored button.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "press"
+        },
+        "data": {
+          "$ref": "#/$defs/Press"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Submit an authored choice.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "choose"
+        },
+        "data": {
+          "$ref": "#/$defs/Choose"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Answer a decision card.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "decision.answer"
+        },
+        "data": {
+          "$ref": "#/$defs/DecisionAnswer"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Take back a pending inbox item.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "inbox.withdraw"
+        },
+        "data": {
+          "$ref": "#/$defs/InboxRef"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Move a pending inbox item to another session.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "inbox.reassign"
+        },
+        "data": {
+          "$ref": "#/$defs/InboxReassign"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "Set a console preference.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "prefs.set"
+        },
+        "data": {
+          "$ref": "#/$defs/PrefsSet"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "An action type this version does not know.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "Unknown"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    }
+  ],
+  "$defs": {
+    "Hello": {
+      "description": "The first client frame.",
+      "type": "object",
+      "properties": {
+        "subscriptions": {
+          "description": "What the client wants.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Subscription"
+          },
+          "default": []
+        },
+        "pending_actions": {
+          "description": "Action ids the client sent and has no ack for.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+    "Subscription": {
+      "description": "One subscription: a topic, its key and the revision the client holds.",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "description": "The topic.",
+          "$ref": "#/$defs/Topic"
+        },
+        "key": {
+          "description": "The record path, for keyed topics.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rev": {
+          "description": "The revision the client holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "topic"
+      ]
+    },
+    "Topic": {
+      "description": "What a client can subscribe to.",
+      "oneOf": [
+        {
+          "description": "One record, keyed by its repo-relative path.",
+          "type": "string",
+          "const": "record"
+        },
+        {
+          "description": "The comments of one record, keyed by its path.",
+          "type": "string",
+          "const": "comments"
+        },
+        {
+          "description": "One plan, keyed by its path.",
+          "type": "string",
+          "const": "plan"
+        },
+        {
+          "description": "The session's inbox; no key.",
+          "type": "string",
+          "const": "inbox"
+        },
+        {
+          "description": "The session lane of the activity; no key.",
+          "type": "string",
+          "const": "activity"
+        },
+        {
+          "description": "The session's state; no key.",
+          "type": "string",
+          "const": "session"
+        }
+      ]
+    },
+    "CommentCreate": {
+      "description": "`comment.create`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "rev": {
+          "description": "The record revision the selection was made against; empty only for the\npart `record-top`, where the server stores the revision it read.",
+          "type": "string"
+        },
+        "proj_version": {
+          "description": "Version of the projection rules.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "block": {
+          "description": "Key of the block holding the selection.",
+          "type": "string"
+        },
+        "exact": {
+          "description": "The selected text.",
+          "type": "string"
+        },
+        "prefix": {
+          "description": "Text before the selection.",
+          "type": "string"
+        },
+        "suffix": {
+          "description": "Text after the selection.",
+          "type": "string"
+        },
+        "start": {
+          "description": "First UTF-16 code unit of the selection in the block's projection text.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "end": {
+          "description": "One past the last code unit.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "body": {
+          "description": "Markdown without directives.",
+          "type": "string"
+        },
+        "part": {
+          "description": "The key of the element commented on, or of the part enclosing a selection.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 160
+        },
+        "view": {
+          "description": "The page the comment was made on.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommentView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seen": {
+          "description": "What the page showed, as strings; the server keeps an allowlist per view.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "description": "The receiver: a session id or `none`; absent means this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "rev",
+        "proj_version",
+        "block",
+        "exact",
+        "prefix",
+        "suffix",
+        "start",
+        "end",
+        "body"
+      ]
+    },
+    "CommentView": {
+      "description": "The page a comment was made on.",
+      "type": "object",
+      "properties": {
+        "route": {
+          "description": "The route, at most 200 characters.",
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "route"
+      ]
+    },
+    "CommentReply": {
+      "description": "`comment.reply`.",
+      "type": "object",
+      "properties": {
+        "thread": {
+          "description": "The thread id.",
+          "type": "string"
+        },
+        "body": {
+          "description": "Markdown without directives.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The receiver: a session id or `none`; absent means this session.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "thread",
+        "body"
+      ]
+    },
+    "ThreadRef": {
+      "description": "`thread.resolve` and `thread.reopen`.",
+      "type": "object",
+      "properties": {
+        "thread": {
+          "description": "The thread id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "thread"
+      ]
+    },
+    "Press": {
+      "description": "`press`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "control": {
+          "description": "The control's id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "control"
+      ]
+    },
+    "Choose": {
+      "description": "`choose`.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "control": {
+          "description": "The control's id.",
+          "type": "string"
+        },
+        "values": {
+          "description": "The selected values.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "description": "What the person means by `other`: up to 2,000 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "control",
+        "values"
+      ]
+    },
+    "DecisionAnswer": {
+      "description": "`decision.answer`.",
+      "type": "object",
+      "properties": {
+        "decision": {
+          "description": "The decision's id.",
+          "type": "string"
+        },
+        "option": {
+          "description": "The chosen option.",
+          "type": "string"
+        },
+        "note": {
+          "description": "A note with the answer.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "decision",
+        "option"
+      ]
+    },
+    "InboxRef": {
+      "description": "`inbox.withdraw`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The inbox item's id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "InboxReassign": {
+      "description": "`inbox.reassign`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The inbox item's id.",
+          "type": "string"
+        },
+        "session": {
+          "description": "The session that takes the item.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "PrefsSet": {
+      "description": "`prefs.set`.",
+      "type": "object",
+      "properties": {
+        "theme": {
+          "description": "The colour scheme.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Theme"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shortcuts": {
+          "description": "Whether single-key shortcuts are on.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "Theme": {
+      "description": "Colour scheme preference.",
+      "oneOf": [
+        {
+          "description": "Light.",
+          "type": "string",
+          "const": "light"
+        },
+        {
+          "description": "Dark.",
+          "type": "string",
+          "const": "dark"
+        },
+        {
+          "description": "Follow the system.",
+          "type": "string",
+          "const": "system"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

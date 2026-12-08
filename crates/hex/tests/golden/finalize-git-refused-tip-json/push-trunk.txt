@@ -1,0 +1,12 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--force-with-lease=main:",
+    "origin",
+    "418d6b4ab8d1c5a2b51abd90418c99b315215c54:refs/heads/main"
+  ],
+  "ok": false,
+  "refused": "pushing the trunk `main` is outside the act set",
+  "exit": 2
+}

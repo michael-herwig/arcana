@@ -1,0 +1,4 @@
+config check: 3 error(s), 0 warning(s)
+  error .agents/memory/hex.md:20 [config-value] Error: unknown phase 'Triage' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review.
+  error .agents/memory/hex.md:22 [config-value] Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review.
+  error .agents/workflows/fork.md:- [workflow-6] Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title.

@@ -1,0 +1,1 @@
+worktree commit: refused: no plan in .agents/plans has the slug zz

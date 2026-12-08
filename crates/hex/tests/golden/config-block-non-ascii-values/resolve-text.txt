@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  models.deep = "\u00f1and\u00fa" (block, line 8)
+  models.light = "\u00e9\ud83d\ude00" (block, line 7)

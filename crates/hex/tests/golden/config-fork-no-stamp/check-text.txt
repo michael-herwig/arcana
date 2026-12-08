@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:- [workflow-6] Error: the stamp 'Forked from <file> @ hex <version>' is missing. Fix: add it under the title.

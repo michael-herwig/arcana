@@ -1,0 +1,2 @@
+Error: nope is not a client permission this run can apply
+Fix: apply only ids from the client list of `goal needs` that carry a rule: allow-rule, commit, driver

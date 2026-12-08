@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:18 [config-key] Error: duplicate key 'tiers.hex-plan.xhigh.overlays.a' declared as both nested and flat. Fix: keep one spelling; the later one (line 18) was used.

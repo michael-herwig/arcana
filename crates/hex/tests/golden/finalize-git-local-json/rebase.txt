@@ -1,0 +1,15 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "rebase",
+    "--onto",
+    "origin/main",
+    "HEAD~1"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "1e7379b976420e44b77eca4e7f89c13ddb50a2f7",
+  "head_after": "f06ddfedd798b223fdd8a38ced66016807a4c770",
+  "stdout": "",
+  "stderr": "Rebasing (1/1)\n\n                                                                                \nSuccessfully rebased and updated refs/heads/feat.\n"
+}

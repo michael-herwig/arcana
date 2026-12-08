@@ -1,0 +1,2 @@
+Error: /etc/hostname is not a goal file in this repository
+Fix: name a goal file under the repository with a `## Definition of done` checklist

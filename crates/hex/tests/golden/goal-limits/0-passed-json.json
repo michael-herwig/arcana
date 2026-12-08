@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "command": "goal check",
+  "result": "NOT DONE",
+  "failed": [
+    {
+      "id": "session",
+      "detail": "no goal session for passed.md; run goal start"
+    }
+  ],
+  "ci": {
+    "state": "unverified",
+    "detail": "no forge detected",
+    "pr": null
+  },
+  "budget": "3 hours of work",
+  "deadline": "2026-01-01",
+  "deadline_passed": true,
+  "spend": "not measured"
+}

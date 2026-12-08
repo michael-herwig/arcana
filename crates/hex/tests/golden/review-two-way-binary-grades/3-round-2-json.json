@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "command": "review verdict",
+  "verdict": "Needs Work",
+  "reasons": [
+    "1 finding(s) at high or warn"
+  ],
+  "counts": {
+    "block": 0,
+    "high": 1,
+    "warn": 0,
+    "suggest": 0,
+    "ungraded": 0,
+    "deferred": 1,
+    "dropped": 1,
+    "oscillating": 0,
+    "by_source": {
+      "finder": 1
+    }
+  },
+  "fixed": [
+    "752c9fdaac7a9d46",
+    "5010114201d669e9"
+  ],
+  "adversary": {
+    "configured": 0,
+    "ran": 0,
+    "skipped": []
+  },
+  "finder": null,
+  "report": [
+    "Verdict: Needs Work (1 finding(s) at high or warn)",
+    "Findings: block 0 \u00b7 high 1 \u00b7 warn 0 \u00b7 suggest 0 \u00b7 ungraded 0 \u00b7 deferred 1",
+    "Gate: none \u00b7 Convergence: none \u00b7 Sources completed: 1",
+    "Finder: none",
+    "Adversary: 0 of 0 ran",
+    "- src/a.py:4 \u2014 \"y is computed twice\" (finder)"
+  ]
+}

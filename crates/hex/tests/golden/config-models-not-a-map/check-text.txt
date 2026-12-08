@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:10 [config-value] Error: 'models' must be a map. Fix: nest its keys under it; defaults stand.

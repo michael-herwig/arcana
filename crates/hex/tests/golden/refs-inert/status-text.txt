@@ -1,0 +1,7 @@
+root: <FIXTURE>/repo
+memory: (none: shipped defaults)
+branch: main
+edit lock: none
+finalize lock: none
+open plans: none
+counts: plans=0, open_plans=0, discussions=0, locking_discussions=0, armed_refs=0, inert_refs=1, goals=0, worktrees=1

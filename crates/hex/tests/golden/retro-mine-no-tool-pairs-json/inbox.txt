@@ -1,0 +1,4 @@
+.gitignore
+.mine-state.json
+consumed/
+rejected/

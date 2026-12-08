@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommentResolveOutput",
+  "description": "Output of `hex_comment_resolve`.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "description": "Version of this output.",
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0
+    },
+    "thread": {
+      "description": "The thread id.",
+      "type": "string"
+    },
+    "state": {
+      "description": "The state now.",
+      "$ref": "#/$defs/ThreadState"
+    }
+  },
+  "required": [
+    "schema_version",
+    "thread",
+    "state"
+  ],
+  "$defs": {
+    "ThreadState": {
+      "description": "The fold of a thread's events.",
+      "oneOf": [
+        {
+          "description": "Open.",
+          "type": "string",
+          "const": "open"
+        },
+        {
+          "description": "Resolved.",
+          "type": "string",
+          "const": "resolved"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

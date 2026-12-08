@@ -1,0 +1,33 @@
+@layer hex {
+  /* hex-button: element-only rules; the button look itself is in base.css. */
+  hex-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-3);
+    vertical-align: middle;
+  }
+
+  .outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: var(--fs-1) / 1.3 var(--font-sans);
+    color: var(--c, var(--ink-2));
+  }
+
+  /* Forced colours drop box-shadow, so a pressed button shows a double border instead. */
+  @media (forced-colors: active) {
+    .btn[aria-pressed="true"] {
+      border: 3px double ButtonText;
+    }
+  }
+
+  .outcome[data-s]::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background: currentcolor;
+    clip-path: var(--glyph);
+  }
+}

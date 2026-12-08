@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "command": "worktree reap",
+  "removed": [],
+  "kept": [
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p2",
+      "branch": "hex/p--p2",
+      "reason": "not merged"
+    },
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p3",
+      "branch": "hex/p--p3",
+      "reason": "dirty: f1.txt, f2.txt, f3.txt, f4.txt, f5.txt"
+    },
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p4",
+      "branch": "hex/p--p4",
+      "reason": "incomplete: steps not done"
+    },
+    {
+      "path": "<FIXTURE>/repo/.agents/worktrees/p5",
+      "branch": "hex/p--p5",
+      "reason": "worktree directory is missing; pruned, branch kept"
+    }
+  ],
+  "marked": []
+}

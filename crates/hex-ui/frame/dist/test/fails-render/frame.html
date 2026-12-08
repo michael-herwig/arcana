@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>diagram frame</title>
+<style id="tokens">
+:root {
+  /* light-dark() follows the system; data-theme below forces one scheme */
+  color-scheme: light dark;
+
+  /* surfaces */
+  --bg: light-dark(#fafaf7, #070f19);
+  --panel: light-dark(#ffffff, #0c1723);
+  --panel-2: light-dark(#f1f4f6, #122030);
+  --sunk: light-dark(#eef1f4, #050b13);
+  --line: light-dark(#d3dce3, #1f3346);
+  --line-2: light-dark(#8f9eab, #3f5d78);
+  --edge: light-dark(#7a8896, #617f9b);
+  --grid: light-dark(rgb(0 105 140 / 0.07), rgb(85 220 236 / 0.05));
+
+  /* ink */
+  --ink: light-dark(#0b1724, #dce6f0);
+  --ink-2: light-dark(#3e5063, #a3b5c8);
+  --ink-3: light-dark(#506174, #8197ac);
+  --focus: light-dark(#0b1724, #ffffff);
+
+  /* brass: the human's hand */
+  --brass: light-dark(#8a5800, #e3b766);
+  --brass-fill: light-dark(#d39c3c, #e3b766);
+  --brass-hover: light-dark(#dcab55, #ecc98a);
+  --brass-ink: light-dark(#1c1306, #1c1306);
+  --brass-wash: color-mix(in srgb, var(--brass) 12%, transparent);
+
+  /* cyan: agent energy */
+  --cyan: light-dark(#006a80, #55dcec);
+  --cyan-fill: light-dark(#007890, #55dcec);
+  --cyan-hover: light-dark(#00657a, #7fe6f2);
+  --cyan-ink: light-dark(#ffffff, #02191e);
+  --cyan-wash: color-mix(in srgb, var(--cyan) 12%, transparent);
+
+  /* outcome states */
+  --ok: light-dark(#1b6e45, #72d9a3);
+  --fail: light-dark(#b02a1e, #ff8378);
+  --park: light-dark(#5a4f8c, #b9acdd);
+  --mute: var(--ink-3);
+
+  /* code tokens: each at 4.5:1 or more on --sunk in both schemes */
+  --tok-keyword: light-dark(#8a2a9c, #d9a3f0);
+  --tok-string: light-dark(#1b6e45, #72d9a3);
+  --tok-number: light-dark(#8a4b00, #f0b57a);
+  --tok-comment: light-dark(#506174, #8197ac);
+  --tok-function: light-dark(#0b5cad, #8ab8f2);
+  --tok-type: light-dark(#006a80, #55dcec);
+  --tok-variable: light-dark(#a8321f, #ff9a8a);
+  --tok-punct: light-dark(#3e5063, #a3b5c8);
+  --tok-invalid: light-dark(#b02a1e, #ff8378);
+
+  /* effects, used on live and needs-you signals only */
+  --glow-cyan: light-dark(rgb(0 120 144 / 0.28), rgb(85 220 236 / 0.5));
+  --glow-brass: light-dark(rgb(176 116 10 / 0.25), rgb(227 183 102 / 0.35));
+  --shadow: 0 10px 30px light-dark(rgb(11 23 36 / 0.14), rgb(0 0 0 / 0.55));
+
+  /* type: system stacks, no web font files */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: Bahnschrift, "DIN Alternate", "DIN 2014", "D-DIN", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --fs-1: 13px;
+  --fs-2: 14px;
+  --fs-3: 15px;
+  --fs-4: 18px;
+  --fs-5: 24px;
+  --fs-6: 34px;
+  --lh-1: 1.15;
+  --lh-2: 1.5;
+  --lh-3: 1.62;
+
+  /* space */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+
+  /* shape and size */
+  --r-0: 0;
+  --r-1: 2px;
+  --r-2: 4px;
+  --chamfer: 6px;
+  --chamfer-node: 14px;
+  --hit: 32px;
+  --bar: 48px;
+  --grid-step: 64px;
+
+  /* motion */
+  --dur: 160ms;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hit: 44px;
+  }
+}
+</style>
+<style id="frame">
+html, body { margin: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<script src="mermaid.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

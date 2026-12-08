@@ -1,0 +1,2 @@
+[warn] CLAUDE.md:2 agent-config — Agent configuration was modified; review it as code that steers an agent.
+1 finding(s): agent-config 1

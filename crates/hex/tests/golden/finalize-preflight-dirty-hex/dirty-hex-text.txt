@@ -1,0 +1,4 @@
+Error: the working tree is not clean, and the dirty paths are hex's own status writes,
+       left uncommitted by /hex-execute or /hex-review: `.agents/plans/plan_x.md`.
+Fix:   <HEX> plan commit .agents/plans/plan_x.md
+       # then re-run

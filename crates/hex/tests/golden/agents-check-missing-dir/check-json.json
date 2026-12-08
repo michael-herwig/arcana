@@ -1,0 +1,27 @@
+{
+  "ok": false,
+  "command": "agents render",
+  "out": "<FIXTURE>/repo/chk",
+  "files": [
+    "hex-architect-worker.md",
+    "hex-architecture-explorer.md",
+    "hex-builder.md",
+    "hex-doc-reviewer.md",
+    "hex-explorer.md",
+    "hex-researcher.md",
+    "hex-reviewer.md",
+    "hex-simulator.md",
+    "hex-tester.md"
+  ],
+  "problems": [
+    "missing: hex-explorer.md",
+    "missing: hex-architecture-explorer.md",
+    "missing: hex-researcher.md",
+    "missing: hex-reviewer.md",
+    "missing: hex-doc-reviewer.md",
+    "missing: hex-simulator.md",
+    "missing: hex-architect-worker.md",
+    "missing: hex-builder.md",
+    "missing: hex-tester.md"
+  ]
+}

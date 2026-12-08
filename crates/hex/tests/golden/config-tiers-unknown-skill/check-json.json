@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 13,
+      "key": "tiers.hex-foo",
+      "message": "Error: unknown skill 'hex-foo' in tiers. Fix: valid skills are hex-plan, hex-review, hex-architect."
+    },
+    {
+      "check": "config-value",
+      "path": ".agents/memory/hex.md",
+      "line": 15,
+      "key": "tiers.hex-plans",
+      "message": "Error: unknown skill 'hex-plans' in tiers. Fix: valid skills are hex-plan, hex-review, hex-architect."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

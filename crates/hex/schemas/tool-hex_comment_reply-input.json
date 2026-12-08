@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommentReplyInput",
+  "description": "Input of `hex_comment_reply`.",
+  "type": "object",
+  "properties": {
+    "thread": {
+      "description": "The thread id.",
+      "type": "string"
+    },
+    "body": {
+      "description": "The reply, Markdown without directives, up to 4,000 characters.",
+      "type": "string",
+      "maxLength": 4000
+    },
+    "request_id": {
+      "description": "Dedupes a repeated call for 30 days.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "thread",
+    "body"
+  ],
+  "x-schema-version": 1
+}

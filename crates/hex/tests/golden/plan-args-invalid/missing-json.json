@@ -1,0 +1,13 @@
+{
+  "ok": false,
+  "command": "plan args",
+  "plan": ".agents/plans/none.md",
+  "errors": [
+    {
+      "check": "plan-state",
+      "path": ".agents/plans/none.md",
+      "line": null,
+      "message": "plan file not found"
+    }
+  ]
+}

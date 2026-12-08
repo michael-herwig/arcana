@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  perspectives.always = [{"role": "reviewer:security", "when": null, "skills": null, "phase": null, "line": 13}] (block, line 12)
+  perspectives.never = ["reviewer:security"] (block, line 14)
+  perspectives.security-sensitive-paths = "none" (block, line 11)
+  warning: [config-security] never [reviewer:security] honoured under the security-sensitive-paths: none attestation.

@@ -1,0 +1,29 @@
+@layer hex {
+  hex-interface-change {
+    display: block;
+    margin: var(--sp-4) 0;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  hex-interface-change[compat="breaking"] {
+    border-color: var(--fail);
+  }
+
+  /* The cards share one header line; the words carry the state, colour only the edge. */
+  :is(hex-interface-change, hex-example, hex-evidence) > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    font: 500 var(--fs-2) / 1.4 var(--font-sans);
+  }
+
+  /* Before and after sit as columns while each gets 30ch, else stacked. */
+  hex-interface-change .ex-pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30ch), 1fr));
+    gap: var(--sp-3);
+  }
+}

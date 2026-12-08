@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "probe": "P-3",
+  "question": "Does the client's cross-session messaging socket wake an idle interactive session: 3 of 3 posted user frames start a turn?",
+  "client": "claude-code",
+  "client_version": "2.1.337",
+  "platform": "linux-x86_64",
+  "run_at": "2026-12-05T15:51:47Z",
+  "method": "tmux",
+  "runs": 3,
+  "observations": {
+    "runs": 3,
+    "wakes": 3,
+    "latency_ms": [
+      6.0,
+      41.0,
+      5.0
+    ],
+    "available": true,
+    "hold_s": 10,
+    "latency_method": "transcript_marker_line_minus_post_time",
+    "wake_means": "a transcript line holds the marker and an assistant line follows",
+    "load_1m": 43.04,
+    "client_debug_lines": [],
+    "latency_percentiles_ms": {
+      "p50": 6.0,
+      "p95": 41.0,
+      "p99": 41.0
+    },
+    "format": "AF_UNIX stream socket, newline-delimited JSON; frame {\"type\":\"user\",\"message\":{\"content\":<text>},\"from\":<label>} observed to start a turn",
+    "socket_flag": "--messaging-socket-path <path>"
+  },
+  "pass": true,
+  "decision": "pass",
+  "estimate": false,
+  "unverified_platforms": [],
+  "cost": {
+    "sessions": 1,
+    "usd_cap": 0.0,
+    "wall_s": 284
+  },
+  "notes": "1 interactive session (sonnet, 600 s wall cap, no budget flag in the TUI), 3 wake rounds after 10 s idle each. "
+}

@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "test-weakened",
+      "class": "test",
+      "severity": "warn",
+      "file": "pkg/calc_test.go",
+      "line": 6,
+      "summary": "A skip marker was added to a test.",
+      "evidence": "@@ -3,6 +3,7 @@ package pkg\n import \"testing\"\n \n func TestAdd(t *testing.T) {\n+\tt.Skip(\"later\")\n \tif Add(1, 2) != 3 {\n \t\tt.Error(\"bad add\")\n \t}",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "t.Skip(\"later\")",
+      "fingerprint": "50b84e0e397463cd"
+    }
+  ],
+  "counts": {
+    "test-weakened": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/bb11270047ca-2daf22f301ce"
+}

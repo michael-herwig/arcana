@@ -1,0 +1,27 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "declined_at": "2026-12-06T16:19:14Z",
+  "due": "2099-01-01",
+  "entries": [],
+  "expires": "2099-06-01",
+  "first_seen": null,
+  "fixed": {
+    "at": "2026-12-06T16:19:13Z",
+    "by": "abc",
+    "stale_versions": []
+  },
+  "folded_at": null,
+  "folds": 0,
+  "id": "slow-build",
+  "kind": "slow",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "bob",
+  "scope": "harness",
+  "severity": null,
+  "status": "deferred",
+  "title": "Slow build",
+  "v": 1,
+  "versions": []
+}

@@ -1,0 +1,14 @@
+ERROR adr-supersession .agents/adrs/adr_0003_na.md:5: Superseded By field is missing or N/A
+ERROR adr-supersession .agents/adrs/adr_0005_nosucc.md:3: Superseded status names no successor
+ERROR adr-supersession .agents/adrs/adr_0006_mismatch.md:5: Superseded By names ['0008'] but Status names ['0007']
+ERROR adr-supersession .agents/adrs/adr_0006_mismatch.md:3: successor adr_0007_a.md has no Supersedes line naming adr_0006
+ERROR adr-supersession .agents/adrs/adr_0009_nofile.md:3: successor adr_0099 has no file
+ERROR adr-supersession .agents/adrs/adr_0010_stray.md:5: Superseded By names 0002 but Status is Accepted and the field lacks 'in part'
+ERROR adr-supersession .agents/adrs/adr_0013_cont_none.md:4: Superseded By names 0002 but Status is Accepted and the field lacks 'in part'
+ERROR adr-supersession .agents/adrs/adr_0014_two.md:3: successor adr_0016_y.md has no Supersedes line naming adr_0014
+ERROR adr-supersession .agents/adrs/adr_0017_paren.md:3: successor adr_0002_new.md has no Supersedes line naming adr_0017
+ERROR adr-supersession .agents/adrs/adr_0018_old.md:3: successor adr_0019_z.md has no Supersedes line naming adr_0018
+ERROR adr-supersession .agents/adrs/adr_0030_old.md:3: successor adr_0031_new.md has no Supersedes line naming adr_0030
+ERROR adr-supersession .agents/adrs/adr_0032_absent.md: Superseded By field is missing or N/A
+ERROR adr-supersession .agents/adrs/adr_0032_absent.md:3: successor adr_0002_new.md has no Supersedes line naming adr_0032
+kb lint: 13 errors, 0 warnings

@@ -1,0 +1,5 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  limits.adversary-timeout = 2 (block, line 14)
+  limits.artifact-loop-rounds = 4 (block, line 13)
+  limits.loop-rounds = 1 (block, line 12)
+  limits.max-workers = 3 (block, line 11)

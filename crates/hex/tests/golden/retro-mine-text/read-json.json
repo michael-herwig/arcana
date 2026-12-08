@@ -1,0 +1,115 @@
+{
+  "entries": [
+    {
+      "file": "20260101T101200Z-2d0eff35.json",
+      "entry": {
+        "artifact": "project",
+        "cost_min": 12,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T10:12:00Z",
+        "v": 1,
+        "what": "`cargo build` spent 12 min of tool-busy time"
+      }
+    },
+    {
+      "file": "20260101T101315Z-d49e411f.json",
+      "entry": {
+        "artifact": "project",
+        "cost_min": 0,
+        "evidence": "session s1",
+        "kind": "pitfall",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "tool_result is_error in the transcript",
+        "ts": "2026-01-01T10:13:15Z",
+        "v": 1,
+        "what": "`cargo test` failed 2 times (1 immediate same-key retries)"
+      }
+    },
+    {
+      "file": "20260101T103000Z-8d5235ff.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "cost_min": 15,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T10:30:00Z",
+        "v": 1,
+        "version": "pin1",
+        "what": "`make slow` spent 15 min of tool-busy time"
+      }
+    },
+    {
+      "file": "20260101T103500Z-20799503.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "cost_min": 15,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T10:35:00Z",
+        "v": 1,
+        "version": "pin1",
+        "what": "`cargo clippy` spent 15 min of tool-busy time"
+      }
+    },
+    {
+      "file": "20260101T104200Z-8a77e837.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "cost_min": 11,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T10:42:00Z",
+        "v": 1,
+        "version": "pin1",
+        "what": "`python3.11` spent 11 min of tool-busy time"
+      }
+    },
+    {
+      "file": "20260101T110300Z-0289be46.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "cost_min": 20,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T11:03:00Z",
+        "v": 1,
+        "version": "pin1",
+        "what": "`Read` spent 20 min of tool-busy time"
+      }
+    },
+    {
+      "file": "20260101T111430Z-e2e8083f.json",
+      "entry": {
+        "artifact": "hex-plan",
+        "cost_min": 10.5,
+        "evidence": "session s1",
+        "kind": "slow",
+        "scope": "unknown",
+        "source": "trajectory",
+        "tell": "paired tool_use/tool_result timing in the transcript",
+        "ts": "2026-01-01T11:14:30Z",
+        "v": 1,
+        "version": "pin1",
+        "what": "`Bash` spent 10.5 min of tool-busy time"
+      }
+    }
+  ],
+  "skipped": []
+}

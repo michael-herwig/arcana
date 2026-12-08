@@ -1,0 +1,2 @@
+[warn] tests/test_calc.py:8 test-weakened — CalcTest.test_add replaced an exact assertion with a looser one.
+1 finding(s): test-weakened 1

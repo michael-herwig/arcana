@@ -1,0 +1,20 @@
+ERROR research-index .agents/research/a.md: not listed in INDEX.md
+ERROR research-index .agents/research/b.md: not listed in INDEX.md
+ERROR research-index .agents/research/c.md: not listed in INDEX.md
+ERROR research-index .agents/research/d.md: not listed in INDEX.md
+ERROR research-index .agents/research/e.md: not listed in INDEX.md
+ERROR research-index .agents/research/f.md: not listed in INDEX.md
+ERROR research-index .agents/research/g.md: not listed in INDEX.md
+ERROR research-index .agents/research/h.md: not listed in INDEX.md
+ERROR research-index .agents/research/i.md: not listed in INDEX.md
+ERROR research-index .agents/research/j.md: not listed in INDEX.md
+ERROR research-index .agents/research/k.md: not listed in INDEX.md
+ERROR research-index .agents/research/l.md: not listed in INDEX.md
+ERROR research-index .agents/research/m.md: not listed in INDEX.md
+ERROR research-index .agents/research/n.md: not listed in INDEX.md
+ERROR research-header .agents/research/j.md: missing header field Status
+ERROR research-header .agents/research/k.md: missing header field Expires
+WARN research-expires .agents/research/a.md:2: Status is current but Expires 2020-01-01 has passed
+WARN research-expires .agents/research/h.md:2: Status is current but Expires 2020-01-01 has passed
+WARN research-expires .agents/research/i.md:2: Status is current but Expires 2020-01-01 has passed
+kb lint: 16 errors, 3 warnings

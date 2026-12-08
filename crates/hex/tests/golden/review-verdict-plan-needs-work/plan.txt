@@ -1,0 +1,23 @@
+# Plan
+
+## Status
+
+- State: done
+- Tier: high
+- Next:     none
+- Reviewed: 2222222222222222222222222222222222222222
+- Updated: 2026-12-01
+
+## Pipelines
+
+| Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |
+|----------|-------|----------------|------|------------|-------|--------|
+| P1 | [Covers C-001] | `a/` | 1 | — | | merged |
+| P2 | [Covers C-001] | `b/` | 2 | P1 | | merged |
+
+### Pipeline steps
+
+- [ ] **Step P1.1:** work
+  - Files: `a/`
+- [ ] **Step P2.1:** work
+  - Files: `b/`

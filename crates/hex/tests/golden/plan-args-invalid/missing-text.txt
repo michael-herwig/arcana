@@ -1,0 +1,2 @@
+ERROR plan-state .agents/plans/none.md: plan file not found
+plan args: invalid graph

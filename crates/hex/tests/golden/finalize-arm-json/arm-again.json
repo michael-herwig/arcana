@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "command": "finalize arm",
+  "branch": "feat",
+  "ref": "backup/feat-pre-finalize",
+  "halt": {
+    "id": "armed-exists",
+    "error": "Error: the armed backup ref `backup/feat-pre-finalize` already exists \u2014 an interrupted run's\n       only anchor. Re-arming over it would destroy that anchor.",
+    "fix": "Fix:   git range-diff backup/feat-pre-finalize...feat   # inspect what the armed ref holds\n       # then either put the branch back and release the lock:\n       git reset --hard backup/feat-pre-finalize\n       git branch -m backup/feat-pre-finalize backup/feat-80e59b2\n       # or reconcile the two by hand \u2014 never re-arm over it"
+  }
+}

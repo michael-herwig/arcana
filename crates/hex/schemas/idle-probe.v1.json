@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Console idle-wake probe",
+  "description": "crates/hex/data/idle-probe.json: the measured idle-wake rungs and the one chosen. Keys appear in the order of `properties`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "client", "client_version", "platform", "run_at", "candidates", "chosen"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "client": { "const": "claude-code" },
+    "client_version": { "type": "string" },
+    "platform": { "type": "string", "pattern": "^[a-z]+-[a-z0-9_]+$" },
+    "run_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" },
+    "candidates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asyncRewake", "wait_call", "socket", "channel"],
+      "properties": {
+        "asyncRewake": { "$ref": "#/$defs/candidate" },
+        "wait_call": { "$ref": "#/$defs/candidate" },
+        "socket": { "$ref": "#/$defs/candidate" },
+        "channel": { "$ref": "#/$defs/candidate" }
+      }
+    },
+    "chosen": { "enum": ["asyncRewake", "wait_call", "none"] }
+  },
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pass", "runs", "wakes", "latency_ms_p95", "notes"],
+      "properties": {
+        "pass": { "type": "boolean" },
+        "runs": { "type": "integer", "minimum": 0 },
+        "wakes": { "type": "integer", "minimum": 0 },
+        "latency_ms_p95": { "type": ["number", "null"], "minimum": 0 },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "client": "claude-code",
+      "client_version": "2.1.337",
+      "platform": "linux-x86_64",
+      "run_at": "2026-12-05T12:00:00Z",
+      "candidates": {
+        "asyncRewake": { "pass": true, "runs": 10, "wakes": 10, "latency_ms_p95": 1800.0, "notes": "" },
+        "wait_call": { "pass": false, "runs": 10, "wakes": 7, "latency_ms_p95": null, "notes": "not re-armed" },
+        "socket": { "pass": false, "runs": 0, "wakes": 0, "latency_ms_p95": null, "notes": "not run" },
+        "channel": { "pass": false, "runs": 0, "wakes": 0, "latency_ms_p95": null, "notes": "flag absent" }
+      },
+      "chosen": "asyncRewake"
+    }
+  ]
+}

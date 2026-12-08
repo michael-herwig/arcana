@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard: `feat` is mid-finalize (armed ref `backup/feat-pre-finalize`) and `git am` would change it. Re-enter /hex-finalize (its mutations go through `<HEX> finalize git -- ...`), or release the lock with `git branch -m backup/feat-pre-finalize backup/feat-94ee56f`."}

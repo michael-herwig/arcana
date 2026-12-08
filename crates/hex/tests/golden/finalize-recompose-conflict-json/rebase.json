@@ -1,0 +1,22 @@
+{
+  "ok": false,
+  "command": "finalize recompose rebase",
+  "branch": "feat",
+  "argv": [
+    "rebase",
+    "--onto",
+    "origin/main",
+    "main~1",
+    "feat"
+  ],
+  "head_before": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "head_after": "18689e302fcbe0536ec97c54d7f6b3d27d26e71c",
+  "paths": [
+    "b.txt"
+  ],
+  "halt": {
+    "id": "conflict",
+    "error": "Error: the rebase of `feat` onto `origin/main` stopped on a conflict in:\n         `b.txt`",
+    "fix": "Fix:   resolve the conflict and `git rebase --continue`, or\n       git rebase --abort   # back to the pre-rebase tip; the armed ref still guards it"
+  }
+}

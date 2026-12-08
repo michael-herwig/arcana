@@ -1,0 +1,2 @@
+Error: goal.md is not committed
+Fix: commit the goal file first, then run goal start

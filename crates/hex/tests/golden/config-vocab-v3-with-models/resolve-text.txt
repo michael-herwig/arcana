@@ -1,0 +1,6 @@
+config: memory .agents/memory/hex.md, block present (written v3, reader v6)
+  models.deep = "opus" (legacy, line 13)
+  models.standard = "sonnet" (legacy, line 12)
+  tiers = {"hex-review": {"high": {"inherits": null, "counts": {}, "overlays": {"a": "b"}}}} (block, line 14)
+  note: hex.md config is vocabulary v3: every tier segment of tiers.* and workflows.* is read one step up (low -> medium, medium -> high, high -> xhigh); the block is not rewritten.
+  note: models.fast-balanced as models.standard and models.deep-reasoning as models.deep read (vocabulary v3); the block is not rewritten.

@@ -1,0 +1,2 @@
+[warn] Cargo.toml:6 dependency-loosened — serde was an exact pin (=1.0.200) and is now 1.0.200.
+1 finding(s): dependency-loosened 1

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-schema-version": 1,
+  "title": "hex gate error",
+  "description": "What a failed command prints under --json: one object on stdout, with the exit code inside it.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ok",
+    "command",
+    "error"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "ok": {
+      "const": false
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The command that failed, as it is named in its result."
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "class",
+        "retryable",
+        "message",
+        "exit"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "invalid_input",
+            "policy",
+            "unavailable",
+            "timeout",
+            "conflict",
+            "incompatible",
+            "port_in_use",
+            "port_excluded",
+            "state_unusable",
+            "state_too_new",
+            "config_invalid",
+            "audit_fork",
+            "audit_rewind",
+            "envelope_mismatch",
+            "envelope_missing"
+          ],
+          "description": "The stable name of the failure."
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "True when the same command may succeed later without a change."
+        },
+        "retry_after_seconds": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hint": {
+          "type": "string",
+          "description": "The command that fixes the failure, in its full invocation form."
+        },
+        "exit": {
+          "enum": [
+            1,
+            2,
+            3
+          ],
+          "description": "The process exit code: 1 refused or a finding, 2 usage, 3 environment."
+        },
+        "partial": {
+          "type": "object",
+          "description": "What the command could still read, as its result would have held it."
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,67 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 7,
+      "message": "Error: Count '0' in phase Discover is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 10,
+      "message": "Error: Count 'x' in phase Decompose is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 11,
+      "message": "Error: Count '' in phase Review is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 13,
+      "message": "Error: phase 'Extra2' has Count '\u2014' but Roles are set. Fix: set Roles to '\u2014' or write an integer Count."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 15,
+      "message": "Error: Count '1.5' in phase Extra4 is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 16,
+      "message": "Error: Count '-1' in phase Extra5 is not an integer >= 1 or '\u2014'. Fix: write one integer (delete the row instead of 0)."
+    }
+  ],
+  "warnings": [
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 8,
+      "message": "Error: Count '1-3' in phase Classify is a range, not a count. Fix: write one integer; 1 was used."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 9,
+      "message": "Error: Count '2 \u2013 4' in phase Design is a range, not a count. Fix: write one integer; 2 was used."
+    },
+    {
+      "check": "workflow-5",
+      "path": ".agents/workflows/fork.md",
+      "line": 14,
+      "message": "Error: Count '3\u20145' in phase Extra3 is a range, not a count. Fix: write one integer; 3 was used."
+    }
+  ],
+  "counts": {
+    "errors": 6,
+    "warnings": 3
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "command": "finalize git",
+  "argv": [
+    "push",
+    "--force-with-lease=feat:",
+    "origin",
+    "80e59b22996c679fad4d8ee0ded8572146177804:refs/heads/feat"
+  ],
+  "ok": true,
+  "exit": 0,
+  "head_before": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "head_after": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "stdout": "",
+  "stderr": "To <FIXTURE>/origin.git\n * [new branch]      80e59b22996c679fad4d8ee0ded8572146177804 -> feat\n"
+}

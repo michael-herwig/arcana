@@ -1,0 +1,4 @@
+config check: 3 error(s), 0 warning(s)
+  error .agents/memory/hex.md:15 [config-key] Error: unknown key 'tiers.hex-plan.high.count.Discover.explorer'. Fix: did you mean 'tiers.hex-plan.high.counts.Discover.explorer'? Valid tier keys: inherits, counts, overlays.
+  error .agents/memory/hex.md:16 [config-key] Error: unknown key 'tiers.hex-plan.high.overlay'. Fix: did you mean 'tiers.hex-plan.high.overlays'? Valid tier keys: inherits, counts, overlays.
+  error .agents/memory/hex.md:17 [config-key] Error: unknown key 'tiers.hex-plan.high.zzz'. Fix: remove it. Valid tier keys: inherits, counts, overlays.

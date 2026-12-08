@@ -1,0 +1,24 @@
+{
+  "ok": false,
+  "command": "review gates",
+  "findings": [
+    {
+      "id": "G1",
+      "gate": "secret",
+      "class": "secret",
+      "severity": "block",
+      "file": "big.py",
+      "line": 70,
+      "summary": "A aws-access-key sits on an added line; remove it and rotate the credential.",
+      "evidence": "+v40 = 40\n+v41 = 41\n+v42 = 42\n+v43 = 43\n+v44 = 44\n+v45 = 45\n+v46 = 46\n+v47 = 47\n+v48 = 48\n+v49 = 49\n+v50 = 50\n+v51 = 51\n+v52 = 52\n+v53 = 53\n+v54 = 54\n+v55 = 55\n+v56 = 56\n+v57 = 57\n+v58 = 58\n+v59 = 59\n+v60 = 60\n+v61 = 61\n+v62 = 62\n+v63 = 63\n+v64 = 64\n+v65 = 65\n+v66 = 66\n+v67 = 67\n+v68 = 68\n+v69 = 69\n+leak = \"AKIA\u2026\"\n+v71 = 71\n+v72 = 72\n+v73 = 73\n+v74 = 74\n+v75 = 75\n+v76 = 76\n+v77 = 77\n+v78 = 78\n+v79 = 79\n+v80 = 80\n+v81 = 81\n+v82 = 82\n+v83 = 83\n+v84 = 84\n+v85 = 85\n+v86 = 86\n+v87 = 87\n+v88 = 88\n+v89 = 89\n+v90 = 90\n+v91 = 91\n+v92 = 92\n+v93 = 93\n+v94 = 94\n+v95 = 95\n+v96 = 96\n+v97 = 97\n+v98 = 98\n+v99 = 99",
+      "source": "gate",
+      "symbol": "",
+      "anchor": "leak = \"AKIA\u2026\"",
+      "fingerprint": "beb4af0ec48269f8"
+    }
+  ],
+  "counts": {
+    "secret": 1
+  },
+  "run_dir": "<FIXTURE>/repo/.git/hex/review/runs/d27be9a91ebb-56e2c30c81b0"
+}

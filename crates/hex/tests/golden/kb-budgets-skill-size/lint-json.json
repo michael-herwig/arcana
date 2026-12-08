@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "command": "kb lint",
+  "errors": [],
+  "warnings": [
+    {
+      "check": "budget-skill",
+      "path": "hex/hex-both/SKILL.md",
+      "line": null,
+      "message": "21003 lines, budget 500; about 26254 tokens, budget 5000"
+    },
+    {
+      "check": "budget-skill",
+      "path": "hex/hex-lines/SKILL.md",
+      "line": null,
+      "message": "501 lines, budget 500"
+    },
+    {
+      "check": "budget-skill",
+      "path": "hex/hex-lines-over/SKILL.md",
+      "line": null,
+      "message": "502 lines, budget 500"
+    },
+    {
+      "check": "budget-skill",
+      "path": "hex/hex-tokens-over/SKILL.md",
+      "line": null,
+      "message": "about 5005 tokens, budget 5000"
+    }
+  ],
+  "counts": {
+    "adrs": 0,
+    "plans": 0,
+    "plans_without_state": 0,
+    "research": 0,
+    "expires": {
+      "date": 0,
+      "na": 0,
+      "trigger": 0
+    },
+    "skills": {
+      "hex-both": {
+        "lines": 21003,
+        "tokens": 26254,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-lines": {
+        "lines": 501,
+        "tokens": 627,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-lines-over": {
+        "lines": 502,
+        "tokens": 628,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-tokens": {
+        "lines": 4,
+        "tokens": 4995,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-tokens-over": {
+        "lines": 4,
+        "tokens": 5005,
+        "description_chars": 0,
+        "bare_never": 0
+      },
+      "hex-wide": {
+        "lines": 4,
+        "tokens": 3755,
+        "description_chars": 0,
+        "bare_never": 0
+      }
+    },
+    "contract_ids": 0
+  }
+}

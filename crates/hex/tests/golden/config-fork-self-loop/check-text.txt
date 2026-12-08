@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/workflows/fork.md:12 [workflow-3] Error: dependency cycle Loop -> Loop (each phase depends on the next). Fix: remove one edge.

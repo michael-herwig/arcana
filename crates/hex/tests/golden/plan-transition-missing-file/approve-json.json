@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "command": "plan transition",
+  "plan": ".agents/plans/p.md",
+  "from": null,
+  "to": "plan-approved",
+  "changed": false,
+  "legal": [],
+  "error": "plan file not found"
+}

@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "command": "finalize forge",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "commands": {},
+  "reads": {
+    "skipped": "forge CLI absent or not authenticated"
+  }
+}

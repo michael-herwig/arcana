@@ -1,0 +1,27 @@
+stateDiagram-v2
+    [*] --> Spawned : spawn issued, no beat yet
+    [*] --> L0 : first beat seen (state spawning)
+
+    Spawned --> L0 : first beat arrives within 2 min
+    Spawned --> L2 : no first beat within 2 min of spawn (nothing to ping)
+
+    L0 --> L0 : a fresh beat — whatever it says
+    L0 --> Closed : terminal beat (done or failed)
+
+    L0 --> L1 : age exceeds 2 x expect_next_s
+
+    L1 --> L0 : a new beat arrives, or the ping is answered
+    L1 --> L2 : 3 min elapsed, no beat (the ping is best-effort, not a gate)
+
+    L2 --> Warn : output shows tool calls still flowing
+    L2 --> L3 : silent, or no output surface to read
+
+    Warn --> L0 : Warn finding logged; the agent is NOT killed
+
+    L3 --> Respawn : first death in this phase, termination capability present
+    L3 --> WPFailed : second death in this phase
+    L3 --> WPFailed : no agent-termination capability (degraded)
+
+    Respawn --> [*] : NEW agent id, state spawning, checkpoint carried
+    Closed --> [*]
+    WPFailed --> [*] : plan Status column set to failed, surfaced

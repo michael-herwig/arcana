@@ -1,0 +1,83 @@
+@layer hex {
+  /* hex-step: the step card and its checklist. */
+  hex-step {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: var(--sp-3) var(--sp-4);
+    padding: var(--sp-4) var(--sp-5);
+    scroll-margin-block: var(--sp-6);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--c, var(--line));
+  }
+
+  hex-step:target {
+    border-color: var(--ink);
+  }
+
+  hex-step > h4 {
+    margin: 0;
+    font: 600 var(--fs-2) / 1.3 var(--font-sans);
+  }
+
+  hex-step .id {
+    margin-right: var(--sp-2);
+    font: 600 var(--fs-1) / 1 var(--font-mono);
+  }
+
+  hex-step > :is(dl, ul) {
+    grid-column: 1 / -1;
+  }
+
+  hex-step dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-6);
+    margin: 0;
+    font-size: var(--fs-1);
+  }
+
+  hex-step dl > div:not([hidden]) {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    min-width: 0;
+  }
+
+  /* The tool is a path or command line of any length: it gets a full row and wraps. */
+  hex-step dl > [data-row="tool"] {
+    flex-basis: 100%;
+  }
+
+  hex-step dt {
+    color: var(--ink-2);
+  }
+
+  hex-step dd {
+    margin: 0;
+    min-width: 0;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  hex-step dd a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit);
+    padding-inline: var(--sp-2);
+  }
+
+  hex-step [data-row="tool"] dd {
+    color: var(--cyan);
+  }
+
+  hex-step .tasklist {
+    display: grid;
+    gap: var(--sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-1);
+  }
+}

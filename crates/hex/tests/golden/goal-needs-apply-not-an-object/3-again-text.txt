@@ -1,0 +1,2 @@
+Error: <FIXTURE>/repo/.claude/settings.local.json is not a JSON object
+Fix: fix that file, then re-run

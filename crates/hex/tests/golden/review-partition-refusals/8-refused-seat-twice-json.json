@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "command": "review partition",
+  "error": "seat a is given twice",
+  "fix": "name each seat once"
+}

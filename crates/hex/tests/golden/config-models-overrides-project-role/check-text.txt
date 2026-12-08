@@ -1,0 +1,2 @@
+config check: 1 error(s), 0 warning(s)
+  error .agents/memory/hex.md:14 [config-role] Error: unknown role 'dir' in models.overrides. Fix: use a role from workers.md's role index or add .agents/workers/dir.md.

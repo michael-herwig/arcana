@@ -1,0 +1,4 @@
+config: memory .agents/memory/hex.md, block present (written v4, reader v6)
+  models.standard = "other" (legacy, line 13)
+  warning: [config-key] Error: duplicate key 'models.standard' declared as both nested and flat. Fix: keep one spelling; the later one (line 13) was used.
+  note: models.fast-balanced as models.standard read (vocabulary v4); the block is not rewritten.

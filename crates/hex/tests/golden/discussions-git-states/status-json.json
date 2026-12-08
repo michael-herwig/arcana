@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "command": "status",
+  "root": "<FIXTURE>/repo",
+  "memory": null,
+  "homes": {
+    "plans": {
+      "path": ".agents/plans",
+      "source": "default"
+    },
+    "adrs": {
+      "path": ".agents/adrs",
+      "source": "default"
+    },
+    "research": {
+      "path": ".agents/research",
+      "source": "default"
+    },
+    "discussions": {
+      "path": ".agents/discussions",
+      "source": "default"
+    },
+    "goals": {
+      "path": ".agents/goals",
+      "source": "default"
+    },
+    "worktrees": {
+      "path": ".agents/worktrees",
+      "source": "default"
+    },
+    "retro": {
+      "path": ".agents/retro",
+      "source": "default"
+    },
+    "specs": {
+      "path": ".agents/specs",
+      "source": "default"
+    },
+    "reviews": {
+      "path": ".agents/reviews",
+      "source": "default"
+    },
+    "constitution": null,
+    "forge": null,
+    "full_suite": null,
+    "federation": [],
+    "federation_lead": null,
+    "rejected": []
+  },
+  "branch": "main",
+  "plans": [],
+  "open_plans": [],
+  "active_plan_pointers": [],
+  "discussions": [
+    {
+      "path": ".agents/discussions/a-active-clean.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/b-active-modified.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "modified",
+      "locks": true
+    },
+    {
+      "path": ".agents/discussions/c-parked-modified.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "modified",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/d-handed-clean.md",
+      "state": "handed-off \u2192 plan",
+      "state_word": "handed-off",
+      "git": "clean",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/e-active-untracked.md",
+      "state": "active",
+      "state_word": "active",
+      "git": "untracked",
+      "locks": true
+    },
+    {
+      "path": ".agents/discussions/f-parked-untracked.md",
+      "state": "parked",
+      "state_word": "parked",
+      "git": "untracked",
+      "locks": false
+    },
+    {
+      "path": ".agents/discussions/g-nostate-untracked.md",
+      "state": null,
+      "state_word": null,
+      "git": "untracked",
+      "locks": false
+    }
+  ],
+  "edit_lock": {
+    "locked": true,
+    "by": [
+      ".agents/discussions/b-active-modified.md",
+      ".agents/discussions/e-active-untracked.md"
+    ]
+  },
+  "backup_refs": [],
+  "finalize_lock": {
+    "branch": "main",
+    "armed": false,
+    "ref": null
+  },
+  "goals": [],
+  "worktrees": [
+    {
+      "path": "<FIXTURE>/repo",
+      "head": "325f0eb152e25fac3fcccfcd5da59ac60beb40ad",
+      "branch": "main",
+      "primary": true,
+      "detached": false,
+      "bare": false,
+      "locked": false,
+      "prunable": false
+    }
+  ],
+  "guard": {
+    "state": "unknown",
+    "reason": "run `<HEX> doctor` for the guard state"
+  },
+  "counts": {
+    "plans": 0,
+    "open_plans": 0,
+    "discussions": 7,
+    "locking_discussions": 2,
+    "armed_refs": 0,
+    "inert_refs": 0,
+    "goals": 0,
+    "worktrees": 1
+  }
+}

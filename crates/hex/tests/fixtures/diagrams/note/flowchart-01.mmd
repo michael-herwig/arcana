@@ -1,0 +1,9 @@
+flowchart LR
+  accTitle: Answer path
+  accDescr: The owner's answer reaches the agent through the gate.
+  subgraph console["Console"]
+    Q["Decision card"]:::human
+  end
+  Q -->|answer| G{"Signed?"}
+  G -->|yes| A["Agent resumes"]:::agent
+  G -.->|no| Q

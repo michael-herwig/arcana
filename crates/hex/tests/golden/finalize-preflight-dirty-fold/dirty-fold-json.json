@@ -1,0 +1,45 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "branch": "feat",
+  "remote": "origin",
+  "checks": [
+    {
+      "id": "off-target",
+      "passed": true
+    },
+    {
+      "id": "primary-checkout",
+      "passed": true
+    },
+    {
+      "id": "clean-tree",
+      "passed": false
+    }
+  ],
+  "rung": "local-only",
+  "forge": {
+    "forge": "none",
+    "host": null,
+    "repo": null,
+    "source": "none"
+  },
+  "probe": {
+    "cli": null,
+    "present": false,
+    "authenticated": false,
+    "identity": null,
+    "credential_source": null,
+    "scopes": null,
+    "raw_code": null
+  },
+  "pr": null,
+  "target": "main",
+  "target_source": "trunk",
+  "armed": false,
+  "halt": {
+    "id": "dirty-fold",
+    "error": "Error: the working tree is not clean, and the dirty paths are /hex-review's\n       fold write: `.agents/specs/spec.md` (the resolved spec) and `.agents/plans/plan_x.md`\n       (the `Folded:` receipt).",
+    "fix": "Fix:   git add .agents/specs/spec.md .agents/plans/plan_x.md\n       git commit -m \"docs(spec): fold back the approved deltas\"   # then re-run"
+  }
+}

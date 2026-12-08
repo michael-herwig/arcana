@@ -1,0 +1,1 @@
+{"decision": "deny", "reason": "hex-guard: `git push` reaches the default branch `main`; pushing the default branch and merging are the owner's acts."}

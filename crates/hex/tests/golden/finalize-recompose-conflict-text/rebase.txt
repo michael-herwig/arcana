@@ -1,0 +1,4 @@
+Error: the rebase of `feat` onto `origin/main` stopped on a conflict in:
+         `b.txt`
+Fix:   resolve the conflict and `git rebase --continue`, or
+       git rebase --abort   # back to the pre-rebase tip; the armed ref still guards it

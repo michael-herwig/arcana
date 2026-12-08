@@ -1,0 +1,3 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  tiers = {"hex-plan": {"high": {"inherits": null, "counts": {"Review.reviewer:quality": 0}, "overlays": {}}}} (block, line 10)
+  warning: [config-never-spec] Error: tiers.hex-plan.high.counts.Review.reviewer:spec: 0 refused — reviewer:spec cannot be removed (the traceability check is a contract gate). Fix: drop the entry or write a count >= 1.

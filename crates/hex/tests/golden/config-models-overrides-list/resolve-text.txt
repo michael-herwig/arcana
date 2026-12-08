@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: models.overrides must be a map of role to class. Fix: write `role: class` pairs; the default {} stands.

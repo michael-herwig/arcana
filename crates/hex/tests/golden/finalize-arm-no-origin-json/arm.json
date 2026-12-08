@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "finalize arm",
+  "branch": "feat",
+  "ref": "backup/feat-pre-finalize",
+  "sha": "80e59b22996c679fad4d8ee0ded8572146177804",
+  "onto": null,
+  "merge_base": null,
+  "base_note": "no fetched target ref `refs/remotes/origin/main`: pre-flight did not fetch it"
+}

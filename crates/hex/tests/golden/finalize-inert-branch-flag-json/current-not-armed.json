@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "command": "finalize inert",
+  "branch": "feat",
+  "from": null,
+  "to": null,
+  "sha": null,
+  "changed": false,
+  "command_line": null
+}

@@ -1,0 +1,2 @@
+config: memory .agents/memory/hex.md, block present (written v?, reader v6)
+  warning: [config-value] Error: unknown phase 'Nope' in tiers.hex-plan.high.counts. Fix: valid phases for hex-plan high are Discover, Research, Classify, Design, Decompose, Review.

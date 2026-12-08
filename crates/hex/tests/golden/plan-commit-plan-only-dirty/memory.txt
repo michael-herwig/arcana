@@ -1,0 +1,10 @@
+# hex
+
+## Pointers
+
+
+
+## Memory
+
+- a
+

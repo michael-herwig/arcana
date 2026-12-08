@@ -1,0 +1,42 @@
+<section id="g-hex-interface-change" aria-labelledby="g-hex-interface-change-h">
+<h2 id="g-hex-interface-change-h">hex-interface-change</h2>
+<p>A card for one changed user-facing surface, with a breaking pill, its prose and tables, and its examples.</p>
+<hex-interface-change id="ex-ic" compat="breaking"><header><strong>GET /state</strong> <hex-pill state="failed">breaking</hex-pill> <span class="ic-surface">gate-http</span></header>
+<p>The route returns the state of the gate as a JSON object.</p>
+<div class="ex-pair">
+<hex-example id="ex-ic-before" mode="pseudo"><header>Before <hex-pill state="info">illustrative, not run</hex-pill></header><pre><code>GET /state
+200 text/plain</code></pre></hex-example>
+<hex-example id="ex-ic-after" mode="pseudo"><header>After <hex-pill state="info">illustrative, not run</hex-pill></header><pre><code>GET /state
+200 application/json</code></pre></hex-example>
+</div>
+</hex-interface-change>
+</section>
+<section id="g-hex-example" aria-labelledby="g-hex-example-h">
+<h2 id="g-hex-example-h">hex-example</h2>
+<p>A before, after or standalone sample of an interface: pseudo samples are framed as illustrative, executed ones state the commit and exit status they ran at.</p>
+<hex-example id="ex-run" mode="executed"><header>Executed <code>exit 0</code> at <code>abc1234</code></header><pre><code>$ hex gate state
+open</code></pre></hex-example>
+<hex-example id="ex-pseudo" mode="pseudo"><header>Pseudo <hex-pill state="info">illustrative, not run</hex-pill></header><pre><code>$ hex gate state --json</code></pre></hex-example>
+</section>
+<section id="g-hex-evidence" aria-labelledby="g-hex-evidence-h">
+<h2 id="g-hex-evidence-h">hex-evidence</h2>
+<p>One piece of proof for an interface change, with its level, source and result written as words.</p>
+<hex-evidence id="ex-ev-pass" level="black-box" source="ran" result="pass"><header>black-box, ran, pass</header><p>The route answered with a JSON object.</p></hex-evidence>
+<hex-evidence id="ex-ev-fail" level="unit" source="ci" result="fail"><header>unit, ci, fail</header><p>The test for the empty gate failed.</p></hex-evidence>
+</section>
+<section id="g-hex-not-verified" aria-labelledby="g-hex-not-verified-h">
+<h2 id="g-hex-not-verified-h">hex-not-verified</h2>
+<p>The list of what a review did not prove, in a warning panel.</p>
+<hex-not-verified id="ex-nv"><p class="nv-head">Not verified</p><ul><li>The route under load.</li><li>Windows line endings.</li></ul></hex-not-verified>
+</section>
+<section id="g-confidence" aria-labelledby="g-confidence-h">
+<h2 id="g-confidence-h">confidence</h2>
+<p>One row per interface change and one column per evidence level, with no score and no total.</p>
+<table id="ex-grid" class="rv-grid">
+<thead><tr><th scope="col">Interface change</th><th scope="col">static</th><th scope="col">unit</th><th scope="col">contract</th><th scope="col">black-box</th></tr></thead>
+<tbody>
+<tr><th scope="row">GET /state</th><td data-state="none">none</td><td data-state="pass">pass (author)</td><td data-state="muted">planned</td><td data-state="pass">pass (review)</td></tr>
+<tr><th scope="row">hex gate state</th><td data-state="none">none</td><td data-state="fail">fail (ci)</td><td data-state="none">none</td><td data-state="none">none</td></tr>
+</tbody>
+</table>
+</section>

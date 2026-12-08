@@ -1,0 +1,9 @@
+{
+  "ok": false,
+  "command": "finalize preflight",
+  "halt": {
+    "id": "not-git",
+    "error": "Error: `<FIXTURE>/repo` is not inside a git repository.",
+    "fix": "Fix:   run /hex-finalize from the primary checkout of the project."
+  }
+}

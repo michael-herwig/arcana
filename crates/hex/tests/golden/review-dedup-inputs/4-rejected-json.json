@@ -1,0 +1,155 @@
+{
+  "ok": true,
+  "command": "review dedup",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 0,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "",
+      "symbol": "",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "68af4dc18b470251",
+      "sources": [
+        "finder"
+      ]
+    },
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "correctness",
+      "severity": "warn",
+      "source": "finder",
+      "summary": "y is computed twice",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "ee24f95cb6652299",
+      "sources": [
+        "finder"
+      ]
+    }
+  ],
+  "merged": 0,
+  "rejected": [
+    {
+      "index": 0,
+      "error": "a finding is a JSON object"
+    },
+    {
+      "index": 1,
+      "error": "a finding is a JSON object"
+    },
+    {
+      "index": 2,
+      "error": "a finding is a JSON object"
+    },
+    {
+      "index": 3,
+      "error": "a finding is a JSON object"
+    },
+    {
+      "index": 4,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 5,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 6,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 7,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 8,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 9,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 10,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 11,
+      "error": "file must be a repo-relative path without `..`, quotes, backslashes or control characters"
+    },
+    {
+      "index": 12,
+      "error": "line must be an integer >= 0"
+    },
+    {
+      "index": 13,
+      "error": "line must be an integer >= 0"
+    },
+    {
+      "index": 14,
+      "error": "line must be an integer >= 0"
+    },
+    {
+      "index": 15,
+      "error": "line must be an integer >= 0"
+    },
+    {
+      "index": 16,
+      "error": "severity must be block, high, warn, suggest or null"
+    },
+    {
+      "index": 17,
+      "error": "severity must be block, high, warn, suggest or null"
+    },
+    {
+      "index": 18,
+      "error": "source must be finder, adversary, gate, hex-seat or seat:<name>"
+    },
+    {
+      "index": 19,
+      "error": "source must be finder, adversary, gate, hex-seat or seat:<name>"
+    },
+    {
+      "index": 20,
+      "error": "summary is required"
+    },
+    {
+      "index": 21,
+      "error": "summary is required"
+    },
+    {
+      "index": 22,
+      "error": "summary is required"
+    },
+    {
+      "index": 23,
+      "error": "remediation must be a string"
+    },
+    {
+      "index": 24,
+      "error": "anchor must be a string"
+    },
+    {
+      "index": 25,
+      "error": "symbol must be a string"
+    },
+    {
+      "index": 26,
+      "error": "evidence must be a string"
+    },
+    {
+      "index": 27,
+      "error": "actionable must be true or false"
+    }
+  ]
+}

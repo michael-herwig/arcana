@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "command": "config check",
+  "memory": ".agents/memory/hex.md",
+  "errors": [
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 11,
+      "key": "limits.max-worker",
+      "message": "Error: unknown key 'limits.max-worker'. Fix: did you mean 'limits.max-workers'? Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout."
+    },
+    {
+      "check": "config-key",
+      "path": ".agents/memory/hex.md",
+      "line": 12,
+      "key": "limits.loop-round",
+      "message": "Error: unknown key 'limits.loop-round'. Fix: did you mean 'limits.loop-rounds'? Valid 'limits' keys: max-workers, loop-rounds, artifact-loop-rounds, adversary-timeout."
+    }
+  ],
+  "warnings": [],
+  "counts": {
+    "errors": 2,
+    "warnings": 0
+  }
+}

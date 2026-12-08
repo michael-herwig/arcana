@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConsoleLinkInput",
+  "description": "Input of `hex_console_link`.",
+  "type": "object",
+  "properties": {
+    "record": {
+      "description": "Repo-relative path of a record.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "anchor": {
+      "description": "An anchor id; not together with `quote`.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "quote": {
+      "description": "Text in the record, resolved to the enclosing item or heading id.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "default": null
+    },
+    "view": {
+      "description": "The view to open; default `home`. `record`, `dag`, `step` and `threads` need `record`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LinkView"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "step": {
+      "description": "The step id; required when `view` is `step`.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "first_hop": {
+      "description": "Also return a one-time first-hop link.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "$defs": {
+    "LinkView": {
+      "description": "The view a link opens.",
+      "oneOf": [
+        {
+          "description": "The record.",
+          "type": "string",
+          "const": "record"
+        },
+        {
+          "description": "The record's full DAG.",
+          "type": "string",
+          "const": "dag"
+        },
+        {
+          "description": "One step of a plan.",
+          "type": "string",
+          "const": "step"
+        },
+        {
+          "description": "The record's threads.",
+          "type": "string",
+          "const": "threads"
+        },
+        {
+          "description": "The inbox.",
+          "type": "string",
+          "const": "inbox"
+        },
+        {
+          "description": "The session home.",
+          "type": "string",
+          "const": "home"
+        }
+      ]
+    }
+  },
+  "x-schema-version": 1
+}

@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "command": "review ledger",
+  "ledger": "<FIXTURE>/repo/.git/hex/review/ledger/k.json",
+  "findings": [
+    {
+      "file": "src/a.py",
+      "line": 4,
+      "class": "secret",
+      "severity": "block",
+      "source": "gate",
+      "summary": "A aws-access-key sits on an added line; remove it and rotate the credential.",
+      "remediation": "",
+      "anchor": "y = x + 1",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "e33ced239a8abce2",
+      "sources": [
+        "gate"
+      ],
+      "status": "deferred",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": true
+    },
+    {
+      "file": "src/a.py",
+      "line": 5,
+      "class": "test",
+      "severity": "warn",
+      "source": "gate",
+      "summary": "A test was weakened.",
+      "remediation": "",
+      "anchor": "return y",
+      "symbol": "alpha",
+      "evidence": "",
+      "actionable": true,
+      "fingerprint": "6b72aa3a0984468c",
+      "sources": [
+        "gate"
+      ],
+      "status": "open",
+      "first_round": [
+        1,
+        1
+      ],
+      "last_round": [
+        1,
+        1
+      ],
+      "persistent": false,
+      "reopened": 0,
+      "seen": 1,
+      "graded": true
+    }
+  ],
+  "rounds": []
+}

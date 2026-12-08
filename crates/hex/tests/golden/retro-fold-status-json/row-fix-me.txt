@@ -1,0 +1,31 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2099-01-01",
+  "entries": [],
+  "expires": "2099-06-01",
+  "first_seen": null,
+  "fixed": {
+    "at": "2026-12-06T16:18:58Z",
+    "by": "abc123",
+    "stale_versions": [
+      "1.0"
+    ]
+  },
+  "folded_at": null,
+  "folds": 0,
+  "id": "fix-me",
+  "kind": "pitfall",
+  "last_seen": null,
+  "occurrences": 0,
+  "owner": "alice",
+  "scope": "harness",
+  "severity": null,
+  "status": "fixed",
+  "title": "A row",
+  "v": 1,
+  "versions": [
+    "1.0",
+    "unknown"
+  ]
+}

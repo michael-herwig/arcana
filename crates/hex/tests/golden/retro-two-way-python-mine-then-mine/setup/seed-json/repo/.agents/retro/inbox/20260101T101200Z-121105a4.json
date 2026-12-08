@@ -1,0 +1,12 @@
+{
+  "artifact": "project",
+  "cost_min": 12,
+  "evidence": "session s1",
+  "kind": "slow",
+  "scope": "unknown",
+  "source": "trajectory",
+  "tell": "paired tool_use/tool_result timing in the transcript",
+  "ts": "2026-01-01T10:12:00Z",
+  "v": 1,
+  "what": "`cargo build` spent 12 min of tool-busy time"
+}

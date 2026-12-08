@@ -1,0 +1,4 @@
+WARN budget-never hex/hex-a/SKILL.md: 10 bare 'never' sentences, cap 0 (give scope and reason); lines 5, 7, 8, 9, 16, 18, 21, 21, 21, 21
+WARN budget-never hex/hex-b/SKILL.md: 1 bare 'never' sentences, cap 0 (give scope and reason); lines 5
+WARN budget-never hex/hex-state.md: 1 bare 'never' sentences, cap 0 (give scope and reason); lines 2
+kb lint: 0 errors, 3 warnings
