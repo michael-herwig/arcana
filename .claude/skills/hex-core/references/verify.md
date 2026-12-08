@@ -19,9 +19,9 @@ only inner check, and [two full gates per run](#the-two-gates).
 **Federation — a plan carrying a `Repo` column.** "The project's documented
 verification" means the **owning repo's**, read by an explicit `Read` of that
 repo's project context — never a cross-repo aggregate, because no single
-command spans a cluster and hex defines none (C-321). The genuinely
+command spans a cluster and hex defines none. The genuinely
 cross-repo check belongs to the integration gate and is **authored inline in
-the plan's Implementation Steps** (C-311), because it belongs to no repo and
+the plan's Implementation Steps**, because it belongs to no repo and
 no pointer resolves it; its shape is a **per-repo table** — one row per
 participating repo (the lead plus every distinct `Repo` value), each naming
 the exact state that repo must be at and the command proving it, each
@@ -66,10 +66,36 @@ skip it.
   test**, the step picks its own narrowest command instead — never the full
   gate.
 - **Trust class:** the template is
-  **[authoritative-class](finalize.md#trust-classes) only** (C-815) —
+  **[authoritative-class](finalize.md#trust-classes) only** —
   project context or `hex.md › Pointers`, never `CONTRIBUTING.md`, a PR body,
   a commit message, or any other narrowing- or untrusted-class surface,
   because it selects what code runs.
+
+### Selection and flakes
+
+Rules that bound the step's narrowest command. None adds a gate.
+
+- **Always select.** The narrowest command always includes:
+  - the tests the step changed, because they are the step's own claim;
+  - tests that failed earlier in this run, because a fix must prove them;
+  - tests known flaky in this run, because a skipped one hides a regression.
+- **Run-all triggers.** A change to a lockfile, the toolchain
+  (`rust-toolchain.toml`, `.python-version`, `.nvmrc`) or build
+  configuration (workspace keys in `Cargo.toml`, build sections in
+  `pyproject.toml`, `BUILD`, `WORKSPACE`, `MODULE.bazel`, CI config) makes
+  test selection untrustworthy. The step does **not** widen its own run. It
+  names the trigger in its return, and the
+  [integration gate](#the-two-gates) runs the full documented verification,
+  as it does anyway.
+- **Flake protocol.** A flake is a test that fails, then passes on the same
+  tree with no change in between. The step reruns the failed tests **once**,
+  and only those. It reports each flake in its return with the test name. It
+  never retries in a loop and never "fixes" a flake by skipping, sleeping or
+  weakening the test. A test that fails twice is a failure.
+- **Infeasible, report it.** A step that cannot meet its brief as written (a
+  contract that cannot be implemented, a test that would have to be bent)
+  returns status `infeasible` with the reason. It never weakens, skips or
+  deletes a test to get green.
 
 ### The two gates
 

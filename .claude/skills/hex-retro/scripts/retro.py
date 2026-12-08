@@ -2,16 +2,21 @@
 """retro.py -- hex-retro inbox/ledger CLI.
 
 Single-file, stdlib-only implementation (Python >= 3.11; uses stdlib
-`tomllib` to read `grimoire.lock`) of the hex-retro entry/mine/fold/import
-pipeline described in the sibling `../SKILL.md`. Never touches the network,
-never imports a third-party module.
+`tomllib` to read `grimoire.lock`) of the hex-retro entry/mine/fold/import/
+route pipeline described in the sibling `../SKILL.md`. Never touches the
+network, never imports a third-party module. This docstring is the reference
+for the mechanics of every subcommand; SKILL.md links here instead of
+restating them.
 
 Usage:
     python3 retro.py where
     python3 retro.py read
+    python3 retro.py capture --kind K --scope S --artifact NAME --what TEXT --tell TEXT
+                             [--severity V] [--proposed-change TEXT] [--evidence TEXT]
     python3 retro.py mine [--transcripts DIR]
     python3 retro.py fold DECISIONS [--wall-min N]
     python3 retro.py import ENTRIES
+    python3 retro.py route PROPOSALS
     python3 retro.py selftest
 
 Exit codes:
@@ -23,7 +28,129 @@ Exit codes:
         home, thresholds table not found)
 
 Refusals and environment errors are reported on stderr as one line:
-"Error: <reason>".
+"Error: <reason>". Every subcommand except `selftest` first parses the
+`../SKILL.md` "Thresholds" table (nudge-entries, bar-cost-fraction,
+bar-occurrences, bar-folds, proposal-cap, mine-slow-min, mine-errors,
+due-days, expiry-days); a table missing a name or holding a non-number is
+exit 3 `Error: thresholds table not found`.
+
+where   Prints {main, toplevel, home, inbox, ledger, reports, ignored} and
+        creates `<inbox>/{consumed,rejected}` and `<inbox>/.gitignore` (`*`).
+        Exit 3 when not in a git work tree, when the retro home is unsafe
+        (absolute, `..`, inside a client config dir or `.git`, a symlink
+        below <main>/<toplevel>), or when the inbox is not gitignored.
+read    Prints {entries: [{file, entry}], skipped: [{file, reason}]} for the
+        top-level `*.json` files of the inbox. Malformed, symlinked, git-
+        tracked and `v` > 1 entries are skipped with a reason, never fatal.
+capture Writes one self entry (`ts` now, UTC) from its flags, validated by the
+        same check `read` applies (exit 2, nothing written). Resolves the
+        inbox in the main checkout like `where`, creates `<inbox>/.gitignore`
+        (`*`) before the first entry, and publishes
+        `<YYYYMMDDTHHMMSSZ>-<8 random hex>.json` atomically, never touching
+        another entry. Prints {file}. `--kind` is slow|inconvenient|pitfall|
+        defect, `--scope` harness|project, `--severity` low|medium|high.
+mine    Mines Claude Code transcripts into `source: trajectory` entries
+        (slow, pitfall). Prints {written, span_min, degraded: [str]}; no
+        transcripts is a degraded result, exit 0.
+import  ENTRIES = {"v": 1, "entries": [{"key": str, "entry": {...}}]};
+        every entry must be valid and `source: seed`. Publishes
+        `<ts>-<sha256(key)[:8]>.json` into the inbox, skipping a suffix
+        already in the inbox, `consumed/` or a ledger row's `entries`.
+        Prints {written, skipped}; any invalid entry is exit 2, nothing written.
+
+fold    DECISIONS applies a decisions file to the ledger; the whole file is
+        validated before anything is written (exit 2, nothing written).
+
+        Decisions (every key but `v` optional; `v` must be 1):
+          {"v": 1,
+           "create": [{"id", "title", "scope", "artifact", "kind", "owner",
+                       "due"?, "expires"?}],
+           "assign": [{"file", "id"}],
+           "ignore": [{"file", "reason"}],
+           "status": [{"id", "to": "open|deferred|fixed", "by"?, "shipped"?,
+                       "declined"?}],
+           "set":    [{"id", "owner"?, "due"?, "expires"?}]}
+        `id` is `^[a-z0-9][a-z0-9-]{2,79}$`; `file` a bare entry basename.
+        `create.owner` is required (1 to 80 chars). `due` and `expires` are
+        `YYYY-MM-DD` dates, `due <= expires`; when absent they default to the
+        fold date (UTC) plus the `due-days` / `expiry-days` thresholds (a
+        default `due` that lands after an explicit `expires` is exit 2: give
+        both). `set` needs at least one of the three fields, an existing (or
+        just created) id, and may add them to an old row; the merged row
+        must keep `due <= expires`. `status.to` is never `expired` or
+        `reopened` (exit 2); `by` is required for `fixed`; `shipped` only
+        with `fixed`; `declined` only with `deferred`.
+
+        Ledger row `<ledger>/<id>.json` (sorted keys, indent 2): v, id, title,
+        scope, artifact, kind, severity (max seen or null), status, entries
+        (sorted basenames), occurrences, folds, first_seen, last_seen,
+        folded_at (last fold that added an entry), cost_min (trusted mine
+        entries only), versions, fixed ({at, by, stale_versions} or null),
+        declined_at (only while a decline stands), and the ownership fields
+        owner, due, expires, expired_at (only on an `expired` row). A row
+        written before ownership existed has none of owner/due/expires; it
+        still loads and folds, and fold never writes a default into it: missing
+        stays missing on disk (only `set`, or a create, writes them).
+
+        Lifecycle: create -> `open`; `open` <-> `deferred`; `fixed` (status
+        op); `reopened` (mechanical: an assigned occurrence later than
+        `fixed.at` from a version not in `fixed.stale_versions`); `expired`
+        (mechanical, below). Expiry runs last, after every op of the file is
+        applied: a row whose status is open, deferred or reopened, that has
+        an `expires` strictly before the fold date, and that this fold did not
+        touch (no create, assign, status or set op names its id), becomes
+        `expired` with `expired_at` = the fold `at`. A row without `expires`
+        never expires. A status op open/deferred/fixed on an expired row is
+        allowed and drops `expired_at`; an entry newly assigned to an expired
+        row turns it `open`, drops `expired_at` and restarts `due` / `expires`
+        from the fold date (new evidence restarts the clock); `set` never
+        revives an expired row.
+
+        Stdout: {at, rows, consumed, rejected, expired}. `at` is the fold
+        time (UTC ISO, always); `consumed` / `rejected` count moved files;
+        `expired` lists the ids this fold expired. `rows` holds each row this
+        fold changed in any way, plus every `big`, `reopened`, `overdue` or
+        freshly expired row, touched or not; every other untouched row is
+        omitted. Each item: {id, status, occurrences, folds, cost_min, big,
+        reopened, declined, owner, due, expires, overdue, expired}. `owner`,
+        `due`, `expires` are null when missing; `overdue` is true when the
+        status is open, deferred or reopened and `due` is before the fold
+        date; `expired` is true only for a row this fold expired; `big` is
+        `--wall-min` given and cost_min >= bar-cost-fraction * wall-min, or
+        occurrences >= bar-occurrences and folds >= bar-folds.
+
+route   PROPOSALS = {"v": 1, "mode": "interactive|loop",
+                     "sources": ["<repo-relative dir>", ...],
+                     "proposals": [{"id", "targets": ["<path>[#anchor]"],
+                                    "lines": int >= 0}]}
+        Reads only, writes nothing. `sources` are the repo-relative
+        directories of path-sourced skills and rules (from `grim status
+        --format json`, item `source: path: <p>` inside the repo); an empty
+        list is valid. Paths must be repo-relative: no leading `/` or `\\`,
+        no drive letter, no `..` segment, no NUL or control character
+        (exit 2, as is a non-integer or negative `lines`, an empty or
+        duplicate id, or empty `targets`). Matching is by path components,
+        case-folded. Stdout: {mode, proposals: [{id, protected, outside, size,
+        route}], brief}.
+          protected  targets whose trailing path components equal an entry of
+                     PROTECTED_FILES (`hex-state.md` matches any file of that
+                     name), or that lie below a directory whose components
+                     equal an entry of PROTECTED_DIRS (gate code and eval
+                     cases: an edit must not change what it is replayed
+                     against)
+          outside    targets not inside any `sources` directory
+          size       `small` when exactly one distinct target path and
+                     `lines` <= 10, else `large`
+          route      `candidate` when any target is `hex.md` with anchor
+                     `preferences` (any case), in both modes; else, in loop
+                     mode, `candidate` for any protected target, any outside
+                     target, or any target below a directory named
+                     `hex-retro`, otherwise `apply` when small and `large`
+                     when large (the caller decides in-loop or deferred);
+                     in interactive mode `ask`.
+          brief      the allow-list rule text (built from the two lists)
+                     that an in-loop proposal's report line and any
+                     delegated brief quote verbatim.
 """
 
 from __future__ import annotations
@@ -47,7 +174,7 @@ if sys.version_info < (3, 11):
 
 import tomllib  # noqa: E402 — guarded by the preflight above
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import NoReturn
@@ -60,7 +187,7 @@ EXIT_ENV = 3
 
 # C-1424 names only -- the values live in ../SKILL.md, never here.
 THRESHOLD_NAMES = ("nudge-entries", "bar-cost-fraction", "bar-occurrences", "bar-folds",
-                   "proposal-cap", "mine-slow-min", "mine-errors")
+                   "proposal-cap", "mine-slow-min", "mine-errors", "due-days", "expiry-days")
 KINDS = ("slow", "inconvenient", "pitfall", "defect")
 SEVERITIES = ("low", "medium", "high")
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
@@ -190,6 +317,23 @@ def sha8(key: str) -> str:
 
 
 # --- entries (C-1425, C-1428) ----------------------------------------------
+
+DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def parse_day(value: object) -> date | None:
+    """A strict `YYYY-MM-DD` date, else None (3.11 fromisoformat alone accepts `20260101`)."""
+    if not isinstance(value, str) or not DAY_RE.fullmatch(value):
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def owner_ok(value: object) -> bool:
+    return isinstance(value, str) and 0 < len(value.strip()) and len(value) <= 80
+
 
 def parse_ts(value: object) -> datetime | None:
     if not isinstance(value, str) or not value.endswith(("Z", "+00:00")):
@@ -353,6 +497,26 @@ def cmd_read(args: argparse.Namespace) -> int:
     entries, skipped, _ = read_inbox(resolve())
     return emit({"entries": [{"file": n, "entry": e} for n, e in entries.items()],
                  "skipped": skipped})
+
+
+def cmd_capture(args: argparse.Namespace) -> int:
+    """Write one self entry into the main checkout's inbox."""
+    ctx = resolve()
+    now = datetime.now(timezone.utc)
+    e = {"v": 1, "ts": iso(now), "kind": args.kind, "scope": args.scope,
+         "artifact": args.artifact, "what": args.what, "tell": args.tell}
+    for k in ("severity", "proposed_change", "evidence"):
+        if getattr(args, k) is not None:
+            e[k] = getattr(args, k)
+    data = dump(e)
+    problem = entry_problem(e) or ("over 16 KiB" if len(data) > MAX_ENTRY else None)
+    if problem:
+        die(EXIT_INVALID_INPUT, f"capture: {problem}")
+    ensure_inbox(ctx)
+    while True:  # a name clash is 1 in 2^32: draw again
+        name = f"{iso(now, '%Y%m%dT%H%M%SZ')}-{secrets.token_hex(4)}.json"
+        if publish(ctx.inbox, name, data):
+            return emit({"file": name})
 
 
 # Miner (C-1432). Transcript text reaches output ONLY through call_key():
@@ -620,7 +784,7 @@ def row_problem(r: dict) -> str | None:
 
     fixed = r.get("fixed", 0)
     checks = {
-        "status": r.get("status") in ("open", "deferred", "fixed", "reopened"),
+        "status": r.get("status") in ("open", "deferred", "fixed", "reopened", "expired"),
         "entries": strs(r.get("entries")),
         "versions": strs(r.get("versions")),
         "occurrences": type(r.get("occurrences")) is int,
@@ -632,6 +796,10 @@ def row_problem(r: dict) -> str | None:
         "fixed": fixed is None or (isinstance(fixed, dict) and parse_ts(fixed.get("at")) is not None
                                    and strs(fixed.get("stale_versions", []))),
         "declined_at": "declined_at" not in r or parse_ts(r["declined_at"]) is not None,
+        "owner": "owner" not in r or owner_ok(r["owner"]),
+        "due": "due" not in r or parse_day(r["due"]) is not None,
+        "expires": "expires" not in r or parse_day(r["expires"]) is not None,
+        "expired_at": "expired_at" not in r or parse_ts(r["expired_at"]) is not None,
     }
     bad = [k for k, ok in checks.items() if not ok]
     return f"missing or invalid {bad[0]}" if bad else None
@@ -666,7 +834,10 @@ def cmd_fold(args: argparse.Namespace) -> int:
     before = {rid: dump(r) for rid, r in rows.items()}
     entries, _, malformed = read_inbox(ctx)
     consumed_dir = ctx.inbox / "consumed"
-    creates = _items(dec, "create", ("id", "title", "scope", "artifact", "kind"))
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    creates = _items(dec, "create", ("id", "title", "scope", "artifact", "kind", "owner"))
+    sets = _items(dec, "set", ("id",))
     assigns, ignores = _items(dec, "assign", ("file", "id")), _items(dec, "ignore", ("file", "reason"))
     statuses = _items(dec, "status", ("id", "to"))
     for c in creates:
@@ -675,11 +846,33 @@ def cmd_fold(args: argparse.Namespace) -> int:
         if not (0 < len(c["title"]) <= 120 and c["scope"] in ("harness", "project", "unknown")
                 and NAME_RE.fullmatch(c["artifact"]) and c["kind"] in KINDS):
             die(EXIT_INVALID_INPUT, f"create {c['id']!r}: invalid title, scope, artifact or kind")
+        if not owner_ok(c["owner"]):
+            die(EXIT_INVALID_INPUT, f"create {c['id']!r}: owner must be 1 to 80 characters")
+        if any(k in c and parse_day(c[k]) is None for k in ("due", "expires")):
+            die(EXIT_INVALID_INPUT, f"create {c['id']!r}: due and expires must be YYYY-MM-DD dates")
+        due = c.get("due") or (today + timedelta(days=int(th["due-days"]))).isoformat()
+        expires = c.get("expires") or (today + timedelta(days=int(th["expiry-days"]))).isoformat()
+        if due > expires:
+            die(EXIT_INVALID_INPUT, f"create {c['id']!r}: due {due} is after expires {expires}")
         rows[c["id"]] = {"v": 1, "id": c["id"], "title": c["title"], "scope": c["scope"],
                          "artifact": c["artifact"], "kind": c["kind"], "severity": None,
                          "status": "open", "entries": [], "occurrences": 0, "folds": 0,
                          "first_seen": None, "last_seen": None, "folded_at": None, "cost_min": 0,
-                         "versions": [], "fixed": None}
+                         "versions": [], "fixed": None, "owner": c["owner"], "due": due, "expires": expires}
+    sim: dict[str, dict] = {}  # `set` items validated in order against the row they would build
+    for st in sets:
+        if st["id"] not in rows:
+            die(EXIT_INVALID_INPUT, f"set: unknown id {st['id']!r}")
+        fields = {k: st[k] for k in ("owner", "due", "expires") if k in st}
+        if not fields:
+            die(EXIT_INVALID_INPUT, f"set {st['id']}: needs owner, due or expires")
+        if ("owner" in fields and not owner_ok(fields["owner"])) \
+                or any(k in fields and parse_day(fields[k]) is None for k in ("due", "expires")):
+            die(EXIT_INVALID_INPUT, f"set {st['id']}: invalid owner (1 to 80 chars) or date (YYYY-MM-DD)")
+        cur = sim.setdefault(st["id"], {k: rows[st["id"]].get(k) for k in ("owner", "due", "expires")})
+        cur.update(fields)
+        if cur["due"] and cur["expires"] and cur["due"] > cur["expires"]:
+            die(EXIT_INVALID_INPUT, f"set {st['id']}: due {cur['due']} is after expires {cur['expires']}")
     recorded = {f for r in rows.values() for f in r.get("entries", [])}
     seen: set[str] = set()
     from_consumed: dict[str, dict] = {}
@@ -717,7 +910,6 @@ def cmd_fold(args: argparse.Namespace) -> int:
             die(EXIT_INVALID_INPUT, f"status {s['id']}: `declined` only with `to: deferred`")
 
     # -- validated; apply in memory, then write rows, then move files --
-    now = datetime.now(timezone.utc)
     # ponytail: trusted cost authenticates the mine-written filename, not its bytes -- an
     # untracked local edit of the inbox or `.mine-state.json` still forges cost (local write
     # access is outside the threat model); a tracked (committed or planted) state file or
@@ -733,6 +925,11 @@ def cmd_fold(args: argparse.Namespace) -> int:
             continue
         recorded.add(f)
         gained.add(a["id"])
+        if row["status"] == "expired":  # new evidence restarts the clock
+            row["status"] = "open"
+            row.pop("expired_at", None)
+            row["due"] = (today + timedelta(days=int(th["due-days"]))).isoformat()
+            row["expires"] = (today + timedelta(days=int(th["expiry-days"]))).isoformat()
         e = entries.get(f) or from_consumed[f]
         row["entries"] = sorted({*row["entries"], f})
         row["occurrences"] = len(row["entries"])
@@ -759,6 +956,7 @@ def cmd_fold(args: argparse.Namespace) -> int:
     for s in statuses:
         row = rows[s["id"]]
         row["status"] = s["to"]
+        row.pop("expired_at", None)
         if s.get("declined"):  # E15: a human "no" -- held until an occurrence after it
             row["declined_at"] = iso(now)
         elif s["to"] != "deferred":
@@ -767,6 +965,14 @@ def cmd_fold(args: argparse.Namespace) -> int:
             # E6: `shipped` = the fix is already in the stamped versions -> none is stale
             stale = [] if s.get("shipped") else sorted(set(row["versions"]) - {"unknown"})
             row["fixed"] = {"at": iso(now), "by": s["by"], "stale_versions": stale}
+    for st in sets:
+        rows[st["id"]].update({k: st[k] for k in ("owner", "due", "expires") if k in st})
+    touched = {x["id"] for x in (*creates, *assigns, *statuses, *sets)}
+    expired_now = sorted(rid for rid, r in rows.items()
+                         if rid not in touched and r["status"] in ("open", "deferred", "reopened")
+                         and r.get("expires") and r["expires"] < today.isoformat())
+    for rid in expired_now:
+        rows[rid]["status"], rows[rid]["expired_at"] = "expired", iso(now)
     changed = [rid for rid, r in rows.items() if dump(r) != before.get(rid)]
     if changed:
         ctx.ledger.mkdir(parents=True, exist_ok=True)
@@ -786,15 +992,24 @@ def cmd_fold(args: argparse.Namespace) -> int:
         return bool((wall and wall > 0 and r["cost_min"] >= th["bar-cost-fraction"] * wall)
                     or (r["occurrences"] >= th["bar-occurrences"] and r["folds"] >= th["bar-folds"]))
 
-    # E10: changed rows plus every big or reopened row, touched or not
-    listed = sorted({*changed, *(rid for rid, r in rows.items() if big(r) or r["status"] == "reopened")})
+    def overdue(r: dict) -> bool:
+        return r["status"] in ("open", "deferred", "reopened") and bool(r.get("due")) \
+            and r["due"] < today.isoformat()
+
+    # E10: changed rows plus every big, reopened, overdue or just-expired row, touched or not
+    listed = sorted({*changed, *expired_now,
+                     *(rid for rid, r in rows.items() if big(r) or r["status"] == "reopened" or overdue(r))})
     return emit({"at": iso(now), "rows": [{"id": rid, "status": rows[rid]["status"],
                            "occurrences": rows[rid]["occurrences"], "folds": rows[rid]["folds"],
                            "cost_min": rows[rid]["cost_min"], "big": big(rows[rid]),
                            "reopened": rows[rid]["status"] == "reopened",
-                           "declined": "declined_at" in rows[rid]} for rid in listed],
+                           "declined": "declined_at" in rows[rid],
+                           "owner": rows[rid].get("owner"), "due": rows[rid].get("due"),
+                           "expires": rows[rid].get("expires"), "overdue": overdue(rows[rid]),
+                           "expired": rid in expired_now} for rid in listed],
                  "consumed": sum(d == "consumed" for _, d in moves),
-                 "rejected": sum(d == "rejected" for _, d in moves)})
+                 "rejected": sum(d == "rejected" for _, d in moves),
+                 "expired": expired_now})
 
 
 def cmd_import(args: argparse.Namespace) -> int:
@@ -830,6 +1045,87 @@ def cmd_import(args: argparse.Namespace) -> int:
     return emit({"written": written, "skipped": len(pubs) - written})
 
 
+# --- route ---------------------------------------------------------------------
+
+# Protected gate files, matched on the target path's trailing components (case-folded).
+PROTECTED_FILES = ("hex-core/references/finalize.md", "hex-core/references/protocol.md",
+                   "hex-core/references/severity.md", "hex-core/references/adversary.md",
+                   "hex-core/references/loop.md", "hex-core/references/verify.md",
+                   "hex-loop/assets/goal-prompt.md", "hex-state.md")
+# Gate code and the cases an edit is replayed against: any file below one of these directories.
+PROTECTED_DIRS = ("hex-core/scripts", "hex-core/workflows", "hex-guard", "evals")
+BRIEF = (f"Protected gate files — {', '.join(PROTECTED_FILES)} — and every file below a directory "
+         f"{', '.join(PROTECTED_DIRS)} are routed candidate and deferred, "
+         "whatever the size, even inside an allow-listed directory; a proposal with one such target is "
+         "candidate whole. A retro proposal may be applied or routed in-loop only when every target path "
+         "lies inside a path-sourced skill or rule source directory (`grim status --format json` item "
+         "`source: path: <p>`, `<p>` inside the repo); every other target is routed candidate and deferred.")
+
+
+def rel_parts(path: object, what: str) -> tuple[str, ...]:
+    """Case-folded components of a repo-relative path; exit 2 on anything else."""
+    if not isinstance(path, str) or not path or any(ord(c) < 32 or ord(c) == 127 for c in path) \
+            or path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", path):
+        die(EXIT_INVALID_INPUT, f"route: {what} {path!r} is not a repo-relative path")
+    parts = tuple(x for x in re.split(r"[/\\]", path) if x not in ("", "."))
+    if ".." in parts:
+        die(EXIT_INVALID_INPUT, f"route: {what} {path!r} contains ..")
+    return tuple(x.casefold() for x in parts)
+
+
+def cmd_route(args: argparse.Namespace) -> int:
+    """Mechanical routing of retro proposals (protected gate files, loop allow-list); reads only."""
+    doc = load_json_arg(args.proposals)
+    if not isinstance(doc, dict) or type(doc.get("v")) is not int or doc["v"] != 1:
+        die(EXIT_INVALID_INPUT, "route: input must be an object with v 1")
+    mode, sources, props = doc.get("mode"), doc.get("sources"), doc.get("proposals")
+    if mode not in ("interactive", "loop"):
+        die(EXIT_INVALID_INPUT, "route: mode must be interactive or loop")
+    if not isinstance(sources, list) or not isinstance(props, list):
+        die(EXIT_INVALID_INPUT, "route: sources and proposals must be lists")
+    roots = [rel_parts(x, "source") for x in sources]
+    protected = [rel_parts(x, "protected") for x in PROTECTED_FILES]
+    protected_dirs = [rel_parts(x, "protected") for x in PROTECTED_DIRS]
+    seen: set[str] = set()
+    out = []
+    for p in props:
+        pid, targets, lines = (p.get("id"), p.get("targets"), p.get("lines")) if isinstance(p, dict) \
+            else (None, None, None)
+        if not isinstance(pid, str) or not pid or pid in seen:
+            die(EXIT_INVALID_INPUT, f"route: proposal id {pid!r} is empty or repeated")
+        seen.add(pid)
+        if not isinstance(targets, list) or not targets:
+            die(EXIT_INVALID_INPUT, f"route: {pid}: targets must be a non-empty list")
+        if type(lines) is not int or lines < 0:
+            die(EXIT_INVALID_INPUT, f"route: {pid}: lines must be an integer >= 0")
+        prot, outside, paths, prefs, retro = [], [], set(), False, False
+        for t in targets:
+            if not isinstance(t, str):
+                die(EXIT_INVALID_INPUT, f"route: {pid}: target {t!r} is not a string")
+            path, _, anchor = t.partition("#")
+            parts = rel_parts(path, f"{pid}: target")
+            if not parts:
+                die(EXIT_INVALID_INPUT, f"route: {pid}: target {t!r} names no file")
+            paths.add(parts)
+            dirs = parts[:-1]
+            if any(parts[-len(q):] == q for q in protected) or any(
+                    dirs[i:i + len(q)] == q for q in protected_dirs for i in range(len(dirs) - len(q) + 1)):
+                prot.append(t)
+            if not any(parts[:len(r)] == r for r in roots):
+                outside.append(t)
+            retro |= "hex-retro" in parts[:-1]
+            prefs |= parts[-1] == "hex.md" and anchor.strip().casefold() == "preferences"
+        size = "small" if len(paths) == 1 and lines <= 10 else "large"
+        if prefs:
+            route = "candidate"
+        elif mode == "interactive":
+            route = "ask"
+        else:
+            route = "candidate" if prot or outside or retro else "apply" if size == "small" else "large"
+        out.append({"id": pid, "protected": prot, "outside": outside, "size": size, "route": route})
+    return emit({"mode": mode, "proposals": out, "brief": BRIEF})
+
+
 # --- selftest (C-1434) ---------------------------------------------------
 #
 # Each case runs in a temp git repo against a copy of retro.py placed
@@ -845,6 +1141,8 @@ _ST_THRESHOLDS = {
     "proposal-cap": "10",
     "mine-slow-min": "10",
     "mine-errors": "2",
+    "due-days": "30",
+    "expiry-days": "90",
 }
 
 
@@ -1108,7 +1406,7 @@ def _case_fold_sum() -> tuple[bool, str]:
                                           '[[rule]]\nname = "r"\npinned = 5\n')
         rid = "slow-build"
         sb.fold({"v": 1,
-                 "create": [{"id": rid, "title": "Slow build", "scope": "harness",
+                 "create": [{"id": rid, "title": "Slow build", "scope": "harness", "owner": "t",
                              "artifact": "hex-plan", "kind": "slow"}],
                  "assign": [{"file": t1, "id": rid}]})
         out = json.loads(sb.fold({"v": 1, "assign": [{"file": t2, "id": rid},
@@ -1182,7 +1480,7 @@ def _case_fold_idempotent() -> tuple[bool, str]:
         seed = f"20260203T040506Z-{hashlib.sha256(key.encode()).hexdigest()[:8]}.json"
         _st_check((sb.inbox / seed).is_file(), f"import did not publish {seed}")
 
-        create = [{"id": rid, "title": rid, "scope": "harness", "artifact": "hex-plan",
+        create = [{"id": rid, "title": rid, "scope": "harness", "owner": "t", "artifact": "hex-plan",
                    "kind": "pitfall"} for rid in ("alpha-row", "beta-row")]
         sb.fold({"v": 1, "create": create,
                  "assign": [{"file": e1, "id": "alpha-row"}, {"file": seed, "id": "alpha-row"}]})
@@ -1238,9 +1536,9 @@ def _case_reopen() -> tuple[bool, str]:
         for i, (rid, (a, b, _)) in enumerate(cases.items()):
             first[rid] = _st_put(sb.inbox, f"20260101T00000{i}Z-0000000{i}.json", a).name
         sb.fold({"v": 1,
-                 "create": [{"id": rid, "title": rid, "scope": "harness",
+                 "create": [{"id": rid, "title": rid, "scope": "harness", "owner": "t",
                              "artifact": "hex-plan", "kind": "defect"} for rid in cases]
-                           + [{"id": "cold-row", "title": "cold-row", "scope": "harness",
+                           + [{"id": "cold-row", "title": "cold-row", "scope": "harness", "owner": "t",
                                "artifact": "hex-plan", "kind": "defect"}],
                  "assign": [{"file": f, "id": rid} for rid, f in first.items()]})
         folded_after_assign = {rid: sb.row(rid).get("folded_at") for rid in cases}
@@ -1304,7 +1602,7 @@ def _case_decline() -> tuple[bool, str]:
         files = [_st_put(sb.inbox, f"20260101T00000{i}Z-d000000{i}.json", _st_entry(ts=ts)).name
                  for i, ts in enumerate(["2020-01-01T00:00:00Z"] * 3
                                         + ["2000-01-01T00:00:00Z", "2099-01-01T00:00:00Z"])]
-        sb.fold({"v": 1, "create": [{"id": rid, "title": rid, "scope": "harness",
+        sb.fold({"v": 1, "create": [{"id": rid, "title": rid, "scope": "harness", "owner": "t",
                                      "artifact": "hex-plan", "kind": "defect"}],
                  "assign": [{"file": f, "id": rid} for f in files[:2]]})
         sb.fold({"v": 1, "assign": [{"file": files[2], "id": rid}]})  # occurrences 3, folds 2 -> big
@@ -1355,7 +1653,7 @@ def _case_invalid_decisions() -> tuple[bool, str]:
         sb.where()
         e1, e2 = "20260101T000000Z-bbbbbbb1.json", "20260101T000000Z-bbbbbbb2.json"
         _st_put(sb.inbox, e1, _st_entry())
-        sb.fold({"v": 1, "create": [{"id": "good-row", "title": "good", "scope": "harness",
+        sb.fold({"v": 1, "create": [{"id": "good-row", "title": "good", "scope": "harness", "owner": "t",
                                      "artifact": "hex-plan", "kind": "pitfall"}],
                  "assign": [{"file": e1, "id": "good-row"}]})
         _st_put(sb.inbox, e2, _st_entry())
@@ -1363,7 +1661,7 @@ def _case_invalid_decisions() -> tuple[bool, str]:
         _st_put(sb.inbox, "x.json", _st_entry())  # consumed/../x.json
         _st_put(consumed / "a", "b.json", _st_entry())
         _st_put(consumed, ".x.json", _st_entry())
-        fresh = {"id": "fresh-row", "title": "fresh", "scope": "harness",
+        fresh = {"id": "fresh-row", "title": "fresh", "scope": "harness", "owner": "t",
                  "artifact": "hex-plan", "kind": "pitfall"}
         valid = {"file": e2, "id": "good-row"}
 
@@ -1674,6 +1972,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub.add_parser("read", help="validate + list inbox entries").set_defaults(func=cmd_read)
 
+    p_cap = sub.add_parser("capture", help="write one friction entry to the inbox")
+    p_cap.add_argument("--kind", required=True, choices=KINDS)
+    p_cap.add_argument("--scope", required=True, choices=("harness", "project"))
+    p_cap.add_argument("--artifact", required=True)
+    p_cap.add_argument("--what", required=True)
+    p_cap.add_argument("--tell", required=True)
+    p_cap.add_argument("--severity", choices=SEVERITIES)
+    p_cap.add_argument("--proposed-change", dest="proposed_change")
+    p_cap.add_argument("--evidence")
+    p_cap.set_defaults(func=cmd_capture)
+
     p_mine = sub.add_parser("mine", help="mine transcripts for slow/pitfall entries")
     p_mine.add_argument("--transcripts", help="transcripts dir override")
     p_mine.set_defaults(func=cmd_mine)
@@ -1686,6 +1995,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_import = sub.add_parser("import", help="import seed entries from entries.json")
     p_import.add_argument("entries")
     p_import.set_defaults(func=cmd_import)
+
+    p_route = sub.add_parser("route", help="route retro proposals mechanically (reads only)")
+    p_route.add_argument("proposals")
+    p_route.set_defaults(func=cmd_route)
 
     sub.add_parser("selftest", help="run the built-in self-test").set_defaults(
         func=cmd_selftest

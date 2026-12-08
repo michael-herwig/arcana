@@ -54,7 +54,7 @@ here (`#definition-of-done`), so this heading's text never changes.
   A skip with no reason is not green.
 - [ ] Deep verify passed (DONE block only) — evidence: the run URL and
   conclusion of the documented release-grade workflow
-  `<deep-verify workflow>`, dispatched only by /hex-finalize under C-813.
+  `<deep-verify workflow>`, dispatched only by /hex-finalize (`finalize.md` § Remote verification).
 
 ## Autonomy
 
