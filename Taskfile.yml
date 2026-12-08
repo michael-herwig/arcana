@@ -2,6 +2,11 @@ version: "3"
 
 includes:
   release: ./taskfiles/release.taskfile.yml
+  hex: ./taskfiles/hex.taskfile.yml
+  rust: ./taskfiles/rust.taskfile.yml
+  # `dir` makes every web task run inside crates/hex-ui.
+  web: { taskfile: ./taskfiles/web.taskfile.yml, dir: ./crates/hex-ui }
+  console: { taskfile: ./taskfiles/console.taskfile.yml, dir: ./crates/hex-ui }
   # `dir` makes every nox task run inside nox/, so path arguments to
   # `task nox:test -- <paths>` are relative to nox/, not the repo root.
   nox: { taskfile: ./nox/Taskfile.yml, dir: ./nox }

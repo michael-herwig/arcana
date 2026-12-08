@@ -1,0 +1,185 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# One local gate for the Rust workspace; .github/workflows/rust-ci.yml runs
+# the same targets. Needs cargo-nextest, cargo-deny and jq; cargo-shear and
+# dist for their targets, python3 and uv or pytest for `parity`.
+
+version: '3'
+
+tasks:
+  verify:
+    desc: 'Run every Rust check: fmt, clippy, ratchet, test, deny, shear, suppressions, parity, dist plan'
+    cmds:
+      - task: fmt:check
+      - task: clippy
+      - task: clippy:ratchet
+      - task: test
+      - task: test:seams
+      - task: deny
+      - task: deny:advisories
+      - task: shear
+      - task: suppressions
+      - task: parity
+      - task: dist:plan
+
+  fmt:check:
+    desc: 'Fail on any rustfmt diff'
+    cmds:
+      - cargo fmt --all -- --check
+
+  clippy:
+    desc: 'Clippy with -D warnings (LINT-15 gate)'
+    cmds:
+      - cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  clippy:ratchet:
+    desc: 'Fail when a clippy code count exceeds clippy-warn-baseline.json (LINT-16); runs without -D warnings'
+    cmds:
+      - |
+        set -eu -o pipefail
+        out=$(mktemp "${TMPDIR:-/tmp}/clippy-ratchet.XXXXXX")
+        trap 'rm -f "$out"' EXIT
+        status=0
+        cargo clippy --workspace --all-targets --locked --message-format=json >"$out" || status=$?
+        # `warnings = "deny"` promotes lints to level error, so count both levels.
+        counts=$(jq -s 'map(select(.reason == "compiler-message") | .message
+                     | select((.level == "warning" or .level == "error") and ((.code.code // "") | startswith("clippy::")))
+                     | .code.code)
+                 | group_by(.) | map({key: .[0], value: length}) | from_entries' "$out")
+        broken=$(jq -s '[.[] | select(.reason == "compiler-message") | .message
+                     | select(.level == "error" and ((.code.code // "") | test("^E[0-9]+$")))] | length' "$out")
+        if [ "$broken" -gt 0 ] || { [ "$status" -ne 0 ] && [ "$counts" = '{}' ]; }; then
+          echo "cargo clippy failed (exit $status) without clippy diagnostics to count" >&2
+          exit 1
+        fi
+        jq -n -r --argjson live "$counts" --slurpfile base clippy-warn-baseline.json '
+          [$live | to_entries[] | select(.value > ($base[0][.key] // 0))
+           | "\(.key): \(.value) > baseline \($base[0][.key] // 0)"] as $over
+          | if ($over | length) > 0 then (($over | join("\n")) + "\n" | halt_error(1)) else empty end'
+
+  test:
+    desc: 'Unit and integration tests (nextest) plus doctests'
+    cmds:
+      # The parity tests are Linux-only: `parity` runs them.
+      - cargo nextest run --workspace --locked -E 'not (binary(status_parity) | binary(~parity_))'
+      - cargo test --doc --workspace --locked
+
+  test:seams:
+    desc: 'The tests that only exist in a build with the test-seams feature: the guard watchdog, the frame-set override and the HTTP seams'
+    cmds:
+      - cargo nextest run -p hex --locked --features test-seams --test guard_deadline --test console_t11_frame --test console_contract_http --test console_t11_page
+
+  deny:
+    desc: 'cargo-deny: bans, licenses, sources'
+    cmds:
+      - cargo deny --locked check bans licenses sources
+
+  deny:advisories:
+    desc: 'cargo-deny: the advisory database (needs network; changes without our code)'
+    cmds:
+      - cargo deny --locked check advisories
+
+  shear:
+    desc: 'Fail on an unused dependency (cargo-shear)'
+    cmds:
+      - |
+        set -eu
+        if ! command -v cargo-shear >/dev/null 2>&1; then
+          echo 'cargo-shear is not installed; run: cargo install cargo-shear --locked' >&2
+          exit 1
+        fi
+        cargo shear
+
+  suppressions:
+    desc: 'Fail when clippy suppressions exceed clippy-suppressions-ceiling.txt (LINT-17)'
+    cmds:
+      - |
+        set -eu
+        # rustfmt wraps `#[expect(` onto its own line: join lines before matching.
+        count=$(git ls-files -z --cached --others --exclude-standard -- ':(glob)**/*.rs' ':(exclude,glob)external/**' |
+          { xargs -0 -r cat -- || true; } | tr '\n' ' ' |
+          { grep -o -E '#\[(allow|expect)\([[:space:]]*clippy::' || true; } | wc -l | tr -d '[:space:]')
+        ceiling=$(tr -d '[:space:]' < clippy-suppressions-ceiling.txt)
+        if [ "$count" -gt "$ceiling" ]; then
+          echo "clippy suppressions: $count exceeds ceiling $ceiling" >&2
+          exit 1
+        fi
+        echo "clippy suppressions: $count (ceiling $ceiling)"
+
+  parity:
+    desc: 'every parity test, then the Python suite run against the hex binary (Linux only)'
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    cmds:
+      - cargo nextest run -p hex --locked --test status_parity --test 'parity_*'
+      - task: parity:pytest
+
+  parity:pytest:
+    internal: true
+    desc: 'pytest hex/tests against the hex binary'
+    cmds:
+      - |
+        set -eu
+        cargo build -p hex --locked
+        target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
+        export HEX_SPINE_BIN="$target/debug/hex"
+        if command -v uv >/dev/null 2>&1; then
+          uv run --no-project --with pytest python -m pytest hex/tests -q -p no:cacheprovider
+        else
+          python3 -m pytest hex/tests -q -p no:cacheprovider
+        fi
+
+  size:
+    desc: 'Build hex (dist profile, x86_64 gnu) and fail when the stripped binary exceeds crates/hex/size.toml max_bytes'
+    cmds:
+      - cargo build --profile dist --locked -p hex --target x86_64-unknown-linux-gnu
+      - task: size:check
+      - task: size:selftest
+
+  size:check:
+    desc: 'Compare the already built dist binary, stripped, against max_bytes of $SIZE_TOML (default crates/hex/size.toml)'
+    cmds:
+      - |
+        set -eu
+        toml="${SIZE_TOML:-crates/hex/size.toml}"
+        target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
+        copy=$(mktemp "${TMPDIR:-/tmp}/hex-size.XXXXXX")
+        trap 'rm -f "$copy"' EXIT
+        # Strip a copy: the measured file is what an archive ships, the build's own file stays intact.
+        cp "$target/x86_64-unknown-linux-gnu/dist/hex" "$copy"
+        strip "$copy"
+        built=$(wc -c < "$copy" | tr -d '[:space:]')
+        max=$(awk -F'[ =]+' '$1 == "max_bytes" { print $2 }' "$toml")
+        if [ -z "$max" ]; then echo "no max_bytes in $toml" >&2; exit 2; fi
+        if [ "$built" -gt "$max" ]; then
+          echo "hex binary size: stripped build is $built bytes, over max_bytes $max in $toml" >&2
+          exit 1
+        fi
+        echo "hex binary size: stripped build is $built bytes, max_bytes $max"
+
+  size:selftest:
+    desc: 'The size gate fails one byte under the build, naming both sizes, and passes at the build (S-3434)'
+    cmds:
+      - |
+        set -eu
+        dir=$(mktemp -d "${TMPDIR:-/tmp}/hex-size-selftest.XXXXXX")
+        trap 'rm -rf "$dir"' EXIT
+        built=$(SIZE_TOML=crates/hex/size.toml {{.TASK_EXE}} rust:size:check 2>&1 | sed -n 's/.*stripped build is \([0-9]*\) bytes.*/\1/p')
+        if [ -z "$built" ]; then echo 'size self-test: no size read from the gate' >&2; exit 1; fi
+        printf 'max_bytes = %s\n' "$((built - 1))" > "$dir/under.toml"
+        printf 'max_bytes = %s\n' "$built" > "$dir/exact.toml"
+        if out=$(SIZE_TOML="$dir/under.toml" {{.TASK_EXE}} rust:size:check 2>&1); then
+          echo "size self-test: the gate passed with max_bytes one byte under the build ($built)" >&2
+          exit 1
+        fi
+        case "$out" in
+          *"$built bytes"*"max_bytes $((built - 1))"*) ;;
+          *) echo "size self-test: the failure does not name both sizes: $out" >&2; exit 1 ;;
+        esac
+        SIZE_TOML="$dir/exact.toml" {{.TASK_EXE}} rust:size:check >/dev/null
+        echo "size self-test: ok ($built bytes)"
+
+  dist:plan:
+    desc: 'cargo-dist plan: the release matrix resolves (needs dist-workspace.toml)'
+    cmds:
+      - dist plan

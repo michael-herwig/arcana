@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# Local gate for the hex-ui web assets; .github/workflows/web-ci.yml runs the
+# same targets. Included with `dir: crates/hex-ui`, so every command runs
+# there. Needs Node >= 24.23.0, and docker plus a Rust toolchain for the
+# container targets.
+
+version: '3'
+
+vars:
+  # mcr.microsoft.com/playwright:v1.65.2-noble, pinned by digest. Keep it in
+  # step with the @playwright/test version in package.json.
+  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+
+tasks:
+  install:packages:
+    desc: 'Install the locked Node packages (npm ci)'
+    cmds:
+      - npm ci
+
+  install:
+    desc: 'Install the Node packages and the native Chromium used by web:test'
+    cmds:
+      - task: install:packages
+      - npx playwright install chromium
+
+  build:
+    desc: 'Bundle web/index.ts and css/index.css into assets/hex.js and assets/hex.css'
+    cmds:
+      - npm run build
+
+  frame:
+    desc: 'Refuse a colour literal in css/diagram-frame.css, then build frame/dist/frame.html, boot.js and the .zst copy of each of them and of mermaid.js'
+    cmds:
+      - node scripts/literal-colours.mjs css/diagram-frame.css
+      - node scripts/build-frame.mjs
+
+  check:
+    desc: 'tsc, eslint, node --test, build, the three css-theming gate scripts on assets/hex.css, then the frame drift check and build'
+    cmds:
+      - npm run check
+      - task: drift:frame
+      - task: frame
+
+  test:
+    desc: 'Playwright on this machine (native Chromium, snapshots ignored); pass specs after --'
+    cmds:
+      - npx playwright test {{.CLI_ARGS}}
+
+  test:container:
+    desc: 'Playwright in the pinned image against a host gallery server, snapshots compared'
+    cmds:
+      - bash scripts/container-test.sh {{.PLAYWRIGHT_IMAGE}} {{.CLI_ARGS}}
+
+  snapshots:
+    desc: 'Rewrite the snapshot baselines from the pinned image (review the diff before committing)'
+    cmds:
+      - bash scripts/container-test.sh {{.PLAYWRIGHT_IMAGE}} --update-snapshots {{.CLI_ARGS}}
+
+  drift:assets:
+    desc: 'Fail when a committed bundle (assets/hex.js, assets/hex-diagram.js, assets/hex.css, assets/gate-*.js) differs from a fresh build'
+    cmds:
+      - git ls-files --error-unmatch assets/hex.js assets/hex-diagram.js assets/hex.css assets/gate-pair.js assets/gate-overview.js assets/gate-confirm.js
+      - git diff --exit-code -- assets/hex.js assets/hex-diagram.js assets/hex.css assets/gate-pair.js assets/gate-overview.js assets/gate-confirm.js
+
+  drift:frame:
+    desc: 'Fail when frame/dist differs from a fresh build in a temporary directory (plain files byte for byte, each .zst by its decoded bytes)'
+    cmds:
+      - node scripts/build-frame.mjs --check
+
+  drift:contracts:
+    desc: 'Fail when CONTRACTS.md differs from what the contracts example generates'
+    cmds:
+      - cargo run --locked -p hex-ui --example contracts -- --check
+
+  drift:
+    desc: 'Fail when a built or generated file is out of date'
+    cmds:
+      - task: drift:assets
+      - task: drift:contracts
+
+  verify:
+    desc: 'Everything: check, drift, and every Playwright project in the pinned image'
+    cmds:
+      - task: check
+      - task: drift
+      - task: test:container
