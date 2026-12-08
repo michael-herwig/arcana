@@ -808,6 +808,21 @@ impl HookOutput {
         Self { body: Some(body) }
     }
 
+    /// The same output with a message the client shows the user, not the model.
+    #[must_use]
+    pub fn with_system_message(mut self, text: impl Into<String>) -> Self {
+        self.body
+            .get_or_insert_with(Map::new)
+            .insert("systemMessage".to_owned(), Value::from(text.into()));
+        self
+    }
+
+    /// The `systemMessage` text, when the output carries one.
+    #[must_use]
+    pub fn system_message(&self) -> Option<&str> {
+        self.body.as_ref()?.get("systemMessage")?.as_str()
+    }
+
     /// A `Stop` output that blocks the stop and gives `reason` to the model.
     #[must_use]
     pub fn block(reason: impl Into<String>) -> Self {

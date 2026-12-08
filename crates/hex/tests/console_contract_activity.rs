@@ -158,6 +158,14 @@ fn c3041_session_start_answers_with_the_base_url() {
     let out = fx.activity.ingest(start);
     let text = context(&out);
     assert!(text.contains("http://127.0.0.1:4321/"), "{text}");
+    assert!(
+        text.contains("Call hex_console_wait now (timeout_s 86400)"),
+        "{text}"
+    );
+    assert_eq!(
+        out.system_message(),
+        Some("hex console: http://127.0.0.1:4321/")
+    );
     let hook = out.body().unwrap().get("hookSpecificOutput").unwrap();
     assert_eq!(hook["hookEventName"], "SessionStart");
 }

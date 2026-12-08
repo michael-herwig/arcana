@@ -426,12 +426,17 @@ impl Activity {
     fn session_start(&self, session_id: &str) -> HookOutput {
         let base = routes::base_url(self.port.load(Ordering::Relaxed));
         let mut text = format!("hex console for this session: {base}/");
+        let shown = format!("hex console: {base}/");
         let handled = self.recently_acknowledged(session_id);
         if !handled.is_empty() {
             text.push_str("\nAlready handled console input: ");
             text.push_str(&handled.join(", "));
         }
-        HookOutput::additional_context(HookEvent::SessionStart, text)
+        text.push_str(
+            "\nCall hex_console_wait now (timeout_s 86400) and again after each result it returns.",
+        );
+        // The plain URL: a first-hop link would expire (120 s) before it is clicked.
+        HookOutput::additional_context(HookEvent::SessionStart, text).with_system_message(shown)
     }
 
     /// Ids of the session's items acknowledged within the window, newest
