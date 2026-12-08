@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Superseded by `adr_0020` (shipped in release 0.4.1, removed in release 0.5.1)
 **Date:** 2026-09-06
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A — raised from the execution-runtime program's dogfood
@@ -20,7 +20,7 @@ hex where six hours at a tenth of the cost was the pre-hex baseline
 **Domain Tags:** infrastructure
 **Supersedes:** the review-budget half of `adr_0012` (C-947 backstop,
 `Review: panel` escape hatch, `self | light | panel` budget and its guard)
-**Superseded By:** N/A
+**Superseded By:** `adr_0020` (execute side; see the status note at the end)
 
 ## Context
 
@@ -197,3 +197,9 @@ C-983 and every plan shape runs this review model.
 ## Changelog
 
 - 2026-09-06 — Proposed.
+
+## Status note (2026-11-27)
+
+- Shipped in release 0.4.1 (2026-09-06, `ad41ca6`). Removed in release 0.5.1 (2026-10-04, `353f5da`): `adr_0020` deleted `L0` to `L2` join-level review, and `/hex-execute` now runs counted gates and at most three review calls per run. The phrase "join level" survives only in `hex/DESIGN.md` and `hex/CHANGELOG.md` as history.
+- Status is Superseded by `adr_0020`, execute side only. The header said Proposed and Superseded By N/A until this date.
+- The body above is the record of the design as shipped for 0.4.1. It does not describe current behaviour.

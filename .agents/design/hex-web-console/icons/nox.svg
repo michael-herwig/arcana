@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t"><title id="t">nox</title>
+<path d="M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z" fill="#0c1723" stroke="#e3b766" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M25 20 35.39 26v12L25 44 14.61 38V26zM39 20 49.39 26v12L39 44 28.61 38V26z" fill="none" stroke="#e3b766" stroke-width="2.8" stroke-linejoin="round"/>
+<path d="M32 24.04 35.39 26v12L32 39.96 28.61 38V26z" fill="#55dcec"/>
+</svg>

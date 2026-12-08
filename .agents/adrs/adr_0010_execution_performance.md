@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Accepted (Michael, 2026-08-30, at the /hex-plan gate — plain approval; all three open-question recommendations stand)
+**Status:** Superseded by adr_0020 (accepted by Michael 2026-08-30 at the /hex-plan gate; the last-reviewed anchor stays)
 **Date:** 2026-08-30
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A (originated in the 2026-08-30 discussion, persisted as [`.agents/discussions/hex-execution-performance.md`](../discussions/hex-execution-performance.md))
@@ -18,7 +18,7 @@
       [Constitution deviations](#constitution-deviations))
 **Domain Tags:** performance, devops (the bundle's first wall-clock-motivated decision)
 **Supersedes:** N/A
-**Superseded By:** N/A
+**Superseded By:** [`adr_0020`](adr_0020_fast_path.md)
 
 *Template slots deliberately omitted: **Quantified Impact** as a standalone
 section (the numbers are the substance of § Decision Outcome › The arithmetic,
@@ -1162,3 +1162,10 @@ accepts all three.
 | 2026-08-31 | Erratum — the release shipped as **`0.2.0`**, not the `0.4.0` C-919 names. The authored-but-never-published `0.2.0` (discussion mode) and `0.3.0` (finalize phase) sections were consolidated with this ADR's release into one `## [0.2.0]` CHANGELOG section at publish time — `0.1.1` was the last published version, so the next tag is `v0.2.0`. C-919's mentions of `0.4.0` (its cell, § Decision step 7, § Considered Options, the plan's release checklist) are historical and read as the consolidated `0.2.0`; § Validation's live CHANGELOG reference is updated. Owner decision at release. *plan_adr_0010 release, 2026-08-31; Status: Accepted, unchanged* |
 | 2026-09-05 | **Superseded by pointer — C-905's `Verify` cell, bytes intact.** The cell's "sets the WP's **merge gate** (C-901) and nothing else" widens by exactly one adjacent gate: under the Wave 0 quick-wins plan's C-924 the cell sets **one verification budget for one merge boundary** — that WP's merge gate *and* the Review-Fix-Loop exit gate that immediately precedes it, and nothing beyond those two. This cell's text is left as written; the amendment is recorded in `hex/DESIGN.md` round 14 (2026-09-05), per round 11's convention, and the clause round 12 defends — "the final gate is unchanged, mandatory, and un-lowerable by any per-WP budget" — is preserved verbatim by C-926. The Implement-phase gate is deliberately not coupled to the cell. Column direction, floor and defaults are unchanged. *plan_wave0_quick_wins, 2026-09-05; Status: Accepted, unchanged* |
 | 2026-09-05 | **Superseded by pointer — C-901's Implement-phase scope statement, bytes intact.** "**The Implement-phase verification is not this gate and does not change**" no longer holds: under the Wave 0 quick-wins plan's C-925 the Implement gate becomes the **scoped check, unconditionally at every tier**, replacing the three shipped phrasings ("for changed files", "each work package's changed files", "across the whole workspace") with one vocabulary. The superseded sentence was a scope statement about this ADR's own delta, not a policy; its stated reason (phase 3 "already reads for changed files") is preserved and sharpened rather than discarded, and the leaf-under-coordinator carve-out is unchanged. Tier `high` gives up its only pre-merge whole-workspace proof; the backstop is named in C-925 — checkpoint trigger (ii), C-904's bounded bisection across at most three merges, trigger (i) at a coordinator join, and the terminal final gate. This cell's text is left as written; the amendment is recorded in `hex/DESIGN.md` round 14 (2026-09-05), per round 11's convention. Nothing else in C-901 changes — the merge-gate triggers, the override paths and the sub-WP rule are untouched. *plan_wave0_quick_wins, 2026-09-05; Status: Accepted, unchanged* |
+
+## Status note (2026-11-27)
+
+Status: Superseded by `adr_0020` ([353f5da](https://github.com/michael-herwig/arcana/commit/353f5da), 2026-10-04).
+
+- Removed from the shipped bundle: scoped per-merge verification and the checkpointed backstops. Two counted full gates replace them.
+- Stays in force: the last-reviewed anchor (C-907). It ships in `hex-core/references/loop.md` under `### The last-reviewed anchor`, and `adr_0020` keeps it.

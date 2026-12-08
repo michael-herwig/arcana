@@ -2,10 +2,10 @@
 
 ## Status
 
-- State:   review
+- State:   done
 - Tier:    high
-- Updated: 2026-07-22
-- Next:    /hex-review .agents/plans/plan_adr_0003_config_surface.md
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.1.0; state corrected 2026-11-27)
 
 ## Overview
 
@@ -216,7 +216,7 @@ is the enforcement surface (C-207).
 
 <!-- P1-W2 is a parent rollup: Wave 2* is min of its children's waves; Status is computed (merged iff all children merged and the join check passes). Only leaf rows (P1-W2a…d) get a branch + worktree. -->
 
-```mermaid
+```mermaid {title="Config surface wave plan" desc="Wave 1 verifies semantics, wave 2 writes config.md, wave 3 builds carrier, announce and init work in parallel, wave 4 adds the Tier B workflows and wizard."}
 graph TD
     subgraph W1["Wave 1 — semantics finish (independently shippable)"]
         A[P1-W1 · verify semantics]
@@ -558,3 +558,7 @@ Deferred past merge (the installed copies sync outside this plan):
 | Date | Update |
 |------|--------|
 | 2026-07-21 | Plan authored from adr_0003 (Accepted) + reconcile brief PLAN 1; all anchor headings verified against the shipped tree; `config.md` verified absent. State: plan-approved. |
+
+## Status note (2026-11-27)
+
+The State was `review` since 2026-07-22 with no later write. The work shipped in hex 0.1.0 (`hex-core/references/config.md`, the `/hex-init` wizard, forkable tier files); the state is corrected to `done`. Planned, not yet done: the overhaul plan (Phase 2) amends adr_0003 so the resolver lives in the spine (adr_0025) and the key surface is cut to the keys in use. That amendment does not change this plan state.

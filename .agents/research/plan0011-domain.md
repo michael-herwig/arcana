@@ -15,7 +15,7 @@ selection-time asymmetry warning.
 **Triggered by:** ADR 0011 `nox_multi_harness_adversary` § "Deferred to
 /hex-plan" (adr_0011_nox_multi_harness_adversary.md ≈ line 2222) and
 adr_0011_system_design.md § 5.5/5.5b (T4/T4b) and § 6 per-harness invocation
-**Expires:** 2026-11-30 — confirmed during this pass (see Finding 2) that
+**Expires:** 2026-11-27 (superseded in part by nox-security-2026-11.md; was 2026-11-30) — confirmed during this pass (see Finding 2) that
 Codex shipped 8 stable tags (0.144.0→0.152.1) plus dozens of alphas in the
 ~55 days before this research and the CLI installed locally (0.144.1) is
 already 7 stable releases behind upstream; re-verify all Codex flag/behavior

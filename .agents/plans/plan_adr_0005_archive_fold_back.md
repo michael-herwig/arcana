@@ -2,10 +2,10 @@
 
 ## Status
 
-- State:   review
+- State:   done
 - Tier:    high
-- Updated: 2026-07-22
-- Next:    /hex-review .agents/plans/plan_adr_0005_archive_fold_back.md (rolled into the program-wide final convergence loop)
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.1.0, dormant; state corrected 2026-11-27)
 
 ---
 
@@ -220,7 +220,7 @@ and the first real `/hex-review` fold after merge. Anchors:
 | P2-W2c | **Templates + memory + DESIGN round.** Covers C-403,413,415,417,419 (carriers) and C-404/C-410 (memory). `## Spec Deltas` + `Related Spec:` in plan template; spec.md:8 re-scope; memory Preferences/Pointers/Memory examples; **DESIGN.md dated round (3 amendments) — hard deliverable**. | `hex/hex-init/assets/templates/plan.md`, `hex/hex-init/assets/templates/spec.md`, `hex/hex-core/references/memory.md`, `hex/DESIGN.md` | M | 2 | P2-W1 | panel | merged |
 | P2-W3 | **init support (non-blocking).** Covers C-407,413. Conditional "spec home documented?" + ID-marker + seed audit item; the conditional question; dogfood this repo's spec home. | `hex/hex-init/references/audit.md`, `hex/hex-init/SKILL.md`, `.agents/memory/hex.md`, `CLAUDE.md` | S | 3 | P2-W2a, P2-W2b, P2-W2c | light | merged |
 
-```mermaid
+```mermaid {title="Archive and fold-back wave plan" desc="The archive contract lands first, three file-disjoint work packages follow in parallel, and the non-blocking init support comes last."}
 graph TD
     subgraph W1["Wave 1 — contracts (inert, no behaviour change)"]
         W1x[P2-W1 — archive.md SoT + protocol hooks]
@@ -576,3 +576,7 @@ close-the-loop discipline:
 | 2026-07-21 | Plan authored (hex-plan, opus). 5 WPs, 3 waves; critical path P2-W1 → P2-W2b → P2-W3. Anchors verified against the current shipped tree. |
 | 2026-07-22 | Execute start. Base decision: **stacked on `hex/adr-0003-config-surface`** (unreviewed) per user — feature branch `hex/adr-0005-fold-back` off tip `3b7cfca`, not off main. Precondition "plan 1 landed" waived; risk noted — if 0003's later review edits shared files (protocol.md, hex-init/SKILL.md, memory.md), 0005 re-anchors. State → executing. |
 | 2026-07-22 | Executed (autonomous program). 5 WPs / 3 waves via workflow (19 agents, 0 errors); all reviewers approve; 2 actionable fixed in-loop (W2b frontmatter re-scope, W3 dangling pointer); residual-fix subagent applied 11 Warn/Suggest fixes (single-source seam trims, precondition-list reconcile, D-5 attribution, ADR-body regex). `grim build` green on hex-core/execute/review/init. Committed on `hex/spec-superiority-program` as 5 WP commits `939e1bb`→`c9d5fd6`. State → review (rolled into program-wide final convergence). |
+
+## Status note (2026-11-27)
+
+The State was `review` since 2026-07-22 with no later write. The work shipped in hex 0.1.0 (`hex-core/references/archive.md`, the Fold-Back phase of `/hex-review`); the state is corrected to `done`. No fold receipt exists in the repository, so the mechanism is dormant. Planned, not yet done: the overhaul plan loads it only when a spec home exists.

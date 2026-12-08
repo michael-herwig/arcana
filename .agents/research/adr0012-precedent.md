@@ -14,7 +14,7 @@ decisions. Findings decay - check the Expires date before trusting them.
 **Date:** 2026-09-05
 **Domain:** devops
 **Triggered by:** adr_0012 — proposal that hex plan tier becomes a ceiling, and each work package (WP) derives an *effective tier* from declared size/risk flags, which (not the plan tier) drives phases, model class, review breadth and loop rounds.
-**Expires:** 2027-03-05 (re-verify sooner if citing the Anthropic adaptive-thinking behavior — it is a beta-flagged, actively-changing surface as of this writing)
+**Expires:** 2026-11-27 (superseded in part by model-effort-routing-2026-11.md; was 2027-03-05) (re-verify sooner if citing the Anthropic adaptive-thinking behavior — it is a beta-flagged, actively-changing surface as of this writing)
 
 ## Direct Answer
 

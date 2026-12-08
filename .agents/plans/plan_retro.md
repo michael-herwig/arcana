@@ -607,7 +607,7 @@ Asked only when a retro home exists (`.agents/retro/`, or the Pointers `Retro:` 
 | WP 8 | L3 round-2 convergence: C-1430 (`check-ignore` 128 trusted beyond a bare `<main>`), C-1432 (secret after an empty assignment keyed as program), `.mine-state.json` nesting → RecursionError on 3.12 | `hex/hex-retro/scripts/retro.py`, `.claude/skills/hex-retro/**`, `grimoire.lock` | S | 4 | WP 7 | risk | scoped | merged |
 | WP 9 | Re-validation Warn (E14 `.mine-state.json` depth vector) + owner decision [#11](https://github.com/michael-herwig/arcana/issues/11): C-1435, C-1436, C-1440 (`declined_at`) | `hex/hex-retro/scripts/retro.py`, `hex/hex-retro/SKILL.md`, `.claude/skills/hex-retro/**`, `grimoire.lock` | S | 5 | WP 8 | risk | scoped | merged |
 
-```mermaid
+```mermaid {title="Retro work package waves" desc="Wave 1 runs five file-disjoint work packages in parallel: skill and report, script, capture rule, init audit and roster. Dogfood acceptance follows in wave 2, then later waves."}
 graph TD
     subgraph W1["Wave 1 — parallel, file-disjoint"]
         WP1[WP 1 — hex-retro SKILL + report asset]

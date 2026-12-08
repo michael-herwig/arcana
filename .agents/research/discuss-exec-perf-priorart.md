@@ -3,7 +3,7 @@
 ## Metadata
 
 - Date: 2026-08-30
-- Expires: 2027-02-28
+- Expires: 2026-11-27 (superseded in part by agentic-lifecycles-2026-11.md; was 2027-02-28)
 - Sources: see per-axis citations below
 
 ## Scope

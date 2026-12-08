@@ -17,9 +17,9 @@ spelled in place. S-1001–S-1015 are this plan's. Plan slug:
 
 - State:   done      <!-- planning → plan-approved → executing → review → done -->
 - Tier:    high
-- Updated: 2026-09-04
+- Updated: 2026-11-27
 - Reviewed: 8f5038c   <!-- turn 3's panel ran against d0e4067 and its verdict carries to cc8f88d (`git diff --name-only d0e4067..cc8f88d -- nox/src/ hex/` is EMPTY). /hex-finalize then caught that WP17 had landed AFTER that anchor with no panel behind it, so a scoped delta review covered cc8f88d..d9dd12c and returned clean; every commit since is doc-only or this line. -->
-- Next:    merge [PR #2](https://github.com/michael-herwig/arcana/pull/2) — Michael's; `/hex-finalize` emits no command for it
+- Next:    none ([PR #2](https://github.com/michael-herwig/arcana/pull/2) merged as bb89ccb; state confirmed 2026-11-27)
 - Finalized: 2026-09-04 (`/hex-finalize`) — 167 commits recomposed to 9 on
   `main`; `task nox:verify` exit 0 (2375 passed, 91 skipped, **100%** branch
   coverage over 2652 statements / 558 branches) and `task publish -- --dry-run`
@@ -532,7 +532,7 @@ independently; an aggregate "green" does not satisfy it):
 | hex-review reaches | the setup checkout, `adversary: nox-review` written into `hex.md › Preferences` by this row's own precondition step | a `/hex-review` invocation reaches nox and returns findings; with the skill removed it logs `Cross-model review skipped: <reason>` and continues |
 | hex unchanged | branch tip | `git diff --name-only <base>..HEAD -- hex/` equals **exactly** `{hex/hex-init/references/audit.md, hex/hex-init/SKILL.md, hex/CHANGELOG.md}` (C-1001 — nothing else in hex changed) |
 
-```mermaid
+```mermaid {title="Nox adversary wave plan" desc="Six waves: audit item and scaffold, then workspace, runner, config and prompt, then the harness, four client adapters with the api, then skill and release, then the assembly proof."}
 graph TD
     subgraph W1["Wave 1 — parallel (file-disjoint)"]
         WP9[WP9 arcana audit item]
@@ -1562,3 +1562,7 @@ file. E19 corrects the non-existent `OPENCODE_AUTH_JSON`.
 - **`/hex-finalize` 2026-09-04** — 167 commits recomposed to 9 against `main` at `e9c00d6`; verification re-run on the pre-rewrite tree (`task nox:verify` exit 0, 2375 passed / 91 skipped, **100%** branch coverage; `task publish -- --dry-run` exit 0); [PR #2](https://github.com/michael-herwig/arcana/pull/2) taken out of draft. The merge stays Michael's.
 - Follow-up at `63374e7` — **E71**, the opencode contract flake, hunted in a throwaway worktree off the finalized tip. It reproduced: one run killed at **242 s** by `_run`'s 240 s deadline, against eleven runs of the same invocation spanning 7.7-213 s. Not an ordering bug — **`pytest-randomly` is not installed**, which retracts the framing reported first; order is deterministic and there was no seed to sweep. The ceiling moves to **600 s** per owner ruling (~2.5x the slowest passing run), no retry and no change to what the assertion waits for, and the failure now names its own cause — the deadline message, the marker assertion's exit status and output, and a docstring that had been telling readers to check a fixture that was working. The suspected driver — the operator's own `~/.config/opencode`, reachable via C-1008's real `HOME` — is recorded **unproven**, because the isolating A/B never applied its env override. Gate: `task nox:verify` exit 0 at **100%**; `task nox:test:contract` **91 passed / 0 skipped, run twice**. Matrix not re-run: nothing it exercises was touched.
 - Follow-up at HEAD — **E72**, the signed-tag release gate removed on the owner's ruling after its provenance was traced: no owner turn in any session ever asked for it, and the repository's existing tags are lightweight, so `git verify-tag` would have failed `v0.3.0` before anything was built. `NOX_RELEASE_ALLOWED_SIGNERS` is no longer a release prerequisite; the only owner-side item left before a tag is the one-time hand-flip of the nox GHCR package to public.
+
+## Status note (2026-11-27)
+
+The Next line said to merge PR #2. That PR merged (merge commit bb89ccb) and nox shipped with hex 0.4.1. State stays `done`. Planned, not yet done: the overhaul plan amends adr_0011 (premise layer, pins, launcher, and the release-blocking contract tier, which adr_0027 supersedes). The contract tier already left the release gate in da5ee2c.

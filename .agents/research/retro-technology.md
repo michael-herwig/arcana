@@ -17,7 +17,7 @@ portable entry-writer mechanism, and the filename scheme.
 **Domain:** cli / agent-config / observability
 **Triggered by:** `.agents/discussions/retro.md` open questions Q2 (transcript
 vs `/insights`), Q3 (grim hook artifact date), and the writer/filename design
-**Expires:** 2027-03-23 — grim's hook branch and Claude Code's hook set are
+**Expires:** 2026-11-27 (superseded in part by code-vs-prose-2026-11.md and grim-0.17-hooks-settings-mods-2026-11.md; was 2027-03-23) — grim's hook branch and Claude Code's hook set are
 both moving targets; re-verify before `/hex-plan` executes.
 
 ## Direct Answer

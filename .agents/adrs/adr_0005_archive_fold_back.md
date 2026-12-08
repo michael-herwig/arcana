@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Accepted
+**Status:** Accepted (dormant: no fold receipts and no spec home in use)
 **Date:** 2026-07-20
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A
@@ -1443,3 +1443,9 @@ the decision; several belong to the implementing plan.
 | 2026-07-20 | hex-architect (review-fix worker) | Cross-model adversarial pass (codex), triage 5 actionable / 4 deferred / 6 stated-convention / 2 trivia. Still Proposed. **Five new contracts, all substantive:** C-415 (one destination per fold, single whole-file write; OpenSpec's prepare-all/write-all atomicity is **not portable and no longer claimed**, multi-file is an explicit non-goal), C-416 (no-shrink guard — any reduction in a `MODIFIED` body's non-blank line count halts, closing the prose-loss class C-405 cannot see), C-417 (fold receipt in the plan; a re-run is a retry, never a revision — an edited plan halts), C-418 (containment — the resolved target must sit inside the verified spec home, git-tracked, re-verified immediately before the write; hard refusal), C-419 (`hex-execute` authors the deltas at merge time per WP, with a `Base:` enumeration obligation — Open Question 1 resolved and removed). Open Question 2 resolved for the same tree by C-417; its cross-branch residual moved to D-13. S-415 rewritten (now halts), S-416–S-418 added. Halt-condition count 7 → 11; mechanic/failure/visibility table, honest residual, Data-integrity and Security NFRs, and the Wave tables updated accordingly. D-1, D-2 and D-6 marked resolved; D-10…D-13 appended from this pass. |
 | 2026-07-20 | hex-architect (upkeep) | **ID range renumbered `C-3xx`/`S-3xx` → `C-4xx`/`S-4xx`** (C-401–C-419, S-401–S-418). adr_0004 was drafted in the same session and independently claimed `C-301`–`C-324`; two Proposed ADRs sharing an ID space would make every downstream citation ambiguous, and `protocol.md` § Traceability IDs forbids renumbering once IDs are in use. Renumbered here while still Proposed, when it is free. No content change; the worked example's own `S-004` (a plan-scoped scenario ID, not one of this ADR's) is deliberately untouched. |
 | 2026-07-20 | hex-execute (fix pass) | Cross-ADR review fixes, still Proposed. **B3 (block):** C-402 precondition 4 and C-410 now key the fold and its Upkeep on the plan's **terminal review state** — `done`, or `landing` for a federated plan (adr_0004 C-324) — so a federated plan folds instead of stranding at `landing`. **H3:** new C-415 clause 5 makes a federated fold **lead-scoped** (resolution, containment, census in the lead against the lead's `hex.md`, adr_0004 C-318); a delta from a WP with `Repo` ≠ `.` defers `not folded — delivered in <repo>`; C-418's `git ls-files` and C-419's `Base:` read qualified "in the lead repo". **H9:** the ID-marker convention (regex + body-extent rule) **moved from `hex.md › Pointers` to `hex.md › Preferences`** (user-owned, `/hex-init`-written, never edited by a run — `DESIGN.md:72-79`, `:109-112`), leaving only a pointer in the Pointers spec-home entry; C-413, S-412, S-414 and the memory.md/audit.md migration rows updated. **Structural:** added `### Consequences` (positive/negative/neutral) and `## Validation`; noted `## Migration / rollout plan` fills the template's `## Implementation Plan` slot. Two mechanical fixes already applied by upkeep: the `#…-c-410` anchor and the `C-4xx`/`S-4xx` contracts-section intro. |
+
+## Status note (2026-11-27)
+
+Status: Accepted, dormant. Fold-Back shipped (`hex-core/references/archive.md`, the Fold-Back phase of `/hex-review`). In this repository no plan carries a fold receipt and `.agents/specs/` does not exist, so the phase has never written a spec.
+
+- Planned, not yet made: the Fold-Back text is loaded only when a spec home exists.

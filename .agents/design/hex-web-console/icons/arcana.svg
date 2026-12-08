@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t"><title id="t">arcana</title>
+<path d="M32 4 47 17v30L32 60 17 47V17z" fill="#0c1723"/>
+<path d="M17 17 32 4 47 17 32 27z" fill="#4c4737"/>
+<path d="M17 17 32 27V60L17 47z" fill="#235663"/>
+<path d="M32 4 47 17v30L32 60 17 47V17z" fill="none" stroke="#e3b766" stroke-width="3.6" stroke-linejoin="round"/>
+<path d="M17 17 32 27 47 17M32 27v33" fill="none" stroke="#e3b766" stroke-width="2.2"/>
+<path d="M32 34 36.5 42 32 50 27.5 42z" fill="#55dcec"/>
+</svg>

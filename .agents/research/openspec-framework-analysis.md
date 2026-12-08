@@ -6,7 +6,7 @@
 **Domain:** cli | ai-tooling
 **Triggered by:** user request — align hex with openspec.dev; YAML config,
 deep customization, multi-repo
-**Expires:** 2027-01-31
+**Expires:** 2026-11-27 (superseded in part by agentic-lifecycles-2026-11.md and code-vs-prose-2026-11.md; was 2027-01-31)
 
 Source of truth: `Fission-AI/OpenSpec` clone at v1.6.0 (npm
 `@fission-ai/openspec@1.6.0`, published 2026-07-10). All bare paths below

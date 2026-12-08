@@ -1791,3 +1791,10 @@ implementation wave's own review or a follow-up round.
   its `:383-384` concurrency-invariant site is patched alongside the
   `:280-284` plan-time site already scheduled in the § Parallel-by-default
   row.
+
+## Status note (2026-11-27)
+
+Status: Accepted, unchanged. Federation shipped (`hex-execute/federation.md`, `hex-core/references/memory.md`, `hex-plan`, `hex-finalize`).
+
+- Planned, not yet made: federation is loaded on demand, only when a plan names a satellite. No ADR number is assigned yet.
+- Federated finalize stays deferred (C-824 of `adr_0009`).

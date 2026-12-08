@@ -15,7 +15,7 @@ decisions. Findings decay - check the Expires date before trusting them.
 **Date:** 2026-08-29
 **Domain:** devops
 **Triggered by:** /hex-discuss "finalize phase"
-**Expires:** 2027-02-28
+**Expires:** 2026-11-27 (superseded in part by review-verify-land-learn-2026-11.md; was 2027-02-28)
 
 ## Direct Answer
 

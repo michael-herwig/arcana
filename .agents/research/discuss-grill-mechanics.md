@@ -1,6 +1,6 @@
 # Pushback / anti-sycophancy mechanics in discussion skills
 
-Researched: 2026-08-28. Expires: 2027-02-28.
+Researched: 2026-08-28. Expires: 2026-11-27 (superseded in part by discussion-elicitation-2026-11.md; was 2027-02-28).
 Question: concrete instruction wording that makes an agent genuinely
 challenge the user, plus adaptive-artifact-structure precedents.
 

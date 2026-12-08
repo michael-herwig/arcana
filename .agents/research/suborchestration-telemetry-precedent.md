@@ -21,7 +21,7 @@ telemetry so wall-clock regressions are measured, not anecdotal. Extends
 `hierarchical-execution-performance.md` (2026-07-19) rather than repeating
 them — this pass covers concurrency-budget allocation policy, the
 blocked-parent failure mode, and telemetry schema, which those did not.
-**Expires:** 2027-03-05 (6 months — OTel GenAI semconv is explicitly
+**Expires:** 2026-11-27 (superseded in part by claude-code-primitives-2026-11.md; was 2027-03-05) (6 months — OTel GenAI semconv is explicitly
 "Development" status and Claude Code's own subagent nesting limits changed
 three times between June and August 2026; re-verify both before relying on
 exact numbers)

@@ -5,7 +5,7 @@
 **Date:** 2026-08-29
 **Domain:** devops
 **Triggered by:** /hex-architect .agents/discussions/finalize-phase.md
-**Expires:** 2027-02-28
+**Expires:** 2026-11-27 (superseded in part by security-2026-11.md; was 2027-02-28)
 
 ## Direct Answer
 

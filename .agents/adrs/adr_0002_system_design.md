@@ -560,3 +560,11 @@ gate approval accepts:
 | 2026-07-19 | hex-architect (architect worker) | Review round 1 — 28 panel findings: DAG base-selection fix (feature-branch tip), critical-path-first + recursive cap, schema topological-wave correction + source note, parent-wave rule, depth-cap rationale corrected, acyclicity/disjointness/verify-contention/commit-boundary gaps, progress surface, merge-order migration completion, resume tiny-loop decision, casing + cite + home fixes |
 | 2026-07-19 | hex-architect (architect worker) | Review round 3 — 4 residuals: verify carve-out amends the canonical protocol Implement-phase rule (single source, migration #11); C-101 add-text base = current feature-branch tip (consistent w/ pseudocode) + migration #1b; grep → `wave[ -]order` + row-5b line-wrap note |
 | 2026-07-19 | Michael Herwig (via hex-execute gate) | Status Proposed → Accepted |
+
+## Status note (2026-11-27)
+
+Status: Accepted, superseded in part by `adr_0020`, mirroring `adr_0002_execution_scheduling_recursion.md`.
+
+- The contracts for the DAG launch and the ready-set stay in force.
+- The contracts for the `coordinator` role, join-scoped review and the nested-spawn gates were removed from the shipped bundle by `adr_0020` ([353f5da](https://github.com/michael-herwig/arcana/commit/353f5da), 2026-10-04). Read them as history.
+- The italic note in the header that calls `adr_0001` and `adr_0002` Proposed is also history: both are Accepted.

@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Accepted (shipped in release 0.5.0; amendment planned, see the status note at the end)
 **Date:** 2026-09-23
 **Deciders:** Michael Herwig (ratified discussion); drafted by /hex-plan (tier high, architect)
 **Issue/Ticket:** N/A
@@ -276,3 +276,8 @@ writers, worktree survival, real-transcript `mine`, `--loop` routing).
 |------|--------|--------|
 | 2026-09-23 | /hex-plan architect | Initial draft (Proposed) |
 | 2026-09-23 | /hex-plan review-fix | Allow-list replaces deny-list; three-line capture; checkpoint before the closing review; thresholds parsed at runtime; count-only nudge; Python 3.11; options B4, C1–C3 added (Proposed) |
+
+## Status note (2026-11-27)
+
+- Shipped in release 0.5.0 (2026-09-23, `78c7f6f`): `/hex-retro`, `retro.py` and the capture lines in the always-on rule. The header said Proposed until this date.
+- Planned, not yet made: an amendment in Phase 5 (rewrite of `/hex-retro`) that gives each ledger row an owner, a due date and an expiry, and makes gate files protected so that retro proposes edits to them and never applies them. The rule that `retro.py` is the one executable is replaced by `adr_0025`. The status word stays Accepted until the amendment lands.

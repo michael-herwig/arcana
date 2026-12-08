@@ -4,8 +4,8 @@
 
 - State:   done
 - Tier:    high
-- Updated: 2026-09-06
-- Next:    (none — approved)
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.4.1; removed by adr_0020 in 0.5.1; state stays done, see Status note)
 - Reviewed: 6b96deb6d88d06caee3cbaa641c2dd57d30d58e9
 - Approved: owner autonomous-goal directive 2026-09-05
 - Verify-default: scoped
@@ -518,7 +518,7 @@ is the last merge, and the plan's full sweep — `task publish -- --dry-run` —
 belongs at that boundary rather than seven times over. `nox/` is untouched, so
 no WP gate runs `task nox:verify`.
 
-```mermaid
+```mermaid {title="Per-work-package tier wave plan" desc="Protocol, plan template and hex-plan come first; models, hex-execute and hex-review follow; the constitution, changelog and readme round closes."}
 graph TD
   subgraph W1["Wave 1 — parallel"]
     WP1[WP 1 · protocol.md · L · panel]
@@ -1021,3 +1021,7 @@ single-source sentence resolves once; `config.md`, `publish.toml`,
     diff is empty under `nox/`. `task publish -- --dry-run` and all five
     `grim build` runs are green on the tip. Not this plan's regression, and
     left for the owner.
+
+## Status note (2026-11-27)
+
+The work shipped in hex 0.4.1 (`Effective-tier: derived`, risk flags). hex 0.5.1 removed it (adr_0020 supersedes adr_0012, execute side; hex/CHANGELOG.md, 0.5.1 Removed). The mechanism no longer exists. The state vocabulary has no `superseded` value, so the state stays `done`: the plan was executed. Do not read it as current behaviour.

@@ -197,7 +197,7 @@ Markdown-artifact work; the cycle maps as:
 | WP18 | ADR batch (owner-authorized at gate 2026-08-29): § Validation overhaul (16 items incl. S-710/C-719 recovery-text correction to shipped); changelog rows — session-bound predicate, C-722 literal-to-shipped, C-723 hardening, seed conventions, `Confidence:` drain-write, C-701 basis + references split, C-707 truncation, C-724 predicate, trust-rule generalizations, resume re-arm, restate-gate Fix reword, grimoire.toml ratification | .agents/adrs/adr_0008_pre_plan_discussion_mode.md (untracked — working tree only, no commit) | M | 6 | WP15, WP16, WP17 | light | merged |
 | WP19 | round-3 findings (owner gate 2026-08-29): C-724 producer pointer + title-primary predicate reword; echo list += `<canonical>`/`<topic>`; hex-discuss:44 antecedent; CHANGELOG:13 trust wording; ADR lockstep rows (ADR now tracked) | hex/hex-discuss/SKILL.md; hex/hex-architect/{SKILL.md,tier-medium.md}; hex/CHANGELOG.md; .agents/adrs/adr_0008_pre_plan_discussion_mode.md | S | 7 | — | light | merged |
 
-```mermaid
+```mermaid {title="Discussion mode wave plan" desc="Four work packages run in wave 1; the hex-state rule, wiring and release in wave 2 wait only on the hex-discuss skill."}
 graph TD
   subgraph Wave 1
     WP1[WP1 hex-discuss skill]

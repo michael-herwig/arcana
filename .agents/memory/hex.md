@@ -8,7 +8,8 @@ preferences, not copies. Team-shared — commit it.
 - Verification: `CLAUDE.md` › "Verification" — `grim build <skill-dir>`
   per changed skill; Python under `nox/` is `task nox:verify` (selective:
   `task nox:test -- <nox-relative paths>`); full sweep
-  `task publish -- --dry-run` **and** `task nox:verify`.
+  `task publish -- --dry-run` **and** `task nox:verify`; Rust
+  (`crates/`) is `task rust:verify`, parity `task rust:parity`.
 - Plan / ADR conventions: `CLAUDE.md` › "Spec / plan / ADR conventions" —
   plans `.agents/plans/`, ADRs `.agents/adrs/` (MADR),
   research `.agents/research/`; hex shipped templates are the
@@ -21,15 +22,16 @@ preferences, not copies. Team-shared — commit it.
 - Worktrees: default `.agents/worktrees/` (gitignored).
 - Discussions home: `.agents/discussions/` (default convention,
   adr_0008 artifact class; owner `/hex-discuss`).
-- Constitution: `hex/DESIGN.md` (plans gated against its resolved
-  decisions).
+- Constitution: `hex/DESIGN.md` (plans and ADRs gated against it; never
+  the frozen copy under `.agents/history/`).
 
 ## Preferences
 
-- Models (instantiated for this harness): fast-balanced → Sonnet,
-  deep-reasoning → Opus. The hex matrix takes precedence over global
+- Models (instantiated for this harness): light → Haiku, standard →
+  Sonnet, standard-high → Sonnet at high effort, deep → Opus. The hex
+  matrix takes precedence over global
   CLAUDE.md model routing for hex spawns.
-- Cross-model adversary: `codex:rescue` skill (one-shot; fires on
+- Cross-model adversary: `nox-review` skill (read-only; fires on
   one-way-door/security signals or `--adversary`).
 - Limits: max-workers 8, loop rounds 1 (per-run `--loop-rounds`
   overrides).
@@ -38,6 +40,183 @@ preferences, not copies. Team-shared — commit it.
 
 ## Memory
 
+- **Plan done:** `plans/plan_hex_web_console_t5_probes.md` (2026-12-05)
+  — probe results in `crates/hex/tests/probes/results/`, `chosen` =
+  `wait_call` in `crates/hex/data/idle-probe.json`, `adr_0030` § Amendment
+  probe results. Learned: grim's hook launcher never exits 2, so a
+  grim-installed `asyncRewake` hook cannot wake a session; P-10 waits on
+  a comrak 1.3.0 re-run.
+- **Active plan:** `plans/plan_hex_web_console_t5_console.md` (State:
+  plan-approved, tier high, 2026-12-05) — track T5b: `hex mcp` with the
+  embedded console, from accepted `adr_0030` and `adr_0029`. Contract wave
+  plus 14 pipelines in 3 waves (8 parallel in wave 1); executes after T1,
+  T2, T3 and T5a. One open marker: the sixth `ocx.sh/hex/core:` pin site.
+- **Active plan:** `plans/plan_hex_web_console_t6a_autonomy_text.md`
+  (State: plan-approved, tier high, 2026-12-05) — track T6a: `adr_0032`
+  R1 in shipped text (new `references/tracks.md` and `queue.md`, loop
+  paste, execute, loop skill, DESIGN Workers text), the spawn-depth and
+  run-file write probe, eight `loop-*` plugin-eval cases. Contract wave
+  plus 5 pipelines in 1 wave; executes now, beside T2, on disjoint files.
+- **Active plan:** `plans/plan_hex_web_console_t6b_queue_verbs.md`
+  (State: plan-approved, tier high, 2026-12-05) — track T6b: `adr_0032`
+  R2 verbs (`queue`, `track`, `statusline`) and the changes to eight
+  ported families in `crates/hex`. Contract wave plus 12 pipelines in 4
+  waves; executes after T2's integration step. The guard rule is H
+  (`guard.py` owns G); no `worktree merge` verb exists, so the merge check
+  is `queue check --range`.
+- **Plan done:** `plans/plan_hex_web_console_t2_spine_port.md` (State:
+  **done**, tier high, executed 2026-12-05 on `hex/hex-web-console`,
+  review call 1 Approve at round 3 (gate re-check), `Reviewed: 78fd5c3`;
+  fold target: none) — track T2: every spine verb, `hex retro` and `hex
+  guard` ported at parity, from accepted `adr_0029`. 12 findings deferred
+  to the owner (decided divergences, in the plan log). Learned: both
+  guards fail closed to `deny` when git runs out of time; only the hook's
+  10 s client timeout can leave a call with no decision.
+- **Plan done:** `plans/plan_hex_web_console_t3_components.md` (State:
+  **done**, tier high, executed 2026-12-05 on `hex/hex-web-console`,
+  review call 1 at xhigh Approve after two fix rounds, `Reviewed: 57cadad`;
+  fold target: none — no `## Spec Deltas`) — tracks T3 and T4:
+  `crates/hex-ui` (18 light-DOM elements, esbuild assets committed,
+  gallery server stand-in until T5, 1287 Playwright tests in the pinned
+  image) and the bundle marks (P11). 47 findings deferred to the owner,
+  chiefly contract-versus-`adr_0030` payload questions (diagram labels,
+  needs-you source, inbox title, thread states). Perspective that
+  mattered: performance and architect seats on unreleased subscriptions.
+- **Plan done:** `plans/plan_hex_web_console_t7_probes.md` (State:
+  **done**, tier high, executed 2026-12-05 on `hex/hex-web-console`,
+  Approve after two fix rounds, `Reviewed: 18808e3`; fold target: none —
+  no `## Spec Deltas`) — track T7a: pairing probe P-G1 (Chromium, Firefox,
+  WebKit in the pinned image, 31 of 33 rows) and bind probe P-G2 (45 of
+  45); results under `crates/hex-ui/e2e/gate-probe/results/`; `adr_0033`
+  amendment "probe results P-G1 and P-G2" clarifies C-3314 (null Origin,
+  Safari `localhost` branch) and C-3317 step 4 (persist() false headless),
+  moving gate-plan pipelines D3, P1, X1. Review perspective that mattered:
+  the amendment-against-results seat (persist() claim, unmeasured `/pair`
+  rows).
+- **Active plan:** `plans/plan_hex_web_console_t7_gate.md` (State:
+  plan-approved, tier high, 2026-12-05) — track T7b: `crates/hex-gate`
+  (`ocx.sh/hex/gate`) and attested consent from `adr_0033` and
+  `adr_0031`. Contract wave plus 20 pipelines in 4 waves; executes after
+  T7a is done and T5 and T6b reach review. Port 7741 is IANA-assigned to
+  scriptview; kept and flagged to the owner.
+- **Active plan:** `plans/plan_hex_web_console_t10_component_set_ii.md`
+  (State: plan-approved, tier high, 2026-12-05) — track T10: console
+  component set II and the black-box review view from accepted
+  `adr_0034`. 13 pipelines in 9 waves (T10P1 is the contract wave);
+  starts when T5 is at review and comrak 1.3.0 is admissible; T10P1
+  waits for T6b at review, T10P5 and T10P12 for T7 M4, T10P8 for L4,
+  T10P9 for T8P1 and T8P6. T10P5, T10P6 and T10P9 bind to the `adr_0034`
+  ADR view II amendment (C-007); T10P12 and T10P13 are reserved for
+  "comment on any content" (C-006). Both amendments are pending.
+- **Active plan:** `plans/plan_hex_web_console_t11_diagrams.md` (State:
+  executing, tier high, re-planned 2026-12-06) — track T11: console
+  diagrams and the `hex-diagram` skill from `adr_0035` as amended
+  2026-12-06 (real Mermaid 12.4.1 `tiny` drawn in a sandboxed frame per
+  diagram; the server keeps preflight, reader, text alternative, lint).
+  Rows T11R1 to T11R22 in two slices; T11P1 merged and T11P2 failed stay
+  as history. T11R2, then T11R1 (probes) and T11R3 (vendored script)
+  start without T10; T11R4 waits for T10P1 and T10P2, T11R7 and T11R13
+  for T10P2, T11R14 and T11R19 for T10P12, T11R20 for T10P9, T11R21 for
+  T10P10, T11R22 for T10P13; T8 does not wait (C-3580); T11R21 is the
+  program's last bundle rebuild; T9 waits for T11 at review.
+- **Plan done:** `plans/plan_hex_web_console_m1_skeleton.md` (State:
+  **done**, tier xhigh, executed 2026-12-05 on `hex/hex-web-console`,
+  Approve after one fix round, `Reviewed: 0a09037`; fold target: none —
+  no `## Spec Deltas`) — track T1 of `plans/plan_hex_web_console.md`:
+  Cargo workspace, `hex status` at parity (65 scenarios, goldens under
+  `crates/hex/tests/golden/`), test kit, Rust CI, release config. Next:
+  `/hex-finalize`; the `release.yml` dry-run dispatch is pending. Review
+  perspective that mattered: the security and architect seats found the
+  release workflows' missing main-ref guard and a wrong SBOM path no test
+  reaches; the seams seat found the Windows leg would run the Python
+  oracle.
+- **ADR proposed:** `adrs/adr_0029_rust_spine_runtime_floor.md`
+  (Proposed, 2026-12-05, tier xhigh, C-2901–C-2924 / S-2901–S-2906) —
+  the `hex` binary in ocx package `ocx.sh/arcana/hex` (physical
+  `ghcr.io/michael-herwig/arcana/hex-cli`) replaces `hex.py`, `retro.py`
+  and `guard.py`; call form `ocx package exec ocx.sh/arcana/hex:<V> -- hex`,
+  exact tag in lockstep with the bundle. `hex/DESIGN.md` § Replaced, not
+  yet shipped names it. Research: `research/adr0029-ocx-invocation.md`.
+  Review perspective that mattered: the security seat and the codex
+  adversary found that ocx verifies a package only when the index lists
+  `publishers`, which the draft had assumed.
+- **ADR proposed:** `adrs/adr_0030_hex_console.md` (Proposed, 2026-12-05,
+  tier xhigh, C-3001 upward). It covers the per-session console in
+  `hex mcp`: directives to components, typed record views, comment
+  anchors, the WebSocket protocol, the push ladder and the MCP tools.
+  Hooks are `mcp_tool` handlers on the session's own server; `hex hook`
+  serves only the `asyncRewake` idle rung. Idle and binding choices wait
+  on probes P-1 to P-10, which run as T5's first pipeline. Research:
+  `research/hex-console-stack-2026-12.md`. The axis that mattered was
+  the Claude Code hooks doc tail (handler types, `asyncRewake`). Propose
+  it as a Preferences research hint at the next `/hex-init`. The
+  adversarial quality seat found `mcp_tool` from one line of the earlier
+  research; the drafts had missed it.
+- **ADR proposed:** `adrs/adr_0032_loop_autonomy.md` (Proposed,
+  2026-12-05, tier xhigh, C-3201 upward, S-3201 to S-3226). It covers
+  the decision queue and derived assumption ledger under
+  `<git common dir>/hex/queue/`, spine-classed one-way doors, three
+  levels in a goal loop with one width budget, the file-based wait
+  contract, track reports under `<git common dir>/hex/tracks/`, program
+  plans and an advisory spend cap. Program track T6 splits into T6a
+  (prompt text) and T6b (Rust verbs). `hex/DESIGN.md` § Replaced, not
+  yet shipped names it. Research: `research/hex-nested-wait-2026-12.md`.
+  The perspective that mattered: the security seat and the codex
+  adversary showed a same-uid agent can self-attest a `typed` answer and
+  narrow its declared scope, so the class is now taken from real diffs
+  and typed one-way answers are listed for the human's merge review.
+- **ADR proposed:** `adrs/adr_0031_attested_consent.md` (Proposed,
+  2026-12-05, tier xhigh, C-3101 to C-3122). It decides when a console
+  click is the human's consent: only a `hex-gate`-signed answer to a
+  queued 0032 record (one-way decisions and artifact approvals), applied
+  at receipt through `queue::answer`; every in-session gate (restate,
+  permission question, planning, finalize, retro, init) stays the
+  human's own turn. Adds a turn witness for typed one-way answers, guard
+  rule I and `hex consent verify|log`. Research:
+  `research/attested-consent-2026-12.md`. The perspective that mattered:
+  the security seat showed a stolen cookie alone could sign, closed by
+  0033's device key, and that an agent could self-attest a typed answer,
+  closed where hooks run by the witness.
+- **ADR proposed:** `adrs/adr_0033_hex_gate_daemon.md` (Proposed,
+  2026-12-05, tier xhigh, C-3301 to C-3346, S-3301 to S-3325). It
+  defines `hex-gate`, the per-user daemon (`ocx.sh/hex/gate`, physical
+  `arcana/hex-gate`). `hex mcp` starts it on demand. It is the one paired
+  origin `hex-gate.localhost:7741`, and each session is relayed on its own
+  `s-<sid>` origin. It defines the Ed25519 key, the pin and the DSSE
+  envelope, the hash-chained audit log, and the user state directory.
+  Research: `research/hex-gate-{lifecycle,pairing,signing}-2026-12.md`.
+  The perspective that mattered: the security seat and the codex
+  adversary found two problems. A daemon-wide token reached any fake
+  session. Relayed session script also shared the signing origin. Both
+  are now per-session. Propose "browser storage and cookie scoping" as a
+  Preferences research hint at the next `/hex-init`.
+- **ADR accepted:** `adrs/adr_0034_console_component_set_ii.md`
+  (Accepted by the unattended loop under the owner's direction,
+  2026-12-05, tier high, C-3401 to C-3495). Component set II: option
+  containers with previews, code blocks on syntect with two-face
+  (fancy-regex), `formats`, `compare`, `matrix`, derived ADR parts, a
+  records overview, and the black-box `review` record. Amends adr_0030
+  and adr_0032 C-3211 (`source`, `source_rev`); track T10. Research:
+  `research/hex-console-highlighter-crates-2026-12.md`. The perspective
+  that mattered: the codex adversary found that a passing probe could
+  clear the "not verified" count and that a committed review record went
+  stale at once.
+- **ADR accepted:** `adrs/adr_0035_console_diagrams.md` (Accepted by the
+  unattended loop under the owner's direction, 2026-12-05, tier high,
+  C-3501 to C-3580). Mermaid only, laid out on the server by
+  `mermaid-rs-renderer` 0.3.1 in a killable `hex __diagram-worker`
+  child, the console's own class-only SVG with HTML labels, release 1
+  flowchart, activity pattern, C4-style, sequence, state, class, ER; the
+  `hex-diagram` skill as the 11th `hex` member. Amends adr_0030 (C-3004,
+  C-3084, C-3099a) and adr_0034 (C-3406, C-3413, C-3416, C-3471); track
+  T11, whose P1 engine spike is a gate. Research:
+  `research/hex-console-diagrams-2026-12.md`. The perspective that
+  mattered: the security seat and the codex adversary showed an
+  in-process layout cannot be cancelled or contained, so the engine runs
+  in a child process. Propose "process isolation for untrusted parsers"
+  as a Preferences research hint at the next `/hex-init`.
+- **Active plan:** `plans/plan_arcana_overhaul.md` (2026-11-27) — a
+  program plan the lead runs phase by phase; not a `/hex-execute` target.
 - **Plan done:** `plans/plan_hex_loop.md` (State: **done**, tier high,
   **Approved 2026-09-23** after 2 review rounds + re-validation,
   `Reviewed: e808947`; fold target: none — no `## Spec Deltas`) — new
@@ -78,7 +257,7 @@ preferences, not copies. Team-shared — commit it.
   prints a paste-able `/goal` prompt of at most 4,000 characters, plus a
   `→ loop` drain target in `/hex-discuss`. Research:
   `research/discuss-goal-loop-{recon,priorart,community,archaeology,examples}.md`.
-- **Active plan (executed, reviewed Needs Work):**
+- **Plan history (executed, reviewed Needs Work):**
   `plans/plan_adr_0014_instruction_diet.md` (State: **executing**, tier
   medium, `Effective-tier: derived`; WPs 1, 2, 2b, 5, 6 merged, WP 3/4
   folded into WP 2, **WP 7 blocked**) — implements
@@ -662,7 +841,7 @@ preferences, not copies. Team-shared — commit it.
   2026-07-20): a `[Block|High|Warn|Suggest]` severity tag on the
   `reviewer.md` worker line + a single-source `protocol.md § Finding
   severity`; no table, no synthetic ID. C-5xx (501–511).
-- **Active plan:** `plans/plan_adr_0003_config_surface.md` (State: **review**,
+- **Plan history (2026-07-22):** `plans/plan_adr_0003_config_surface.md` (State: **review**,
   tier high, 2026-07-22) — **executed**, all 6 WPs across 4 waves landed on
   branch `hex/adr-0003-config-surface` (7 commits `bfc1f74`→`3b7cfca`, atop
   the adr_0006 merge on main). Next: `/hex-review
@@ -941,3 +1120,13 @@ preferences, not copies. Team-shared — commit it.
   has no live `adversary:` pin, propose `adversary: <skill-name>` with
   consent; silent otherwise. nox and hex stay independent — either runs
   alone; the item only proposes, never pins.
+- **Discussion handed off:** `discussions/hex-web-console.md`
+  (`handed-off → loop`, ratified 2026-12-05; 54 settled, 13 tentative,
+  3 open) — Rust `hex` binary replaces the Python spine and embeds the MCP
+  server and a per-session web console (`ocx.sh/hex/core`, grim MCP
+  `arcana/hex-mcp`); local `hex-gate` daemon; hextech design system and
+  component library, design first in Claude artifacts; autonomy rework
+  (decision queue, proceed except one-way doors, attested-browser consent).
+  Amends `hex/DESIGN.md:80-82` by ADR. Loop branch `hex/hex-web-console`.
+  Research:
+  `research/discuss-hex-web-console-{recon,priorart,harness-push,vendor,council,archaeology}.md`.

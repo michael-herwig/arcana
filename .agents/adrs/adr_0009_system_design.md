@@ -5,7 +5,7 @@ That ADR holds the decision, the options, and the trade-offs; **this doc is
 the buildable spec** — C4, the state machine and its re-entry predicates, the
 trust boundaries, the failure-mode table, the degrade ladder, the per-act
 forge command table, the `finalize.md` reference outline, and the per-file
-edit sequence. Date 2026-08-29. Status tracks the ADR (Proposed).
+edit sequence. Date 2026-08-29. Status tracks the ADR (Accepted).
 
 Contracts are numbered `C-8xx` (the ADR summarizes them; here they are in
 buildable form). **Where this doc and the ADR could disagree, the ADR's
@@ -348,7 +348,7 @@ no expressible way to reach them.
 Derived from C-803's phase order and C-818's chain. Every terminal state
 routes to the handoff block.
 
-```mermaid
+```mermaid {title="Finalize state machine" desc="Finalize runs pre-flight, local verify, rebase and re-commit, then one approval gate. Failures halt with the backup ref renamed inert; success pushes, dispatches workflows and writes the PR ledger."}
 graph TD
   I[invoke] --> P[Pre-flight: 3 resolutions, 6 halts]
   P -->|halt: on-target / worktree / dirty<br/>/ no-commits / satellite / no-trustworthy-base| X1[Halt · Error+Fix · no writes]
@@ -434,7 +434,7 @@ Five assertions the diagram makes, all load-bearing:
 Three classes of input. The rule separating them is not "how likely is this to
 be wrong" but **"what does it cost an attacker to change it."**
 
-```mermaid
+```mermaid {title="Trust boundaries of finalize inputs" desc="Authoritative sources set every convention, narrowing-only files may only tighten resolver B, and untrusted text never reaches a decision. Branch protection and the harness allowlist bind."}
 graph LR
   subgraph AUTH["AUTHORITATIVE — needs a privileged mutation"]
     A1[forge merge settings]
@@ -817,3 +817,10 @@ since §§ 4, 5, 7 and 10 all render the results.
 | 2026-08-29 | Michael Herwig (owner decision), rendered by hex-architect | **Both open questions resolved; § 12 now records three closures and zero markers.** § 4.2's resolver B gains the **three-step series-shape order** — project-documented convention, then a `hex.md › Preferences` **prose** hint written by `/hex-init` with consent, then the shipped minimal bisectable series — with the note that the hint is deliberately not a config key (C-825). § 10's gate renders the **numbered resolution step** on both series-shape rows, and property 1 explains why: "bisectable series" means something different when the team asked for it than when nobody said anything. The rerun ceiling is fixed at **exactly one, failed jobs only, per SHA** (already FM19's text, now the decided value rather than a recommendation). |
 | 2026-08-29 | WP2 panel | **Implementation-panel errata, derived from the ADR's own erratum row of the same date.** *E1:* `--force-if-includes` dropped from § 10's rendered command and from C-812 — git-push(1) makes it a **no-op** beside `--force-with-lease=<refname>:<expect>`. The integration proof moves to pre-flight (c)'s `git merge-base --is-ancestor <pinned-sha> <branch>`, rendered at the gate as an `Integration:` line; **FM14 is withdrawn** (struck through, not renumbered) and **FM6c** added in its place; § 3's pre-flight box and § 5's halt edge now read *no-trustworthy-base*; § 7.1's closing pattern drops FM14. *E2:* § 4.1's chain collapses to **one early exit** — every state that is not `published_rewrite` routes to `PREFLIGHT`, so the draft's fall-through to `WATCH`/`FLIP`/`POST` on *not-armed + tips-equal + a run exists* (a post-push step with no gate, on un-recomposed work) is gone; `run` is re-scoped to **finalize's own `workflow_dispatch` run for that head SHA**; the property list gains two entries and its count is corrected from *Four* to **Eight** (it had listed six). § 5's re-entry rows for *Everything done* and *Dispatch landed* now name the armed ref. |
 | 2026-08-29 | WP2 panel (addendum) | **§ 10 render fix.** `branch protection unknown` moved from the "Conventions — narrowing" block to "Conventions — authoritative": rulesets / rules-for-branch / required-check reads are authoritative-class (C-815) and resolver B has exactly four conventions, so the narrowing block now lists those four and nothing else. A render defect only — no contract text changed. |
+
+## Status note (2026-11-27)
+
+Status: Accepted, mirroring `adr_0009_finalize_phase.md`. The header line said Proposed and now says Accepted.
+
+- Commit [ce5d0cb](https://github.com/michael-herwig/arcana/commit/ce5d0cb) (2026-09-06) flipped C-801 packaging: `claude.disable-model-invocation` is `"false"` in the shipped skill. Where this doc says a finalize can only start from a human invocation, read it with that flip.
+- Planned, not yet made: finalize mutations through the spine (`adr_0025`, Phase 3).

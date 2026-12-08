@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Proposed
+**Status:** Accepted (shipped in release 0.4.1; continued by `adr_0026`)
 **Date:** 2026-09-06
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A — raised from the execution-runtime program
@@ -488,3 +488,9 @@ N/A — no persisted state, no config key, no schema.
 | Date | Author | Change |
 |------|--------|--------|
 | 2026-09-06 | /hex-architect (medium) | Initial draft |
+
+## Status note (2026-11-27)
+
+- Shipped in release 0.4.1 (2026-09-06, `b5ecfe2`). The header said Proposed until this date.
+- `hex-core/references/protocol.md` is 550 lines today. The Context above measures it at 1,979 lines. The split topic files exist beside it.
+- Continued by `adr_0026` (instruction budgets and agent definitions).

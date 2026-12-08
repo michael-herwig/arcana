@@ -240,7 +240,7 @@ hex/DESIGN.md                 new dated round (retire two-gear vocabulary)
 | WP2 | C-002 (lane catalog + schema detail), C-005, C-009; S-003, S-004, S-007 | `hex/hex-discuss/references/research-lanes.md` | M | 1 | — | panel | merged |
 | WP3 | C-011, C-012 | `.agents/adrs/adr_0008_pre_plan_discussion_mode.md`, `hex/DESIGN.md` | L | 2 | WP1, WP2 | light | merged |
 
-```mermaid
+```mermaid {title="Discuss rework wave plan" desc="The skill rewrite and research-lanes work run in parallel in wave 1; the ADR and constitution update waits for both in wave 2."}
 graph TD
     subgraph W1["Wave 1 — parallel"]
         WP1[WP1 SKILL.md rewrite]

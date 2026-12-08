@@ -14,7 +14,7 @@ Findings decay - check the Expires date before trusting them.
 **Date:** 2026-08-30
 **Domain:** HCI / requirements engineering (mixed-initiative UX, elicitation methodology)
 **Triggered by:** hex-discuss UX discussion
-**Expires:** 2027-02-28
+**Expires:** 2026-11-27 (superseded in part by supervision-2026-11.md; was 2027-02-28)
 
 ## Direct Answer
 

@@ -18,7 +18,7 @@ Deepens item 10 of [parallel-resource-pitfalls.md](parallel-resource-pitfalls.md
 ("No surveyed AI coding-agent platform publishes a liveness/heartbeat
 protocol for its parallel fleet; Temporal, MCP progress notifications, and
 A2A `TaskStatusUpdateEvent` do").
-**Expires:** 2027-03-05
+**Expires:** 2026-11-27 (superseded in part by parallelism-at-scale-2026-11.md; was 2027-03-05)
 
 ## Direct Answer
 

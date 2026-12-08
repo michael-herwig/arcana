@@ -6,8 +6,8 @@
 
 - State:   done  <!-- planning → plan-approved → executing → review → done -->
 - Tier:    high
-- Updated: 2026-08-31
-- Next:    —
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.2.0; superseded in part by adr_0020 in 0.5.1; see Status note)
 - Finalized: 2026-08-31 — recomposed 30→2 signed commits, pushed `bd5ca85`, [PR #1](https://github.com/michael-herwig/arcana/pull/1) ready; no remote gate exists (publish is tag-driven)
 
 ---
@@ -100,7 +100,7 @@ tables' `Scope` cells are the canonical join. C-919's sub-clauses split:
 implements — the executing bundle predates it and runs full verification per
 merge regardless; it is carried so the plan dogfoods its own table shape.)*
 
-```mermaid
+```mermaid {title="Execution performance wave plan" desc="Five work packages run in wave 1 and all feed the release bookkeeping package in wave 2."}
 graph TD
   subgraph wave1
     WP1[WP1 protocol.md canonical]
@@ -576,3 +576,7 @@ Out of scope, deferred to the owner docket: 12/19-contract static-check gap
 (dogfood run as release gate), C-902 example latitude, C-912 disambiguation
 ownership (partially mitigated by item 2's tag-partition), glossary/T5/
 column-order/memory-Example items carried from execution.
+
+## Status note (2026-11-27)
+
+The work shipped in hex 0.2.0 and landed through PR #1. hex 0.5.1 removed the per-merge scoped gate and the checkpoint gates written here (adr_0020, which supersedes adr_0010 in part, execute side only). The `Reviewed:` anchor stays. The state stays `done`: the plan was executed; the record of what is still in force is adr_0020.

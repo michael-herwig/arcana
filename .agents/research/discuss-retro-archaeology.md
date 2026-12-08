@@ -6,7 +6,7 @@
 **Domain:** cli (hex skill bundle, git archaeology)
 **Triggered by:** proposed friction-capture + `retro` skill — deciding whether
 to extend the Upkeep step or build a separate capture channel
-**Expires:** 2026-12 (re-verify after any further ADR touches Upkeep, Memory,
+**Expires:** 2026-11-27 (superseded in part by review-verify-land-learn-2026-11.md; was 2026-12) (re-verify after any further ADR touches Upkeep, Memory,
 or hex-init audit)
 
 ## Direct Answer

@@ -5,7 +5,7 @@
 **Date:** 2026-09-22
 **Domain:** cli
 **Triggered by:** pre-plan discussion on replacing hand-written `/goal` prompts with a reusable mechanism for chaining hex-architect → hex-plan → hex-execute → hex-review → hex-finalize autonomously; follow-up to `.agents/research/discuss-goal-loop-priorart.md` (official-docs pass — skim that first, not duplicated here)
-**Expires:** 2027-03-22
+**Expires:** 2026-11-27 (superseded in part by goal-loops-2026-11.md; was 2027-03-22)
 
 ## Direct Answer
 

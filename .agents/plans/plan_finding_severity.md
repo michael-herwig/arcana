@@ -115,7 +115,7 @@ dropped, never rejected — no schema).
 | WP1 | Define + produce: `## Finding severity` section (C-501–C-506); reviewer.md tag + self-check (C-507) | `hex/hex-core/references/protocol.md`, `hex/hex-core/references/workers/reviewer.md` | S | 1 | — | light | merged |
 | WP2 | Consume: SKILL.md handoff/floors/self-check (C-508, C-511); tier files — suggest-retire + High fold + RCA-header links (C-509, C-510); overlays link (C-510) | `hex/hex-review/SKILL.md`, `hex/hex-review/tier-medium.md`, `hex/hex-review/tier-high.md`, `hex/hex-review/overlays.md` | S | 2 | WP1 | light | merged |
 
-```mermaid
+```mermaid {title="Finding severity wave plan" desc="Work package 1 defines and produces severity tags in hex-core; work package 2 makes hex-review consume them."}
 graph TD
   subgraph Wave 1
     WP1[WP1 — hex-core: define + produce]

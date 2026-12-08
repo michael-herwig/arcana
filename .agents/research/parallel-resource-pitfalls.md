@@ -16,7 +16,7 @@ Findings decay — check Expires before trusting them.
 the prompt cut *spawns* instead of *heavy commands*; two OOM kills on the
 ocx host; a disk filled by per-worktree test artifacts; the question "what
 must the AI know before it provokes an outage?"
-**Expires:** 2027-03-05
+**Expires:** 2026-11-27 (superseded in part by parallelism-at-scale-2026-11.md; was 2027-03-05)
 **Lanes:** A local evidence (~/dev, read-only) · B Rust · C Python/Node/JVM/Go/containers · D OS/WSL2 containment · E prior art
 
 ## Direct Answer

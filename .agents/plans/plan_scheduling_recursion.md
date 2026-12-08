@@ -1,10 +1,10 @@
 # Plan: Execution scheduling + recursive orchestration (adr_0002) with class rename (adr_0001 C-007)
 
 ## Status
-- State:   review         <!-- planning → plan-approved → executing → review → done -->
+- State:   done           <!-- planning → plan-approved → executing → review → done -->
 - Tier:    high
-- Updated: 2026-07-19
-- Next:    /hex-review .agents/plans/plan_scheduling_recursion.md
+- Updated: 2026-11-27
+- Next:    none (shipped in 0.1.0; scheduling superseded in part by adr_0020 in 0.5.1; state corrected 2026-11-27)
 
 ## Classification
 - Scope: large — cross-area contract change across the whole hex bundle
@@ -155,7 +155,7 @@ retired, not reused (append-only ID discipline). -->
 | WP8 | C-108 | hex-core/references/models.md | S | 5 | WP1, WP7 | merged |
 | WP9 | C-102 (recursion announce + spawn conditions), C-106, C-107 (execute part), S-001, S-004 | hex-execute/SKILL.md | M | 5 | WP3, WP7 | merged |
 
-```mermaid
+```mermaid {title="Scheduling recursion work package waves" desc="Wave 1 runs the rename and template rows in parallel, then the protocol DAG in wave 2, then the execute schedule in wave 3, which ends the MVP, with later waves after."}
 graph TD
     subgraph W1["Wave 1 — parallel"]
         WP1[WP1 rename]
@@ -356,3 +356,7 @@ None named (`arcana:project` absent) — no constitution gate.
   reversibility threshold — acknowledged; still pre-release/pre-publish.
 - C-110 is plan-assigned, mildly bending "contracts live in the ADRs" —
   candidate follow-up: amend the system design §6.1 row 11 to carry C-110.
+
+## Status note (2026-11-27)
+
+The State was `review` since 2026-07-19 with no later write. The class rename (adr_0001) and the DAG launch with recursive orchestration (adr_0002) shipped in hex 0.1.0; the state is corrected to `done`. hex 0.5.1 removed the decomposing coordinator and the nested sub-orchestration (adr_0020 supersedes adr_0002 in part); the DAG launch stays. Planned, not yet done: the overhaul plan amends adr_0001 (effort per spawn, ladder re-priced after the bake-off).

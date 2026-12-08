@@ -10,7 +10,7 @@ harness (Claude Code, OpenCode) as a read-only subprocess to adversarially
 review a diff, against the *same* working tree, with no worktree and no
 container?
 **Sources:** see the Sources table at the end. Primary where marked P.
-**Expires:** 2026-11-30 (3 months) — tightened from 2027-02-28 when Codex was
+**Expires:** 2026-11-27 (superseded in part by nox-security-2026-11.md; was 2026-11-30) (3 months) — tightened from 2027-02-28 when Codex was
 added to v1 scope. Justification: four load-bearing facts are version- or
 policy-pinned and move faster than a year. (1) Claude Code CLI flags —
 `--restricted`, `--safe-mode`, `--disable-slash-commands` exist in v2.1.251 but

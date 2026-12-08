@@ -2,7 +2,7 @@
 
 ## Metadata
 Date: 2026-08-30
-Expires: 2027-02-28
+Expires: 2026-11-27 (superseded in part by review-verify-land-learn-2026-11.md; was 2027-02-28)
 Lane: community-threads (strictly neutral — evidence only, no recommendation)
 
 ## Scope
