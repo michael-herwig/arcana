@@ -12,7 +12,7 @@ repository = "https://github.com/michael-herwig/arcana"
 # boundary, so it covers every hex verb and nothing else ocx runs.
 [claude.permissions]
 allow = [
-  "Bash(ocx package exec ocx.sh/arcana/hex:0.7.0 -- hex *)",
+  "Bash(ocx package exec ocx.sh/arcana/hex:0.7.1 -- hex *)",
 ]
 ask = [
   "Bash(gh pr merge:*)",

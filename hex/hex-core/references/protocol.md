@@ -68,7 +68,7 @@ carries the state machines, checks, routes and renders a mode would
 otherwise work out by hand; the mode keeps the judgement. In hex text,
 `hex <command>` stands for this exact command:
 
-`ocx package exec ocx.sh/arcana/hex:0.7.0 -- hex <command> ...`
+`ocx package exec ocx.sh/arcana/hex:0.7.1 -- hex <command> ...`
 
 - Run it exactly so, from anywhere in the project. Never swap in a `hex`
   found on PATH, and never add `--offline` or `--format json`: the
@@ -83,15 +83,15 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   - 127, 9009 in `cmd`, or `CommandNotFoundException` in PowerShell:
     `Error: the hex spine needs ocx, and ocx is not on PATH (exit 127)`
     `Fix: install it with curl -fsSL https://setup.ocx.sh/sh | sh (PowerShell: irm https://setup.ocx.sh/pwsh | iex), then open a new shell`
-  - 75: `Error: ocx could not reach the registry for ocx.sh/arcana/hex:0.7.0 (exit 75)`
+  - 75: `Error: ocx could not reach the registry for ocx.sh/arcana/hex:0.7.1 (exit 75)`
     `Fix: run the same command again once the network is back`
-  - 79: `Error: ocx.sh/arcana/hex:0.7.0 is not published (exit 79)`
+  - 79: `Error: ocx.sh/arcana/hex:0.7.1 is not published (exit 79)`
     `Fix: run grim update so the hex skills pin a published version`
-  - 81: `Error: ocx is offline and ocx.sh/arcana/hex:0.7.0 is not cached (exit 81)`
+  - 81: `Error: ocx is offline and ocx.sh/arcana/hex:0.7.1 is not cached (exit 81)`
     `Fix: run the command once online, or unset OCX_OFFLINE`
-  - 65: `Error: ocx.sh/arcana/hex:0.7.0 was withdrawn or its data is invalid (exit 65)`
+  - 65: `Error: ocx.sh/arcana/hex:0.7.1 was withdrawn or its data is invalid (exit 65)`
     `Fix: run grim update to move to a current version`
-  - 77: `Error: ocx did not accept the signature of ocx.sh/arcana/hex:0.7.0 (exit 77)`
+  - 77: `Error: ocx did not accept the signature of ocx.sh/arcana/hex:0.7.1 (exit 77)`
     `Fix: do not retry; report it, since the package may not be the one hex publishes`
   - any other code from 64 to 82, or 1 with empty stdout:
     `Error: ocx could not start the hex spine (exit <code>)`
@@ -104,7 +104,7 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   interactive session.
 - These skills speak spine contract 1. After an exit 2 on a command a
   skill named, run `hex version --json`. Another `contract` is reported as
-  `Error: the hex skills speak spine contract 1, but ocx.sh/arcana/hex:0.7.0 speaks contract <N>`
+  `Error: the hex skills speak spine contract 1, but ocx.sh/arcana/hex:0.7.1 speaks contract <N>`
   and `Fix: run grim update so every hex skill and the spine share one version`.
 
 ## Tier grammar
