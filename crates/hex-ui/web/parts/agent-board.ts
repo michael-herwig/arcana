@@ -17,6 +17,27 @@ export function elapsedText(ms: number): string {
   return `${String(Math.floor(m / 60))}h ${String(m % 60).padStart(2, "0")}m`;
 }
 
+// Milliseconds as the call table's "Took" cell; `took` in views/session.rs is the same table.
+export function durationText(ms: number): string {
+  return ms < 1000 ? `${String(Math.max(0, Math.round(ms)))}ms` : elapsedText(ms);
+}
+
+// The look class of a tool; `tool_class` in views/session.rs is the same table.
+export function toolClass(tool: string): string {
+  if (tool === "Bash") return "shell";
+  if (["Read", "Grep", "Glob", "LS", "NotebookRead"].includes(tool)) return "read";
+  if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) return "write";
+  if (tool === "Agent" || tool === "Task") return "agent";
+  return tool.startsWith("mcp__") ? "mcp" : "other";
+}
+
+// The fallback text of a `hex-time`, as `plain_time` in views/session.rs.
+export function plainTime(stamp: string): string {
+  return stamp.endsWith("Z") && stamp.length >= 16 ? `${stamp.slice(0, 16).replace("T", " ")} UTC` : stamp;
+}
+
+const WORD: Record<string, string> = { active: "Running", done: "Done", failed: "Failed" };
+
 function str(value: unknown): string | undefined {
   return typeof value === "string" && value !== "" ? value : undefined;
 }
@@ -49,14 +70,19 @@ function newCard(id: string): Element {
   const summary = element("summary");
   summary.append(badge, " ", element("span", undefined, { "data-field": "elapsed" }));
   const details = element("details");
-  details.append(
-    summary,
-    element("ol", undefined, {
-      class: "agent-hist",
-      tabindex: "0",
-      "aria-label": `Recent tool calls of ${name}`,
-    }),
-  );
+  const head = element("tr");
+  for (const label of ["State", "Tool", "Command or path", "Time", "Took"]) head.append(element("th", label, { scope: "col" }));
+  const table = element("table", undefined, { class: "act-table" });
+  table.append(element("thead"), element("tbody", undefined, { "data-calls": "" }));
+  table.firstElementChild?.append(head);
+  const hist = element("div", undefined, {
+    class: "agent-hist",
+    tabindex: "0",
+    role: "region",
+    "aria-label": `Recent tool calls of ${name}`,
+  });
+  hist.append(table);
+  details.append(summary, hist);
   const card = element("li", undefined, { "data-agent-card": id });
   card.append(details);
   return card;
@@ -80,23 +106,48 @@ function paint(card: Element, state: string, tool: string): void {
 }
 
 // Newest on top. A reader scrolled down keeps their place: the list grows above them.
-function prepend(list: HTMLElement, item: Element): void {
+function prepend(list: HTMLElement, body: Element, item: Element): void {
   const before = list.scrollHeight;
-  list.prepend(item);
-  while (list.children.length > MAX_CALLS) list.lastElementChild?.remove();
+  body.prepend(item);
+  while (body.children.length > MAX_CALLS) body.lastElementChild?.remove();
   if (list.scrollTop > 0) list.scrollTop += list.scrollHeight - before;
 }
 
-function call(list: HTMLElement, id: string, tool: string, summary: string, state: string): void {
-  const known = [...list.children].find((li) => li.getAttribute("data-call") === id);
-  if (known !== undefined) {
-    known.querySelector(".glyph")?.setAttribute("data-s", state);
+// One row of the call table; views/session.rs `call_row` renders the same markup.
+function callRow(id: string, tool: string, summary: string, state: string, at: string): HTMLElement {
+  const kind = toolClass(tool);
+  const cmd = element("td", undefined, { class: "act-cmd" });
+  const [tag, cls] = kind === "shell" ? ["code", "act-code"] as const : kind === "read" || kind === "write" ? ["code", "act-path"] as const : ["span", "act-text"] as const;
+  cmd.append(element(tag, summary, { class: cls, title: summary }));
+  const time = element("td", undefined, { class: "act-time" });
+  if (at !== "") time.append(element("hex-time", plainTime(at), { datetime: at }));
+  const row = element("tr", undefined, { class: "act-row", "data-call": id, "data-s": state, "data-at": at });
+  const stateCell = element("td", undefined, { class: "act-state" });
+  stateCell.append(element("span", WORD[state] ?? state, { class: "glyph", "data-s": state }));
+  const toolCell = element("td");
+  toolCell.append(element("span", tool, { class: "act-tool", "data-tool": kind }));
+  row.append(stateCell, toolCell, cmd, time, element("td", "", { class: "act-dur", "data-field": "dur" }));
+  return row;
+}
+
+function call(list: HTMLElement, data: Record<string, unknown>, state: string, tool: string, summary: string): void {
+  const id = str(data["tool_use_id"]) ?? "";
+  const at = str(data["at"]) ?? "";
+  const body = list.querySelector("tbody");
+  if (body === null) return;
+  const known = [...body.children].find((tr) => tr.getAttribute("data-call") === id);
+  if (known === undefined) {
+    prepend(list, body, callRow(id, tool, summary, state, state === "active" ? at : ""));
     return;
   }
-  const item = element("li", undefined, { "data-call": id });
-  item.append(element("span", undefined, { class: "glyph", "data-s": state }), " ");
-  item.append(element("b", tool), " ", element("span", summary));
-  prepend(list, item);
+  known.setAttribute("data-s", state);
+  const glyph = known.querySelector(".glyph");
+  glyph?.setAttribute("data-s", state);
+  if (glyph !== null) glyph.textContent = WORD[state] ?? state;
+  const start = Date.parse(known.getAttribute("data-at") ?? "");
+  const end = Date.parse(at);
+  const dur = field(known, "dur");
+  if (state !== "active" && dur !== null && !Number.isNaN(start) && !Number.isNaN(end)) dur.textContent = durationText(end - start);
 }
 
 function ensure(board: Element, id: string): Element {
@@ -137,7 +188,7 @@ function onActivity(board: Element, data: Record<string, unknown>): void {
   const summary = typeof data["summary"] === "string" ? data["summary"] : "";
   const list = card.querySelector<HTMLElement>(".agent-hist");
   card.removeAttribute("data-done");
-  if (list !== null) call(list, str(data["tool_use_id"]) ?? "", tool, summary, state);
+  if (list !== null) call(list, data, state, tool, summary);
   if (state === "done") paint(card, "idle", "idle");
   else paint(card, state, summary === "" ? tool : summary);
 }

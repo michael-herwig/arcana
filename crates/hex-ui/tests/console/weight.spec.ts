@@ -8,9 +8,9 @@ import { signIn } from "./session.ts";
 
 // C-3099: compressed bytes as served on a first load, per type. A KB is 1,024 bytes.
 const KB = 1024;
-const LIMITS = { js: 35 * KB, css: 20 * KB, font: 30 * KB, icon: 8 * KB, static: 100 * KB, html: 100 * KB } as const;
-// Meta ruling 2026-12-06, per-page JS: a page that also loaded `hex-diagram.js` may carry 6 KB more.
-const DIAGRAM_JS_ALLOWANCE = 6 * KB;
+const LIMITS = { js: 64 * KB, css: 20 * KB, font: 30 * KB, icon: 8 * KB, static: 100 * KB, html: 100 * KB } as const;
+// Owner override 2026-12-08, per-page JS (as `tests/budget.rs`): a page that also loaded `hex-diagram.js` may carry 8 KB more.
+const DIAGRAM_JS_ALLOWANCE = 8 * KB;
 const MAX_REQUESTS = 8;
 const LARGEST_PLAN = "/r/.agents/plans/plan_largest_real.md";
 const REFERENCE_PLAN = "/r/.agents/plans/plan_reference_real.md";

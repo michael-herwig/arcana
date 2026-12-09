@@ -22,6 +22,9 @@ function planState(seq: number, path: string, steps: Record<string, string>): un
   };
 }
 
+// The gallery's records list announces its count once, 500 ms after load; only that text may be in the region, never one from a socket event.
+const LOAD_NOTICE = "Showing 2 of 2";
+
 test.describe("hex-record-header", () => {
   test("shows the title, type pill, status pill, date and breadcrumb", async ({ page }) => {
     await page.goto("/gallery");
@@ -140,12 +143,13 @@ test.describe("hex-record-header", () => {
     await page.goto("/gallery?ws=1");
     await socket.waitForConnection();
     const merged = page.locator("#ex-record-header [data-readout=merged]");
+    await expect(page.locator("hex-status")).toHaveText(LOAD_NOTICE);
 
     socket.send(planState(1, "records/other.md", { A: "merged" }));
     socket.send({ seq: 2, type: "plan.state", data: "not an object" });
     socket.send(planState(3, PATH, { A: "merged", B: "merged", C: "merged", D: "merged", E: "merged" }));
     await expect(merged).toHaveText("5");
-    await expect(page.locator("hex-status")).toHaveText("");
+    await expect(page.locator("hex-status")).toHaveText(LOAD_NOTICE);
   });
 });
 
@@ -252,6 +256,7 @@ test.describe("hex-activity", () => {
     const socket = await mockSocket(page);
     await page.goto("/gallery?ws=1");
     await socket.waitForConnection();
+    await expect(page.locator("hex-status")).toHaveText(LOAD_NOTICE);
     socket.send({ seq: 1, type: "agent", data: { agent_id: "ag-3", agent_type: "builder", phase: "started" } });
     socket.send({
       seq: 2,
@@ -259,7 +264,7 @@ test.describe("hex-activity", () => {
       data: { tool_use_id: "t1", agent_id: "ag-3", tool_name: "Bash", phase: "started", summary: "cargo test" },
     });
     await expect(page.locator("#ex-activity-idle [data-field=tool]")).toHaveText("cargo test");
-    await expect(page.locator("hex-status")).toHaveText("");
+    await expect(page.locator("hex-status")).toHaveText(LOAD_NOTICE);
     await expect(page.locator("#ex-activity-idle")).not.toHaveAttribute("aria-live", /.+/);
     await expect(page.locator("#ex-activity-idle")).not.toHaveAttribute("role", /.+/);
   });

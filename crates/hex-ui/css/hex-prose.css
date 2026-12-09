@@ -1,0 +1,232 @@
+@layer hex {
+  /* Prose elements of a record body: lists, task lists, marks, headings, links, quotes, disclosure. Tokens only. */
+
+  /* lists */
+  :is(.prose, #record > :is(ul, ol)) :is(ul, ol),
+  #record > :is(ul, ol),
+  .prose :is(ul, ol) {
+    padding-inline-start: var(--sp-6);
+  }
+
+  :is(.prose, #record) :is(ul, ol):not([class]) > li {
+    padding-inline-start: var(--sp-1);
+  }
+
+  :is(.prose, #record) li::marker {
+    color: var(--brass);
+  }
+
+  :is(.prose, #record) ol:not([class]) > li::marker {
+    font: 600 0.92em var(--font-mono);
+    color: var(--cyan);
+  }
+
+  :is(.prose, #record) :is(ul, ol):not([class]) > li + li {
+    margin-top: var(--sp-2);
+  }
+
+  :is(.prose, #record) li > :is(ul, ol) {
+    margin: var(--sp-2) 0 0;
+  }
+
+  :is(.prose, #record) ul:not([class]) ul:not([class]) {
+    list-style: circle;
+  }
+
+  :is(.prose, #record) ul:not([class]) ul:not([class]) ul:not([class]) {
+    list-style: square;
+  }
+
+  /* task lists: the real input stays (disabled, labelled by the renderer); the box is drawn */
+  :is(.prose, #record > ul, #record > ol) ul.tasklist {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  :is(.prose, #record) ul.tasklist > li {
+    list-style: none;
+  }
+
+  :is(.prose, #record) ul.tasklist > li > input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 var(--sp-3) 0 0;
+    vertical-align: -0.2em;
+    background: var(--panel);
+    border: 1.5px solid var(--edge);
+    border-radius: var(--r-1);
+  }
+
+  :is(.prose, #record) ul.tasklist > li > input[type="checkbox"]:checked {
+    background: var(--ok);
+    border-color: var(--ok);
+  }
+
+  :is(.prose, #record) ul.tasklist > li > input[type="checkbox"]:checked::before {
+    content: "";
+    width: 0.3em;
+    height: 0.6em;
+    margin-top: -0.1em;
+    border: solid var(--panel);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  :is(.prose, #record) ul.tasklist > li:has(> input:checked) {
+    color: var(--ink-2);
+  }
+
+  /* marks the renderer wraps: colour plus the glyph, so colour is never the only cue */
+  .mk {
+    font-weight: 700;
+  }
+
+  .mk-ok {
+    color: var(--ok);
+  }
+
+  .mk-fail {
+    color: var(--fail);
+  }
+
+  .mk-warn {
+    color: var(--brass);
+  }
+
+  /* headings */
+  #record > :is(h2, h3, h4) {
+    margin: var(--sp-6) 0 var(--sp-3);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  #record > h2 {
+    padding-bottom: var(--sp-2);
+    font-size: var(--fs-5);
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  #record > h3 {
+    padding-inline-start: var(--sp-3);
+    font-size: var(--fs-4);
+    border-inline-start: 3px solid var(--brass);
+  }
+
+  #record > h4 {
+    font-size: var(--fs-2);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+
+  /* links in prose */
+  :is(.prose, #record > :is(p, ul, ol, blockquote, h2, h3, h4)) a:not([class]) {
+    color: var(--cyan);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--cyan) 55%, transparent);
+  }
+
+  :is(.prose, #record > :is(p, ul, ol, blockquote, h2, h3, h4)) a:not([class]):hover {
+    text-decoration-thickness: 2px;
+    text-decoration-color: currentcolor;
+  }
+
+  :is(.prose, #record > :is(p, ul, ol, blockquote, h2, h3, h4)) a:not([class])[href^="http"]::after {
+    content: "\2197" / "";
+    margin-inline-start: 0.15em;
+    font-size: 0.8em;
+    color: var(--ink-3);
+  }
+
+  /* quote, rule, inline code */
+  #record > blockquote {
+    padding: var(--sp-3) var(--sp-4);
+    color: var(--ink-2);
+    background: var(--panel-2);
+    border-inline-start: 3px solid var(--brass);
+  }
+
+  #record > blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  #record > hr {
+    margin: var(--sp-6) 0;
+    border: 0;
+    border-top: 1px solid var(--line-2);
+  }
+
+  #record > :is(p, ul, ol, blockquote) :not(pre) > code {
+    padding: 0 4px;
+    font-size: 0.88em;
+    background: var(--sunk);
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+  }
+
+  /* disclosure: one drawn chevron for every summary, in place of the browser marker or a raw glyph */
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::before {
+    content: "";
+    display: inline-block;
+    flex: none;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline-end: 0.7em;
+    vertical-align: 0.1em;
+    border: solid currentcolor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+  }
+
+  details[open] > summary::before {
+    transform: rotate(45deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary::before {
+      transition: transform 0.15s;
+    }
+  }
+
+  /* checked boxes and chevrons draw with currentcolor or system colours */
+  @media (forced-colors: active) {
+    :is(.prose, #record) ul.tasklist > li > input[type="checkbox"] {
+      forced-color-adjust: none;
+      background: Canvas;
+      border-color: CanvasText;
+    }
+
+    :is(.prose, #record) ul.tasklist > li > input[type="checkbox"]:checked {
+      background: Highlight;
+      border-color: Highlight;
+    }
+
+    :is(.prose, #record) ul.tasklist > li > input[type="checkbox"]:checked::before {
+      border-color: HighlightText;
+    }
+
+    .mk {
+      color: CanvasText;
+    }
+
+    summary::before {
+      border-color: CanvasText;
+    }
+  }
+}

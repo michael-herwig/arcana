@@ -57,6 +57,39 @@
     border-radius: var(--r-1);
   }
 
+  select {
+    max-width: 100%;
+    padding: 4px 8px;
+    font: var(--fs-2) / 1.4 var(--font-sans);
+    color: var(--ink);
+    background: var(--sunk);
+    border: 1px solid var(--edge);
+    border-radius: var(--r-1);
+    cursor: pointer;
+  }
+
+  select:hover:not(:disabled) {
+    border-color: var(--ink-2);
+  }
+
+  select:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  option {
+    color: var(--ink);
+    background: var(--panel);
+  }
+
+  option:disabled {
+    color: var(--ink-3);
+  }
+
+  hex-composer select {
+    width: 100%;
+  }
+
   textarea {
     min-height: 52px;
     resize: vertical;

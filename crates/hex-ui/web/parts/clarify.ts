@@ -3,6 +3,7 @@
 // overview: open, answered, and stale (the marker text changed after the answer).
 import { registerAction } from "../core/actions.ts";
 import { announce } from "../core/announce.ts";
+import { lightDismiss } from "../core/dismiss.ts";
 import { HexChoice } from "../elements/hex-choice.ts";
 
 const CHOICES = "hex-choice.clarify";
@@ -144,6 +145,9 @@ function confirmAll(button: HTMLElement): void {
   dialog.addEventListener("cancel", () => {
     dialog.remove();
     button.focus();
+  });
+  lightDismiss(dialog, () => {
+    done(false);
   });
   dialog.append(
     el("p", "", `Send the recommended answer for ${String(targets.length)} questions? Each is sent as its own answer.`),

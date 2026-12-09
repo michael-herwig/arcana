@@ -66,26 +66,10 @@
   }
 
   .agent-hist {
-    max-height: 12lh;
+    max-height: 14lh;
     margin: 8px 0 0;
-    padding: 0;
-    overflow-y: auto;
+    overflow: auto;
     overflow-anchor: none;
-    list-style: none;
-    font: var(--fs-1) / 1.5 var(--font-mono);
-  }
-
-  .agent-hist > li {
-    display: flex;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .agent-hist > li > span:last-child {
-    overflow: hidden;
-    color: var(--ink-2);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   @media (prefers-reduced-motion: no-preference) {

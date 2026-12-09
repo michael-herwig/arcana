@@ -3,6 +3,7 @@ import { announce, clearFailure, reportFailure } from "../core/announce.ts";
 import { HexElement } from "../core/element.ts";
 import { bindKeys } from "../core/keymap.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
+import { CHANGED, markPaneRead, unread } from "../core/unread.ts";
 import { successor } from "../core/successor.ts";
 import { parseHtml } from "../core/trusted.ts";
 
@@ -39,11 +40,13 @@ export class HexInbox extends HexElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener(CHANGED, this.#onUnread);
     // A morph move disconnects and reconnects; the keys must follow, once.
     this.#unbind ??= this.#bind();
   }
 
   disconnectedCallback(): void {
+    document.removeEventListener(CHANGED, this.#onUnread);
     this.#unbind?.();
     this.#unbind = undefined;
   }
@@ -68,6 +71,22 @@ export class HexInbox extends HexElement {
     const first = this.#current() ?? this.querySelector<HTMLElement>(ROW);
     this.select(first ?? undefined, "none");
     this.refresh();
+    this.syncUnread();
+  }
+
+  readonly #onUnread = (): void => {
+    this.syncUnread();
+  };
+
+  // The rows whose item the human has not opened since it last changed carry `data-unread`.
+  syncUnread(): void {
+    const ids = unread();
+    for (const row of this.querySelectorAll<HTMLElement>(ROW)) {
+      const on = ids.has(row.dataset["key"] ?? "");
+      row.toggleAttribute("data-unread", on);
+      const label = row.querySelector<HTMLElement>("[data-unread-label]");
+      if (label !== null) label.hidden = !on;
+    }
   }
 
   #rows(): HTMLElement[] {
@@ -92,6 +111,8 @@ export class HexInbox extends HexElement {
       pane.hidden = pane.dataset["detail"] !== key;
       if (!pane.hidden) detail = pane;
     }
+    // Opening a pane (a click, a key, a move) reads it; the first row shown at load stays as it was.
+    if (focus !== "none" && key !== undefined) markPaneRead(key);
     if (focus === "row") row?.querySelector("a")?.focus();
     else if (focus === "detail") detail?.focus();
   }
@@ -210,10 +231,14 @@ export class HexInbox extends HexElement {
     }
     for (const field of row.querySelectorAll<HTMLElement>("[data-field]")) {
       const value = text(data, field.dataset["field"] ?? "");
-      if (value !== undefined) field.textContent = value;
+      if (value === undefined) continue;
+      if (field.localName === "hex-time") field.setAttribute("datetime", value);
+      else field.textContent = value;
+      if (field.dataset["field"] === "record") field.title = value;
     }
     if (state !== undefined) this.#setState(row, state);
     this.refresh(true);
+    this.syncUnread();
   }
 
   // A row that arrives live gets its pane from the server's own page for the item, unless its thread has one.

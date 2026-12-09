@@ -4,7 +4,8 @@ The list of items that need the owner, with filter tabs and a detail pane. The s
 
 ## Markup
 
-- Rows are `li[data-key]` in a `ul` inside a `[role=tabpanel]`. Each row holds one `<a href data-act="inbox.select">` with a `.glyph` carrying the state word, and `[data-field]` elements named after the inbox item fields: `kind`, `record`, `anchor_id`, `control` or `decision`, `created`. The state is the `.glyph`; there is no `title` field.
+- Rows are `li[data-key]` in a `ul` inside a `[role=tabpanel]`. Each row is a small card with one `<a href data-act="inbox.select">`: a first line with the item type as a tag (`kind`), the `.glyph` carrying the state word and a `<hex-time data-field="created">` at the far end; a second line with the record path (`record`, truncated, the full path in `title`); optional `anchor_id`, `control` or `decision` spans; and an optional one-line `excerpt` of the message. There is no `title` field.
+- `data-sig` on the row is the signature the unread check compares (`<wire state>/<id of the newest agent message in the thread>`). `data-unread` marks a row the human has not opened since it last changed; it draws a dot and a bolder tag and record, and `[data-unread-label]` (a screen-reader-only "Unread." at the start of the link) is shown only then.
 - `data-s` on the row is `open`, `proceeded`, `answered` or `expired`. `aria-current="true"` on the row link marks the selected row (shown as a bar and a background).
 - Each `[role=tabpanel]` lists the states it holds in `data-states` and carries a `[data-empty]` paragraph that names the next step; it is shown only while the panel has no rows.
 - Each tab's `.badge` shows the row count of its panel.
@@ -14,7 +15,11 @@ The list of items that need the owner, with filter tabs and a detail pane. The s
 ## Events
 
 - Sent: `inbox.withdraw` and `inbox.reassign` with `{ id }`. An applied withdraw removes the row and its pane; a failed ack shows its message on the control through the failure note, and an `unknown` outcome says the action may have arrived and to check the inbox before repeating. When the removed pane held focus, focus moves to the new current row link (or the selected tab when no row is left).
-- Received: `inbox.item` with `{ id, state, ... }`. The row with that `id` is patched; a new `id` clones the template and is filled by `textContent` from the data keys that match a `data-field`. State words `pending`, `handed_off`, `acknowledged` and `expired` map to open, proceeded, answered and expired; `withdrawn` removes the row. The row moves to the panel whose `data-states` lists its state; counts and empty states follow.
+- Received: `inbox.item` with `{ id, state, ... }`. The row with that `id` is patched; a new `id` clones the template and is filled by `textContent` from the data keys that match a `data-field` (a `hex-time` gets its `datetime`, `record` also its `title`). State words `pending`, `handed_off`, `acknowledged` and `expired` map to open, proceeded, answered and expired; `withdrawn` removes the row. The row moves to the panel whose `data-states` lists its state; counts and empty states follow.
+
+## Unread
+
+The server keeps no read marker. `core/unread.ts` keeps a map of item id to the last seen signature in `localStorage` (`hex.inbox.seen`, per console origin). An item is unread while its signature differs from the seen one or it was never seen; the signature moves on an `inbox.item` event (state) and on an agent `comment` event of its thread. Opening a pane (a row click, a row key, a thread popover) marks every item of that pane read; the row selected at load stays as it was. Rows follow the `hex:unread` document event.
 
 ## Keys
 

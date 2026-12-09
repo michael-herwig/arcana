@@ -1,6 +1,6 @@
-import { nextDelay, relativeTime } from "../core/reltime.ts";
+import { humanTime, nextDelay } from "../core/reltime.ts";
 
-// <hex-time datetime="RFC 3339">fallback text</hex-time>: shows the age ("5 seconds ago"), the absolute time in `title`; one shared timer.
+// <hex-time datetime="RFC 3339">fallback text</hex-time>: shows "5 seconds ago", a local clock time or a date by age, the full local time in `title`; one shared timer.
 const live = new Set<HexTime>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -41,8 +41,8 @@ export class HexTime extends HTMLElement {
     const stamp = this.stamp();
     // An absent or unparsable stamp keeps the server's text.
     if (Number.isNaN(stamp)) return;
-    const text = relativeTime(stamp, now);
+    const text = humanTime(stamp, now);
     if (this.textContent !== text) this.textContent = text;
-    this.title = new Date(stamp).toLocaleString();
+    this.title = new Date(stamp).toLocaleString(undefined, { dateStyle: "full", timeStyle: "medium" });
   }
 }

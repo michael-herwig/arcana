@@ -1,11 +1,9 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { hexBinary, startConsole } from "./harness.ts";
+import { startConsole } from "./harness.ts";
 import type { Console } from "./harness.ts";
 import { expect, test } from "./fixtures.ts";
-import { RECORD_PATH, framesIn, isJson, peerSend, recordText } from "./wire.ts";
+import { raise } from "./queue.ts";
+import { RECORD_PATH, framesIn, peerSend, recordText } from "./wire.ts";
 import type { Action } from "./wire.ts";
 
 // Action ids double as the ids of the inbox items they create; each is a valid ULID.
@@ -116,42 +114,6 @@ test("a reassign to another session is refused over the page socket; one without
   const [late] = await peerSend(page, [reassign(ITEM_B)]);
   expect(late).toMatchObject({ ok: false, outcome: "not_applied", error: { class: "conflict" } });
 });
-
-/** Seeds a decision with `hex queue add` into the goal session the console serves; its id. */
-function raise(hex: Console, question: string, path: string): string {
-  const env = { PATH: process.env["PATH"], HOME: join(hex.root, "..", "home"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
-  const run = (...args: string[]): string => execFileSync(hexBinary(),["--root", hex.root, ...args], { cwd: hex.root, env, encoding: "utf8" });
-  const dir = join(hex.root, ".git", "hex");
-  mkdirSync(join(dir, "queue"), { recursive: true, mode: 0o700 });
-  const goal = join(dir, "goal-session.json");
-  if (!existsSync(goal)) {
-    const base = execFileSync("git", ["rev-parse", "HEAD"], { cwd: hex.root, env, encoding: "utf8" }).trim();
-    writeFileSync(
-      goal,
-      JSON.stringify({ v: 1, session_id: "console-e2e", goal_file: ".agents/goals/g.md", state: "running", protected: [], base, dod_sha: "0".repeat(64), queue: 1 }),
-      { mode: 0o600 },
-    );
-  }
-  const file = join(hex.root, "..", `decision-${path.replace(/\W/g, "_")}.json`);
-  writeFileSync(
-    file,
-    JSON.stringify({
-      raised_by: "meta",
-      question,
-      options: [
-        { key: "a", label: "Go", consequence: "It happens." },
-        { key: "b", label: "Wait", consequence: "It waits." },
-      ],
-      recommended: "b",
-      rationale: "Fixture.",
-      blocks: { paths: [path] },
-    }),
-  );
-  const added: unknown = JSON.parse(run("queue", "add", "--file", file, "--json"));
-  const id = isJson(added) ? added["id"] : undefined;
-  if (typeof id !== "string") throw new Error(`queue add named no id: ${JSON.stringify(added)}`);
-  return id;
-}
 
 const answer = (decision: string): Action => ({ type: "decision.answer", data: { decision, option: "a", note: "because" } });
 

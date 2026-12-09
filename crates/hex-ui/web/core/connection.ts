@@ -159,7 +159,10 @@ function eventTopics(type: string): readonly string[] {
       return ["plan", "activity"];
     case "inbox.item":
     case "decision":
+    case "thread.reply":
       return ["inbox"];
+    case "records.changed":
+      return ["records"];
     case "session":
     case "notice":
       return ["session"];

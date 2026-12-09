@@ -566,7 +566,8 @@ The page chrome: skip link, top bar, theme toggle, status bar and keyboard sheet
 ### Parts
 
 - The skip link is the first focusable element and targets `main`.
-- The top bar holds the brand, the views (`a[data-nav]`, the current one marked `aria-current="page"`), the theme toggle and the key sheet button.
+- The top bar holds the brand, the views (`a[data-nav]`, the current one marked `aria-current="page"`), the theme toggle and the key sheet button. The inbox link carries `data-unread-seed` (the server's `[[item id, thread, signature]]`) and a hidden `[data-unread-badge]`; the shell shows the unread count from `core/unread.ts` there and, with a count above zero, writes ", N unread" into the screen-reader-only `[data-unread-name]` span after it, so the link reads "Inbox, N unread" (an `aria-label` would fail the label-in-name rule against the visible count). A rise in the count is announced once through `hex-status` ("N unread in the inbox"); the badge itself is `aria-hidden`.
+- The views are Home, Records, Inbox and Activity. The Home link carries `data-records-seed` (the escaped JSON `{"recs": [[path, kind, title, state, open, updated, active]], "decisions": [[item id, record]]}` of the active records, those with open clarifications and the waiting decision items) and a hidden `[data-waiting-badge]`, which shows the count of records that wait for the human and writes ", N waiting" into the screen-reader-only `[data-waiting-name]` span after it, so the link reads "Home, N waiting". Under the bar sits `[data-ribbon]` (a region named "Active records", hidden when nothing is active): the count `a.rb-count` linking to `/#home-active` and, beside it, one link per active record; on a narrow screen only the count shows. `parts/records-live.ts` keeps all of it, the `[data-ov]` lists and the `[data-ro]` tables in step with the events below.
 - The status bar holds `[data-conn]` (No live session, Connecting, Live, Reconnecting, Console stopped; it follows the `data-conn` attribute the socket link keeps on `hex-shell`; on a terminal stop it shows the `data-conn-reason` text instead, the cause and the user's next step), `[data-session]` (hidden until the first `session` event), the needs-you link `a[data-needs]` (the server renders its text; it is then written from the session-wide counter in `core/needs.ts`: "Nothing needs you", "1 needs you", "N need you") and a `?` hint.
 - The key sheet is a native `<dialog id="keys">` opened with `showModal()`. Its rows are written from `listKeys()` each time it opens: global keys, then the keys registered by page elements.
 
@@ -575,6 +576,9 @@ The page chrome: skip link, top bar, theme toggle, status bar and keyboard sheet
 - `session` (`state` working, idle, waiting): sets `[data-session]` and its state glyph.
 - `decision` (`id`, `state`; the `inbox` topic): moves the needs-you counter. Open and proceeded decisions count; the first value is the one the server rendered, and a decision first seen as open adds one, as answered or expired takes one away. A blocked step never counts.
 - `notice` (`message`): passed to `announce`.
+- `records.changed` (`change` created, changed or removed, `path`, `kind`, `title`, `state`, `prev_state` when the state moved, `open`, `active`, `updated`; the `records` topic, which every page declares): updates the Home badge, the ribbon, the Active and Waiting lists and the rows of every records table, and earns a toast with a link: "New ADR: title" for a created record, "Plan title: executing → review" for a state that moved. Other edits earn none. Notices within 1 s become one toast, and more than 3 become "N records changed" linking to `/records`. A toast is announced through `hex-status`, dismisses itself and keeps still under `prefers-reduced-motion`; the initial load earns none.
+- `inbox.item` (the `inbox` topic): a decision item that is pending or handed off adds its record to Waiting until it is answered, expired or withdrawn.
+- `thread.reply` (`record`, `thread`, `id`, `excerpt`; the `inbox` topic): an agent message in a thread whose record the page does not watch; it moves the unread signature like a `comment` event.
 
 ### Events sent
 
@@ -647,7 +651,8 @@ The list of items that need the owner, with filter tabs and a detail pane. The s
 
 ### Markup
 
-- Rows are `li[data-key]` in a `ul` inside a `[role=tabpanel]`. Each row holds one `<a href data-act="inbox.select">` with a `.glyph` carrying the state word, and `[data-field]` elements named after the inbox item fields: `kind`, `record`, `anchor_id`, `control` or `decision`, `created`. The state is the `.glyph`; there is no `title` field.
+- Rows are `li[data-key]` in a `ul` inside a `[role=tabpanel]`. Each row is a small card with one `<a href data-act="inbox.select">`: a first line with the item type as a tag (`kind`), the `.glyph` carrying the state word and a `<hex-time data-field="created">` at the far end; a second line with the record path (`record`, truncated, the full path in `title`); optional `anchor_id`, `control` or `decision` spans; and an optional one-line `excerpt` of the message. There is no `title` field.
+- `data-sig` on the row is the signature the unread check compares (`<wire state>/<id of the newest agent message in the thread>`). `data-unread` marks a row the human has not opened since it last changed; it draws a dot and a bolder tag and record, and `[data-unread-label]` (a screen-reader-only "Unread." at the start of the link) is shown only then.
 - `data-s` on the row is `open`, `proceeded`, `answered` or `expired`. `aria-current="true"` on the row link marks the selected row (shown as a bar and a background).
 - Each `[role=tabpanel]` lists the states it holds in `data-states` and carries a `[data-empty]` paragraph that names the next step; it is shown only while the panel has no rows.
 - Each tab's `.badge` shows the row count of its panel.
@@ -657,7 +662,11 @@ The list of items that need the owner, with filter tabs and a detail pane. The s
 ### Events
 
 - Sent: `inbox.withdraw` and `inbox.reassign` with `{ id }`. An applied withdraw removes the row and its pane; a failed ack shows its message on the control through the failure note, and an `unknown` outcome says the action may have arrived and to check the inbox before repeating. When the removed pane held focus, focus moves to the new current row link (or the selected tab when no row is left).
-- Received: `inbox.item` with `{ id, state, ... }`. The row with that `id` is patched; a new `id` clones the template and is filled by `textContent` from the data keys that match a `data-field`. State words `pending`, `handed_off`, `acknowledged` and `expired` map to open, proceeded, answered and expired; `withdrawn` removes the row. The row moves to the panel whose `data-states` lists its state; counts and empty states follow.
+- Received: `inbox.item` with `{ id, state, ... }`. The row with that `id` is patched; a new `id` clones the template and is filled by `textContent` from the data keys that match a `data-field` (a `hex-time` gets its `datetime`, `record` also its `title`). State words `pending`, `handed_off`, `acknowledged` and `expired` map to open, proceeded, answered and expired; `withdrawn` removes the row. The row moves to the panel whose `data-states` lists its state; counts and empty states follow.
+
+### Unread
+
+The server keeps no read marker. `core/unread.ts` keeps a map of item id to the last seen signature in `localStorage` (`hex.inbox.seen`, per console origin). An item is unread while its signature differs from the seen one or it was never seen; the signature moves on an `inbox.item` event (state) and on an agent `comment` event of its thread. Opening a pane (a row click, a row key, a thread popover) marks every item of that pane read; the row selected at load stays as it was. Rows follow the `hex:unread` document event.
 
 ### Keys
 
@@ -803,12 +812,12 @@ Toasts live in `[data-toasts]`, a plain container beside the region. It is not a
 
 ## hex-time
 
-An inline relative time such as "5 seconds ago" that keeps itself current.
+An inline time that reads "5 seconds ago" at first, then a local clock time or date as it ages, and keeps itself current.
 
 - **Attributes:** `datetime` (an RFC 3339 timestamp). The element's text is the server's fallback.
-- **Content:** the fallback text. When `datetime` parses, the text becomes the age in English from `Intl.RelativeTimeFormat` with `numeric: "auto"`, in the largest whole unit from years down to seconds. A timestamp in the future reads as now. An absent or unparsable `datetime` leaves the fallback text untouched.
-- **Title:** the absolute time, from `toLocaleString`, is written to `title` on every render.
-- **Updating:** one shared timer re-renders every connected instance. The next tick comes after the shortest delay any instance needs: 5 s while the age is under a minute, 30 s under an hour, 5 min under a day, and 1 h beyond. Connecting an instance or changing its `datetime` re-renders at once; disconnecting removes it, and the timer stops when none are left.
+- **Content:** the fallback text. When `datetime` parses, the text is chosen by age, in the browser's locale and time zone from `Intl`: under a minute and under an hour read "12 seconds ago" and "5 minutes ago"; later today a clock time such as "14:32"; yesterday "yesterday 14:32"; earlier this year "8 Dec, 14:32"; older a date with the year. A timestamp in the future reads as now. An absent or unparsable `datetime` leaves the fallback text untouched.
+- **Title:** the full local date and time, from `toLocaleString` with `dateStyle: "full"` and `timeStyle: "medium"`, is written to `title` on every render. The ISO value stays in `datetime`.
+- **Updating:** one shared timer re-renders every connected instance. The next tick comes after the shortest delay any instance needs: 5 s while the age is under a minute, 30 s under an hour, 5 min under a day, and 1 h beyond a day. Connecting an instance or changing its `datetime` re-renders at once; disconnecting removes it, and the timer stops when none are left.
 - **Receives:** nothing from the event stream.
 - **Announcing:** never. It has no `role` or `aria-live` and never writes to `hex-status`; the text changes in place.
 - **Sends:** nothing. Not interactive.

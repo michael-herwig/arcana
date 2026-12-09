@@ -1,5 +1,6 @@
 import { registerAction } from "../core/actions.ts";
 import { announce } from "../core/announce.ts";
+import { lightDismiss } from "../core/dismiss.ts";
 import { HexElement } from "../core/element.ts";
 import { bindKeys } from "../core/keymap.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
@@ -171,6 +172,9 @@ export class HexDecision extends HexElement {
     });
     dialog.addEventListener("cancel", () => {
       dialog.remove();
+    });
+    lightDismiss(dialog, () => {
+      done(false);
     });
     dialog.append(text, cancel, ok);
     this.append(dialog);
@@ -373,9 +377,12 @@ onEvent("decision", ({ data }) => {
   const id: unknown = Reflect.get(data, "id");
   const state: unknown = Reflect.get(data, "state");
   const answer: unknown = Reflect.get(data, "answer");
+  const decision: unknown = Reflect.get(data, "decision");
   if (typeof id !== "string" || typeof state !== "string") return;
   for (const element of document.querySelectorAll("hex-decision")) {
-    if (element instanceof HexDecision && element.getAttribute("ref") === id) {
+    // `id` names the inbox item; a widget's `ref` is the decision the item answers.
+    const ref = element.getAttribute("ref");
+    if (element instanceof HexDecision && ref !== null && (ref === id || ref === decision)) {
       element.patch(state, typeof answer === "string" ? answer : undefined);
     }
   }

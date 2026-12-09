@@ -1,0 +1,106 @@
+@layer hex {
+  /* The inbox row as a card, the unread cue on it, and the nav badge. Tokens only; no motion. */
+  hex-inbox li[data-key] > a {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding-inline-start: var(--sp-5);
+  }
+
+  hex-inbox .irow-top {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-width: 0;
+  }
+
+  hex-inbox .irow-top .tag {
+    padding: 1px 8px;
+    font: 600 var(--fs-1) / 1.5 var(--font-sans);
+    color: var(--ink);
+    background: var(--panel-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-1);
+  }
+
+  hex-inbox .irow-time {
+    margin-inline-start: auto;
+    font: 400 var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  hex-inbox .irow-rec,
+  hex-inbox .irow-ex {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-3);
+    font: 400 var(--fs-1) / 1.4 var(--font-mono);
+  }
+
+  hex-inbox .irow-ex {
+    font-family: var(--font-sans);
+    color: var(--ink-2);
+  }
+
+  hex-inbox .irow-meta {
+    font: 400 var(--fs-1) / 1.4 var(--font-sans);
+    color: var(--ink-3);
+  }
+
+  hex-inbox .irow-meta:empty,
+  hex-inbox .irow-ex:empty {
+    display: none;
+  }
+
+  /* Unread: a dot, a bolder tag and record, and a word for screen readers. Never colour alone. */
+  hex-inbox li[data-unread] > a::before {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--sp-4);
+    inset-inline-start: var(--sp-3);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+  }
+
+  hex-inbox li[data-unread] .irow-top .tag,
+  hex-inbox li[data-unread] .irow-rec {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .nav-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin-inline-start: 6px;
+    padding: 0 5px;
+    font: 700 var(--fs-1) / 1 var(--font-mono);
+    color: var(--cyan-ink);
+    background: var(--cyan-fill);
+    border-radius: 9px;
+  }
+
+  .nav-badge[hidden] {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    hex-inbox li[data-unread] > a::before {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+
+    .nav-badge {
+      color: CanvasText;
+      background: Canvas;
+      border: 1px solid CanvasText;
+    }
+  }
+}

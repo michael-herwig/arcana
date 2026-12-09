@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test as nodeTest } from "node:test";
-import { nextDelay, relativeTime } from "./reltime.ts";
+import { humanTime, nextDelay, relativeTime } from "./reltime.ts";
 
 // node:test registers the test itself; its promise is the runner's, not ours.
 const test = (name: string, run: () => void): void => {
@@ -28,3 +28,16 @@ for (const [name, ageSeconds, want] of [
 test("nextDelay grows with age", () => {
   assert.deepEqual([10, 120, 7200, 200_000].map((s) => nextDelay(s * 1000)), [5000, 30_000, 300_000, 3_600_000]);
 });
+
+for (const [name, ageSeconds, want] of [
+  ["seconds", 12, "12 seconds ago"],
+  ["minutes", 5 * 60, "5 minutes ago"],
+  ["earlier today", 2 * 3600, "10:00"],
+  ["yesterday", 13 * 3600, "yesterday 23:00"],
+  ["this year", 30 * 86_400, "8 Nov, 12:00"],
+  ["older", 400 * 86_400, "3 Nov 2025"],
+] as const) {
+  test(`humanTime: ${name}`, () => {
+    assert.equal(humanTime(NOW - ageSeconds * 1000, NOW, "en-GB", "UTC"), want);
+  });
+}

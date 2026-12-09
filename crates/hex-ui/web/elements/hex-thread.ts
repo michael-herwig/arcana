@@ -4,6 +4,7 @@ import { HexElement } from "../core/element.ts";
 import { bindKeys } from "../core/keymap.ts";
 import { clampSpot, placeBeside } from "../core/place.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
+import { markPaneRead } from "../core/unread.ts";
 
 const ANCHOR_STATES = new Set(["anchored", "fuzzy", "orphaned"]);
 
@@ -124,19 +125,29 @@ function onComment(data: unknown): void {
   if (text) text.textContent = body;
   list.append(item);
   if (thread.dataset["s"] !== "resolved") showState(thread, false);
+  regroup(thread);
   announce(agent ? "The agent replied in a comment thread." : "Comment added.");
 }
 
-// A thread that lost its anchor moves to Unanchored, one that found it again to Open; both counts follow.
-function regroup(thread: HexThread, orphaned: boolean): void {
-  const home = document.querySelector(orphaned ? "#comments-orphans" : 'aside#margin[data-topic="comments"]');
-  if (home !== null && thread.parentElement !== home) home.append(thread);
+// The three groups of the panel and where a thread belongs: resolved in the closed fold, an unanchored open one
+// under Unanchored, any other in the margin.
+function homeOf(thread: HexThread): Element | null {
+  if (thread.dataset["s"] === "resolved") return document.getElementById("comments-resolved");
+  return document.querySelector(thread.dataset["anchor"] === "orphaned" ? "#comments-orphans" : 'aside#margin[data-topic="comments"]');
+}
+
+// Moves the thread to its group and rewrites the three counts; the fold keeps its open or closed state.
+function regroup(thread: HexThread): void {
+  const home = homeOf(thread);
+  // A thread open in the popover stays where it is until it closes.
+  if (home !== null && thread.parentElement !== home && popped?.thread !== thread) home.append(thread);
   for (const [heading, group] of [
     ["comments-open-h", "#margin"],
     ["comments-orphans-h", "#comments-orphans"],
-  ]) {
-    const title = document.getElementById(heading ?? "");
-    const n = document.querySelectorAll(`${group ?? ""} > hex-thread:not([data-s="resolved"])`).length;
+    ["comments-resolved", "#comments-resolved"],
+  ] as const) {
+    const title = heading === "comments-resolved" ? document.querySelector("#comments-resolved > summary") : document.getElementById(heading);
+    const n = document.querySelectorAll(`${group} > hex-thread`).length;
     if (title !== null) title.textContent = title.textContent.replace(/\d+/, String(n));
   }
 }
@@ -153,8 +164,8 @@ function onThreadState(data: unknown): void {
     for (const anchor of anchorsOf(threadId)) {
       if (anchor instanceof HTMLElement) anchor.dataset["anchor"] = anchorState;
     }
-    regroup(thread, anchorState === "orphaned");
   }
+  regroup(thread);
 }
 
 let lit: string | undefined;
@@ -197,6 +208,9 @@ interface Popped {
   target: Element | null;
   bar: HTMLElement;
   moved: boolean;
+  // The fold a resolved thread sat in, and whether the popover opened it.
+  fold: HTMLDetailsElement | null;
+  unfolded: boolean;
 }
 
 let popped: Popped | undefined;
@@ -231,8 +245,9 @@ function placePopped(): void {
 
 export function closePopped(restoreFocus = true): void {
   if (popped === undefined) return;
-  const { thread, opener, target, bar } = popped;
+  const { thread, opener, target, bar, fold, unfolded } = popped;
   popped = undefined;
+  if (unfolded && fold !== null) fold.open = false;
   bar.remove();
   thread.removeAttribute("data-pop");
   thread.removeAttribute("data-collapsed");
@@ -247,8 +262,10 @@ export function closePopped(restoreFocus = true): void {
 
 function openPopped(thread: HexThread, opener: HTMLElement): void {
   closePopped(false);
+  markPaneRead(thread.dataset["thread"] ?? "");
   // A resolved thread sits in a closed fold, which would not draw it.
   const fold = thread.closest("details");
+  const unfolded = fold !== null && !fold.open;
   if (fold !== null) fold.open = true;
   const bar = document.createElement("div");
   bar.className = "pop-bar";
@@ -262,7 +279,7 @@ function openPopped(thread: HexThread, opener: HTMLElement): void {
   opener.setAttribute("aria-expanded", "true");
   const target = opener.matches("a.cm") ? targetOf(opener) : null;
   target?.setAttribute("data-pop-target", "");
-  popped = { thread, opener, target, bar, moved: false };
+  popped = { thread, opener, target, bar, moved: false, fold, unfolded };
   placePopped();
   thread.focus();
   announce(`Comment ${thread.querySelector(".num")?.textContent ?? ""} opened.`);
@@ -302,6 +319,27 @@ function drag(event: PointerEvent): void {
   document.addEventListener("pointerup", stop);
   document.addEventListener("pointercancel", stop);
   event.preventDefault();
+}
+
+// Overlays and the composer keep the popover open; marks open their own thread.
+const KEEP_OPEN = 'dialog, [role="dialog"], [popover], [role="menu"], hex-composer, hex-palette, a.anchor, a.cm';
+
+// A press and a click both outside the panel dismiss it, unless a draft, a selection or another overlay is involved.
+let pressedOutside = false;
+
+function onPress(event: Event): void {
+  pressedOutside = popped !== undefined && event.target instanceof Node && !popped.thread.contains(event.target);
+}
+
+function onOutsideClick(event: Event): void {
+  const started = pressedOutside;
+  pressedOutside = false;
+  if (!started || popped === undefined || !(event.target instanceof Element)) return;
+  const { thread } = popped;
+  if (thread.contains(event.target) || event.target.closest(KEEP_OPEN) !== null) return;
+  if (window.getSelection()?.isCollapsed === false) return;
+  if ([...thread.querySelectorAll("textarea")].some((field) => field.value.trim() !== "")) return;
+  closePopped(false);
 }
 
 const STEP = 16;
@@ -344,6 +382,8 @@ function wirePopover(): void {
     { ungated: true, unlisted: true },
   );
   document.addEventListener("click", onMarkClick);
+  document.addEventListener("pointerdown", onPress, true);
+  document.addEventListener("click", onOutsideClick);
   document.addEventListener("pointerdown", drag);
   // The panel follows its mark while the page moves, until the reader has put it somewhere.
   for (const type of ["scroll", "resize"]) {

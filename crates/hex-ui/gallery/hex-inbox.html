@@ -11,19 +11,19 @@
 </div>
 <div role="tabpanel" id="ex-inbox-panel-open" aria-labelledby="ex-inbox-tab-open" data-states="open proceeded">
 <ul aria-label="Open decisions">
-<li id="ex-inbox-row-1" data-key="I-101" data-s="open"><a href="#ex-inbox-detail-1" data-act="inbox.select" aria-current="true"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/console.md</span> <span data-field="anchor_id">D-041</span> <span data-field="decision">D-041</span> <span class="chip">P4</span> <span class="badge b-brass">blocks 2</span></a></li>
-<li id="ex-inbox-row-2" data-key="I-102" data-s="proceeded"><a href="#ex-inbox-detail-2" data-act="inbox.select"><span class="glyph" data-s="proceeded" data-field="state">Proceeded</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/store.md</span> <span data-field="anchor_id">D-042</span> <span data-field="decision">D-042</span></a></li>
+<li id="ex-inbox-row-1" data-key="I-101" data-s="open"><a href="#ex-inbox-detail-1" data-act="inbox.select" aria-current="true"><span class="sr-only" data-unread-label hidden>Unread. </span><span class="irow-top"><span class="tag" data-field="kind">decision_answer</span> <span class="glyph" data-s="open" data-field="state">Open</span> <hex-time class="irow-time" data-field="created" datetime=""></hex-time></span><span class="irow-rec" data-field="record" title="records/console.md">records/console.md</span> <span class="irow-meta" data-field="anchor_id">D-041</span> <span class="irow-meta" data-field="decision">D-041</span> <span class="chip">P4</span><span class="badge b-brass">blocks 2</span></a></li>
+<li id="ex-inbox-row-2" data-key="I-102" data-s="proceeded"><a href="#ex-inbox-detail-2" data-act="inbox.select"><span class="sr-only" data-unread-label hidden>Unread. </span><span class="irow-top"><span class="tag" data-field="kind">decision_answer</span> <span class="glyph" data-s="proceeded" data-field="state">Proceeded</span> <hex-time class="irow-time" data-field="created" datetime=""></hex-time></span><span class="irow-rec" data-field="record" title="records/store.md">records/store.md</span> <span class="irow-meta" data-field="anchor_id">D-042</span> <span class="irow-meta" data-field="decision">D-042</span></a></li>
 </ul>
 <p data-empty hidden>Nothing needs you. Next step: ask the agent to continue the plan.</p>
 </div>
 <div role="tabpanel" id="ex-inbox-panel-answered" aria-labelledby="ex-inbox-tab-answered" data-states="answered expired">
 <ul aria-label="Answered decisions">
-<li id="ex-inbox-row-3" data-key="I-103" data-s="answered"><a href="#ex-inbox-detail-3" data-act="inbox.select"><span class="glyph" data-s="answered" data-field="state">Answered</span> <span data-field="kind">decision_answer</span> <span data-field="record">records/branch.md</span> <span data-field="anchor_id">D-043</span> <span data-field="decision">D-043</span></a></li>
+<li id="ex-inbox-row-3" data-key="I-103" data-s="answered"><a href="#ex-inbox-detail-3" data-act="inbox.select"><span class="sr-only" data-unread-label hidden>Unread. </span><span class="irow-top"><span class="tag" data-field="kind">decision_answer</span> <span class="glyph" data-s="answered" data-field="state">Answered</span> <hex-time class="irow-time" data-field="created" datetime=""></hex-time></span><span class="irow-rec" data-field="record" title="records/branch.md">records/branch.md</span> <span class="irow-meta" data-field="anchor_id">D-043</span> <span class="irow-meta" data-field="decision">D-043</span></a></li>
 </ul>
 <p data-empty hidden>Nothing is answered yet. Next step: answer an open decision.</p>
 </div>
 </div>
-<template id="ex-inbox-row-template"><li data-s="open"><a href="#ex-inbox" data-act="inbox.select"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind"></span> <span data-field="record"></span> <span data-field="anchor_id"></span> <span data-field="control"></span> <span data-field="decision"></span> <span data-field="created"></span></a></li></template>
+<template id="ex-inbox-row-template"><li data-s="open"><a href="#ex-inbox" data-act="inbox.select"><span class="sr-only" data-unread-label hidden>Unread. </span><span class="irow-top"><span class="tag" data-field="kind"></span> <span class="glyph" data-s="open" data-field="state">Open</span> <hex-time class="irow-time" data-field="created" datetime=""></hex-time></span><span class="irow-rec" data-field="record"></span> <span class="irow-meta" data-field="anchor_id"></span> <span class="irow-meta" data-field="control"></span> <span class="irow-meta" data-field="decision"></span><span class="irow-ex" data-field="excerpt"></span></a></li></template>
 <div id="ex-inbox-detail-1" tabindex="-1" data-detail="I-101">
 <hex-decision ref="D-041" data-s="open">
 <p id="ex-inbox-q-1"><span class="glyph" data-s="open">Open</span> Merge the console branch into main?</p>
@@ -71,7 +71,7 @@
 <p data-empty>Nothing is answered yet. Next step: answer an open decision.</p>
 </div>
 </div>
-<template id="ex-inbox-empty-row-template"><li data-s="open"><a href="#ex-inbox-empty" data-act="inbox.select"><span class="glyph" data-s="open" data-field="state">Open</span> <span data-field="kind"></span> <span data-field="record"></span> <span data-field="anchor_id"></span> <span data-field="control"></span> <span data-field="decision"></span> <span data-field="created"></span></a></li></template>
+<template id="ex-inbox-empty-row-template"><li data-s="open"><a href="#ex-inbox-empty" data-act="inbox.select"><span class="sr-only" data-unread-label hidden>Unread. </span><span class="irow-top"><span class="tag" data-field="kind"></span> <span class="glyph" data-s="open" data-field="state">Open</span> <hex-time class="irow-time" data-field="created" datetime=""></hex-time></span><span class="irow-rec" data-field="record"></span> <span class="irow-meta" data-field="anchor_id"></span> <span class="irow-meta" data-field="control"></span> <span class="irow-meta" data-field="decision"></span><span class="irow-ex" data-field="excerpt"></span></a></li></template>
 </hex-inbox>
 </div>
 </section>

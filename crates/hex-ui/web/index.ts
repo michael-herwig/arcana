@@ -31,6 +31,8 @@ import { registerClarify } from "./parts/clarify.ts";
 import { registerCommentTarget } from "./parts/comment-target.ts";
 import { registerCopy } from "./parts/copy.ts";
 import { registerRecordNav } from "./parts/record-nav.ts";
+import { registerRecordsLive } from "./parts/records-live.ts";
+import { registerRecordsTable } from "./parts/records-table.ts";
 import { registerTabs } from "./parts/tabs.ts";
 
 window.addEventListener("unhandledrejection", (event) => {
@@ -70,6 +72,8 @@ registerCopy();
 registerTabs();
 registerClarify();
 registerRecordNav();
+registerRecordsTable();
+registerRecordsLive();
 registerCommentTarget();
 wireThreads();
 installDelegation(document);

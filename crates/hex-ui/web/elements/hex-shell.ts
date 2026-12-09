@@ -1,10 +1,13 @@
 import { registerAction } from "../core/actions.ts";
 import { announce, clearFailure, reportFailure } from "../core/announce.ts";
+import { lightDismiss } from "../core/dismiss.ts";
 import { HexElement, readPrefs, socketUrl } from "../core/element.ts";
 import { listKeys, registerKeyHandler } from "../core/keymap.ts";
 import type { KeyInfo } from "../core/keymap.ts";
 import { needsPhrase, onNeeds, seedNeeds } from "../core/needs.ts";
 import { onAck, onEvent, send } from "../core/socket.ts";
+import { badgeLabel } from "../core/unread.ts";
+import { CHANGED, seedUnread } from "../core/unread.ts";
 
 const THEMES = ["auto", "light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
@@ -115,6 +118,8 @@ export class HexShell extends HexElement {
       }
     }).observe(document, { attributes: true, attributeFilter: ["open"], subtree: true });
 
+    const sheet = this.#sheet();
+    if (sheet !== null) lightDismiss(sheet);
     this.#showConnection();
     new MutationObserver(() => {
       this.#showConnection();
@@ -124,6 +129,18 @@ export class HexShell extends HexElement {
       const link = this.querySelector("[data-needs]");
       if (link !== null) link.textContent = needsPhrase(count);
     });
+    // The inbox link's badge: the count and its name follow the unread items.
+    const inbox = this.querySelector<HTMLElement>('a[data-nav="inbox"]');
+    document.addEventListener(CHANGED, (event) => {
+      const count = event instanceof CustomEvent && typeof event.detail === "number" ? event.detail : 0;
+      const badge = inbox?.querySelector<HTMLElement>("[data-unread-badge]");
+      if (inbox === null || badge === null || badge === undefined) return;
+      badge.hidden = count === 0;
+      badge.textContent = count > 99 ? "99+" : String(count);
+      const name = inbox.querySelector("[data-unread-name]");
+      if (name !== null) name.textContent = badgeLabel(count);
+    });
+    seedUnread(inbox?.dataset["unreadSeed"]);
     onEvent("session", (event) => {
       this.#session(event.data);
     });

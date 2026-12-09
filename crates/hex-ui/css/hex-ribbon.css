@@ -1,0 +1,93 @@
+@layer hex {
+  /* The active-records ribbon under the top bar, and the Active and Waiting lists on the home page. Tokens only. */
+  .ribbon {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-4);
+    min-width: 0;
+    padding: var(--sp-2) var(--sp-5);
+    font-size: var(--fs-1);
+    color: var(--ink-2);
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .ribbon[hidden] {
+    display: none;
+  }
+
+  .rb-count {
+    flex: none;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .rb-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-4);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rb-list li {
+    min-width: 0;
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Narrow: the ribbon collapses to its count, which links to the Active list. */
+  @media (max-width: 40rem) {
+    .rb-list {
+      display: none;
+    }
+  }
+
+  /* A narrow table keeps type, title, status and updated time; the path and the open count wait for room. */
+  @media (max-width: 40rem) {
+    .ro-table th:nth-child(1) { width: 6.5rem; }
+    .ro-table th:nth-child(3) { width: 6rem; }
+    .ro-table th:nth-child(4),
+    .ro-table td:nth-child(4),
+    .ro-table th:nth-child(5),
+    .ro-table td:nth-child(5) {
+      display: none;
+    }
+  }
+
+  .ov-list {
+    margin: 0 0 var(--sp-4);
+    padding: 0;
+    list-style: none;
+  }
+
+  .ov-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ov-list hex-time {
+    margin-inline-start: auto;
+    color: var(--ink-3);
+    font-size: var(--fs-1);
+  }
+
+  .ov-note {
+    color: var(--ink-2);
+    font-size: var(--fs-1);
+  }
+
+  @media (forced-colors: active) {
+    .ribbon {
+      border-bottom-color: CanvasText;
+    }
+  }
+}

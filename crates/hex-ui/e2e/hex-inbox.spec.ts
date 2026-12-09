@@ -41,6 +41,8 @@ function isAction(type: string): (frame: unknown) => boolean {
 
 async function connected(page: Page): Promise<MockSocket> {
   const socket = await mockSocket(page);
+  // A live row asks the server for its detail pane; the gallery has no such page, so answer with one that holds none.
+  await page.route("**/inbox/*", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>item</title>" }));
   await page.goto("/gallery?ws=1");
   await socket.waitForConnection();
   return socket;
@@ -223,7 +225,7 @@ test.describe("hex-inbox", () => {
     await expect(row.locator("[data-field=anchor_id]")).toHaveText("a-7");
     await expect(row.locator("[data-field=control]")).toHaveText("pick");
     await expect(row.locator("[data-field=decision]")).toHaveText("D-210");
-    await expect(row.locator("[data-field=created]")).toHaveText("2026-12-05");
+    await expect(row.locator("[data-field=created]")).toHaveAttribute("datetime", "2026-12-05");
     await expect(row.locator("[data-field=title]")).toHaveCount(0);
   });
 

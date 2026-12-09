@@ -129,15 +129,6 @@
     color: var(--ink);
   }
 
-  :is(hex-diagram, .dg-off) summary::before {
-    content: "\25B8" / "";
-    margin-right: var(--sp-3);
-  }
-
-  :is(hex-diagram, .dg-off) details[open] > summary::before {
-    content: "\25BE" / "";
-  }
-
   :is(hex-diagram, .dg-off) .dg-src > :not(summary) {
     margin: 0 12px 12px;
   }

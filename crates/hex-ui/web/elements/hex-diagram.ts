@@ -1,3 +1,4 @@
+import { lightDismiss } from "../core/dismiss.ts";
 import type { announce as Announce } from "../core/announce.ts";
 import type { HexElement } from "../core/element.ts";
 import type { bindKeys as BindKeys } from "../core/keymap.ts";
@@ -460,6 +461,7 @@ const make = (Base: typeof HexElement) => class extends Base {
     const img = document.createElement("img");
     img.alt = "";
     img.src = src;
+    lightDismiss(dialog);
     dialog.append(close, img);
     this.#modal = img;
     dialog.onclose = () => {

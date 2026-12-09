@@ -18,7 +18,7 @@
 
   [data-chip="comment-mode"] {
     border-color: var(--brass);
-    color: var(--brass-ink);
+    color: var(--brass);
   }
 
   /* The mark: a link with the open count, at least 24 by 24 px. */

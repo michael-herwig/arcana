@@ -49,7 +49,7 @@ function expire(toast: HTMLElement, after: number): void {
 
 // A visible, self-dismissing copy of a message. The same text goes to the
 // live region, which is what a screen reader hears.
-export function showToast(message: string, tone: Tone = "ok"): void {
+export function showToast(message: string, tone: Tone = "ok", href?: string): void {
   announce(message);
   const host = document.querySelector("[data-toasts]");
   if (host === null) return;
@@ -64,7 +64,14 @@ export function showToast(message: string, tone: Tone = "ok"): void {
 
   const text = document.createElement("span");
   text.className = "toast-text";
-  text.textContent = message;
+  if (href === undefined) {
+    text.textContent = message;
+  } else {
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = message;
+    text.append(link);
+  }
 
   const dismiss = document.createElement("button");
   dismiss.type = "button";

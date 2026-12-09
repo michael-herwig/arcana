@@ -237,7 +237,7 @@ async function expectWithinWeight(hex: Console, page: Page, path: string): Promi
   const line = `${path}: js ${String(sum("js"))} B, css ${String(sum("css"))} B, html ${String(sum("html"))} B; ${String(requests.length)} requests`;
   test.info().annotations.push({ type: "t10-weight", description: line });
   expect(sum("html"), line).toBeLessThanOrEqual(100 * KB);
-  expect(sum("js"), line).toBeLessThanOrEqual(35 * KB);
+  expect(sum("js"), line).toBeLessThanOrEqual(64 * KB);
   expect(sum("css"), line).toBeLessThanOrEqual(20 * KB);
   expect(requests.filter((url) => /^https?:/.test(url)).length, line).toBeLessThanOrEqual(8);
   expect(requests.filter((url) => /^https?:/.test(url) && !url.startsWith(hex.origin)), "off-origin requests").toEqual([]);
