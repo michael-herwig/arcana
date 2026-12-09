@@ -16,7 +16,7 @@ use crate::proc::{self, EnvFilter};
 /// The oldest `ocx` the hook argv works with.
 const FLOOR: [u64; 3] = [0, 6, 8];
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// Exit status of `ocx exec` for a package missing from the offline cache.
+/// Exit status of `ocx exec` for a package missing from the cache while offline.
 const COLD: i32 = 81;
 const DEADLINE: Duration = Duration::from_secs(10);
 /// A repo-controlled or ocx-home file is read up to this many bytes: a FIFO or `/dev/zero` named
@@ -425,7 +425,6 @@ fn guard_ready(ocx: Option<&Path>, place: Option<Place>) -> Check {
     let ran = proc::run(
         &[
             &ocx.to_string_lossy(),
-            "--offline",
             "package",
             "exec",
             &tag,
@@ -456,7 +455,7 @@ fn guard_ready(ocx: Option<&Path>, place: Option<Place>) -> Check {
             "guard-ready",
             "warn",
             format!(
-                "guard cold: ocx exits {COLD} offline for {tag}; warm it with one online call, or the hook sees another OCX_HOME or user"
+                "guard cold: ocx exits {COLD} for {tag}, which is not cached (OCX_OFFLINE set, or another OCX_HOME or user than the hook sees); run the command once online"
             ),
         ),
         code => Check::new(

@@ -10,11 +10,7 @@ const HOOK_TOML: &str = "../../hex/hex-console-hooks/hook.toml";
 
 /// The command entries by id: the hook event and the matcher, if any.
 const COMMAND_ENTRIES: &[(&str, &str, Option<&str>)] = &[
-    (
-        "session-start-launch",
-        "SessionStart",
-        Some("startup|resume"),
-    ),
+    ("session-start-launch", "SessionStart", None),
     ("user-prompt-submit", "UserPromptSubmit", None),
     (
         "post-tool-use-question",
@@ -74,7 +70,6 @@ fn the_command_entries_run_hex_hook_through_ocx_at_the_crate_version() {
             argv,
             [
                 "ocx",
-                "--offline",
                 "package",
                 "exec",
                 package.as_str(),

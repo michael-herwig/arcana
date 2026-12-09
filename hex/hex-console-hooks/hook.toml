@@ -6,15 +6,18 @@ description = "Reports session activity to the hex console: one native mcp_tool 
 # (its name). Two entries are command handlers: `user-prompt-submit` and
 # `post-tool-use-question` run `hex hook <event>` from the ocx package
 # `ocx.sh/arcana/hex` at the pinned version, because the witness text reaches the
-# console only on the command route. `--offline` keeps the network out of the
-# hook; a missing package fails with an exit other than 2, which `onFailure =
-# "continue"` lets through.
+# console only on the command route. A missing package fails with an exit other
+# than 2, which `onFailure = "continue"` lets through.
 # Non-canonical events are native-only entries (`[hooks.claude] event`). The
 # client skips the launch SessionStart for a matcher-bound mcp_tool handler (the
 # server is not connected yet), so those bind only `clear` and `compact`. The
-# `startup|resume` entry is a command hook instead: `hex hook SessionStart`
-# waits briefly for the server's registration and prints the console link and
-# the instruction to arm `hex_console_wait`.
+# launch entry is a command hook with no matcher: grim enforces `matcher`
+# against the payload's `tool_name`, which a SessionStart payload lacks, so a
+# matcher would never match. `hex hook SessionStart` reads the session source
+# itself: for `startup` and `resume` (or none) it waits briefly for the
+# server's registration and prints the console link and the instruction to arm
+# `hex_console_wait`; for `clear` and `compact` it prints `{}`, as the two
+# mcp_tool entries above report those.
 
 [[hooks]]
 id = "session-start-clear"
@@ -37,8 +40,7 @@ handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", inp
 [[hooks]]
 id = "session-start-launch"
 tier = "observer"
-matcher = "startup|resume"
-argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "SessionStart"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "SessionStart"]
 timeout = 10
 
 [hooks.claude]
@@ -48,7 +50,7 @@ onFailure = "continue"
 [[hooks]]
 id = "user-prompt-submit"
 tier = "observer"
-argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "UserPromptSubmit"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "UserPromptSubmit"]
 timeout = 10
 
 [hooks.claude]
@@ -76,7 +78,7 @@ id = "post-tool-use-question"
 event = "PostToolUse"
 tier = "observer"
 matcher = "AskUserQuestion"
-argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "PostToolUse"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "PostToolUse"]
 timeout = 10
 
 [hooks.claude]

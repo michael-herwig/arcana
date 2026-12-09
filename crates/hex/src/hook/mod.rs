@@ -56,7 +56,13 @@ fn attempt(args: &Args, root: &Path) -> Option<Map<String, Value>> {
     let Value::Object(payload) = serde_json::from_slice(&raw).ok()? else {
         return None;
     };
+    let (payload, enveloped) = unwrap_envelope(payload);
     let input = payload::input(event, &payload)?;
+    // Under grim a matcher cannot bind a source, so the launch entry sees every SessionStart and picks here.
+    // `clear` and `compact` are reported by the mcp_tool entries; an unknown source is not a launch either.
+    if event == HookEvent::SessionStart && !is_launch_source(&input.source) {
+        return Some(Map::new());
+    }
     if !paths::is_safe_component(&input.session_id) {
         return None;
     }
@@ -84,5 +90,53 @@ fn attempt(args: &Args, root: &Path) -> Option<Map<String, Value>> {
         reply.is_ok(),
         breaker::now(),
     );
-    reply.ok().flatten()
+    let answer = reply.ok().flatten()?;
+    Some(if enveloped {
+        grim_answer(answer)
+    } else {
+        answer
+    })
+}
+
+/// True for the sources that start a session: `startup` and `resume`. An absent source counts as
+/// `startup`, so a payload without one (the direct route) still launches.
+fn is_launch_source(source: &str) -> bool {
+    matches!(source, "" | "startup" | "resume")
+}
+
+/// The client payload of a grim envelope (its `raw` member), with the envelope's own `session_id`
+/// and `session_source` filling what the client payload lacks; any other object is returned as it is.
+fn unwrap_envelope(envelope: Map<String, Value>) -> (Map<String, Value>, bool) {
+    let Some(Value::Object(mut raw)) = envelope.get("raw").cloned() else {
+        return (envelope, false);
+    };
+    if !envelope.contains_key("schema") {
+        return (envelope, false);
+    }
+    for (from, to) in [("session_id", "session_id"), ("session_source", "source")] {
+        if let Some(value @ Value::String(_)) = envelope.get(from)
+            && raw
+                .get(to)
+                .is_none_or(|have| have.as_str().is_none_or(str::is_empty))
+        {
+            raw.insert(to.to_owned(), value.clone());
+        }
+    }
+    (raw, true)
+}
+
+/// Grim's handler answer for a client-native `answer`: `context` and `user_message`, since grim
+/// ignores `hookSpecificOutput` and `systemMessage` and writes the client's own fields itself.
+fn grim_answer(answer: Map<String, Value>) -> Map<String, Value> {
+    let mut out = Map::new();
+    let context = answer
+        .get("hookSpecificOutput")
+        .and_then(|specific| specific.get("additionalContext"));
+    if let Some(context) = context {
+        out.insert("context".to_owned(), context.clone());
+    }
+    if let Some(message) = answer.get("systemMessage") {
+        out.insert("user_message".to_owned(), message.clone());
+    }
+    if out.is_empty() { answer } else { out }
 }

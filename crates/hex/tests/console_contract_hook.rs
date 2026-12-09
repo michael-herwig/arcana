@@ -369,6 +369,107 @@ fn a_launch_session_start_waits_for_a_late_registration_and_prints_the_answer() 
     assert_eq!(printed, answer);
 }
 
+/// The answer the console server gives a launch `SessionStart`, in the client's native shape.
+fn launch_answer() -> Value {
+    json!({
+        "systemMessage": "hex console: http://127.0.0.1:1/",
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "Call hex_console_wait now"}
+    })
+}
+
+/// A `SessionStart` payload as the client sends it; `source` is left out when `None`.
+fn session_start_payload(repo: &TempRepo, source: Option<&str>) -> Value {
+    let mut payload: Value = serde_json::from_str(&payload(repo, "sess-src", "SessionStart"))
+        .unwrap_or_else(|error| panic!("payload: {error}"));
+    if let (Some(source), Some(map)) = (source, payload.as_object_mut()) {
+        map.insert("source".to_owned(), json!(source));
+    }
+    payload
+}
+
+/// The same payload inside grim's handler envelope: the client's bytes sit in `raw`.
+fn grim_envelope(client: &Value, source: &str) -> String {
+    json!({
+        "schema": 1, "event": "SessionStart", "native_event": "SessionStart", "client": "claude",
+        "scope": "project", "hook": "hex-console-hooks/session-start-launch", "tier": "observer",
+        "cwd": client["cwd"], "session_id": client["session_id"], "correlation_id": "c-1",
+        "tool": null, "raw": client, "session_source": source
+    })
+    .to_string()
+}
+
+/// Runs the launch hook for `stdin` against a live fake server and returns the run and what it posted.
+fn launch(stdin: &dyn Fn(&TempRepo) -> String) -> (Ran, Option<Value>) {
+    let repo = repo();
+    let fake = Fake::start(reply(&launch_answer()));
+    register(&repo, "srv-launch", fake.port, None, &json!([]));
+    let ran = run_hook(&repo, &["SessionStart"], &stdin(&repo));
+    let posted = fake
+        .next_request(Duration::from_millis(300))
+        .and_then(|request| serde_json::from_str(&request.body).ok());
+    (ran, posted)
+}
+
+fn printed(ran: &Ran) -> Value {
+    assert_eq!(ran.code, Some(0), "stderr {:?}", ran.stderr);
+    serde_json::from_str(ran.stdout.trim())
+        .unwrap_or_else(|error| panic!("one JSON object ({error}): {:?}", ran.stdout))
+}
+
+/// Under grim the source is in the envelope's `raw`: `startup` and `resume` launch and answer in grim's shape.
+#[test]
+fn a_grim_envelope_with_startup_or_resume_launches_and_answers_in_grim_shape() {
+    for source in ["startup", "resume"] {
+        let (ran, posted) =
+            launch(&|repo| grim_envelope(&session_start_payload(repo, Some(source)), source));
+        assert_eq!(
+            printed(&ran),
+            json!({
+                "context": "Call hex_console_wait now",
+                "user_message": "hex console: http://127.0.0.1:1/"
+            }),
+            "{source}"
+        );
+        let posted = posted.unwrap_or_else(|| panic!("{source}: the server got no request"));
+        assert_eq!(posted["session_id"], json!("sess-src"), "{source}");
+        assert_eq!(posted["source"], json!(source), "{source}");
+    }
+}
+
+/// `clear` and `compact` are reported by the `mcp_tool` entries: no launch, no request, `{}`.
+#[test]
+fn a_grim_envelope_with_clear_or_compact_prints_an_empty_object_and_posts_nothing() {
+    for source in ["clear", "compact", "bogus"] {
+        let (ran, posted) =
+            launch(&|repo| grim_envelope(&session_start_payload(repo, Some(source)), source));
+        assert_eq!(printed(&ran), json!({}), "{source}");
+        assert!(posted.is_none(), "{source}: the server was posted to");
+    }
+}
+
+/// The envelope's `session_source` stands in when the client payload lacks `source`.
+#[test]
+fn an_envelope_source_fills_in_for_a_client_payload_without_one() {
+    let (ran, posted) =
+        launch(&|repo| grim_envelope(&session_start_payload(repo, None), "compact"));
+    assert_eq!(printed(&ran), json!({}));
+    assert!(posted.is_none());
+}
+
+/// Without grim the client's payload is on stdin and the answer stays client-native; no `source` counts as `startup`.
+#[test]
+fn a_direct_claude_payload_keeps_the_native_answer() {
+    for source in [Some("startup"), Some("resume"), None] {
+        let (ran, _) = launch(&|repo| session_start_payload(repo, source).to_string());
+        assert_eq!(printed(&ran), launch_answer(), "{source:?}");
+    }
+    for source in ["clear", "compact", "bogus"] {
+        let (ran, posted) = launch(&|repo| session_start_payload(repo, Some(source)).to_string());
+        assert_eq!(printed(&ran), json!({}), "{source}");
+        assert!(posted.is_none(), "{source}");
+    }
+}
+
 /// A launch `SessionStart` with no server gives up quietly inside its wait.
 #[test]
 fn a_launch_session_start_without_a_server_is_quiet_after_a_bounded_wait() {

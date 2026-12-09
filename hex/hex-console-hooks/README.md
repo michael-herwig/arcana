@@ -17,7 +17,7 @@ session, so the console sees tool calls, prompts, subagents and idle state.
 ## What it does
 
 The artifact declares one entry per event: `SessionStart` (`clear` and
-`compact` as `mcp_tool`, `startup` and `resume` as a command hook), `UserPromptSubmit`, `PreToolUse`, `PostToolUse` (including the
+`compact` as `mcp_tool`, every start as a command hook, which acts on `startup` and `resume` and prints `{}` for the others), `UserPromptSubmit`, `PreToolUse`, `PostToolUse` (including the
 question tool), `PostToolUseFailure`, `PostToolBatch`, `Stop`, `SubagentStart`,
 `SubagentStop` and `Notification`. Ten are native `mcp_tool` handlers. Three
 run `hex hook <event>` from the ocx package `ocx.sh/arcana/hex` as command

@@ -195,7 +195,7 @@ fn a_cold_guard_warns_with_the_guard_cold_line_and_runs_the_hook_argv() {
     let calls = fs::read_to_string(fix.calls()).unwrap_or_default();
     assert_eq!(
         calls.trim(),
-        format!("--offline package exec ocx.sh/arcana/hex:{V} -- hex version --json")
+        format!("package exec ocx.sh/arcana/hex:{V} -- hex version --json")
     );
 }
 

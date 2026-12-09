@@ -364,7 +364,6 @@ fn str_field<'a>(entry: &'a toml::Value, key: &str) -> Option<&'a str> {
 fn every_guard_entry_runs_hex_guard_through_ocx_at_the_crate_version() {
     let want = [
         "ocx",
-        "--offline",
         "package",
         "exec",
         &format!("ocx.sh/arcana/hex:{VERSION}"),

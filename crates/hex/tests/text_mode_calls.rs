@@ -315,7 +315,7 @@ fn a_call_is_normalised_to_its_form() {
 #[test]
 fn a_client_only_verb_is_not_a_text_mode_call() {
     let calls = text_calls(
-        "`ocx --offline package exec ocx.sh/arcana/hex:0.7.0 -- hex hook UserPromptSubmit` runs from hook.toml.",
+        "`ocx package exec ocx.sh/arcana/hex:0.7.0 -- hex hook UserPromptSubmit` runs from hook.toml.",
     );
     assert!(calls.is_empty(), "{calls:?}");
 }

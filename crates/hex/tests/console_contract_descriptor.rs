@@ -161,6 +161,7 @@ fn c2913_timeout_matches_what_the_built_server_lists() {
 // --- C-3040, C-3041, C-3055: the hook artifact ------------------------------------------
 
 struct Entry {
+    id: String,
     event: String,
     matcher: Option<String>,
     handler: Option<Toml>,
@@ -183,6 +184,11 @@ fn entries() -> Vec<Entry> {
         .unwrap_or_else(|| panic!("C-3040: no [[hooks]]"))
         .iter()
         .map(|hook| Entry {
+            id: hook
+                .get("id")
+                .and_then(Toml::as_str)
+                .unwrap_or_default()
+                .to_owned(),
             event: hook
                 .get("event")
                 .or_else(|| at(hook, &["claude", "event"]))
@@ -213,7 +219,7 @@ fn entries() -> Vec<Entry> {
 
 /// The argv of the two witness command entries: `adr_0030` witness route amendment, item 1, and plan C-021.
 fn witness_argv(event: &str) -> Vec<String> {
-    let mut argv = vec!["ocx".to_owned(), "--offline".to_owned()];
+    let mut argv = vec!["ocx".to_owned()];
     argv.extend(launch_prefix());
     argv.extend(["hex".to_owned(), "hook".to_owned(), event.to_owned()]);
     argv
@@ -225,9 +231,9 @@ fn is_witness_entry(entry: &Entry) -> bool {
         || (entry.event == "PostToolUse" && entry.matcher.as_deref() == Some("AskUserQuestion"))
 }
 
-/// The launch `SessionStart` command entry (`startup|resume`): it prints the console link, so it is a command handler besides the two witness entries.
+/// The launch `SessionStart` command entry: it prints the console link, so it is a command handler besides the two witness entries. It has no matcher, because grim matches `matcher` against `tool_name`, which a `SessionStart` payload lacks; `hex hook` reads the source itself.
 fn is_launch_entry(entry: &Entry) -> bool {
-    entry.event == "SessionStart" && entry.matcher.as_deref() == Some("startup|resume")
+    entry.id == "session-start-launch" && entry.event == "SessionStart" && entry.matcher.is_none()
 }
 
 /// The client key grim gives an MCP artifact is the artifact's name: the P-7 probe recorded the rule.
