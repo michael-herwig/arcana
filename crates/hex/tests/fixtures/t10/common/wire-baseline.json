@@ -55,8 +55,10 @@
   "plan.state",
   "record.changed",
   "record.removed",
+  "records.changed",
   "session",
   "snapshot",
+  "thread.reply",
   "thread.state",
   "welcome"
  ],

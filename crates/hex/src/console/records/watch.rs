@@ -15,12 +15,13 @@ use notify_debouncer_full::{DebounceEventResult, Debouncer, RecommendedCache, ne
 use tokio::sync::broadcast;
 use tokio_util::sync::CancellationToken;
 
+use super::relations::{is_active, kind_word, meta};
 use super::state::sha256_hex;
 use super::{Core, RecordTouched, WatchHandle};
 use crate::console::error::Error;
 use crate::console::hub::Hub;
 use crate::console::model::RecordType;
-use crate::console::proto::{RecordRemoved, ServerEvent, Topic};
+use crate::console::proto::{RecordChange, RecordRemoved, RecordsChanged, ServerEvent, Topic};
 use crate::state::homes::Homes;
 
 type Deb = Debouncer<RecommendedWatcher, RecommendedCache>;
@@ -75,6 +76,7 @@ pub(super) fn start(
         stop: stop.clone(),
         dirs,
         known: BTreeMap::new(),
+        metas: BTreeMap::new(),
         plans: BTreeSet::new(),
         plan_revs: BTreeMap::new(),
         refs: String::new(),
@@ -181,6 +183,8 @@ struct Watcher {
     stop: CancellationToken,
     dirs: Vec<PathBuf>,
     known: BTreeMap<String, String>,
+    /// Kind, title, state and open count of each typed record, to tell what moved.
+    metas: BTreeMap<String, (RecordType, String, String, usize)>,
     plans: BTreeSet<String>,
     plan_revs: BTreeMap<String, String>,
     refs: String,
@@ -312,9 +316,11 @@ impl Watcher {
                 continue;
             };
             let text = String::from_utf8_lossy(&bytes);
-            if self.core.detect(&rel, &text).record_type == RecordType::Plan {
+            let kind = self.core.detect(&rel, &text).record_type;
+            if kind == RecordType::Plan {
                 self.plans.insert(rel.clone());
             }
+            self.remember(&rel, kind, &text);
             self.known.insert(rel, sha256_hex(text.as_bytes()));
         }
         self.refs = refs_signature(&self.core);
@@ -462,8 +468,10 @@ impl Watcher {
         if self.known.get(rel) == Some(&rev) || self.stopped() {
             return;
         }
-        self.known.insert(rel.to_owned(), rev.clone());
-        let is_plan = self.core.detect(rel, &text).record_type == RecordType::Plan;
+        let created = self.known.insert(rel.to_owned(), rev.clone()).is_none();
+        let kind = self.core.detect(rel, &text).record_type;
+        let is_plan = kind == RecordType::Plan;
+        self.announce(rel, kind, &text, created);
         if is_plan {
             self.plans.insert(rel.to_owned());
         } else {
@@ -480,9 +488,73 @@ impl Watcher {
         }
     }
 
+    /// Notes the record's overview facts; false for a file that is no typed record.
+    fn remember(&mut self, rel: &str, kind: RecordType, text: &str) -> bool {
+        if kind == RecordType::Generic {
+            self.metas.remove(rel);
+            return false;
+        }
+        let (title, state, open) = meta(kind, text);
+        self.metas
+            .insert(rel.to_owned(), (kind, title, state, open));
+        true
+    }
+
+    /// Tells the records topic what happened to `rel`; nothing for an untyped file.
+    fn announce(&mut self, rel: &str, kind: RecordType, text: &str, created: bool) {
+        let before = self.metas.get(rel).cloned();
+        if !self.remember(rel, kind, text) {
+            return;
+        }
+        let Some((kind, title, state, open)) = self.metas.get(rel).cloned() else {
+            return;
+        };
+        let active = is_active(kind, &state);
+        let prev = before.map(|(_, _, state, _)| state);
+        let moved = prev.as_ref().filter(|old| **old != state).cloned();
+        self.hub.publish(
+            Topic::Records,
+            "",
+            ServerEvent::RecordsChanged(RecordsChanged {
+                change: if created {
+                    RecordChange::Created
+                } else {
+                    RecordChange::Changed
+                },
+                path: rel.to_owned(),
+                kind: kind_word(kind).to_owned(),
+                title,
+                state,
+                prev_state: moved,
+                open: u32::try_from(open).unwrap_or(u32::MAX),
+                active,
+                updated: jiff::Timestamp::now()
+                    .strftime("%Y-%m-%dT%H:%M:%SZ")
+                    .to_string(),
+            }),
+        );
+    }
+
     fn remove(&mut self, rel: &str) {
         if self.known.remove(rel).is_none() || self.stopped() {
             return;
+        }
+        if let Some((kind, title, state, open)) = self.metas.remove(rel) {
+            self.hub.publish(
+                Topic::Records,
+                "",
+                ServerEvent::RecordsChanged(RecordsChanged {
+                    change: RecordChange::Removed,
+                    path: rel.to_owned(),
+                    kind: kind_word(kind).to_owned(),
+                    title,
+                    state,
+                    prev_state: None,
+                    open: u32::try_from(open).unwrap_or(u32::MAX),
+                    active: false,
+                    updated: String::new(),
+                }),
+            );
         }
         self.plans.remove(rel);
         self.plan_revs.remove(rel);

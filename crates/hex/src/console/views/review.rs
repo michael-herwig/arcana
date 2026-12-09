@@ -20,7 +20,7 @@ use crate::console::review::surfaces::{self, Loaded, glob_match};
 
 use super::Html;
 use super::record::PageBlock;
-use super::shell::{Frame, document, esc, needs_you};
+use super::shell::{Frame, document, esc, needs_you, overview_seed, unread_seed};
 use super::typed::Typed;
 
 /// Surface kinds in reading order: what a wire peer sees first.
@@ -161,6 +161,8 @@ pub(super) fn page(state: &ConsoleState, path: &str) -> Result<Html, Error> {
         title: &title,
         current: None,
         needs: needs_you(state),
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main: &main,
     })
     .map(Html)

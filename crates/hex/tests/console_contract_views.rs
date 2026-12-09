@@ -431,7 +431,7 @@ fn c3097_server_markup_has_the_shape_of_the_gallery_fragments() {
     .into_iter()
     .map(|path| (path.to_owned(), record_page(&live, &cookie, path)))
     .collect::<Vec<_>>();
-    for chrome in ["/", "/inbox", "/activity"] {
+    for chrome in ["/", "/records", "/inbox", "/activity"] {
         pages.push((chrome.to_owned(), page(&live, &cookie, chrome)));
     }
     let mut checked = 0;
@@ -1069,6 +1069,7 @@ fn item3_inbox_rows_use_c3050_fields_only() {
         "state",
         "created",
         "values",
+        "excerpt",
     ]
     .into_iter()
     .collect();

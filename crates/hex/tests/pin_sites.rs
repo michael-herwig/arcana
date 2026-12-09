@@ -1,6 +1,6 @@
 //! Pin gate: every `ocx.sh/arcana/hex:<token>` literal in the six pin sites
 //! names this crate's version, the first five sites carry one, the console
-//! hook carries exactly two (its command entries), and no other shipped file
+//! hook carries exactly three (its command entries), and no other shipped file
 //! carries one. `task hex:pin` rewrites the literals.
 
 use std::path::{Path, PathBuf};
@@ -17,10 +17,10 @@ const REQUIRED_SITES: &[&str] = &[
     "hex/settings/hex-permissions.toml",
 ];
 
-/// The sixth site: one literal in each of its two command entries.
+/// The sixth site: one literal in each of its three command entries.
 const CONSOLE_HOOK: &str = "hex/hex-console-hooks/hook.toml";
 
-const CONSOLE_HOOK_LITERALS: usize = 2;
+const CONSOLE_HOOK_LITERALS: usize = 3;
 
 /// Tracked files under `hex/` that are not shipped text.
 const UNSHIPPED_PREFIXES: &[&str] = &["hex/tests/", "hex/evals/", "hex/CHANGELOG.md"];
@@ -118,7 +118,7 @@ fn path_findings(path: &str, text: &str) -> Vec<String> {
     )]
 }
 
-/// The console hook pins its two command entries, one literal each.
+/// The console hook pins its three command entries, one literal each.
 fn console_hook_findings(tokens: &[String]) -> Vec<String> {
     let mut out = mismatches(CONSOLE_HOOK, tokens);
     if tokens.len() != CONSOLE_HOOK_LITERALS {
@@ -164,14 +164,19 @@ fn a_stale_literal_names_the_file_and_both_versions() {
 }
 
 #[test]
-fn the_console_hook_needs_exactly_two_literals() {
-    let one = [VERSION.to_owned()];
+fn the_console_hook_needs_exactly_three_literals() {
     let two = [VERSION.to_owned(), VERSION.to_owned()];
     let three = [VERSION.to_owned(), VERSION.to_owned(), VERSION.to_owned()];
+    let four = [
+        VERSION.to_owned(),
+        VERSION.to_owned(),
+        VERSION.to_owned(),
+        VERSION.to_owned(),
+    ];
     assert_eq!(console_hook_findings(&[]).len(), 1);
-    assert_eq!(console_hook_findings(&one).len(), 1);
-    assert_eq!(console_hook_findings(&two), Vec::<String>::new());
-    assert_eq!(console_hook_findings(&three).len(), 1);
+    assert_eq!(console_hook_findings(&two).len(), 1);
+    assert_eq!(console_hook_findings(&three), Vec::<String>::new());
+    assert_eq!(console_hook_findings(&four).len(), 1);
 }
 
 #[test]
@@ -203,11 +208,11 @@ fn a_literal_outside_the_six_sites_is_a_finding() {
 }
 
 #[test]
-fn the_console_hook_path_takes_the_two_literal_rule() {
-    let one = format!("a ocx.sh/arcana/hex:{VERSION}");
-    assert_eq!(path_findings(CONSOLE_HOOK, &one).len(), 1);
-    let two = format!("{one}\nb ocx.sh/arcana/hex:{VERSION}");
-    assert_eq!(path_findings(CONSOLE_HOOK, &two), Vec::<String>::new());
+fn the_console_hook_path_takes_the_three_literal_rule() {
+    let two = format!("a ocx.sh/arcana/hex:{VERSION}\nb ocx.sh/arcana/hex:{VERSION}");
+    assert_eq!(path_findings(CONSOLE_HOOK, &two).len(), 1);
+    let three = format!("{two}\nc ocx.sh/arcana/hex:{VERSION}");
+    assert_eq!(path_findings(CONSOLE_HOOK, &three), Vec::<String>::new());
 }
 
 fn toml_of(path: &str) -> toml::Value {

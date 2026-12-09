@@ -107,17 +107,20 @@ pub enum Topic {
     Activity,
     /// The session's state; no key.
     Session,
+    /// Every record created, changed or removed; no key.
+    Records,
 }
 
 impl Topic {
     /// Every topic.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Record,
         Self::Comments,
         Self::Plan,
         Self::Inbox,
         Self::Activity,
         Self::Session,
+        Self::Records,
     ];
 
     /// The wire name.
@@ -130,6 +133,7 @@ impl Topic {
             Self::Inbox => "inbox",
             Self::Activity => "activity",
             Self::Session => "session",
+            Self::Records => "records",
         }
     }
 
@@ -228,6 +232,42 @@ pub struct RecordRemoved {
     pub path: String,
 }
 
+/// What happened to a record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RecordChange {
+    /// A record file appeared.
+    Created,
+    /// A record's bytes changed.
+    Changed,
+    /// A record file went away.
+    Removed,
+}
+
+/// `records.changed`: one record of the worktree was created, changed or removed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct RecordsChanged {
+    /// What happened.
+    pub change: RecordChange,
+    /// Repo-relative path.
+    pub path: String,
+    /// The record type word: `plan`, `adr`, `discussion`, `research`, `goal`, `spec` or `review`.
+    pub kind: String,
+    /// The first heading.
+    pub title: String,
+    /// The first word of the record's state, empty when it has none.
+    pub state: String,
+    /// The state before this change, on a `changed` record whose state moved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prev_state: Option<String>,
+    /// Open `[NEEDS CLARIFICATION]` markers.
+    pub open: u32,
+    /// True when the record is in an active state: the work is under way.
+    pub active: bool,
+    /// UTC time of the change.
+    pub updated: String,
+}
+
 /// The state of one step and its agent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct StepStatus {
@@ -309,6 +349,9 @@ pub struct ActivityEvent {
     pub phase: ToolPhase,
     /// The path or first command line, cut to 200 characters with secrets replaced.
     pub summary: String,
+    /// When the console received the event, as a UTC stamp.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
 }
 
 /// What the session is doing.
@@ -346,6 +389,19 @@ pub struct CommentPush {
     /// Where the thread's anchor sits in the current record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor_state: Option<AnchorState>,
+}
+
+/// `thread.reply`: an agent message in a thread, without the whole event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ThreadReply {
+    /// Repo-relative path of the record.
+    pub record: String,
+    /// The thread id.
+    pub thread: String,
+    /// The comment event id.
+    pub id: String,
+    /// The first line of the reply, cut short.
+    pub excerpt: String,
 }
 
 /// `thread.state`: a thread opened or resolved.
@@ -395,6 +451,9 @@ pub enum ServerEvent {
     /// A record was removed.
     #[serde(rename = "record.removed")]
     RecordRemoved(RecordRemoved),
+    /// A record of the worktree was created, changed or removed.
+    #[serde(rename = "records.changed")]
+    RecordsChanged(RecordsChanged),
     /// A plan's live state.
     #[serde(rename = "plan.state")]
     PlanState(PlanStateData),
@@ -413,6 +472,9 @@ pub enum ServerEvent {
     /// A comment event.
     #[serde(rename = "comment")]
     Comment(Box<CommentPush>),
+    /// An agent reply, told to the inbox topic so a page that does not watch the record learns of it.
+    #[serde(rename = "thread.reply")]
+    ThreadReply(ThreadReply),
     /// A thread changed state.
     #[serde(rename = "thread.state")]
     ThreadState(ThreadStateEvent),
@@ -433,12 +495,14 @@ impl ServerEvent {
             Self::Snapshot(_) => "snapshot",
             Self::RecordChanged(_) => "record.changed",
             Self::RecordRemoved(_) => "record.removed",
+            Self::RecordsChanged(_) => "records.changed",
             Self::PlanState(_) => "plan.state",
             Self::Agent(_) => "agent",
             Self::Activity(_) => "activity",
             Self::Session(_) => "session",
             Self::InboxItem(_) => "inbox.item",
             Self::Comment(_) => "comment",
+            Self::ThreadReply(_) => "thread.reply",
             Self::ThreadState(_) => "thread.state",
             Self::Decision(_) => "decision",
             Self::Notice(_) => "notice",

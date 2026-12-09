@@ -1,6 +1,6 @@
 schema = 2
 name = "hex-console-hooks"
-description = "Reports session activity to the hex console: one native mcp_tool handler per hook event, each calling the unlisted hex_hook_ingest tool of the hex-mcp server in the same session, except the prompt and the question answer, which run `hex hook` through ocx so the console can witness typed text. Needs the hex-mcp server from the hex-console bundle and ocx on PATH. Hooks stay off until options.experimental.hooks is set."
+description = "Reports session activity to the hex console: one native mcp_tool handler per hook event, each calling the unlisted hex_hook_ingest tool of the hex-mcp server in the same session, except the prompt, the question answer and the launch SessionStart, which run `hex hook` through ocx so the console can witness typed text. Needs the hex-mcp server from the hex-console bundle and ocx on PATH. Hooks stay off until options.experimental.hooks is set."
 
 # Every mcp_tool handler's `server` is the key grim gives the hex-mcp descriptor
 # (its name). Two entries are command handlers: `user-prompt-submit` and
@@ -10,8 +10,11 @@ description = "Reports session activity to the hex console: one native mcp_tool 
 # hook; a missing package fails with an exit other than 2, which `onFailure =
 # "continue"` lets through.
 # Non-canonical events are native-only entries (`[hooks.claude] event`). The
-# client skips the launch SessionStart for a matcher-bound handler, so only
-# `clear` and `compact` are bound.
+# client skips the launch SessionStart for a matcher-bound mcp_tool handler (the
+# server is not connected yet), so those bind only `clear` and `compact`. The
+# `startup|resume` entry is a command hook instead: `hex hook SessionStart`
+# waits briefly for the server's registration and prints the console link and
+# the instruction to arm `hex_console_wait`.
 
 [[hooks]]
 id = "session-start-clear"
@@ -30,6 +33,17 @@ matcher = "compact"
 
 [hooks.claude]
 handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", input = { v = 1, event = "SessionStart", session_id = "${session_id}", source = "${source}" }, onFailure = "continue", timeout = 3 }
+
+[[hooks]]
+id = "session-start-launch"
+tier = "observer"
+matcher = "startup|resume"
+argv = ["ocx", "--offline", "package", "exec", "ocx.sh/arcana/hex:0.7.0", "--", "hex", "hook", "SessionStart"]
+timeout = 10
+
+[hooks.claude]
+event = "SessionStart"
+onFailure = "continue"
 
 [[hooks]]
 id = "user-prompt-submit"

@@ -10,7 +10,8 @@ use serde_json::Value;
 use tokio::sync::broadcast;
 
 use super::error::Error;
-use super::proto::{ServerEvent, Topic, limits};
+use super::model::{Author, excerpt};
+use super::proto::{ServerEvent, ThreadReply, Topic, limits};
 
 /// Events a subscriber may fall behind by before its receiver reports `Lagged`.
 pub const DEFAULT_QUEUE: usize = limits::MAX_OUTBOUND_EVENTS;
@@ -86,6 +87,8 @@ struct Inner {
 pub struct Hub {
     capacity: usize,
     inner: Mutex<Inner>,
+    /// The record path of every comment or thread-state event, for the views that must redraw anchors.
+    comment_taps: broadcast::Sender<String>,
 }
 
 impl Default for Hub {
@@ -107,6 +110,7 @@ impl Hub {
         Self {
             capacity: capacity.max(1),
             inner: Mutex::new(Inner::default()),
+            comment_taps: broadcast::channel(capacity.max(1)).0,
         }
     }
 
@@ -124,6 +128,31 @@ impl Hub {
     /// `plan.state` sets the plan's `rev`, and every event on `inbox` or
     /// `activity` counts up. A topic nobody listens to only has its revision updated.
     pub fn publish(&self, topic: Topic, key: &str, event: ServerEvent) {
+        // A page that does not watch the record's comments still hears of an agent's reply.
+        let reply = match (&event, topic) {
+            (ServerEvent::Comment(push), Topic::Comments) if push.event.author == Author::Agent => {
+                Some(ThreadReply {
+                    record: push.event.record.clone(),
+                    thread: push.event.thread.clone(),
+                    id: push.event.id.clone(),
+                    excerpt: excerpt(&push.event.body),
+                })
+            }
+            _ => None,
+        };
+        if topic == Topic::Comments
+            && matches!(event, ServerEvent::Comment(_) | ServerEvent::ThreadState(_))
+        {
+            // No receiver is a normal state.
+            let _ = self.comment_taps.send(key.to_owned());
+        }
+        self.publish_one(topic, key, event);
+        if let Some(reply) = reply {
+            self.publish_one(Topic::Inbox, "", ServerEvent::ThreadReply(reply));
+        }
+    }
+
+    fn publish_one(&self, topic: Topic, key: &str, event: ServerEvent) {
         let key = Self::key(topic, key);
         let mut inner = self.lock();
         let rev = match (&event, topic) {
@@ -131,7 +160,7 @@ impl Hub {
             (ServerEvent::RecordRemoved(_), _) => None,
             (ServerEvent::Comment(push), _) => Some(push.event.id.clone()),
             (ServerEvent::PlanState(state), _) => Some(state.rev.clone()),
-            (_, Topic::Inbox | Topic::Activity) => {
+            (_, Topic::Inbox | Topic::Activity | Topic::Records) => {
                 let counter = inner.counters.entry(topic).or_insert(0);
                 *counter += 1;
                 Some(counter.to_string())
@@ -160,6 +189,12 @@ impl Hub {
         if matches!(sent, Some(Err(_))) {
             inner.channels.remove(&key);
         }
+    }
+
+    /// A receiver of the record path of each comment or thread-state event published from now on.
+    #[must_use]
+    pub fn subscribe_comment_changes(&self) -> broadcast::Receiver<String> {
+        self.comment_taps.subscribe()
     }
 
     /// A receiver of the events of `(topic, key)` published from now on.

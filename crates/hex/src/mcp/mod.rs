@@ -8,9 +8,9 @@ use std::sync::Arc;
 
 use clap::Args as ClapArgs;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, Implementation,
-    InitializeRequestParams, InitializeResult, ListToolsResult, PaginatedRequestParams,
-    ServerCapabilities, ServerConfig,
+    CallToolRequestParams, CallToolResponse, CallToolResult, CancelTaskParams, GetTaskParams,
+    GetTaskResult, Implementation, InitializeRequestParams, InitializeResult, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::{ErrorData, ServerHandler, ServiceExt};
@@ -28,6 +28,7 @@ mod call;
 mod link;
 pub(crate) mod process;
 pub mod schema;
+mod tasks;
 mod tools;
 
 /// The probe result built into the binary.
@@ -60,13 +61,18 @@ pub struct Args {
 pub struct Server {
     state: Arc<ConsoleState>,
     credentials: Arc<Credentials>,
+    tasks: Arc<tasks::Tasks>,
 }
 
 impl Server {
     /// A handler for `state`; `credentials` are the ones its HTTP server checks.
     #[must_use]
-    pub const fn new(state: Arc<ConsoleState>, credentials: Arc<Credentials>) -> Self {
-        Self { state, credentials }
+    pub fn new(state: Arc<ConsoleState>, credentials: Arc<Credentials>) -> Self {
+        Self {
+            state,
+            credentials,
+            tasks: Arc::default(),
+        }
     }
 
     /// The console state the tools read and write.
@@ -131,13 +137,18 @@ impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         let config = &self.state.config;
         let base = (!config.no_console).then(|| self.state.base_url());
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("hex", env!("CARGO_PKG_VERSION")))
-            .with_instructions(tools::instructions(
-                base.as_deref(),
-                config.read_only,
-                self.state.idle_rung(),
-            ))
+        ServerConfig::new(
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_tasks()
+                .build(),
+        )
+        .with_server_info(Implementation::new("hex", env!("CARGO_PKG_VERSION")))
+        .with_instructions(tools::instructions(
+            base.as_deref(),
+            config.read_only,
+            self.state.idle_rung(),
+        ))
     }
 
     fn list_tools(
@@ -151,7 +162,7 @@ impl ServerHandler for Server {
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
         // An unknown tool is a protocol error; everything else, a refusal included, is a result.
         let Some(spec) = TOOLS.iter().find(|spec| spec.name == request.name) else {
@@ -161,7 +172,21 @@ impl ServerHandler for Server {
             ));
         };
         let arguments = Value::Object(request.arguments.unwrap_or_default());
-        let outcome = match self.surface().refusal(spec) {
+        let refusal = self.surface().refusal(spec);
+        // A client that declares tasks backgrounds the wait; any other blocks on it.
+        if spec.name == "hex_console_wait"
+            && refusal.is_none()
+            && context
+                .client_capabilities()
+                .is_some_and(|capabilities| capabilities.supports_tasks())
+        {
+            let state = Arc::clone(&self.state);
+            return Ok(CallToolResponse::Task(
+                self.tasks
+                    .spawn(async move { call::wait(&state, arguments).await }),
+            ));
+        }
+        let outcome = match refusal {
             Some(reason) => Err(Error::policy(reason)),
             None => self.dispatch(spec.name, arguments).await,
         };
@@ -173,6 +198,31 @@ impl ServerHandler for Server {
                 call::failure(&error)
             },
         )))
+    }
+
+    fn get_task(
+        &self,
+        request: GetTaskParams,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<GetTaskResult, ErrorData>> + Send + '_ {
+        std::future::ready(
+            self.tasks
+                .get(&request.task_id)
+                .map(GetTaskResult::new)
+                .ok_or_else(|| ErrorData::invalid_params("unknown task", None)),
+        )
+    }
+
+    fn cancel_task(
+        &self,
+        request: CancelTaskParams,
+        _context: RequestContext<RoleServer>,
+    ) -> impl Future<Output = Result<(), ErrorData>> + Send + '_ {
+        std::future::ready(if self.tasks.cancel(&request.task_id) {
+            Ok(())
+        } else {
+            Err(ErrorData::invalid_params("unknown task", None))
+        })
     }
 
     async fn initialize(

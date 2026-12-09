@@ -250,6 +250,26 @@ pub(super) fn note_html(out: &mut String, message: &str) {
 }
 
 /// `text` with the characters HTML gives meaning escaped.
+/// Escapes `text`, wrapping the status marks in a class the stylesheet colours.
+fn push_marked(out: &mut String, text: &str) {
+    let class = |c: char| match c {
+        '\u{2713}' | '\u{2714}' => Some("mk-ok"),
+        '\u{2717}' | '\u{2718}' | '\u{2715}' => Some("mk-fail"),
+        '\u{26A0}' => Some("mk-warn"),
+        _ => None,
+    };
+    let mut plain = String::new();
+    for c in text.chars() {
+        if let Some(class) = class(c) {
+            push_esc(out, &std::mem::take(&mut plain));
+            put!(out, "<span class=\"mk {class}\">{c}</span>");
+        } else {
+            plain.push(c);
+        }
+    }
+    push_esc(out, &plain);
+}
+
 pub(crate) fn esc(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     push_esc(&mut out, text);
@@ -565,6 +585,8 @@ impl Walk<'_> {
                 out,
                 "<input type=\"checkbox\" disabled{mark} aria-label=\"{label}\"> "
             );
+            // The space after the box is page text.
+            self.texts.push(" ".to_owned());
         }
         let outer = id.map(|id| std::mem::replace(&mut self.base, id));
         self.children(node, out);
@@ -673,10 +695,17 @@ impl Walk<'_> {
         match &node.data().value {
             NodeValue::Text(text) => {
                 self.texts.push(text.to_string());
-                push_esc(out, text);
+                push_marked(out, text);
             }
-            NodeValue::SoftBreak => out.push('\n'),
-            NodeValue::LineBreak => out.push_str("<br>"),
+            // The page's text has these too, so the projection must.
+            NodeValue::SoftBreak => {
+                self.texts.push("\n".to_owned());
+                out.push('\n');
+            }
+            NodeValue::LineBreak => {
+                self.texts.push("\n".to_owned());
+                out.push_str("<br>");
+            }
             NodeValue::Code(code) => {
                 self.texts.push(code.literal.clone());
                 out.push_str("<code>");
@@ -717,7 +746,13 @@ impl Walk<'_> {
                     esc(&href)
                 );
                 self.inlines(node, out);
-                put!(out, "</a> <span class=\"host\">{}</span>", esc(&host));
+                // The space is page text; the host chip is the server's own, so the projection skips it.
+                self.texts.push(" ".to_owned());
+                put!(
+                    out,
+                    "</a> <span class=\"host\" data-proj=\"skip\">{}</span>",
+                    esc(&host)
+                );
             }
         }
     }
@@ -751,10 +786,11 @@ impl Walk<'_> {
                     alt.as_str()
                 };
                 self.texts.push(shown.to_owned());
+                self.texts.push(" ".to_owned());
                 put!(
                     out,
                     "<a href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">{}</a> \
-                     <span class=\"host\">{}</span>",
+                     <span class=\"host\" data-proj=\"skip\">{}</span>",
                     esc(&href),
                     esc(shown),
                     esc(&host)
@@ -1096,6 +1132,37 @@ mod tests {
             severity,
             ..Finding::new(1, "callout", FindingClass::BadType, "Look here.".into())
         }
+    }
+
+    #[test]
+    fn status_marks_get_a_class_but_code_keeps_them_plain() {
+        let html = html_of("done \u{2713} bad \u{2717} <b> `\u{2713}`\n", &[]);
+        assert!(
+            html.contains("<span class=\"mk mk-ok\">\u{2713}</span>"),
+            "{html}"
+        );
+        assert!(
+            html.contains("<span class=\"mk mk-fail\">\u{2717}</span>"),
+            "{html}"
+        );
+        assert!(html.contains("<code>\u{2713}</code>"), "{html}");
+    }
+
+    #[test]
+    fn block_text_holds_the_task_box_space_and_the_line_breaks_the_page_shows() {
+        let source =
+            "- [ ] first\n  second\n\nhard  \nbreak\n\nsee [a](https://example.com/x) end\n";
+        let arena = Arena::new();
+        let root = parse_document(&arena, source, &directive::options());
+        let ctx = RenderCtx::new("docs/a.md");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let walked = walk(root, source, &ctx, &[], deadline).expect("within the budget");
+        let texts: Vec<String> = walked
+            .blocks
+            .iter()
+            .map(|b| b.text_nodes.concat())
+            .collect();
+        assert_eq!(texts, [" first\nsecond", "hard\nbreak", "see a  end"]);
     }
 
     /// The walks `source` took.

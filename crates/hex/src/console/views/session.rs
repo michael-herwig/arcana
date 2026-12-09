@@ -6,38 +6,109 @@ use std::collections::BTreeMap;
 
 use super::Html;
 use super::record::TEMPLATES;
-use super::shell::{Frame, document, esc, needs_phrase, needs_you};
+use super::shell::{
+    Frame, document, esc, item_sig, needs_phrase, needs_you, overview_seed, unread_seed,
+    waiting_decisions,
+};
 use super::threads::{Placed, thread_html};
 use super::typed::pill;
 use crate::console::ConsoleState;
 use crate::console::anchor::resolve_indexed;
 use crate::console::error::Error;
 use crate::console::inbox::InboxFilter;
-use crate::console::model::{AnchorState, InboxItem, InboxKind, InboxState, Thread};
+use crate::console::model::{AnchorState, InboxItem, InboxKind, InboxState, Thread, excerpt};
 use crate::console::proto::{ActivityEvent, SessionState, ToolPhase};
+use crate::console::records::relations::{Index, is_active, kind_word as rec_kind};
 use crate::console::render::{Card, card};
 use crate::queue::store;
 
 /// Items the inbox page lists; the store holds at most 200 pending ones.
 const LIST_LIMIT: usize = 200;
-/// Files listed per record folder on the home page.
-const RECORDS_PER_FOLDER: usize = 50;
 /// Tool events the activity page lists.
 const EVENTS_SHOWN: usize = 100;
 /// Tool events the home page lists.
-const EVENTS_ON_HOME: usize = 5;
+const EVENTS_ON_HOME: usize = 10;
+/// Records the tables list at most.
+const MAX_OVERVIEW_ROWS: usize = 1000;
+
+/// Folders whose Markdown files the home table lists even when the records
+/// index does not type them: path under the worktree and the type a file
+/// there reads as without its content.
+const RECORD_FOLDERS: [(&str, &str); 6] = [
+    (".agents/plans", "plan"),
+    (".agents/adrs", "adr"),
+    (".agents/discussions", "discussion"),
+    (".agents/specs", "spec"),
+    (".agents/research", "research"),
+    (".agents/reviews", "review"),
+];
+
+/// One row of the home table.
+struct Item {
+    path: String,
+    kind: &'static str,
+    title: String,
+    state: String,
+    open: usize,
+    stamp: String,
+    active: bool,
+}
+
+/// The indexed records, then the other Markdown files of the folders, as rows
+/// newest first. An unindexed file keeps its file name as title and its
+/// folder's type, which is a fallback, not a detection.
+fn overview_items(state: &ConsoleState, index: &Index) -> Vec<Item> {
+    let mut items: Vec<Item> = index
+        .records
+        .values()
+        .map(|rec| Item {
+            path: rec.path.clone(),
+            kind: rec_kind(rec.kind),
+            title: rec.title.clone(),
+            state: rec.state.clone(),
+            open: rec.open,
+            stamp: String::new(),
+            active: is_active(rec.kind, &rec.state),
+        })
+        .collect();
+    for (folder, kind) in RECORD_FOLDERS {
+        let Ok(dir) = std::fs::read_dir(state.config.worktree.join(folder)) else {
+            continue;
+        };
+        for entry in dir.flatten() {
+            // `file_type` does not follow links, so a symlink is never listed.
+            let Ok(name) = entry.file_name().into_string() else {
+                continue;
+            };
+            let is_md = std::path::Path::new(&name)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("md"));
+            let path = format!("{folder}/{name}");
+            if is_md
+                && entry.file_type().is_ok_and(|t| t.is_file())
+                && !index.records.contains_key(&path)
+            {
+                items.push(Item {
+                    title: name.trim_end_matches(".md").to_owned(),
+                    path,
+                    kind,
+                    state: String::new(),
+                    open: 0,
+                    stamp: String::new(),
+                    active: false,
+                });
+            }
+        }
+    }
+    items.truncate(MAX_OVERVIEW_ROWS);
+    for item in &mut items {
+        item.stamp = modified(state, &item.path);
+    }
+    items.sort_by(|a, b| b.stamp.cmp(&a.stamp).then_with(|| a.path.cmp(&b.path)));
+    items
+}
 /// Tool calls each agent box lists.
 const CALLS_PER_AGENT: usize = 10;
-
-/// Record folders of the home page: path under the worktree, heading.
-const RECORD_FOLDERS: [(&str, &str); 6] = [
-    (".agents/plans", "Plans"),
-    (".agents/adrs", "Decisions"),
-    (".agents/discussions", "Discussions"),
-    (".agents/specs", "Specs"),
-    (".agents/research", "Research"),
-    (".agents/reviews", "Reviews"),
-];
 
 /// The filter tabs of the inbox: key, label, states it holds, list label, empty text.
 const TABS: [(&str, &str, &str, &str, &str); 2] = [
@@ -143,31 +214,15 @@ fn frame(state: &ConsoleState, title: &str, current: &str, main: &str) -> Result
         title,
         current: Some(current),
         needs: needs_you(state),
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main,
     })
     .map(Html)
 }
 
-fn record_list(state: &ConsoleState, folder: &str) -> Vec<String> {
-    let mut names: Vec<String> = std::fs::read_dir(state.config.worktree.join(folder))
-        .into_iter()
-        .flatten()
-        .flatten()
-        // `file_type` does not follow links, so a symlink is never listed.
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| {
-            std::path::Path::new(name)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
-        })
-        .collect();
-    names.sort();
-    names.truncate(RECORDS_PER_FOLDER);
-    names
-}
-
-/// `/`: the session, what needs the human, the records and the latest tool calls.
+/// `/`: the session, what is active and what waits for a decision, the newest
+/// records and the latest tool calls.
 ///
 /// # Errors
 /// `internal` when an embedded asset is missing.
@@ -182,72 +237,526 @@ pub(super) fn home(state: &ConsoleState) -> Result<Html, Error> {
         "<p><a href=\"/inbox\">{}</a></p>\n</section>\n",
         needs_phrase(needs_you(state))
     );
-    main.push_str(
-        "<section aria-labelledby=\"home-records\">\n<h2 id=\"home-records\">Records</h2>\n",
-    );
-    let mut listed = false;
-    for (folder, heading) in RECORD_FOLDERS {
-        let names = record_list(state, folder);
-        if names.is_empty() {
-            continue;
-        }
-        listed = true;
-        put!(main, "<h3>{heading}</h3>\n<ul>\n");
-        for name in names {
-            put!(
-                main,
-                "<li><a href=\"{}\">{}</a></li>\n",
-                record_href(&format!("{folder}/{name}"), None),
-                esc(&name)
-            );
-        }
-        main.push_str("</ul>\n");
-    }
-    if !listed {
-        main.push_str(
-            "<p>No plans, decisions or research files were found under .agents. \
-             Ask the agent for a link with hex_console_link to open a record.</p>\n",
-        );
-    }
-    main.push_str(
-        "</section>\n<section aria-labelledby=\"home-activity\">\n\
-         <h2 id=\"home-activity\">Recent activity</h2>\n",
-    );
-    let events = state.activity.ring(EVENTS_ON_HOME);
-    if events.is_empty() {
-        main.push_str("<p>No tool calls yet. They appear after the agent's first hook call.</p>\n");
-    } else {
-        main.push_str("<ul>\n");
-        for event in events.iter().rev() {
-            put!(
-                main,
-                "<li>{}: {} {}</li>\n",
-                esc(event.agent_id.as_deref().unwrap_or("main")),
-                esc(&event.tool_name),
-                esc(&event.summary)
-            );
-        }
-        main.push_str("</ul>\n");
-    }
-    main.push_str("<p><a href=\"/activity\">All activity</a></p>\n</section>\n");
+    let index = state.records.index();
+    let rows = overview_items(state, &index);
+    main.push_str(&attention(state, &rows));
+    main.push_str(&records_table(&rows, &Table::Recent));
+    main.push_str(&recent_activity(state, &index));
     frame(state, "Session", "home", &main)
 }
 
-fn row(item: &InboxItem, pane: &str, current: bool) -> String {
+/// `/records`: every record in one table; `type` preselects the type chips.
+///
+/// # Errors
+/// `internal` when an embedded asset is missing.
+pub(super) fn records_page(state: &ConsoleState, query: &str) -> Result<Html, Error> {
+    let index = state.records.index();
+    let rows = overview_items(state, &index);
+    let types: Vec<&str> = query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("type="))
+        .map_or_else(Vec::new, |value| {
+            value.split(',').filter(|t| TYPES.contains(t)).collect()
+        });
+    let main = format!(
+        "<h1>Records</h1>\n<p><a href=\"/records?status=open\">Open work grouped by program</a></p>\n{}",
+        records_table(&rows, &Table::All(&types))
+    );
+    frame(state, "Records", "records", &main)
+}
+
+/// The record types a table filters by, in the order of its chips.
+const TYPES: [&str; 7] = [
+    "discussion",
+    "adr",
+    "plan",
+    "spec",
+    "research",
+    "goal",
+    "review",
+];
+
+/// Rows of the recent-records table on the home page.
+const RECENT_ROWS: usize = 8;
+
+/// Which records table to draw.
+enum Table<'a> {
+    /// The newest few rows, no toolbar, and a link to the whole table.
+    Recent,
+    /// Every row with the toolbar; the types are the chips pressed at load.
+    All(&'a [&'a str]),
+}
+
+/// One `<li>` of the Active and Waiting lists; `note` says why a record waits.
+fn overview_li(item: &Item, note: &str) -> String {
+    let when = if item.stamp.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<hex-time datetime=\"{0}\">{1}</hex-time>",
+            esc(&item.stamp),
+            esc(&plain_time(&item.stamp))
+        )
+    };
+    let title = if item.title.is_empty() {
+        item.path.rsplit('/').next().unwrap_or(&item.path)
+    } else {
+        &item.title
+    };
+    let note = if note.is_empty() {
+        String::new()
+    } else {
+        format!(" <span class=\"ov-note\">{}</span>", esc(note))
+    };
+    format!(
+        "<li data-path=\"{p}\"><span class=\"ro-badge\" data-type=\"{k}\">{k}</span> \
+         <a href=\"{href}\">{t}</a> {pill}{note} {when}</li>\n",
+        p = esc(&item.path),
+        k = item.kind,
+        t = esc(title),
+        href = record_href(&item.path, None),
+        pill = rec_pill(&item.state),
+    )
+}
+
+/// The words of why a record waits: its open clarifications and its pending decisions.
+pub(super) fn waiting_note(open: usize, decisions: usize) -> String {
+    let mut parts = Vec::new();
+    if open > 0 {
+        parts.push(format!("{open} to clarify"));
+    }
+    if decisions > 0 {
+        parts.push(if decisions == 1 {
+            "1 decision".to_owned()
+        } else {
+            format!("{decisions} decisions")
+        });
+    }
+    parts.join(", ")
+}
+
+/// The "Active" and "Waiting for your decision" sections. The lists carry
+/// `data-ov` so `records-live.ts` redraws them from the records topic.
+fn attention(state: &ConsoleState, rows: &[Item]) -> String {
+    let decisions = waiting_decisions(state);
+    let decided = |path: &str| decisions.iter().filter(|d| d.record == path).count();
+    let mut out = String::new();
+    let sections = [
+        (
+            "active",
+            "Active",
+            "Nothing is active. Plans in execution and open discussions show here.",
+        ),
+        (
+            "waiting",
+            "Waiting for your decision",
+            "Nothing waits for you.",
+        ),
+    ];
+    for (key, title, empty) in sections {
+        put!(
+            out,
+            "<section aria-labelledby=\"home-{key}\">\n<h2 id=\"home-{key}\">{title}</h2>\n<ul class=\"ov-list\" data-ov=\"{key}\">\n"
+        );
+        let mut any = false;
+        for item in rows {
+            let (n, d) = (item.open, decided(&item.path));
+            let note = waiting_note(n, d);
+            let keep = if key == "active" {
+                item.active
+            } else {
+                n > 0 || d > 0
+            };
+            if keep {
+                any = true;
+                out.push_str(&overview_li(item, if key == "active" { "" } else { &note }));
+            }
+        }
+        // A decision on a record the index does not list still waits.
+        if key == "waiting" {
+            let mut seen: Vec<&str> = Vec::new();
+            for d in &decisions {
+                if rows.iter().any(|r| r.path == d.record) || seen.contains(&d.record.as_str()) {
+                    continue;
+                }
+                seen.push(&d.record);
+                any = true;
+                let item = Item {
+                    path: d.record.clone(),
+                    kind: "record",
+                    title: String::new(),
+                    state: String::new(),
+                    open: 0,
+                    stamp: String::new(),
+                    active: false,
+                };
+                out.push_str(&overview_li(&item, &waiting_note(0, decided(&d.record))));
+            }
+        }
+        put!(
+            out,
+            "</ul>\n<p data-ov-empty{}>{empty}</p>\n</section>\n",
+            if any { " hidden" } else { "" }
+        );
+    }
+    out
+}
+
+/// The search box, the type chips and the count; `pressed` types start on.
+fn toolbar(all: &[Item], pressed: &[&str]) -> String {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for item in all {
+        *counts.entry(item.kind).or_default() += 1;
+    }
+    let mut out = String::new();
+    out.push_str(
+        "<div class=\"ro-bar\" data-ro-bar hidden>\n\
+             <label class=\"ro-search\"><span>Search records</span>\
+             <input type=\"search\" data-act=\"ro.filter\" data-ro-q placeholder=\"Title or path\" \
+             autocomplete=\"off\" spellcheck=\"false\"></label>\n\
+             <div class=\"ro-chips\" role=\"group\" aria-label=\"Filter by type\">\n",
+    );
+    for kind in TYPES {
+        put!(
+            out,
+            "<button type=\"button\" class=\"ro-chip\" data-type=\"{kind}\" data-act=\"ro.type\" \
+                 aria-pressed=\"{}\"><span class=\"ro-badge\" data-type=\"{kind}\">{kind}</span> \
+                 <span data-ro-n>{}</span></button>\n",
+            pressed.contains(&kind),
+            counts.get(kind).copied().unwrap_or(0)
+        );
+    }
+    put!(
+        out,
+        "</div>\n<p class=\"ro-count\" data-ro-count>{} records</p>\n</div>\n",
+        all.len()
+    );
+    out
+}
+
+/// One row of the records table.
+fn table_row(item: &Item) -> String {
+    let Item {
+        path,
+        kind,
+        title,
+        state,
+        open,
+        stamp,
+        ..
+    } = item;
+    let mut out = String::new();
+    let title = if title.is_empty() {
+        path.rsplit('/').next().unwrap_or(path)
+    } else {
+        title
+    };
+    let when = if stamp.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<hex-time datetime=\"{0}\">{1}</hex-time>",
+            esc(stamp),
+            esc(&plain_time(stamp))
+        )
+    };
+    let open = if *open == 0 {
+        String::new()
+    } else {
+        open.to_string()
+    };
+    put!(
+        out,
+        "<tr data-type=\"{kind}\" data-title=\"{t}\" data-path=\"{p}\" data-state=\"{st}\" \
+         data-open=\"{open}\" data-updated=\"{u}\">\
+         <td><span class=\"ro-badge\" data-type=\"{kind}\">{kind}</span></td>\
+         <td><a href=\"{href}\">{t}</a></td><td>{pill}</td>\
+         <td class=\"ro-path\" title=\"{p}\">{p}</td>\
+         <td class=\"ro-num\">{open}</td><td class=\"ro-when\">{when}</td></tr>\n",
+        t = esc(title),
+        p = esc(path),
+        st = esc(state),
+        u = esc(stamp),
+        href = record_href(path, None),
+        pill = rec_pill(state),
+    );
+    out
+}
+
+/// The `.agents` records as one table: a row per record, sorted by file
+/// date, newest first. The toolbar is hidden until `records-table.ts` runs,
+/// so the page works without script.
+fn records_table(all: &[Item], table: &Table<'_>) -> String {
+    let recent = matches!(table, Table::Recent);
+    let title = if recent {
+        "Recent records"
+    } else {
+        "All records"
+    };
+    let mut out = format!(
+        "<section aria-labelledby=\"home-records\">\n<h2 id=\"home-records\">{title}</h2>\n"
+    );
+    if all.is_empty() {
+        out.push_str(
+            "<p>No plans, decisions or research files were found under .agents. \
+             Ask the agent for a link with hex_console_link to open a record.</p>\n</section>\n",
+        );
+        return out;
+    }
+    let rows = if recent {
+        all.get(..RECENT_ROWS).unwrap_or(all)
+    } else {
+        all
+    };
+    let pressed: &[&str] = match table {
+        Table::All(types) => types,
+        Table::Recent => &[],
+    };
+    let limit = if recent {
+        format!(" data-ro-limit=\"{RECENT_ROWS}\"")
+    } else {
+        String::new()
+    };
+    put!(out, "<div class=\"ro\" data-ro{limit}>\n");
+    if !recent {
+        out.push_str(&toolbar(all, pressed));
+    }
+    out.push_str(
+        "<table class=\"ro-table\">\n<thead><tr>\
+         <th scope=\"col\" data-key=\"type\">Type</th>\
+         <th scope=\"col\" data-key=\"title\">Title</th>\
+         <th scope=\"col\" data-key=\"state\">Status</th>\
+         <th scope=\"col\" data-key=\"path\">Path</th>\
+         <th scope=\"col\" data-key=\"open\">Open</th>\
+         <th scope=\"col\" data-key=\"updated\" aria-sort=\"descending\">Updated</th>\
+         </tr></thead>\n<tbody data-ro-rows>\n",
+    );
+    for item in rows {
+        out.push_str(&table_row(item));
+    }
+    out.push_str("</tbody>\n</table>\n");
+    if recent {
+        put!(
+            out,
+            "<p><a href=\"/records\">All {} records</a></p>\n</div>\n</section>\n",
+            all.len()
+        );
+    } else {
+        out.push_str(
+            "<p data-ro-empty hidden>No records match. Clear the search or a type filter.</p>\n</div>\n</section>\n",
+        );
+    }
+    out
+}
+
+/// A state pill for the table, empty for no state.
+fn rec_pill(state: &str) -> String {
+    if state.is_empty() {
+        return String::new();
+    }
+    let key = match state.to_ascii_lowercase().as_str() {
+        "accepted" | "done" | "merged" | "complete" | "completed" | "current" | "approved" => {
+            "done"
+        }
+        "executing" | "active" | "review" | "in" => "active",
+        "proposed" | "draft" | "pending" | "planned" => "pending",
+        "superseded" | "archived" | "parked" | "deprecated" | "expired" | "abandoned" => "parked",
+        "failed" | "rejected" => "failed",
+        _ => "info",
+    };
+    pill(key, &esc(state))
+}
+
+/// The file's modification time as a UTC stamp; empty when it cannot be read.
+pub(super) fn modified(state: &ConsoleState, rel: &str) -> String {
+    std::fs::metadata(state.config.worktree.join(rel))
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|time| jiff::Timestamp::try_from(time).ok())
+        .map_or_else(String::new, |ts| {
+            ts.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
+        })
+}
+
+/// The newest tool calls in the shared call table, with an agent column and
+/// a link when the summary names a record. Static: the home page follows no
+/// activity topic.
+fn recent_activity(state: &ConsoleState, index: &Index) -> String {
+    let calls = collapse(&state.activity.ring(EVENTS_SHOWN));
+    let mut out = String::from(
+        "<section aria-labelledby=\"home-activity\">\n<h2 id=\"home-activity\">Recent activity</h2>\n",
+    );
+    if calls.is_empty() {
+        out.push_str("<p>No tool calls yet. They appear after the agent's first hook call.</p>\n");
+    } else {
+        put!(
+            out,
+            "<div class=\"act-wrap\">\n<table class=\"act-table\" data-agents>\n{}<tbody>\n",
+            call_head(true)
+        );
+        let root = state.config.worktree.to_string_lossy().into_owned();
+        for (call, start) in calls.iter().rev().take(EVENTS_ON_HOME) {
+            let rel = call
+                .summary
+                .strip_prefix(&root)
+                .map_or(call.summary.as_str(), |rest| rest.trim_start_matches('/'));
+            let listed = index.records.contains_key(rel)
+                || (std::path::Path::new(rel)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
+                    && RECORD_FOLDERS
+                        .iter()
+                        .any(|(dir, _)| rel.starts_with(&format!("{dir}/")))
+                    && state.config.worktree.join(rel).is_file());
+            let href = listed.then(|| record_href(rel, None));
+            out.push_str(&call_row(
+                call,
+                start.as_deref(),
+                Some(call.agent_id.as_deref().unwrap_or("main")),
+                href.as_deref(),
+            ));
+        }
+        out.push_str("</tbody>\n</table>\n</div>\n");
+    }
+    out.push_str("<p><a href=\"/activity\">All activity</a></p>\n</section>\n");
+    out
+}
+
+/// One call per tool call id, newest state, in order of first appearance,
+/// with the time of the call's first event.
+fn collapse(events: &[ActivityEvent]) -> Vec<(ActivityEvent, Option<String>)> {
+    let mut calls: Vec<(ActivityEvent, Option<String>)> = Vec::new();
+    for event in events {
+        match calls
+            .iter_mut()
+            .find(|(c, _)| c.tool_use_id == event.tool_use_id)
+        {
+            Some((slot, _)) => slot.clone_from(event),
+            None => calls.push((event.clone(), event.at.clone())),
+        }
+    }
+    calls
+}
+
+/// The words and look class of a tool: shell, read, write, agent, mcp or other.
+/// `web/parts/agent-board.ts` `toolClass` is the same table.
+fn tool_class(tool: &str) -> &'static str {
+    match tool {
+        "Bash" => "shell",
+        "Read" | "Grep" | "Glob" | "LS" | "NotebookRead" => "read",
+        "Edit" | "Write" | "MultiEdit" | "NotebookEdit" => "write",
+        "Agent" | "Task" => "agent",
+        t if t.starts_with("mcp__") => "mcp",
+        _ => "other",
+    }
+}
+
+/// Milliseconds between two stamps as text, as `durationText` in `agent-board.ts`.
+fn took(start: Option<&str>, end: Option<&str>) -> String {
+    let parse = |s: Option<&str>| s.and_then(|s| s.parse::<jiff::Timestamp>().ok());
+    let (Some(from), Some(to)) = (parse(start), parse(end)) else {
+        return String::new();
+    };
+    let ms = to.duration_since(from).as_millis().max(0);
+    if ms < 1000 {
+        return format!("{ms}ms");
+    }
+    let secs = ms.div_euclid(1000);
+    match (secs.div_euclid(60), secs.div_euclid(3600)) {
+        (0, _) => format!("{secs}s"),
+        (mins, 0) => format!("{mins}m {:02}s", secs % 60),
+        (mins, hours) => format!("{hours}h {:02}m", mins % 60),
+    }
+}
+
+/// The header row of the call table; `agents` adds the agent column.
+fn call_head(agents: bool) -> String {
+    format!(
+        "<thead><tr><th scope=\"col\">State</th>{}<th scope=\"col\">Tool</th>\
+         <th scope=\"col\">Command or path</th><th scope=\"col\">Time</th>\
+         <th scope=\"col\">Took</th></tr></thead>\n",
+        if agents {
+            "<th scope=\"col\">Agent</th>"
+        } else {
+            ""
+        }
+    )
+}
+
+/// One row of the call table: the one markup the board's live append in
+/// `agent-board.ts` repeats. The summary is all the hook keeps of the tool
+/// input: a path or the first command line, redacted and cut.
+fn call_row(
+    call: &ActivityEvent,
+    start: Option<&str>,
+    agent: Option<&str>,
+    href: Option<&str>,
+) -> String {
+    let (key, word) = phase(call.phase);
+    let class = tool_class(&call.tool_name);
+    let summary = esc(&call.summary);
+    let inner = match class {
+        "shell" => format!("<code class=\"act-code\" title=\"{summary}\">{summary}</code>"),
+        "read" | "write" => {
+            format!("<code class=\"act-path\" title=\"{summary}\">{summary}</code>")
+        }
+        _ => format!("<span class=\"act-text\" title=\"{summary}\">{summary}</span>"),
+    };
+    let inner = match href {
+        Some(href) => format!("<a href=\"{href}\">{inner}</a>"),
+        None => inner,
+    };
+    let at = start.unwrap_or_default();
+    let when = if at.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "<hex-time datetime=\"{0}\">{1}</hex-time>",
+            esc(at),
+            esc(&plain_time(at))
+        )
+    };
+    let dur = if call.phase == ToolPhase::Started {
+        String::new()
+    } else {
+        took(start, call.at.as_deref())
+    };
+    let who = agent.map_or(String::new(), |a| {
+        format!("<td class=\"act-agent\">{}</td>", esc(a))
+    });
+    format!(
+        "<tr class=\"act-row\" data-call=\"{id}\" data-s=\"{key}\" data-at=\"{at}\">\
+         <td class=\"act-state\"><span class=\"glyph\" data-s=\"{key}\">{word}</span></td>{who}\
+         <td><span class=\"act-tool\" data-tool=\"{class}\">{tool}</span></td>\
+         <td class=\"act-cmd\">{inner}</td><td class=\"act-time\">{when}</td>\
+         <td class=\"act-dur\" data-field=\"dur\">{dur}</td></tr>\n",
+        id = esc(&call.tool_use_id),
+        at = esc(at),
+        tool = esc(&call.tool_name),
+    )
+}
+
+fn row(item: &InboxItem, pane: &str, sig: &str, current: bool) -> String {
     let (key, word) = stage(item.state);
     let id = esc(&item.id);
     let pane = esc(pane);
+    let record = esc(&item.record);
     let mut out = format!(
-        "<li id=\"inbox-row-{id}\" data-c=\"\" data-key=\"{id}\" data-pane=\"{pane}\" data-s=\"{key}\"><a href=\"#inbox-detail-{pane}\" \
-         data-act=\"inbox.select\"{}><span class=\"glyph\" data-s=\"{key}\" data-field=\"state\">{word}</span> \
-         <span data-field=\"kind\">{}</span> <span data-field=\"record\">{}</span>",
+        "<li id=\"inbox-row-{id}\" data-c=\"\" data-key=\"{id}\" data-pane=\"{pane}\" data-s=\"{key}\" data-sig=\"{}\"><a href=\"#inbox-detail-{pane}\" \
+         data-act=\"inbox.select\"{}><span class=\"sr-only\" data-unread-label hidden>Unread. </span>\
+         <span class=\"irow-top\"><span class=\"tag\" data-field=\"kind\">{}</span> \
+         <span class=\"glyph\" data-s=\"{key}\" data-field=\"state\">{word}</span> \
+         <hex-time class=\"irow-time\" data-field=\"created\" datetime=\"{}\">{}</hex-time></span>\
+         <span class=\"irow-rec\" data-field=\"record\" title=\"{record}\">{record}</span>",
+        esc(sig),
         if current {
             " aria-current=\"true\""
         } else {
             ""
         },
         kind_word(item.kind),
-        esc(&item.record)
+        esc(&item.created),
+        esc(&plain_time(&item.created)),
     );
     for (field, value) in [
         ("anchor_id", &item.anchor_id),
@@ -255,13 +764,21 @@ fn row(item: &InboxItem, pane: &str, current: bool) -> String {
         ("decision", &item.decision),
     ] {
         if let Some(value) = value {
-            put!(out, " <span data-field=\"{field}\">{}</span>", esc(value));
+            put!(
+                out,
+                " <span class=\"irow-meta\" data-field=\"{field}\">{}</span>",
+                esc(value)
+            );
         }
     }
+    let excerpt = match item.kind {
+        InboxKind::Comment | InboxKind::Reply => excerpt(&item.body),
+        _ => String::new(),
+    };
     put!(
         out,
-        " <span data-field=\"created\">{}</span></a></li>\n",
-        esc(&item.created)
+        "<span class=\"irow-ex\" data-field=\"excerpt\">{}</span></a></li>\n",
+        esc(&excerpt)
     );
     out
 }
@@ -432,6 +949,7 @@ fn inbox_tabs(
     main: &mut String,
     items: &[&InboxItem],
     pane_of: &dyn Fn(&InboxItem) -> String,
+    sig_of: &dyn Fn(&InboxItem) -> String,
     current: Option<&str>,
 ) {
     let in_tab =
@@ -458,6 +976,7 @@ fn inbox_tabs(
             main.push_str(&row(
                 item,
                 &pane_of(item),
+                &sig_of(item),
                 current == Some(item.id.as_str()),
             ));
             rows += 1;
@@ -509,13 +1028,20 @@ pub(super) fn inbox(state: &ConsoleState, selected: Option<&str>) -> Result<Html
          <div class=\"panel\" id=\"inbox-panel\">\n<div class=\"panel-head\"><h2>Items</h2></div>\n\
          <hex-inbox id=\"inbox\">\n<div class=\"tabs\">\n<div role=\"tablist\" aria-label=\"Inbox filter\">\n",
     );
-    inbox_tabs(&mut main, &items, &pane_of, current);
+    let sig_of = |item: &InboxItem| -> String {
+        item_sig(item, item.thread.as_deref().and_then(|t| threads.get(t)))
+    };
+    inbox_tabs(&mut main, &items, &pane_of, &sig_of, current);
     main.push_str(
         "</div>\n<template id=\"inbox-row-template\"><li data-s=\"open\"><a href=\"#inbox\" data-act=\"inbox.select\">\
-         <span class=\"glyph\" data-s=\"open\" data-field=\"state\">Open</span> <span data-field=\"kind\"></span> \
-         <span data-field=\"record\"></span> <span data-field=\"anchor_id\"></span> \
-         <span data-field=\"control\"></span> <span data-field=\"decision\"></span> \
-         <span data-field=\"created\"></span></a></li></template>\n",
+         <span class=\"sr-only\" data-unread-label hidden>Unread. </span>\
+         <span class=\"irow-top\"><span class=\"tag\" data-field=\"kind\"></span> \
+         <span class=\"glyph\" data-s=\"open\" data-field=\"state\">Open</span> \
+         <hex-time class=\"irow-time\" data-field=\"created\" datetime=\"\"></hex-time></span>\
+         <span class=\"irow-rec\" data-field=\"record\"></span> \
+         <span class=\"irow-meta\" data-field=\"anchor_id\"></span> <span class=\"irow-meta\" data-field=\"control\"></span> \
+         <span class=\"irow-meta\" data-field=\"decision\"></span>\
+         <span class=\"irow-ex\" data-field=\"excerpt\"></span></a></li></template>\n",
     );
     let mut shown: Vec<String> = Vec::new();
     for item in &items {
@@ -584,20 +1110,14 @@ pub(super) fn activity(state: &ConsoleState) -> Result<Html, Error> {
     main.push_str(&session_line(state));
     // The boxes follow the session lane of the activity topic, which has no key.
     main.push_str("<span data-topic=\"activity\" hidden></span>\n");
-    let events = state.activity.ring(EVENTS_SHOWN);
     // One entry per tool call: its latest event replaces the earlier ones in place.
-    let mut agents: BTreeMap<&str, Vec<&ActivityEvent>> = BTreeMap::new();
-    for event in &events {
-        let calls = agents
-            .entry(event.agent_id.as_deref().unwrap_or(""))
-            .or_default();
-        match calls
-            .iter_mut()
-            .find(|c| c.tool_use_id == event.tool_use_id)
-        {
-            Some(slot) => *slot = event,
-            None => calls.push(event),
-        }
+    let mut agents: BTreeMap<String, Vec<(ActivityEvent, Option<String>)>> = BTreeMap::new();
+    let calls = collapse(&state.activity.ring(EVENTS_SHOWN));
+    for call in calls {
+        agents
+            .entry(call.0.agent_id.clone().unwrap_or_default())
+            .or_default()
+            .push(call);
     }
     main.push_str("<section aria-labelledby=\"act-agents\">\n<h2 id=\"act-agents\">Agents</h2>\n");
     if agents.is_empty() {
@@ -614,11 +1134,14 @@ pub(super) fn activity(state: &ConsoleState) -> Result<Html, Error> {
 }
 
 /// One agent box: the badge with the running tool, then up to [`CALLS_PER_AGENT`] calls.
-fn agent_card(agent: &str, calls: &[&ActivityEvent]) -> String {
-    let running = calls.iter().rev().find(|c| c.phase == ToolPhase::Started);
+fn agent_card(agent: &str, calls: &[(ActivityEvent, Option<String>)]) -> String {
+    let running = calls
+        .iter()
+        .rev()
+        .find(|(c, _)| c.phase == ToolPhase::Started);
     let (badge, shown) = match (running, calls.last()) {
-        (Some(call), _) => ("active", Some(call)),
-        (None, Some(call)) if call.phase == ToolPhase::Failed => ("failed", Some(call)),
+        (Some((call, _)), _) => ("active", Some(call)),
+        (None, Some((call, _))) if call.phase == ToolPhase::Failed => ("failed", Some(call)),
         _ => ("idle", None),
     };
     let tool = shown.map_or("idle", |c| {
@@ -636,22 +1159,17 @@ fn agent_card(agent: &str, calls: &[&ActivityEvent]) -> String {
          <hex-activity data-s=\"{badge}\" data-agent=\"{id}\"><span data-field=\"agent\">{name}</span> \
          <span data-field=\"tool\">{tool}</span></hex-activity> \
          <span data-field=\"elapsed\"></span></summary>\n\
-         <ol class=\"agent-hist\" tabindex=\"0\" aria-label=\"Recent tool calls of {name}\">\n",
+         <div class=\"agent-hist\" tabindex=\"0\" role=\"region\" aria-label=\"Recent tool calls of {name}\">\n\
+         <table class=\"act-table\">\n{head}<tbody data-calls>\n",
         id = esc(agent),
         open = if badge == "idle" { "" } else { " open" },
         name = esc(name),
         tool = esc(tool),
+        head = call_head(false),
     );
-    for call in calls.iter().rev().take(CALLS_PER_AGENT) {
-        let (key, _) = phase(call.phase);
-        put!(
-            out,
-            "<li data-call=\"{}\"><span class=\"glyph\" data-s=\"{key}\"></span> <b>{}</b> <span>{}</span></li>\n",
-            esc(&call.tool_use_id),
-            esc(&call.tool_name),
-            esc(&call.summary)
-        );
+    for (call, start) in calls.iter().rev().take(CALLS_PER_AGENT) {
+        out.push_str(&call_row(call, start.as_deref(), None, None));
     }
-    out.push_str("</ol></details></li>\n");
+    out.push_str("</tbody>\n</table>\n</div></details></li>\n");
     out
 }

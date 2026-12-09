@@ -13,12 +13,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use jiff::{SignedDuration, Timestamp};
 
 use self::attribution::Attribution;
 use self::limit::Bucket;
+use super::http::Credentials;
 use super::hub::{Hub, ProviderState};
 use super::model::{
     ActiveAgents, HOOK_INPUT_VERSION, HookEvent, HookInput, HookOutput, IdleRung, InboxItem,
@@ -34,6 +35,9 @@ use super::{Config, LateRung, SessionInfo, SessionSnapshot, now_rfc3339, paths, 
 const HANDLED_IDS: usize = 50;
 /// How far back an acknowledgement counts as recent.
 const HANDLED_WINDOW_HOURS: i64 = 24;
+
+/// How long the first-hop link in the `SessionStart` message stays valid: it is read, not clicked at once.
+const SESSION_LINK_TTL: Duration = Duration::from_secs(300);
 
 /// Events the ring keeps; the oldest go first.
 const RING_EVENTS: usize = 2_000;
@@ -85,6 +89,8 @@ pub struct Activity {
     ring: Ring,
     now: Arc<dyn Fn() -> Instant + Send + Sync>,
     placer: OnceLock<Placer>,
+    /// Mints the first-hop token of the `SessionStart` message; unset, the message names the plain URL.
+    credentials: OnceLock<Arc<Credentials>>,
 }
 
 impl std::fmt::Debug for Activity {
@@ -130,7 +136,13 @@ impl Activity {
             ring,
             now,
             placer: OnceLock::new(),
+            credentials: OnceLock::new(),
         }
+    }
+
+    /// Installs the credentials `SessionStart` mints its first-hop link from, once.
+    pub fn set_credentials(&self, credentials: Arc<Credentials>) {
+        let _already_set = self.credentials.set(credentials);
     }
 
     /// Sets the port the `SessionStart` line names, once the server bound it.
@@ -275,6 +287,11 @@ impl Activity {
             tool_name: input.tool_name,
             phase,
             summary: redact::summary(&input.path, &input.command),
+            at: Some(
+                jiff::Timestamp::now()
+                    .strftime("%Y-%m-%dT%H:%M:%SZ")
+                    .to_string(),
+            ),
         };
         {
             let mut ring = self.ring.lock().unwrap_or_else(PoisonError::into_inner);
@@ -426,7 +443,14 @@ impl Activity {
     fn session_start(&self, session_id: &str) -> HookOutput {
         let base = routes::base_url(self.port.load(Ordering::Relaxed));
         let mut text = format!("hex console for this session: {base}/");
-        let shown = format!("hex console: {base}/");
+        // The token goes to the user's `systemMessage` only, never into `text`, which the model reads.
+        let shown = self.credentials.get().map_or_else(
+            || format!("hex console: {base}/"),
+            |credentials| {
+                let token = credentials.mint_first_hop_for(SESSION_LINK_TTL);
+                format!("hex console: {base}/auth?t={token}&next=/")
+            },
+        );
         let handled = self.recently_acknowledged(session_id);
         if !handled.is_empty() {
             text.push_str("\nAlready handled console input: ");
@@ -435,7 +459,6 @@ impl Activity {
         text.push_str(
             "\nCall hex_console_wait now (timeout_s 86400) and again after each result it returns.",
         );
-        // The plain URL: a first-hop link would expire (120 s) before it is clicked.
         HookOutput::additional_context(HookEvent::SessionStart, text).with_system_message(shown)
     }
 

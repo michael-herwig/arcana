@@ -1128,6 +1128,103 @@ fn c3055_wait_tool_exists_only_for_the_wait_call_rung() {
     }
 }
 
+/// SEP-2663: a stateless client that declares the tasks extension gets a task handle at once,
+/// polls `tasks/get` to the wait's end and may cancel; one that does not declare it blocks.
+#[test]
+fn hex_console_wait_is_a_task_for_a_client_that_declares_tasks() {
+    if idle_probe_chosen().unwrap_or_default() != "wait_call" {
+        return;
+    }
+    let repo = repo_with_fixtures();
+    let mut server = Raw::start(&repo, &["--no-console"]);
+    let meta = |tasks: bool| {
+        let extensions = if tasks {
+            json!({"io.modelcontextprotocol/tasks": {}})
+        } else {
+            json!({})
+        };
+        json!({
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "2.1.337"},
+            "io.modelcontextprotocol/clientCapabilities": {"extensions": extensions},
+        })
+    };
+    let rpc = |server: &mut Raw, method: &str, params: Value| server.rpc(method, &params);
+    let wait = |tasks: bool| json!({"name": "hex_console_wait", "arguments": {"timeout_s": 1}, "_meta": meta(tasks)});
+
+    let started = Instant::now();
+    let frame = rpc(&mut server, "tools/call", wait(true));
+    let task = result_of(&frame);
+    assert_eq!(task["resultType"], json!("task"), "{frame}");
+    assert!(
+        started.elapsed() < Duration::from_millis(900),
+        "returned at once: {frame}"
+    );
+    let id = task["taskId"].clone();
+    let get = json!({"taskId": id, "_meta": meta(true)});
+    let done = loop {
+        let polled = rpc(&mut server, "tasks/get", get.clone());
+        if result_of(&polled)["status"] != json!("working") {
+            break polled;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(10),
+            "the wait never ended"
+        );
+        thread::park_timeout(Duration::from_millis(100));
+    };
+    assert_eq!(result_of(&done)["status"], json!("completed"), "{done}");
+    assert_eq!(
+        result_of(&done)["result"]["structuredContent"]["timed_out"],
+        json!(true)
+    );
+
+    // A newer wait supersedes an older one: the older task ends timed out.
+    let first = rpc(
+        &mut server,
+        "tools/call",
+        json!({"name": "hex_console_wait", "arguments": {"timeout_s": 60}, "_meta": meta(true)}),
+    );
+    let first_id = result_of(&first)["taskId"].clone();
+    let second = rpc(
+        &mut server,
+        "tools/call",
+        json!({"name": "hex_console_wait", "arguments": {"timeout_s": 60}, "_meta": meta(true)}),
+    );
+    let second_id = result_of(&second)["taskId"].clone();
+    let superseded = loop {
+        let polled = rpc(
+            &mut server,
+            "tasks/get",
+            json!({"taskId": first_id, "_meta": meta(true)}),
+        );
+        if result_of(&polled)["status"] != json!("working") {
+            break polled;
+        }
+        thread::park_timeout(Duration::from_millis(100));
+    };
+    assert_eq!(
+        result_of(&superseded)["result"]["structuredContent"]["timed_out"],
+        json!(true)
+    );
+    let cancel = rpc(
+        &mut server,
+        "tasks/cancel",
+        json!({"taskId": second_id, "_meta": meta(true)}),
+    );
+    assert!(cancel.get("error").is_none(), "{cancel}");
+    let polled = rpc(
+        &mut server,
+        "tasks/get",
+        json!({"taskId": second_id, "_meta": meta(true)}),
+    );
+    assert_eq!(result_of(&polled)["status"], json!("cancelled"), "{polled}");
+
+    // Without the extension the call blocks and answers in the old shape.
+    let blocked = rpc(&mut server, "tools/call", wait(false));
+    assert_eq!(ok_content(&blocked)["timed_out"], json!(true));
+}
+
 /// C-3059: an embedded probe newer than the client's version yields `none`, and
 /// the rung binds after `initialize`, so `hex_console_wait` is not listed.
 #[test]

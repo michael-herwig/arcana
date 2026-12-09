@@ -566,6 +566,24 @@ fn fields(text: &str) -> Vec<(String, String)> {
     out
 }
 
+/// True for the states of work under way: a plan from approval to landing, a discussion still open.
+pub(crate) fn is_active(kind: RecordType, state: &str) -> bool {
+    match kind {
+        RecordType::Plan => matches!(state, "plan-approved" | "executing" | "review" | "landing"),
+        RecordType::Discussion => state == "active",
+        _ => false,
+    }
+}
+
+/// The title, state word and open-marker count the overview rows show.
+pub(crate) fn meta(kind: RecordType, text: &str) -> (String, String, usize) {
+    (
+        title_of(text),
+        state_of(kind, text),
+        text.matches("[NEEDS CLARIFICATION").count(),
+    )
+}
+
 fn title_of(text: &str) -> String {
     prose(text)
         .find_map(|line| line.strip_prefix("# "))

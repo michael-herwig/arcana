@@ -91,6 +91,23 @@
       ]
     },
     {
+      "description": "A record of the worktree was created, changed or removed.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "records.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/RecordsChanged"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
       "description": "A plan's live state.",
       "type": "object",
       "properties": {
@@ -185,6 +202,23 @@
         },
         "data": {
           "$ref": "#/$defs/CommentPush"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ]
+    },
+    {
+      "description": "An agent reply, told to the inbox topic so a page that does not watch the record learns of it.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "thread.reply"
+        },
+        "data": {
+          "$ref": "#/$defs/ThreadReply"
         }
       },
       "required": [
@@ -385,6 +419,11 @@
           "description": "The session's state; no key.",
           "type": "string",
           "const": "session"
+        },
+        {
+          "description": "Every record created, changed or removed; no key.",
+          "type": "string",
+          "const": "records"
         }
       ]
     },
@@ -451,6 +490,83 @@
       },
       "required": [
         "path"
+      ]
+    },
+    "RecordsChanged": {
+      "description": "`records.changed`: one record of the worktree was created, changed or removed.",
+      "type": "object",
+      "properties": {
+        "change": {
+          "description": "What happened.",
+          "$ref": "#/$defs/RecordChange"
+        },
+        "path": {
+          "description": "Repo-relative path.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "The record type word: `plan`, `adr`, `discussion`, `research`, `goal`, `spec` or `review`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The first heading.",
+          "type": "string"
+        },
+        "state": {
+          "description": "The first word of the record's state, empty when it has none.",
+          "type": "string"
+        },
+        "prev_state": {
+          "description": "The state before this change, on a `changed` record whose state moved.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "open": {
+          "description": "Open `[NEEDS CLARIFICATION]` markers.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "active": {
+          "description": "True when the record is in an active state: the work is under way.",
+          "type": "boolean"
+        },
+        "updated": {
+          "description": "UTC time of the change.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "path",
+        "kind",
+        "title",
+        "state",
+        "open",
+        "active",
+        "updated"
+      ]
+    },
+    "RecordChange": {
+      "description": "What happened to a record.",
+      "oneOf": [
+        {
+          "description": "A record file appeared.",
+          "type": "string",
+          "const": "created"
+        },
+        {
+          "description": "A record's bytes changed.",
+          "type": "string",
+          "const": "changed"
+        },
+        {
+          "description": "A record file went away.",
+          "type": "string",
+          "const": "removed"
+        }
       ]
     },
     "PlanStateData": {
@@ -645,6 +761,13 @@
         "summary": {
           "description": "The path or first command line, cut to 200 characters with secrets replaced.",
           "type": "string"
+        },
+        "at": {
+          "description": "When the console received the event, as a UTC stamp.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -826,6 +949,13 @@
           "format": "uint32",
           "minimum": 0,
           "default": 0
+        },
+        "excerpt": {
+          "description": "The first line of a comment or reply, cut to 120 characters.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
@@ -1297,6 +1427,34 @@
           "type": "string",
           "const": "orphaned"
         }
+      ]
+    },
+    "ThreadReply": {
+      "description": "`thread.reply`: an agent message in a thread, without the whole event.",
+      "type": "object",
+      "properties": {
+        "record": {
+          "description": "Repo-relative path of the record.",
+          "type": "string"
+        },
+        "thread": {
+          "description": "The thread id.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The comment event id.",
+          "type": "string"
+        },
+        "excerpt": {
+          "description": "The first line of the reply, cut short.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "record",
+        "thread",
+        "id",
+        "excerpt"
       ]
     },
     "ThreadStateEvent": {

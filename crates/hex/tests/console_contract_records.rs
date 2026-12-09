@@ -14,7 +14,7 @@ use hex::console::Config;
 use hex::console::error::ErrorClass;
 use hex::console::hub::{Hub, SnapshotBody};
 use hex::console::model::{ActiveAgent, ActiveAgents, RecordType, WorkState};
-use hex::console::proto::{PlanStateData, ServerEvent, Topic};
+use hex::console::proto::{PlanStateData, RecordChange, ServerEvent, Topic};
 use hex::console::records::{Detected, RecordTouched, Records};
 use sha2::{Digest, Sha256};
 use tokio_util::sync::CancellationToken;
@@ -482,6 +482,68 @@ fn c3091_the_watch_survives_a_removal() {
     });
     token.cancel();
     received.unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// A created, a state-moving and a removed record each publish `records.changed` with the facts a row needs.
+#[test]
+fn the_records_topic_names_a_created_a_moved_and_a_removed_record() {
+    let repo = fixture_repo();
+    let (records, hub) = store_with_hub(&repo);
+    let token = CancellationToken::new();
+    let rel = ".agents/discussions/live.md";
+    let result = block_on(async {
+        let mut feed = hub.subscribe(Topic::Records, "");
+        let _watch = records
+            .watch(token.clone())
+            .unwrap_or_else(|e| panic!("{e:?}"));
+        let mut next = async |want: &str| {
+            loop {
+                let event = tokio::time::timeout(WAIT, feed.recv())
+                    .await
+                    .map_err(|_elapsed| format!("no {want}"))?
+                    .map_err(|e| e.to_string())?;
+                if let ServerEvent::RecordsChanged(change) = &event.event
+                    && change.path == rel
+                {
+                    return Ok::<_, String>(change.clone());
+                }
+            }
+        };
+        repo.write(rel, "# Discussion: Live\n\nState: active\n");
+        let created = next("created").await?;
+        repo.write(
+            rel,
+            "# Discussion: Live\n\nState: parked\n\n[NEEDS CLARIFICATION: x]\n",
+        );
+        let moved = next("changed").await?;
+        fs::remove_file(repo.root().join(rel)).unwrap_or_else(|e| panic!("{e}"));
+        let removed = next("removed").await?;
+        Ok::<_, String>((created, moved, removed))
+    });
+    token.cancel();
+    let (created, moved, removed) = result.unwrap_or_else(|error| panic!("{error}"));
+    assert_eq!(created.change, RecordChange::Created);
+    assert_eq!(
+        (
+            created.kind.as_str(),
+            created.title.as_str(),
+            created.state.as_str(),
+            created.active
+        ),
+        ("discussion", "Discussion: Live", "active", true)
+    );
+    assert_eq!(moved.change, RecordChange::Changed);
+    assert_eq!(
+        (
+            moved.prev_state.as_deref(),
+            moved.state.as_str(),
+            moved.open,
+            moved.active
+        ),
+        (Some("active"), "parked", 1, false)
+    );
+    assert_eq!(removed.change, RecordChange::Removed);
+    assert!(hub.rev(Topic::Records, "").is_some());
 }
 
 /// C-3091, S-004: change to event stays under 500 ms at the 95th percentile.

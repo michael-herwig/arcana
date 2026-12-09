@@ -460,3 +460,48 @@ fn a_hook_input_parses_with_empty_strings_for_absent_fields() {
     assert!(!input.stop_hook_active());
     assert_eq!(input.path, "");
 }
+
+#[test]
+fn an_agent_comment_is_told_to_the_inbox_topic_and_a_human_one_is_not() {
+    use hex::console::model::{Author, CommentCredential, CommentEvent, CommentKind};
+    use hex::console::proto::CommentPush;
+    let hub = Hub::new();
+    let mut comments = hub.subscribe(Topic::Comments, "r.md");
+    let mut inbox = hub.subscribe(Topic::Inbox, "");
+    let push = |author: Author, id: &str| {
+        ServerEvent::Comment(Box::new(CommentPush {
+            event: CommentEvent {
+                schema_version: 1,
+                id: id.to_owned(),
+                thread: "t1".to_owned(),
+                kind: CommentKind::Reply,
+                record: "r.md".to_owned(),
+                anchor: None,
+                body: "\n  first line\nsecond".to_owned(),
+                author,
+                credential: CommentCredential::Agent,
+                worktree: String::new(),
+                branch: String::new(),
+                created: "2026-12-08T10:00:00Z".to_owned(),
+                to: None,
+            },
+            anchor_state: None,
+        }))
+    };
+    hub.publish(Topic::Comments, "r.md", push(Author::Human, "c1"));
+    assert!(matches!(inbox.try_recv(), Err(TryRecvError::Empty)));
+    hub.publish(Topic::Comments, "r.md", push(Author::Agent, "c2"));
+    assert!(comments.try_recv().is_ok() && comments.try_recv().is_ok());
+    let got = inbox.try_recv().unwrap_or_else(|error| panic!("{error}"));
+    let ServerEvent::ThreadReply(reply) = &got.event else {
+        panic!("{:?}", got.event);
+    };
+    assert_eq!(
+        (
+            reply.thread.as_str(),
+            reply.id.as_str(),
+            reply.excerpt.as_str()
+        ),
+        ("t1", "c2", "first line")
+    );
+}

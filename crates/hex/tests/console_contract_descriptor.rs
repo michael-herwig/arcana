@@ -225,6 +225,11 @@ fn is_witness_entry(entry: &Entry) -> bool {
         || (entry.event == "PostToolUse" && entry.matcher.as_deref() == Some("AskUserQuestion"))
 }
 
+/// The launch `SessionStart` command entry (`startup|resume`): it prints the console link, so it is a command handler besides the two witness entries.
+fn is_launch_entry(entry: &Entry) -> bool {
+    entry.event == "SessionStart" && entry.matcher.as_deref() == Some("startup|resume")
+}
+
 /// The client key grim gives an MCP artifact is the artifact's name: the P-7 probe recorded the rule.
 fn expected_server_key() -> String {
     let path = crate_dir().join("tests/probes/results/p-7.json");
@@ -424,7 +429,7 @@ fn c3041_input_templates_and_matchers_follow_the_table() {
     );
 }
 
-/// C-3055 I1, C-3040: the `asyncRewake` `Stop` command entry exists only when `chosen` is `asyncRewake`; besides it, the only command entries are the two witness entries of the witness route amendment.
+/// C-3055 I1, C-3040: the `asyncRewake` `Stop` command entry exists only when `chosen` is `asyncRewake`; besides it, the only command entries are the two witness entries of the witness route amendment and the launch `SessionStart` entry.
 #[test]
 fn c3055_the_idle_command_entry_exists_only_for_the_async_rewake_rung() {
     let chosen = chosen();
@@ -443,7 +448,7 @@ fn c3055_the_idle_command_entry_exists_only_for_the_async_rewake_rung() {
     );
     let commands: Vec<&Entry> = all_commands
         .into_iter()
-        .filter(|entry| !is_witness_entry(entry))
+        .filter(|entry| !is_witness_entry(entry) && !is_launch_entry(entry))
         .collect();
     let file = raw("hex-console-hooks/hook.toml");
     if chosen == "asyncRewake" {
@@ -479,8 +484,8 @@ fn c3055_the_idle_command_entry_exists_only_for_the_async_rewake_rung() {
         );
         assert_eq!(
             file.matches("ocx.sh/arcana/hex:").count(),
-            2,
-            "C-2902 and the witness route amendment: only the two witness entries carry the pin literal"
+            3,
+            "C-2902 and the witness route amendment: only the two witness entries and the launch SessionStart entry carry the pin literal"
         );
     }
 }

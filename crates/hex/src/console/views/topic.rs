@@ -204,6 +204,29 @@ pub fn register(state: &Arc<ConsoleState>, token: CancellationToken) -> JoinHand
     );
     // Subscribed before the task starts, so no touch between here and the first poll is lost.
     let mut touches = state.records.subscribe_touched();
+    // A comment moves the anchor marks in the record's blocks: render again as if the file was touched.
+    let mut comments = state.hub.subscribe_comment_changes();
+    let (marks, marks_token) = (Arc::clone(&topic), token.clone());
+    tokio::spawn(async move {
+        loop {
+            let path = tokio::select! {
+                () = marks_token.cancelled() => break,
+                received = comments.recv() => match received {
+                    Ok(path) => path,
+                    Err(RecvError::Lagged(_)) => continue,
+                    Err(RecvError::Closed) => break,
+                },
+            };
+            let work = Arc::clone(&marks);
+            let touch = RecordTouched {
+                path,
+                rev: String::new(),
+            };
+            if let Err(error) = tokio::task::spawn_blocking(move || work.touched(&touch)).await {
+                tracing::warn!(%error, "rendering a commented record panicked");
+            }
+        }
+    });
     tokio::spawn(async move {
         loop {
             let touch = tokio::select! {

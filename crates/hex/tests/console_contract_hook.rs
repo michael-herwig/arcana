@@ -330,6 +330,58 @@ fn c3043_without_a_session_file_the_only_sessionless_registration_binds() {
     assert_eq!(request.header("X-Hex-Hook"), Some("secret-of-srv-only"));
 }
 
+/// A launch `SessionStart` waits for a server that registers after the hook started, then prints the link output.
+#[test]
+fn a_launch_session_start_waits_for_a_late_registration_and_prints_the_answer() {
+    let repo = repo();
+    let answer = json!({
+        "systemMessage": "hex console: http://127.0.0.1:1/",
+        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "Call hex_console_wait now"}
+    });
+    let fake = Fake::start(reply(&answer));
+    let (port, root, common, console) = (
+        fake.port,
+        repo.root().display().to_string(),
+        repo.common_dir().display().to_string(),
+        repo.console_dir(),
+    );
+    let late = thread::spawn(move || {
+        thread::park_timeout(Duration::from_millis(700));
+        write_json(
+            &console.join("servers").join("srv-late.json"),
+            &json!({
+                "schema_version": 1, "server_id": "srv-late", "epoch": "01JXXXXXXXXXXXXXXXXXXXXXXX",
+                "pid": std::process::id(), "ancestry": [], "port": port, "hook_secret": "s",
+                "worktree": root, "common_dir": common, "session_id": null, "client": null,
+                "started": "2026-12-05T10:00:00Z", "api": {"ws": 1, "hook": 1, "gate": 1}
+            }),
+        );
+    });
+    let ran = run_hook(
+        &repo,
+        &["SessionStart"],
+        &payload(&repo, "sess-launch", "SessionStart"),
+    );
+    late.join().unwrap_or_else(|_| panic!("writer thread"));
+    assert_eq!(ran.code, Some(0), "stderr {:?}", ran.stderr);
+    let printed: Value = serde_json::from_str(ran.stdout.trim())
+        .unwrap_or_else(|error| panic!("one JSON object ({error}): {:?}", ran.stdout));
+    assert_eq!(printed, answer);
+}
+
+/// A launch `SessionStart` with no server gives up quietly inside its wait.
+#[test]
+fn a_launch_session_start_without_a_server_is_quiet_after_a_bounded_wait() {
+    let repo = repo();
+    let ran = run_hook(
+        &repo,
+        &["SessionStart"],
+        &payload(&repo, "sess-none", "SessionStart"),
+    );
+    assert_quiet_success(&ran, "without a server");
+    assert!(ran.elapsed < Duration::from_secs(6), "{:?}", ran.elapsed);
+}
+
 /// C-3043: several sessionless registrations and no shared ancestry: bind none, print nothing.
 #[test]
 fn c3043_several_registrations_without_shared_ancestry_bind_none() {

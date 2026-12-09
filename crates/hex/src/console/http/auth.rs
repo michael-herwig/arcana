@@ -44,6 +44,13 @@ pub type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
 struct Token {
     value: String,
     issued: Instant,
+    ttl: Duration,
+}
+
+impl Token {
+    fn live(&self, now: Instant) -> bool {
+        now.saturating_duration_since(self.issued) < self.ttl
+    }
 }
 
 /// The secrets of one console server. Created once per server and shared by
@@ -113,13 +120,20 @@ impl Credentials {
     /// A new single-use token, valid for 120 seconds.
     #[must_use]
     pub fn mint_first_hop(&self) -> String {
+        self.mint_first_hop_for(self.ttl)
+    }
+
+    /// A new single-use token valid for `ttl`.
+    #[must_use]
+    pub fn mint_first_hop_for(&self, ttl: Duration) -> String {
         let value = random_secret();
         let issued = (self.clock)();
         let mut tokens = self.tokens.lock().unwrap_or_else(PoisonError::into_inner);
-        tokens.retain(|token| issued.saturating_duration_since(token.issued) < self.ttl);
+        tokens.retain(|token| token.live(issued));
         tokens.push(Token {
             value: value.clone(),
             issued,
+            ttl,
         });
         value
     }
@@ -130,7 +144,7 @@ impl Credentials {
     fn spend(&self, presented: &str) -> bool {
         let now = (self.clock)();
         let mut tokens = self.tokens.lock().unwrap_or_else(PoisonError::into_inner);
-        tokens.retain(|token| now.saturating_duration_since(token.issued) < self.ttl);
+        tokens.retain(|token| token.live(now));
         let mut found = None;
         for (index, token) in tokens.iter().enumerate() {
             if constant_time_eq(&token.value, presented) {
@@ -273,6 +287,19 @@ mod tests {
         assert!(creds.spend(&live), "119 s is inside the window");
         offset.store(120, Ordering::SeqCst);
         assert!(!creds.spend(&late), "120 s is expired");
+    }
+
+    #[test]
+    fn a_token_minted_for_longer_outlives_the_default() {
+        let (creds, offset) = clocked();
+        let long = creds.mint_first_hop_for(Duration::from_secs(300));
+        let short = creds.mint_first_hop();
+        offset.store(200, Ordering::SeqCst);
+        assert!(!creds.spend(&short), "the default lifetime is unchanged");
+        assert!(creds.spend(&long), "200 s is inside 300 s");
+        let again = creds.mint_first_hop_for(Duration::from_secs(300));
+        offset.store(500, Ordering::SeqCst);
+        assert!(!creds.spend(&again), "300 s after minting is expired");
     }
 
     #[cfg(feature = "test-seams")]

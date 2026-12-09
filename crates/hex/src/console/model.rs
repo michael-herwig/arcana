@@ -380,6 +380,26 @@ pub struct InboxItemPublic {
     /// How often it was offered.
     #[serde(default)]
     pub offers: u32,
+    /// The first line of a comment or reply, cut to 120 characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub excerpt: Option<String>,
+}
+
+/// The first non-empty line of a message, cut to one short line for a row.
+#[must_use]
+pub fn excerpt(body: &str) -> String {
+    const MAX: usize = 120;
+    let line = body
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
+    if line.chars().count() <= MAX {
+        return line.to_owned();
+    }
+    let mut cut: String = line.chars().take(MAX).collect();
+    cut.push('\u{2026}');
+    cut
 }
 
 impl InboxItem {
@@ -403,6 +423,8 @@ impl InboxItem {
             handed_off_at: self.handed_off_at.clone(),
             rung: self.rung,
             offers: self.offers,
+            excerpt: matches!(self.kind, InboxKind::Comment | InboxKind::Reply)
+                .then(|| excerpt(&self.body)),
         }
     }
 }

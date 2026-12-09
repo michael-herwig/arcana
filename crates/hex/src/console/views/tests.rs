@@ -1144,13 +1144,115 @@ fn the_home_page_lists_the_records_of_the_worktree_and_the_session() {
     fs::write(plans.join("plan one.md"), "# One\n").expect("a plan");
     fs::write(plans.join("notes.txt"), "x").expect("not a record");
     let html = inbox_page(&state, Route::Home);
-    assert!(html.contains("<h3>Plans</h3>"), "{html}");
+    assert!(html.contains("<table class=\"ro-table\">"), "{html}");
     assert!(
-        html.contains("href=\"/r/.agents/plans/plan%20one.md\">plan one.md</a>"),
+        html.contains("data-type=\"plan\" data-title=\"plan one\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("href=\"/r/.agents/plans/plan%20one.md\">plan one</a>"),
+        "{html}"
+    );
+    assert!(html.contains("<hex-time datetime=\"20"), "{html}");
+    assert!(html.contains("data-ro-limit=\"8\""), "{html}");
+    assert!(
+        html.contains("<a href=\"/records\">All 1 records</a>"),
         "{html}"
     );
     assert!(!html.contains("notes.txt"));
     assert_eq!(html.matches("<h1").count(), 1);
+}
+
+#[test]
+fn the_home_page_names_the_active_and_the_waiting_records() {
+    let (dir, state) = worktree();
+    let none = inbox_page(&state, Route::Home);
+    assert!(
+        none.contains("<h2 id=\"home-active\">Active</h2>"),
+        "{none}"
+    );
+    assert!(none.contains("Waiting for your decision"), "{none}");
+    assert!(
+        none.contains("<p data-ov-empty>Nothing is active."),
+        "{none}"
+    );
+    assert!(
+        none.contains("<p data-ov-empty>Nothing waits for you."),
+        "{none}"
+    );
+    let plans = dir.path().join(".agents/plans");
+    fs::create_dir_all(&plans).expect("plans dir");
+    fs::write(
+        plans.join("p.md"),
+        "# Plan: P\n\n## Status\n\n- State:   executing\n\nA [NEEDS CLARIFICATION: x] here.\n",
+    )
+    .expect("a plan");
+    let html = inbox_page(&state, Route::Home);
+    let (_, rest) = html
+        .split_once("data-ov=\"active\"")
+        .expect("the active list");
+    let (active, waiting) = rest
+        .split_once("data-ov=\"waiting\"")
+        .expect("the waiting list");
+    assert!(
+        active.contains("<li data-path=\".agents/plans/p.md\">"),
+        "{html}"
+    );
+    assert!(waiting.contains("1 to clarify"), "{html}");
+    assert!(html.contains("data-waiting-badge"), "{html}");
+    assert!(html.contains("data-records-seed=\""), "{html}");
+    assert!(html.contains("<div class=\"ribbon\" data-ribbon"), "{html}");
+    assert!(
+        html.contains("<span data-topic=\"records\" hidden></span>"),
+        "{html}"
+    );
+}
+
+#[test]
+fn the_records_page_is_one_table_with_a_chip_per_type_and_a_preselected_one() {
+    let (dir, state) = worktree();
+    let dir_a = dir.path().join(".agents/discussions");
+    fs::create_dir_all(&dir_a).expect("dir");
+    fs::write(dir_a.join("d.md"), "# D\n\nState: active\n").expect("a discussion");
+    let html = inbox_page(
+        &state,
+        Route::Records {
+            query: "type=discussion".to_owned(),
+        },
+    );
+    for kind in [
+        "discussion",
+        "adr",
+        "plan",
+        "spec",
+        "research",
+        "goal",
+        "review",
+    ] {
+        assert!(
+            html.contains(&format!("data-type=\"{kind}\" data-act=\"ro.type\"")),
+            "{kind}: {html}"
+        );
+    }
+    assert!(
+        html.contains("data-type=\"discussion\" data-act=\"ro.type\" aria-pressed=\"true\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-type=\"plan\" data-act=\"ro.type\" aria-pressed=\"false\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-nav=\"records\" aria-current=\"page\""),
+        "{html}"
+    );
+    let grouped = inbox_page(
+        &state,
+        Route::Records {
+            query: "status=open".to_owned(),
+        },
+    );
+    assert!(grouped.contains("All records in one table"), "{grouped}");
 }
 
 #[test]
@@ -1190,6 +1292,27 @@ fn the_inbox_sorts_items_into_tabs_and_marks_the_chosen_one() {
     assert!(html.contains("Answer: merge &lt;now&gt;"), "{html}");
     assert!(html.contains("unattested proposal"));
     assert!(html.contains("data-act=\"inbox.withdraw\" data-key=\"act-2\""));
+    // The row is a card: tag, state and time on top, the path and the excerpt below, the item's signature for the unread check.
+    assert!(
+        html.contains("<span class=\"tag\" data-field=\"kind\">comment</span>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<hex-time class=\"irow-time\" data-field=\"created\" datetime=\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("<span class=\"irow-ex\" data-field=\"excerpt\">merge &lt;now&gt;</span>")
+            || html.contains("<span class=\"irow-ex\" data-field=\"excerpt\">a note</span>"),
+        "{html}"
+    );
+    assert!(html.contains("data-sig=\"pending/\""), "{html}");
+    // Every page's inbox link carries the unread seed and an empty badge.
+    assert!(html.contains("data-unread-seed=\"[["), "{html}");
+    assert!(
+        html.contains("data-unread-badge aria-hidden=\"true\" hidden"),
+        "{html}"
+    );
     assert!(
         html.contains(
             "href=\"#inbox-detail-act-1\" data-act=\"inbox.select\" aria-current=\"true\""
@@ -1241,6 +1364,37 @@ fn a_withdrawn_item_has_a_page_but_no_row_and_an_unknown_one_is_not_found() {
 }
 
 #[test]
+fn the_home_page_lists_recent_calls_as_rows_with_record_links() {
+    use crate::console::model::{HookEvent, HookInput};
+    let (dir, state) = worktree();
+    assert!(inbox_page(&state, Route::Home).contains("No tool calls yet."));
+    let plans = dir.path().join(".agents/plans");
+    fs::create_dir_all(&plans).expect("plans dir");
+    fs::write(plans.join("p.md"), "# P\n").expect("a plan");
+    for (id, path) in [("t1", "src/<x>.rs"), ("t2", ".agents/plans/p.md")] {
+        let mut call = HookInput::new(HookEvent::PreToolUse, "s1");
+        call.tool_name = "Edit".to_owned();
+        call.tool_use_id = id.to_owned();
+        call.path = path.to_owned();
+        let _ = state.activity.ingest(call);
+    }
+    let html = inbox_page(&state, Route::Home);
+    assert!(
+        html.contains("<table class=\"act-table\" data-agents>"),
+        "{html}"
+    );
+    assert!(html.contains("src/&lt;x&gt;.rs</code>"), "{html}");
+    assert!(
+        html.contains("<a href=\"/r/.agents/plans/p.md\"><code class=\"act-path\""),
+        "{html}"
+    );
+    assert!(
+        html.find("p.md</code>") < html.find("&lt;x&gt;"),
+        "newest first"
+    );
+}
+
+#[test]
 fn the_activity_page_shows_an_empty_note_then_agents_and_tool_calls() {
     use crate::console::model::{HookEvent, HookInput};
     let (_dir, state) = worktree();
@@ -1257,7 +1411,10 @@ fn the_activity_page_shows_an_empty_note_then_agents_and_tool_calls() {
         html.contains("<hex-activity data-s=\"active\" data-agent=\"a1\">"),
         "{html}"
     );
-    assert!(html.contains("<b>Edit</b>"), "{html}");
+    assert!(
+        html.contains("<span class=\"act-tool\" data-tool=\"write\">Edit</span>"),
+        "{html}"
+    );
     assert!(
         html.contains("<li data-agent-card=\"a1\"><details open>"),
         "{html}"
@@ -1278,7 +1435,12 @@ fn the_activity_page_shows_an_empty_note_then_agents_and_tool_calls() {
         html.contains("<hex-activity data-s=\"idle\" data-agent=\"a1\">"),
         "{html}"
     );
-    assert!(inbox_page(&state, Route::Home).contains("<li>a1: Edit "));
+    let home = inbox_page(&state, Route::Home);
+    assert!(home.contains("<td class=\"act-agent\">a1</td>"), "{home}");
+    assert!(
+        home.contains("<td class=\"act-dur\" data-field=\"dur\">"),
+        "{home}"
+    );
 }
 
 #[test]

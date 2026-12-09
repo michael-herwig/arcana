@@ -5,7 +5,7 @@
 .agents/adrs/adr_0009_system_design.md 826 done
 .agents/adrs/adr_0013_system_design.md 1327 done
 .agents/adrs/adr_0029_rust_spine_runtime_floor.md 919 done
-.agents/adrs/adr_0035_console_diagrams.md 3211 done
+.agents/adrs/adr_0035_console_diagrams.md 3215 done
 .agents/plans/plan_adr_0003_config_surface.md 564 done
 .agents/plans/plan_adr_0004_cross_repo_federation.md 550 done
 .agents/plans/plan_adr_0005_archive_fold_back.md 582 done

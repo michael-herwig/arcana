@@ -304,7 +304,15 @@ fn c3050_creating_an_item_publishes_it_without_the_body() {
     assert_eq!(items[0].id, id(1));
     assert_eq!(items[0].state, InboxState::Pending);
     let wire = serde_json::to_string(&items[0]).unwrap();
-    assert!(!wire.contains("body 1"), "{wire}");
+    // The body never rides the socket; a bounded first-line excerpt does.
+    assert!(!wire.contains("\"body\""), "{wire}");
+    assert!(
+        items[0]
+            .excerpt
+            .as_deref()
+            .is_some_and(|e| e.chars().count() <= 121),
+        "{wire}"
+    );
 }
 
 /// C-3039: the 201st pending item of a session is `rate_limited`.

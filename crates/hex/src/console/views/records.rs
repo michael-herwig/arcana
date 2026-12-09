@@ -21,7 +21,7 @@ use crate::console::render::{Spec, TargetKind, Targets};
 use crate::worktree::names::WAVE;
 
 use super::Html;
-use super::shell::{Frame, document, needs_you};
+use super::shell::{Frame, document, needs_you, overview_seed, unread_seed};
 
 /// Longest query string read; a longer one reads as no filter at all.
 const MAX_QUERY_BYTES: usize = 2048;
@@ -425,18 +425,27 @@ pub(crate) fn row_facts(state: &ConsoleState, key: &str) -> Option<RowFacts> {
 /// # Errors
 /// `internal` when the page frame cannot be built.
 pub(super) fn page(state: &ConsoleState, query: &str) -> Result<Html, Error> {
+    // The bare page and `type=` are the table; the grouped overview answers its own parameters.
+    let grouped = ["kinds", "status", "group", "limit", "q"]
+        .iter()
+        .any(|name| query.split('&').any(|p| p.split('=').next() == Some(name)));
+    if !grouped {
+        return super::session::records_page(state, query);
+    }
     let query = Query::parse(query);
     let needs = needs_you(state);
     let shown = overview(state, &query, None);
     let main = format!(
-        "<h1>Records</h1>\n<hex-records data-count=\"{}\">\n{}</hex-records>\n",
+        "<h1>Records</h1>\n<p><a href=\"/records\">All records in one table</a></p>\n<hex-records data-count=\"{}\">\n{}</hex-records>\n",
         esc(&shown.count),
         shown.html
     );
     document(&Frame {
         title: "Records",
-        current: None,
+        current: Some("records"),
         needs,
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main: &main,
     })
     .map(Html)
@@ -1149,7 +1158,7 @@ mod tests {
     #[test]
     fn a_plan_row_shows_its_pipelines_in_wave_order_and_a_ready_cell_says_so() {
         let (_dir, state) = worktree(&[(".agents/plans/plan_shipped.md", PLAN)]);
-        let page = html(&state, "");
+        let page = html(&state, "status=open");
         let a = page
             .find("id=\"rec-plan-shipped--pipe-a\"")
             .expect("cell A");
@@ -1175,7 +1184,7 @@ mod tests {
             (".agents/adrs/adr_0001_first.md", ADR),
             (".agents/adrs/adr_0002_old.md", old),
         ]);
-        let page = html(&state, "");
+        let page = html(&state, "status=open");
         assert!(page.contains("rec-group-head"), "{page}");
         assert!(page.contains("0 of 1 plans done"), "{page}");
         assert!(page.contains("Critical path: T1 then T2"), "{page}");

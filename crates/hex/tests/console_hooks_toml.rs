@@ -10,6 +10,11 @@ const HOOK_TOML: &str = "../../hex/hex-console-hooks/hook.toml";
 
 /// The command entries by id: the hook event and the matcher, if any.
 const COMMAND_ENTRIES: &[(&str, &str, Option<&str>)] = &[
+    (
+        "session-start-launch",
+        "SessionStart",
+        Some("startup|resume"),
+    ),
     ("user-prompt-submit", "UserPromptSubmit", None),
     (
         "post-tool-use-question",
@@ -51,7 +56,7 @@ fn entry(id_: &str) -> Value {
 }
 
 #[test]
-fn the_two_command_entries_run_hex_hook_through_ocx_at_the_crate_version() {
+fn the_command_entries_run_hex_hook_through_ocx_at_the_crate_version() {
     for (entry_id, event, _) in COMMAND_ENTRIES {
         let e = entry(entry_id);
         let argv: Vec<&str> = e
@@ -119,7 +124,7 @@ fn every_other_entry_is_an_mcp_tool_handler() {
         .collect();
     assert_eq!(
         command_ids, expected,
-        "exactly the two witness entries are command entries"
+        "exactly the command entries are command entries"
     );
     for e in all.iter().filter(|e| e.get("argv").is_none()) {
         let kind = e

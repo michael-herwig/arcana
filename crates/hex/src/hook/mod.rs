@@ -13,6 +13,8 @@ mod session;
 use std::io::{self, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use clap::Args as ClapArgs;
 use serde_json::{Map, Value};
@@ -22,6 +24,11 @@ use crate::console::paths;
 
 /// Largest hook payload read from stdin.
 const STDIN_MAX: u64 = 1 << 20;
+
+/// How long a launch `SessionStart` waits for the concurrently spawned server to register.
+const LAUNCH_WAIT: Duration = Duration::from_millis(2500);
+/// Pause between lookups while waiting.
+const LAUNCH_POLL: Duration = Duration::from_millis(100);
 
 /// Arguments of `hex hook`.
 #[derive(Debug, ClapArgs)]
@@ -57,12 +64,18 @@ fn attempt(args: &Args, root: &Path) -> Option<Map<String, Value>> {
     if breaker::is_open(&common_dir, &input.session_id, breaker::now()) {
         return None;
     }
-    let target = session::find(
-        &common_dir,
-        root,
-        &input.session_id,
-        &session::own_ancestry(),
-    )?;
+    let chain = session::own_ancestry();
+    // At launch the client starts the MCP server and this hook together, so the registration may not exist yet.
+    let deadline = Instant::now() + LAUNCH_WAIT;
+    let target = loop {
+        if let Some(found) = session::find(&common_dir, root, &input.session_id, &chain) {
+            break found;
+        }
+        if event != HookEvent::SessionStart || Instant::now() >= deadline {
+            return None;
+        }
+        thread::park_timeout(LAUNCH_POLL);
+    };
     let body = serde_json::to_vec(&input).ok()?;
     let reply = post::post(target.port, &target.hook_secret, &body, post::TOTAL);
     breaker::record(

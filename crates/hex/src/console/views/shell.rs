@@ -5,16 +5,18 @@
 use crate::console::ConsoleState;
 use crate::console::error::Error;
 use crate::console::inbox::InboxFilter;
-use crate::console::model::{ConsolePrefs, InboxKind, InboxState};
+use crate::console::model::{Author, ConsolePrefs, InboxItem, InboxKind, InboxState, Thread};
 use crate::console::proto::SessionState;
+use crate::console::records::relations::{is_active, kind_word};
 use crate::console::ws::receiver;
 
 /// The brand mark, as in the gallery frame.
 const BRAND: &str = "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><path class=\"mk-a mk-heavy\" d=\"M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z\" stroke-linejoin=\"round\"/><path class=\"mk-a mk-light\" d=\"M32 11.5 49.8 21.75v20.5L32 52.5 14.2 42.25v-20.5z\"/><path class=\"mk-a mk-heavy\" d=\"M40 32h15.4M28 38.93 20.3 52.25M28 25.07 20.3 11.75\"/><path class=\"mk-b\" d=\"M40 32 36 38.93H28L24 32l4-6.93h8z\"/></svg>";
 
 /// The views of the top bar: key, path, label.
-const NAV: [(&str, &str, &str); 3] = [
+const NAV: [(&str, &str, &str); 4] = [
     ("home", "/", "Home"),
+    ("records", "/records", "Records"),
     ("inbox", "/inbox", "Inbox"),
     ("activity", "/activity", "Activity"),
 ];
@@ -48,10 +50,10 @@ pub(super) fn needs_phrase(count: usize) -> String {
     }
 }
 
-/// How many decisions of the session wait for the human: the decision items
-/// that are open (pending) or proceeded (handed off), session-wide. Comments
-/// and presses never count, and neither does a blocked step.
-pub(super) fn needs_you(state: &ConsoleState) -> usize {
+/// The decision items of the session that wait for the human: open (pending) or
+/// proceeded (handed off), session-wide. Comments and presses never count, and
+/// neither does a blocked step.
+pub(super) fn waiting_decisions(state: &ConsoleState) -> Vec<InboxItem> {
     let filter = InboxFilter {
         state: None,
         limit: 500,
@@ -60,17 +62,93 @@ pub(super) fn needs_you(state: &ConsoleState) -> usize {
     match state.inbox.list(&filter) {
         Ok(page) => page
             .items
-            .iter()
+            .into_iter()
             .filter(|item| {
                 item.kind == InboxKind::DecisionAnswer
                     && matches!(item.state, InboxState::Pending | InboxState::HandedOff)
             })
-            .count(),
+            .collect(),
         Err(error) => {
             tracing::warn!(%error, "the inbox could not be counted for the needs-you readout");
-            0
+            Vec::new()
         }
     }
+}
+
+/// How many decisions of the session wait for the human.
+pub(super) fn needs_you(state: &ConsoleState) -> usize {
+    waiting_decisions(state).len()
+}
+
+/// The escaped JSON the live overview starts from: the records that are active or carry
+/// an open clarification, as `[path, kind, title, state, open, updated, active]`, and the
+/// waiting decisions as `[item id, record path]`. Other records matter only once an event names them.
+pub(super) fn overview_seed(state: &ConsoleState) -> String {
+    let index = state.records.index();
+    let mut recs: Vec<serde_json::Value> = Vec::new();
+    let decisions = waiting_decisions(state);
+    for rec in index.records.values() {
+        let active = is_active(rec.kind, &rec.state);
+        let decided = decisions.iter().any(|item| item.record == rec.path);
+        if active || rec.open > 0 || decided {
+            recs.push(serde_json::json!([
+                rec.path,
+                kind_word(rec.kind),
+                rec.title,
+                rec.state,
+                rec.open,
+                super::session::modified(state, &rec.path),
+                u8::from(active),
+            ]));
+        }
+    }
+    let pairs: Vec<[&str; 2]> = decisions
+        .iter()
+        .map(|item| [item.id.as_str(), item.record.as_str()])
+        .collect();
+    esc(&serde_json::json!({ "recs": recs, "decisions": pairs }).to_string())
+}
+
+/// What the human last saw of an item is compared with this: the item's state, and the id of the
+/// newest agent message of its thread. A change since the human opened the item means unread.
+pub(super) fn item_sig(item: &InboxItem, thread: Option<&Thread>) -> String {
+    let agent = thread
+        .and_then(|t| t.events.iter().rev().find(|e| e.author == Author::Agent))
+        .map_or("", |e| e.id.as_str());
+    let state = serde_json::to_value(item.state)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_default();
+    format!("{state}/{agent}")
+}
+
+/// The escaped JSON `[[item id, thread or "", signature], ...]` the unread badge starts from.
+pub(super) fn unread_seed(state: &ConsoleState) -> String {
+    let filter = InboxFilter {
+        state: None,
+        limit: 200,
+        cursor: None,
+    };
+    let Ok(page) = state.inbox.list(&filter) else {
+        return esc("[]");
+    };
+    let rows: Vec<[String; 3]> = page
+        .items
+        .iter()
+        .filter(|item| item.state != InboxState::Withdrawn)
+        .map(|item| {
+            let thread = item
+                .thread
+                .as_deref()
+                .and_then(|id| state.comments.thread(id).ok());
+            [
+                item.id.clone(),
+                item.thread.clone().unwrap_or_default(),
+                item_sig(item, thread.as_ref()),
+            ]
+        })
+        .collect();
+    esc(&serde_json::to_string(&rows).unwrap_or_else(|_| "[]".to_owned()))
 }
 
 /// The words of the serving session's state in the "Send to" list.
@@ -188,6 +266,10 @@ pub(super) struct Frame<'a> {
     pub(super) current: Option<&'a str>,
     /// The session-wide needs-you count.
     pub(super) needs: usize,
+    /// The inbox items the unread badge starts from, as `unread_seed` writes them.
+    pub(super) unread: &'a str,
+    /// The live overview's starting records, as `overview_seed` writes them.
+    pub(super) overview: &'a str,
     /// The content of `main`.
     pub(super) main: &'a str,
 }
@@ -264,6 +346,22 @@ pub(super) fn document(frame: &Frame<'_>) -> Result<String, Error> {
         } else {
             ""
         };
+        if key == "home" {
+            put!(
+                out,
+                "<li><a href=\"{href}\" data-nav=\"{key}\"{current} data-records-seed=\"{}\">{label}<span class=\"nav-badge\" data-waiting-badge aria-hidden=\"true\" hidden></span><span class=\"sr-only\" data-waiting-name></span></a></li>\n",
+                frame.overview
+            );
+            continue;
+        }
+        if key == "inbox" {
+            put!(
+                out,
+                "<li><a href=\"{href}\" data-nav=\"{key}\"{current} data-unread-seed=\"{}\">{label}<span class=\"nav-badge\" data-unread-badge aria-hidden=\"true\" hidden></span><span class=\"sr-only\" data-unread-name></span></a></li>\n",
+                frame.unread
+            );
+            continue;
+        }
         put!(
             out,
             "<li><a href=\"{href}\" data-nav=\"{key}\"{current}>{label}</a></li>\n"
@@ -274,11 +372,11 @@ pub(super) fn document(frame: &Frame<'_>) -> Result<String, Error> {
         "</ul>\n</nav>\n<div class=\"tools\">\n<!--comment-tools-->\
          <button type=\"button\" class=\"btn btn-g\" data-act=\"theme.cycle\" aria-keyshortcuts=\"t\">Theme: <span data-theme-name>auto</span></button>\n\
          <button type=\"button\" class=\"btn btn-g btn-i\" data-act=\"keys.show\" aria-keyshortcuts=\"?\"><kbd>?</kbd><span class=\"sr-only\"> Keyboard shortcuts</span></button>\n\
-         </div>\n</header>\n<main id=\"main\" tabindex=\"-1\">\n{}\n</main>\n\
+         </div>\n</header>\n<div class=\"ribbon\" data-ribbon role=\"region\" aria-label=\"Active records\" hidden></div>\n<main id=\"main\" tabindex=\"-1\">\n{}\n</main>\n\
          <footer class=\"bar\">\n\
          <span class=\"glyph\" data-s=\"idle\" data-conn>No live session</span>\n\
          <span class=\"glyph\" data-s=\"idle\" data-session hidden></span>\n\
-         <a href=\"/inbox\" data-needs>{}</a>\n<span data-topic=\"inbox\" hidden></span>\n<span data-topic=\"session\" hidden></span>\n<!--comment-bar-->\
+         <a href=\"/inbox\" data-needs>{}</a>\n<span data-topic=\"inbox\" hidden></span>\n<span data-topic=\"session\" hidden></span>\n<span data-topic=\"records\" hidden></span>\n<!--comment-bar-->\
          <hex-status id=\"status\" role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"></hex-status>\n\
          <span class=\"hint\"><kbd>?</kbd> shortcuts</span>\n</footer>\n\
          <div class=\"toasts\" data-toasts></div>\n{KEY_SHEET}</hex-shell>\n</body>\n</html>\n",

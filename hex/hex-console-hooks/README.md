@@ -17,15 +17,22 @@ session, so the console sees tool calls, prompts, subagents and idle state.
 ## What it does
 
 The artifact declares one entry per event: `SessionStart` (`clear` and
-`compact`), `UserPromptSubmit`, `PreToolUse`, `PostToolUse` (including the
+`compact` as `mcp_tool`, `startup` and `resume` as a command hook), `UserPromptSubmit`, `PreToolUse`, `PostToolUse` (including the
 question tool), `PostToolUseFailure`, `PostToolBatch`, `Stop`, `SubagentStart`,
-`SubagentStop` and `Notification`. Ten are native `mcp_tool` handlers. Two
+`SubagentStop` and `Notification`. Ten are native `mcp_tool` handlers. Three
 run `hex hook <event>` from the ocx package `ocx.sh/arcana/hex` as command
-hooks: `UserPromptSubmit` and the `PostToolUse` entry for the question tool.
+hooks: the launch `SessionStart` (it waits up to 2.5 s for the console server and
+prints the console link plus the instruction to call `hex_console_wait`),
+`UserPromptSubmit` and the `PostToolUse` entry for the question tool.
 They reach the console on the command route, which is how the console
 witnesses typed text.
 
+Both `SessionStart` routes show the user one link, `hex console:
+http://127.0.0.1:<port>/auth?t=<token>&next=/`, in the terminal message. The
+console server mints the token, so a restart never leaves a dead link. The token
+is single use and valid for 5 minutes, and it never reaches the model's context.
+
 Every handler continues on failure. The `mcp_tool` handlers time out after 3
-seconds and the two command hooks after 10, so a stopped server or a missing
+seconds and the three command hooks after 10, so a stopped server or a missing
 package never blocks a session. The handlers never return a decision. Only the
-two command entries run a process, and only `hex hook`.
+three command entries run a process, and only `hex hook`.

@@ -44,6 +44,7 @@ pub async fn run(mut config: Config) -> Result<(), Error> {
     let print_link = config.print_link.clone();
     let state = Arc::new(ConsoleState::new(config));
     let credentials = Arc::new(Credentials::new());
+    state.activity.set_credentials(Arc::clone(&credentials));
     let cancel = state.shutdown.clone();
     let mut tasks = JoinSet::new();
     let mut watcher = None;

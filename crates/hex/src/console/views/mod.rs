@@ -26,7 +26,7 @@ mod tests;
 use super::ConsoleState;
 use super::error::Error;
 use super::routes::Route;
-use shell::{Frame, document, esc, needs_you};
+use shell::{Frame, document, esc, needs_you, overview_seed, unread_seed};
 
 pub use topic::register;
 
@@ -151,6 +151,8 @@ fn record_page(state: &ConsoleState, path: &str) -> Result<Html, Error> {
         title: &built.title,
         current: None,
         needs,
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main: &main,
     })
     .map(Html)
@@ -169,6 +171,8 @@ fn threads_page(state: &ConsoleState, path: &str) -> Result<Html, Error> {
         title: &format!("Comments on {}", built.title),
         current: None,
         needs: needs_you(state),
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main: &main,
     })
     .map(Html)
@@ -179,6 +183,8 @@ fn framed(state: &ConsoleState, page: &plan::Page) -> Result<Html, Error> {
         title: &page.title,
         current: None,
         needs: needs_you(state),
+        unread: &unread_seed(state),
+        overview: &overview_seed(state),
         main: &page.main,
     })
     .map(Html)

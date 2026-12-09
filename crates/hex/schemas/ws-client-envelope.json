@@ -337,6 +337,11 @@
           "description": "The session's state; no key.",
           "type": "string",
           "const": "session"
+        },
+        {
+          "description": "Every record created, changed or removed; no key.",
+          "type": "string",
+          "const": "records"
         }
       ]
     },

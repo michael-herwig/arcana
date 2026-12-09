@@ -267,6 +267,19 @@ impl ConsoleState {
         // The plan, activity and session topics register themselves; the record topic is the views'.
         hub.register_snapshot(Topic::Comments, comments.provider());
         inbox.register_snapshot();
+        // The page holds the rows it was served; the topic carries changes only.
+        let hub_weak = Arc::downgrade(&hub);
+        hub.register_snapshot(
+            Topic::Records,
+            Arc::new(move |_| {
+                Ok(hub::ProviderState {
+                    rev: hub_weak
+                        .upgrade()
+                        .and_then(|hub| hub.rev(Topic::Records, "")),
+                    state: serde_json::json!({}),
+                })
+            }),
+        );
         let records = Arc::new(records::Records::new(&config, Arc::clone(&hub)));
         let activity = Arc::new(activity::Activity::new(
             &config,

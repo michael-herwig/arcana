@@ -403,6 +403,7 @@ impl Inbox {
                     "schema_version": SCHEMA_VERSION,
                     "id": item.id,
                     "decision": item.decision,
+                    "answer": crate::console::model::excerpt(&item.body),
                     "state": decision_state(item.state),
                 })),
             );
@@ -1679,7 +1680,8 @@ mod tests {
             .snapshot(Topic::Inbox, "", None)
             .expect("snapshot");
         let text = format!("{answer:?}");
-        assert!(text.contains("c1") && !text.contains("\"body\""), "{text}");
+        assert!(text.contains("c1") && !text.contains("\"body\":"), "{text}");
+        assert!(text.contains("\"excerpt\": String(\"body\")"), "{text}");
     }
 
     #[test]

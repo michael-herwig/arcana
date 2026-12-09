@@ -164,10 +164,41 @@ fn c3041_session_start_answers_with_the_base_url() {
     );
     assert_eq!(
         out.system_message(),
-        Some("hex console: http://127.0.0.1:4321/")
+        Some("hex console: http://127.0.0.1:4321/"),
+        "without credentials the message names the plain URL"
     );
     let hook = out.body().unwrap().get("hookSpecificOutput").unwrap();
     assert_eq!(hook["hookEventName"], "SessionStart");
+}
+
+/// `SessionStart` puts a working one-time `/auth` link in the `systemMessage`
+/// only. Token lifetime and single use are covered in `console/http/auth.rs`.
+#[test]
+fn session_start_message_carries_a_first_hop_link_the_model_never_sees() {
+    use hex::console::http::Credentials;
+    let fx = fx_with(|config| config.port = 4321);
+    fx.activity.set_credentials(Arc::new(Credentials::new()));
+    let out = fx.activity.ingest(input(HookEvent::SessionStart));
+    let shown = out.system_message().unwrap();
+    let prefix = "hex console: http://127.0.0.1:4321/auth?t=";
+    let token = shown
+        .strip_prefix(prefix)
+        .and_then(|rest| rest.strip_suffix("&next=/"))
+        .unwrap_or_else(|| panic!("{shown}"));
+    let text = context(&out);
+    assert!(!text.contains("t="), "{text}");
+    assert!(!text.contains(token), "{text}");
+    assert!(
+        !format!("{:?}", out.body())
+            .replace(shown, "")
+            .contains(token)
+    );
+    assert!(
+        fx.activity
+            .ring(100)
+            .iter()
+            .all(|e| !format!("{e:?}").contains(token))
+    );
 }
 
 /// C-3041: `SessionStart` lists the items acknowledged in the last 24 hours

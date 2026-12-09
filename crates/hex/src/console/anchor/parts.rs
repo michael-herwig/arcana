@@ -928,6 +928,7 @@ mod tests {
         entries
     }
 
+    /// Re-pinned when block text gained the task-box space, the line breaks and the skipped host chip.
     /// `(record, parts, digest)` of the fixtures whose whole index is pinned. The digest
     /// covers every field of every entry; it was taken from the implementation before
     /// the one-buffer scan, so a change that moves any text, key, offset or fingerprint fails it.
@@ -935,16 +936,16 @@ mod tests {
         (
             "console/.agents/plans/plan_largest_real.md",
             768,
-            "2b3630ef",
+            "6fa00e5b",
         ),
         (
             "console/.agents/plans/plan_reference_real.md",
             511,
-            "3e5a3a25",
+            "68a3f559",
         ),
         ("console/hostile/big.md", 1, "a04e75ae"),
         // Re-pinned when the derived cards of an ADR entered the index.
-        ("t10/adr/adr_long.md", 676, "d6fdfd96"),
+        ("t10/adr/adr_long.md", 676, "b29e14c1"),
     ];
 
     #[test]
