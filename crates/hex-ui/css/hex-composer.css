@@ -43,6 +43,13 @@
     min-height: var(--hit);
   }
 
+  /* WCAG 2.5.8: the "What the agent gets" summary is a target of at least 24 px; the line box is 21. */
+  hex-composer summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--hit);
+  }
+
   hex-composer blockquote {
     margin: 0 0 var(--sp-3);
     padding: 0 0 0 var(--sp-3);

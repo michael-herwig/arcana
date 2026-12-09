@@ -1833,14 +1833,21 @@ fn a_sourced_decision_shows_its_card_in_the_inbox_and_rows_are_targets() {
     );
 }
 
-/// The home lists the reviews folder beside the other record homes.
+/// The home lists a file of the reviews folder as a `review` row of its recent-records table.
 #[test]
 fn the_home_lists_the_reviews_folder() {
     let at = local(&[(".agents/reviews/review_feat-00000000.md", "# A review\n")]);
     let html = hex::console::views::page(hex::console::routes::Route::Home, &at.state)
         .unwrap_or_else(|error| panic!("{error:?}"))
         .0;
-    assert!(html.contains("<h3>Reviews</h3>"), "{html}");
+    assert!(
+        html.contains("data-path=\".agents/reviews/review_feat-00000000.md\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("<span class=\"ro-badge\" data-type=\"review\">review</span>"),
+        "{html}"
+    );
     assert!(html.contains("review_feat-00000000.md"), "{html}");
 }
 

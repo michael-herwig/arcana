@@ -800,9 +800,12 @@ fn hex_diagram_member() {
         problems.push("README.md does not say eleven skills".to_owned());
     }
     let changelog = read("hex/CHANGELOG.md");
-    let latest = changelog.split("\n## [").nth(1).unwrap_or_default();
-    if !latest.contains("hex-diagram") {
-        problems.push("CHANGELOG.md: the newest entry does not mention hex-diagram".to_owned());
+    let introduced = changelog
+        .split("\n## [")
+        .find(|entry| entry.starts_with("0.7.0]"))
+        .unwrap_or_default();
+    if !introduced.contains("hex-diagram") {
+        problems.push("CHANGELOG.md: the 0.7.0 entry does not mention hex-diagram".to_owned());
     }
     assert!(problems.is_empty(), "{problems:#?}");
 }

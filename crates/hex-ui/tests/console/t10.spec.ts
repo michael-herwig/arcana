@@ -320,7 +320,7 @@ test("a code block highlights, comments on a line range and copies commands only
 });
 
 test("records overview filters by link and opens a pipeline trace (S-3421, S-3422)", async ({ hex, page, browser }) => {
-  await hex.open(page, "/records");
+  await hex.open(page, "/records?status=open");
   await expect(page.locator("hex-records")).toHaveAttribute("data-count", "Showing 9 of 9");
   await axe(page, "#main");
   // j and k move between rows.
@@ -341,7 +341,7 @@ test("records overview filters by link and opens a pipeline trace (S-3421, S-342
   // Script off: the filter is a link, and the list follows it.
   const bare = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
   const plain = await bare.newPage();
-  await plain.goto(`${hex.origin}/records`);
+  await plain.goto(`${hex.origin}/records?status=open`);
   await plain.getByRole("link", { name: "ADRs", exact: true }).click();
   await expect(plain).toHaveURL(/\/records\?kinds=adr/);
   await expect(plain.getByRole("link", { name: "ADRs", exact: true })).toHaveAttribute("aria-current", "true");
@@ -504,7 +504,7 @@ test("a record rewrite that moves a thread's anchor updates the open thread with
 
 test("a comment on a records row reaches the session named in Send to with its context (S-3456)", async ({ hex, page }) => {
   expect((await hex.ingest("SessionStart")).isError).toBe(false);
-  await hex.open(page, "/records");
+  await hex.open(page, "/records?status=open");
   await expect(page.locator("hex-shell")).toHaveAttribute("data-conn", "open");
   await page.locator("header [data-act='comment.mode']").click();
   await page.locator("#rec-plan-plan-adr-0100-idle-rung").click();
@@ -777,6 +777,8 @@ test("c types in a text field, opens on a selection, opens on the cursor in the 
   const preview = await page.locator('hex-composer:not([data-thread]) [data-field="preview"]').textContent();
   const named = /^A comment on \S+ "(.*)" at /.exec(preview ?? "")?.[1];
   const words = ((await focused.textContent()) ?? "").replace(/\s+/g, " ").trim();
+  // Read before sending: the live thread update redraws the block and drops the test's `data-sel` mark.
+  const block = await focused.getAttribute("data-block");
   expect(named, `the sheet names a target: ${preview ?? ""}`).toBeTruthy();
   expect(words.startsWith(named ?? "\0"), "the sheet names the cursor target").toBe(true);
   // Sent, the comment names the cursor block's own key, and the quote of the selection shut before is gone.
@@ -784,7 +786,7 @@ test("c types in a text field, opens on a selection, opens on the cursor in the 
   await page.keyboard.press("Control+Enter");
   await expect(sheet).toBeHidden();
   const sent = dataOf(lastSent(wire, "comment.create") ?? {});
-  expect(sent["part"]).toBe(await focused.getAttribute("data-block"));
+  expect(sent["part"]).toBe(block);
   expect(sent["exact"]).toBe("");
 });
 
