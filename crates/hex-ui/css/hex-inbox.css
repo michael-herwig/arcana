@@ -12,7 +12,14 @@
     list-style: none;
   }
 
+  /* The rows are the panel's content edge to edge; the shared tab-panel padding would inset every card. */
+  hex-inbox .tabs [role="tabpanel"]:not([hidden]) {
+    padding: 0;
+  }
+
+  /* `li[data-s]` is a flex row for step lists; here the one link is the card and spans the row. */
   hex-inbox li[data-key] {
+    display: block;
     border-top: 1px solid var(--line);
     font-size: var(--fs-2);
   }

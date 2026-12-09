@@ -99,6 +99,20 @@ test("record edits and peer actions update an open page without reload", async (
     await expect(tab.locator('#margin hex-thread li[data-author="agent"]')).toContainText("Agent reply");
   }
 
+  // Message text renders a markdown subset; markup in it stays text.
+  const md = await hex.callTool("hex_comment_reply", {
+    thread,
+    body: "Merged to `main` and **done** <img src=x onerror=alert(1)> [x](javascript:alert(1))",
+  });
+  expect(md.isError).toBe(false);
+  for (const tab of [page, second]) {
+    const message = tab.locator('#margin hex-thread li[data-author="agent"]').last();
+    await expect(message.locator("code")).toHaveText("main");
+    await expect(message.locator("[data-field=text] strong")).toHaveText("done");
+    await expect(message.locator("img, a")).toHaveCount(0);
+    await expect(message).toContainText("<img src=x onerror=alert(1)>");
+  }
+
   // Nothing above navigated: the marker is still there.
   expect(navigations, "navigations of the first tab").toBe(0);
   expect(

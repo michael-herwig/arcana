@@ -39,7 +39,7 @@ let cursorKey = "";
 let back: Element | null = null;
 
 const on = (): boolean => document.body.classList.contains("commenting");
-const up = (el: Element): El | null => el.parentElement?.closest<El>(TARGET) ?? null;
+const up = (el: Element): El | null => targetOf(el.parentElement);
 const words = (el: Element): string => blockProjection(el).replace(/\s+/g, " ").trim();
 
 // The key of a target, as the server derived it; the browser only reads it.
@@ -64,12 +64,33 @@ export function ownerOf(el: Element): El | undefined {
   return byKey(key);
 }
 
+// The record a comment on `el` lands in, and the block it sits in; no block means the record as a whole.
+// The one rule for what can take a comment: `commentData` sends it and the stops, the cursor and the clicks offer only what passes it.
+export function recordOf(el: Element): { path: string; block: string | null } | undefined {
+  const block = el.closest("[data-block]");
+  const path = (block ?? el).closest("[data-path]")?.getAttribute("data-path");
+  return path == null ? undefined : { path, block: block?.getAttribute("data-block") ?? null };
+}
+
+const takes = (el: Element): boolean => {
+  const owner = ownerOf(el);
+  return owner !== undefined && recordOf(owner) !== undefined;
+};
+
+// The nearest target at or above `from` that can take a comment.
+export function targetOf(from: Element | null): El | null {
+  for (let at = from?.closest<El>(TARGET) ?? null; at !== null; at = at.parentElement?.closest<El>(TARGET) ?? null) {
+    if (takes(at)) return at;
+  }
+  return null;
+}
+
 // The stops and their children by parent stop, kept until the page changes or the next key: every step asks for them again, and each build reads layout.
 let memo: { all: El[]; kids: Map<El | null, El[]> } | undefined;
 
 function table(): { all: El[]; kids: Map<El | null, El[]> } {
   if (memo !== undefined) return memo;
-  const all = [...document.querySelectorAll<El>(`main :is(${TARGET})`)].filter((el) => !el.closest(OUT) && el.checkVisibility());
+  const all = [...document.querySelectorAll<El>(`main :is(${TARGET})`)].filter((el) => !el.closest(OUT) && takes(el) && el.checkVisibility());
   const kids = new Map<El | null, El[]>();
   for (const el of all) {
     const parent = up(el);
@@ -120,7 +141,7 @@ function mode(next: boolean): void {
     announce(WELCOME);
     const all = stops();
     const head = document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0;
-    move(document.activeElement?.closest<El>(TARGET) ?? all.find((el) => el.getBoundingClientRect().top >= head) ?? all[0]);
+    move(targetOf(document.activeElement) ?? all.find((el) => el.getBoundingClientRect().top >= head) ?? all[0]);
     return;
   }
   cursor?.classList.remove("cursor");
@@ -166,17 +187,16 @@ export function seenOf(el: Element, stop?: Element): Record<string, string> {
 
 // The `comment.create` data of an element comment: only the part's key comes from the browser.
 export function commentData(el: Element, body: string, stop?: Element): Record<string, unknown> | undefined {
-  const path = el.closest("[data-path]")?.getAttribute("data-path");
-  const block = el.closest("[data-block]")?.getAttribute("data-block");
-  const rev = subscriptions().find((s) => s.topic === "record" && s.key === path)?.rev;
-  // A row on the records overview has no block and no revision: it names its record's top, and the server fills the revision in.
-  const top = block == null && rev === undefined && path != null && el.closest("[data-topic]") === null;
-  if (path == null || (!top && (block == null || rev === undefined))) return undefined;
+  const at = recordOf(el);
+  if (at === undefined) return undefined;
+  // No block (a records row, the record's title) or no revision (a page that shows the record without following it, such as a review): the record as a whole, whose revision the server fills in.
+  const rev = subscriptions().find((s) => s.topic === "record" && s.key === at.path)?.rev;
+  const top = at.block === null || rev === undefined;
   return {
-    path,
-    rev: rev ?? "",
+    path: at.path,
+    rev: top ? "" : rev,
     proj_version: 1,
-    block: block ?? "record-top",
+    block: top ? "record-top" : at.block,
     exact: "",
     prefix: "",
     suffix: "",
@@ -252,15 +272,15 @@ export function registerCommentTarget(): void {
   });
   // The code figure's own button, and the mark a diagram row carries: both open the composer on their target.
   registerAction("comment.code", ({ type, control }) => {
-    if (type === "click") open(control.closest<El>("figure.code") ?? undefined);
+    if (type === "click") open(targetOf(control.closest("figure.code")) ?? undefined);
   });
   registerAction("comment.node", ({ type, event, control }) => {
     if (type !== "click") return;
     event.preventDefault();
-    open(document.getElementById(control.getAttribute("href")?.slice(1) ?? "")?.closest<El>(TARGET) ?? undefined);
+    open(targetOf(document.getElementById(control.getAttribute("href")?.slice(1) ?? "")) ?? undefined);
   });
   onCommentClick((from) => {
-    const hit = on() ? from.closest<El>(TARGET) : null;
+    const hit = on() ? targetOf(from) : null;
     if (hit === null || hit.closest("[data-c-skip]") !== null) return false;
     open(hit);
     return true;
@@ -296,7 +316,7 @@ export function registerCommentTarget(): void {
         label: "Comment on selected text, or turn comment mode on",
         run: () => {
           if (selecting()) open(undefined);
-          else if (on()) open(document.activeElement?.closest<El>(TARGET) ?? cursor);
+          else if (on()) open(targetOf(document.activeElement) ?? cursor);
           else mode(true);
           return true;
         },
@@ -320,7 +340,7 @@ export function registerCommentTarget(): void {
   document.addEventListener("hex:comment-request", (event) => {
     const detail: unknown = event instanceof CustomEvent ? event.detail : undefined;
     const text: unknown = typeof detail === "object" && detail !== null ? Reflect.get(detail, "text") : undefined;
-    const owner = event.target instanceof Element ? event.target.closest<El>(TARGET) : null;
+    const owner = event.target instanceof Element ? targetOf(event.target) : null;
     const data = owner !== null && typeof text === "string" ? commentData(owner, text) : undefined;
     if (data === undefined) return;
     onAck(send("comment.create", data), (ack) => {

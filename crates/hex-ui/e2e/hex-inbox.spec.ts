@@ -74,6 +74,18 @@ test.describe("hex-inbox", () => {
     await expect(page.locator("#ex-inbox [data-detail=I-101]")).toBeHidden();
   });
 
+  for (const width of [1280, 420]) {
+    test(`a row fills the list width at ${String(width)}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/gallery");
+      const list = await page.locator("#ex-inbox-panel-open").boundingBox();
+      for (const sel of ["#ex-inbox-row-1", "#ex-inbox-row-1 a"]) {
+        const box = await page.locator(sel).boundingBox();
+        expect(Math.abs((box?.width ?? 0) - (list?.width ?? -1))).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+
   test("filter tabs show counts", async ({ page }) => {
     await page.goto("/gallery");
     await expect(page.getByRole("tab", { name: /^Open/ }).first()).toContainText("2");

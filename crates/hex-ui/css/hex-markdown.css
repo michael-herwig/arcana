@@ -1,0 +1,46 @@
+@layer hex {
+  /* Message text (thread replies, inbox excerpts and bodies, answers): the inline and block marks of the markdown subset. */
+  [data-md] :is(code, pre) {
+    font-size: 0.88em;
+    background: var(--sunk);
+    border: 1px solid var(--line);
+    border-radius: var(--r-1);
+  }
+
+  [data-md] code {
+    padding: 0 4px;
+    overflow-wrap: anywhere;
+  }
+
+  [data-md] pre {
+    margin: var(--sp-2) 0;
+    padding: var(--sp-2) var(--sp-3);
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--ink);
+  }
+
+  [data-md] pre code {
+    padding: 0;
+    font-size: 1em;
+    background: none;
+    border: 0;
+  }
+
+  [data-md] :is(ul, ol) {
+    margin: var(--sp-2) 0;
+    padding-inline-start: var(--sp-6);
+    list-style: revert;
+  }
+
+  [data-md] li {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* An excerpt is one line: code inside it keeps the row's line height. */
+  .irow-ex[data-md] code {
+    border: 0;
+  }
+}

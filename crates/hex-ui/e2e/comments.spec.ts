@@ -927,7 +927,16 @@ async function plant(page: Page, tree: Tree = FIXTURE, host = "main"): Promise<v
       element.append(...node.kids.map(build));
       return element;
     };
-    document.querySelector(into)?.append(build(root));
+    // Only a part of a record takes a comment: a tree planted straight into `main` sits in a record of its own.
+    const at = document.querySelector(into);
+    if (into !== "main") {
+      at?.append(build(root));
+      return;
+    }
+    const record = document.createElement("div");
+    record.setAttribute("data-path", "records/planted.md");
+    record.append(build(root));
+    at?.append(record);
   }, { root: tree, into: host });
 }
 
@@ -1049,7 +1058,11 @@ test.describe("comment mode", () => {
   test("comment-mode-inner-keys: tabs, the records list and a code scroller keep their keys", async ({ page }) => {
     await page.goto("/gallery");
     await page.evaluate(() => {
-      for (const selector of ["#x-gt", "#ex-records", "#code-2"]) document.querySelector(selector)?.setAttribute("data-c", "");
+      for (const selector of ["#x-gt", "#ex-records", "#code-2"]) {
+        document.querySelector(selector)?.setAttribute("data-c", "");
+        // Only a part of a record takes a comment.
+        document.querySelector(selector)?.setAttribute("data-path", "records/example.md");
+      }
     });
     // Tabs: Right moves between tabs, the cursor stays on the tabs element.
     await focusOn(page, "#gt-t1");

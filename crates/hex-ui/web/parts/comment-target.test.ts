@@ -8,7 +8,7 @@ const test = (name: string, run: () => void): void => {
 
 // The element modules extend HTMLElement at load; node has none, and only the pure reading is under test.
 Reflect.set(globalThis, "HTMLElement", Object);
-const { commentData } = await import("./comment-target.ts");
+const { commentData, recordOf } = await import("./comment-target.ts");
 
 type Attrs = Record<string, string>;
 interface Fake {
@@ -45,17 +45,44 @@ test("a row of the records overview names its record's top and leaves the revisi
   );
 });
 
-test("a part inside a record page with no block or revision is refused", () => {
+test("a part of a record page outside any block, its title, names the record's top", () => {
+  onPage([{ "data-topic": "record", "data-key": "records/a.md", "data-rev": "r7" }]);
+  const title = fake({ id: "record-top", "data-c": "" }, { "[data-path]": record });
+  assert.deepEqual(
+    { block: data(title)?.["block"], part: data(title)?.["part"], rev: data(title)?.["rev"] },
+    { block: "record-top", part: "record-top", rev: "" },
+  );
+});
+
+test("a part in a block of a page that does not follow its record names the record's top", () => {
   onPage([]);
-  const inPage = fake({ "data-topic": "record" });
-  const part = fake({ id: "x", "data-c": "" }, { "[data-path]": record, "[data-topic]": inPage });
-  assert.equal(data(part), undefined);
+  const block = fake({ "data-block": "b1" }, { "[data-path]": record });
+  const part = fake({ id: "x", "data-c": "" }, { "[data-block]": block });
+  assert.deepEqual(
+    { block: data(part)?.["block"], part: data(part)?.["part"], rev: data(part)?.["rev"] },
+    { block: "record-top", part: "record-top", rev: "" },
+  );
+});
+
+test("a part with no record around it, such as an inbox row, cannot take a comment", () => {
+  onPage([]);
+  const row = fake({ id: "inbox-row-1", "data-c": "" });
+  assert.equal(recordOf(row as unknown as Element), undefined);
+  assert.equal(data(row), undefined);
+});
+
+test("a part inside a block takes the record of the block, not of a row it holds", () => {
+  onPage([{ "data-topic": "record", "data-key": "records/a.md", "data-rev": "r7" }]);
+  const other = fake({ "data-path": "records/other.md" });
+  const block = fake({ "data-block": "b1" }, { "[data-path]": record });
+  const row = fake({ id: "rec-x", "data-c": "" }, { "[data-path]": other, "[data-block]": block });
+  assert.deepEqual(recordOf(row as unknown as Element), { path: "records/a.md", block: "b1" });
 });
 
 test("a part in a block of a subscribed record sends its block, revision and key", () => {
   onPage([{ "data-topic": "record", "data-key": "records/a.md", "data-rev": "r7" }]);
-  const block = fake({ "data-block": "b1" });
-  const part = fake({ id: "x", "data-c": "" }, { "[data-path]": record, "[data-block]": block, "[data-topic]": fake({}) });
+  const block = fake({ "data-block": "b1" }, { "[data-path]": record });
+  const part = fake({ id: "x", "data-c": "" }, { "[data-block]": block });
   assert.deepEqual(
     { block: data(part)?.["block"], part: data(part)?.["part"], rev: data(part)?.["rev"] },
     { block: "b1", part: "x", rev: "r7" },

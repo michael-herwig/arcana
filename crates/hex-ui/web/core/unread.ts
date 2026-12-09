@@ -24,6 +24,18 @@ export function withState(previous: Signal | undefined, state: string, thread: s
   return { thread: thread === "" ? (previous?.thread ?? "") : thread, sig: `${state}/${agent}` };
 }
 
+// An item the human just created is already seen: every inbox item is human input, so the first event of an
+// id marks it read at its state. Later events (the agent's state changes) are not marked. shortcut: another
+// human's input in the same session is also treated as seen; the wire carries no author, add one to tell.
+export function seenOnArrival(previous: Signal | undefined, seen: Seen, id: string, next: Signal): Seen {
+  return previous === undefined ? { ...seen, [id]: next.sig } : seen;
+}
+
+// An agent message moves the agent part of a signature and keeps the state.
+export function withAgent(signal: Signal, messageId: string): Signal {
+  return { thread: signal.thread, sig: `${signal.sig.split("/")[0] ?? ""}/${messageId}` };
+}
+
 // The ids a pane stands for: an item with that id, or every item of that thread.
 export function idsOfPane(signals: ReadonlyMap<string, Signal>, pane: string): string[] {
   return [...signals].filter(([id, signal]) => id === pane || signal.thread === pane).map(([id]) => id);
@@ -107,7 +119,16 @@ onEvent("inbox.item", ({ data }) => {
   const state = text(data, "state");
   if (id === undefined || state === undefined) return;
   if (state === "withdrawn") signals.delete(id);
-  else signals.set(id, withState(signals.get(id), state, text(data, "thread") ?? ""));
+  else {
+    const previous = signals.get(id);
+    const next = withState(previous, state, text(data, "thread") ?? "");
+    signals.set(id, next);
+    const marked = seenOnArrival(previous, seen, id, next);
+    if (marked !== seen) {
+      seen = marked;
+      save();
+    }
+  }
   changed(true);
 });
 
@@ -116,7 +137,7 @@ onEvent("inbox.item", ({ data }) => {
 function agentMessage(thread: string | undefined, id: string | undefined): void {
   if (thread === undefined || id === undefined) return;
   for (const [key, signal] of signals) {
-    if (signal.thread === thread) signals.set(key, { thread, sig: `${signal.sig.split("/")[0] ?? ""}/${id}` });
+    if (signal.thread === thread) signals.set(key, withAgent(signal, id));
   }
   changed(true);
 }

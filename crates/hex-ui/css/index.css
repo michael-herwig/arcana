@@ -18,6 +18,7 @@
 @import "./hex-dag.css";
 @import "./hex-step.css";
 @import "./hex-thread.css";
+@import "./hex-markdown.css";
 @import "./hex-composer.css";
 @import "./hex-inbox.css";
 @import "./hex-unread.css";

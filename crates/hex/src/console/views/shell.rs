@@ -13,6 +13,10 @@ use crate::console::ws::receiver;
 /// The brand mark, as in the gallery frame.
 const BRAND: &str = "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><path class=\"mk-a mk-heavy\" d=\"M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z\" stroke-linejoin=\"round\"/><path class=\"mk-a mk-light\" d=\"M32 11.5 49.8 21.75v20.5L32 52.5 14.2 42.25v-20.5z\"/><path class=\"mk-a mk-heavy\" d=\"M40 32h15.4M28 38.93 20.3 52.25M28 25.07 20.3 11.75\"/><path class=\"mk-b\" d=\"M40 32 36 38.93H28L24 32l4-6.93h8z\"/></svg>";
 
+/// The tab icon: the brand glyph as a self-contained SVG data URI (the CSP allows
+/// `data:` images), with the light and dark brand colours of `tokens.css`.
+const FAVICON: &str = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cstyle%3E.a{stroke:%238a5800}.b{fill:%23006a80}@media (prefers-color-scheme:dark){.a{stroke:%23e3b766}.b{fill:%2355dcec}}%3C/style%3E%3Cpath class='a' stroke-width='5' stroke-linejoin='round' d='M32 5 55.4 18.5v27L32 59 8.6 45.5v-27z'/%3E%3Cpath class='a' stroke-width='5' d='M40 32h15.4M28 38.93 20.3 52.25M28 25.07 20.3 11.75'/%3E%3Cpath class='b' d='M40 32 36 38.93H28L24 32l4-6.93h8z'/%3E%3C/svg%3E";
+
 /// The views of the top bar: key, path, label.
 const NAV: [(&str, &str, &str); 4] = [
     ("home", "/", "Home"),
@@ -328,7 +332,8 @@ pub(super) fn document(frame: &Frame<'_>) -> Result<String, Error> {
         out,
         "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n\
          <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-         <title>{} - hex console</title>\n<link rel=\"stylesheet\" href=\"{}\">\n{}\
+         <title>{} - hex console</title>\n<link rel=\"icon\" href=\"{FAVICON}\">\n\
+         <link rel=\"stylesheet\" href=\"{}\">\n{}\
          <script type=\"module\" src=\"{}\"></script>\n</head>\n\
          <body data-hex-credential=\"link\">\n<hex-shell data-ws=\"/ws/v1\" data-prefs=\"{}\">\n\
          <a class=\"skip\" href=\"#main\">Skip to content</a>\n<header class=\"top\">\n\
