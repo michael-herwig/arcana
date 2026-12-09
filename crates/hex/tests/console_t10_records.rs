@@ -96,8 +96,8 @@ fn relations_trace_fixture() {
     );
 
     let inferred = at(&page, "inferred");
-    let runner = at(&page, "adr_0102");
-    let contracts = at(&page, "adr_0101");
+    let runner = at(&page, "<code>adr_0102");
+    let contracts = at(&page, "<code>adr_0101");
     assert!(
         runner.abs_diff(inferred) < contracts.abs_diff(inferred),
         "`inferred` labels the file-name edge to adr_0102, not adr_0101"
@@ -143,7 +143,7 @@ fn records_no_review_chip() {
     repo.commit_all("plans at review");
     let server = Server::start(&repo, &[]).unwrap_or_else(|error| panic!("{error}"));
     let cookie = session_cookie(&server);
-    let (status, page) = get_html(&server, &cookie, "/records");
+    let (status, page) = get_html(&server, &cookie, "/records?status=open");
     assert_eq!(status, 200, "{page}");
 
     let row = |anchor: &str| -> String {

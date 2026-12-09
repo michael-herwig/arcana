@@ -166,7 +166,7 @@ fn the_package_pushes_the_train_version_under_the_one_identity() {
 fn the_push_is_refused_when_the_version_exists() {
     let workflow = workflow();
     let refuse = workflow
-        .find("- name: Refuse a version that is already published")
+        .find("- name: Refuse or resume a version that is already published")
         .expect("the refusal step");
     let push = workflow
         .find("- name: Repackage, smoke-test, sign, publish and verify all platforms")
@@ -175,6 +175,10 @@ fn the_push_is_refused_when_the_version_exists() {
     let step = workflow.get(refuse..push).expect("the steps are in order");
     assert!(step.contains("/manifests/${VERSION}"));
     assert!(step.contains("already published"));
+    assert!(
+        step.contains("refusing to overwrite"),
+        "an existing version that is not this workflow's signed release is refused"
+    );
 }
 
 #[test]

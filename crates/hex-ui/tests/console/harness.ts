@@ -8,6 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
+import { expect } from "@playwright/test";
 import type { Page, Response } from "@playwright/test";
 
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
@@ -351,7 +352,11 @@ export async function startConsole(
     stderrLines: () => stderr,
     async open(page, path = "/") {
       const landed = await page.goto(await mintFirstHop());
-      return path === "/" ? landed : page.goto(`${origin}${path}`);
+      if (path === "/") return landed;
+      // The landing page is left at once; Firefox logs a console error for a socket still connecting
+      // when the page goes, so the hop waits for its link (a page without one proceeds after the bound).
+      await expect(page.locator("hex-shell")).toHaveAttribute("data-conn", "open", { timeout: 5_000 }).catch(() => undefined);
+      return page.goto(`${origin}${path}`);
     },
     ingest(event, fields = {}) {
       return callTool("hex_hook_ingest", { v: 1, event, session_id: "e2e-session", ...fields });
