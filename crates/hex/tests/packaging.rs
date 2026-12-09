@@ -251,6 +251,38 @@ fn the_github_release_waits_for_both_release_gates() {
     }
 }
 
+/// The tiers: a release runs the light browser suites, the costly ones are weekly, and nox's
+/// harness probe never runs unattended.
+#[test]
+fn the_release_runs_the_light_tier_and_no_harness_integration() {
+    let release = read(".github/workflows/release.yml");
+    assert!(!release.contains("full: true"), "the release gate asks for the weekly tier");
+    for path in [".github/workflows/release.yml", ".github/workflows/publish.yml"] {
+        let text = read(path);
+        for harness in ["nox doctor", "nox:doctor", "nox:test:contract", "@anthropic-ai/claude-code"] {
+            assert!(!text.contains(harness), "{path} runs a real harness: {harness}");
+        }
+    }
+    let weekly = read(".github/workflows/weekly.yml");
+    assert!(weekly.contains("schedule:") && weekly.contains("workflow_dispatch"));
+    for called in ["web-ci", "console-ci", "gate-ci"] {
+        assert!(weekly.contains(&format!("{called}.yml")), "weekly.yml lacks {called}");
+    }
+    let nox = read(".github/workflows/nox-ci.yml");
+    assert!(!nox.contains("schedule:"), "nox-ci.yml is scheduled");
+    let doctor: Vec<&str> = nox
+        .lines()
+        .skip_while(|line| *line != "  doctor:")
+        .skip(1)
+        .take(1)
+        .collect();
+    assert_eq!(
+        doctor,
+        ["    if: github.event_name == 'workflow_dispatch'"],
+        "the doctor job is not dispatch only"
+    );
+}
+
 #[test]
 fn the_smoke_runs_the_gate_lifecycle_and_always_stops() {
     let workflow = workflow();

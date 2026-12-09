@@ -2,12 +2,19 @@ name: gate-ci
 
 # The hex-gate browser suite end to end: `gate-e2e.sh` builds `hex` (daemon: `hex gate`)
 # on the runner and drives the real daemon from Playwright
-# (Chromium, Firefox, WebKit) in the digest-pinned image with `--network host`.
+# in the digest-pinned image with `--network host`: Chromium only on a pull
+# request, push and the release gate (light tier); Chromium, Firefox and WebKit
+# when weekly.yml passes `full`.
 # The script refuses to start when port 7741 is taken and removes its container
 # on every exit path.
 on:
   # The release gate: release.yml runs this suite before the signed publish.
   workflow_call:
+    inputs:
+      full:
+        description: 'Run the weekly tier (every project and platform); set by weekly.yml'
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: [main]
@@ -67,7 +74,10 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152
       - run: task web:install:packages
-      - run: bash crates/hex-ui/scripts/gate-e2e.sh
+      - if: ${{ !inputs.full }}
+        run: bash crates/hex-ui/scripts/gate-e2e.sh -- --project=chromium
+      - if: ${{ inputs.full }}
+        run: bash crates/hex-ui/scripts/gate-e2e.sh
       # S-3307 and S-3313: the other-user tests run in the pinned image, which a test never pulls.
       # gate-e2e.sh has built `hex` by now; the tests look for it in the target dir.
       - name: Pull the pinned Playwright image

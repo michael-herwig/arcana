@@ -404,6 +404,8 @@ jobs:
 
   # The Playwright release gate: the hex-ui browser suite and the hex gate
   # end-to-end suite must pass before anything is signed or pushed.
+  # Light tier only (no `full`): the weekly tier is weekly.yml's. No nox
+  # harness integration runs on any release path.
   release-gate-web:
     needs:
       - plan

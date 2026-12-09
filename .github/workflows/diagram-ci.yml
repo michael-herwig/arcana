@@ -5,7 +5,7 @@ name: diagram-ci
 # skill_text_t11 and the eval harness's real-oracle test with the oracle required,
 # so a missing oracle fails instead of skipping, and every oracle-backed unit
 # test a later pipeline adds runs required through `npm run test:unit`.
-# `fuzz` runs the `diagram_source` fuzz target for 30 minutes each night and on
+# `fuzz` runs the `diagram_source` fuzz target for 30 minutes each week and on
 # demand; it needs nightly and cargo-fuzz, which the merge gate does not have,
 # and uses the fuzz crate's own lockfile. No step here deploys, releases or tags.
 on:
@@ -13,7 +13,7 @@ on:
     branches: [main, hex/hex-web-console]
   pull_request:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 * * 1'
   workflow_dispatch:
 
 permissions: {}

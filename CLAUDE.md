@@ -7,6 +7,19 @@ is, users, related repos, research keywords, comparable tools.
 
 ## Verification
 
+Test tiers. **Light** (dev, pull request, push to main): fmt, clippy, unit
+and integration tests on Linux, `task web:check`, browser specs in one
+browser (`task web:test:container:light`, `task console:e2e:light`, the gate
+suite in Chromium), no screenshot comparison. **Release**: the light tier,
+plus `task nox:release-gate` (no harness). **Weekly** (Monday cron plus
+`workflow_dispatch`: `weekly.yml`, `rust-ci.yml`, `diagram-ci.yml`): every
+browser project, screenshot baselines, axe, the console timing and
+eight-target size reports, the macOS and Windows Rust legs, the diagram fuzz
+target and the advisory DB. **Manual only**: nox harness integration
+(`nox doctor` against real CLIs via the `doctor` job in `nox-ci.yml`,
+`task nox:test:contract`, `task nox:manual:matrix`); never scheduled, never
+in a gate or a release.
+
 Run `grim build <skill-dir>` for every changed skill/rule before considering
 a change complete (validates + packs, no push; exit 65 on validation
 failure).
@@ -16,8 +29,9 @@ deny, shear, suppressions ceiling, status parity, `dist plan`). Needs
 cargo-nextest, cargo-deny, cargo-shear, dist, jq, and uv or pytest.
 
 Web assets (`crates/hex-ui`): `task web:verify` (check, asset and
-contract drift, Playwright in the pinned image; needs docker and a Rust
-toolchain); fast path `task web:check`.
+contract drift, every Playwright project in the pinned image: the weekly
+tier; needs docker and a Rust toolchain); fast path `task web:check`, light
+browser run `task web:test:container:light`.
 
 Python (`nox/`): `task nox:verify`; selective:
 `task nox:test -- <paths relative to nox/>` — the include runs with

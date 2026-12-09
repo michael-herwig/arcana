@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 #
 # Local gate for the hex-ui web assets; .github/workflows/web-ci.yml runs the
-# same targets. Included with `dir: crates/hex-ui`, so every command runs
+# same targets (light tier on PR and release, full tier from weekly.yml). Included with `dir: crates/hex-ui`, so every command runs
 # there. Needs Node >= 24.23.0, and docker plus a Rust toolchain for the
 # container targets.
 
@@ -47,8 +47,13 @@ tasks:
     cmds:
       - npx playwright test {{.CLI_ARGS}}
 
+  test:container:light:
+    desc: 'Light tier (dev, PR, release gate): gallery specs in the pinned image, light project only, snapshots ignored'
+    cmds:
+      - bash scripts/container-test.sh {{.PLAYWRIGHT_IMAGE}} --project=light --ignore-snapshots {{.CLI_ARGS}}
+
   test:container:
-    desc: 'Playwright in the pinned image against a host gallery server, snapshots compared'
+    desc: 'Weekly tier: every gallery project (axe, forced-colors, reduced-motion) in the pinned image, snapshots compared'
     cmds:
       - bash scripts/container-test.sh {{.PLAYWRIGHT_IMAGE}} {{.CLI_ARGS}}
 
@@ -80,7 +85,7 @@ tasks:
       - task: drift:contracts
 
   verify:
-    desc: 'Everything: check, drift, and every Playwright project in the pinned image'
+    desc: 'Weekly-tier everything: check, drift, and every Playwright project in the pinned image (CI runs the light tier per PR)'
     cmds:
       - task: check
       - task: drift

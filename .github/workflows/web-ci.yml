@@ -4,9 +4,18 @@ name: web-ci
 # a contributor runs locally (`task web:verify` runs them all). `check` needs
 # only Node; `browser` builds the gallery server on the runner and drives the
 # digest-pinned Playwright image against it with `--network host`.
+# Tiers: the light run (PR, push, release gate) drives the `light` project with
+# snapshots ignored; weekly.yml passes `full` for every project, axe and the
+# screenshot baselines.
 on:
-  # The release gate: release.yml runs this suite before the signed publish.
+  # The release gate (light tier) and weekly.yml (full): release.yml runs this
+  # suite before the signed publish.
   workflow_call:
+    inputs:
+      full:
+        description: 'Run the weekly tier (every project and platform); set by weekly.yml'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -35,6 +44,7 @@ concurrency:
 
 jobs:
   check:
+    if: ${{ !inputs.full }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -77,4 +87,7 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: task web:install:packages
       - run: task web:drift:contracts
-      - run: task web:test:container
+      - if: ${{ !inputs.full }}
+        run: task web:test:container:light
+      - if: ${{ inputs.full }}
+        run: task web:test:container

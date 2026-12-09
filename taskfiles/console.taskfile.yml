@@ -21,8 +21,14 @@ tasks:
     cmds:
       - cargo build --locked --manifest-path {{.ROOT_DIR}}/Cargo.toml -p hex --bin hex --features test-seams
 
+  e2e:light:
+    desc: 'Light tier (dev, PR): console e2e in Chromium only; pass specs after --'
+    cmds:
+      - task: e2e
+        vars: { PROJECTS: '--project=chromium' }
+
   e2e:
-    desc: 'Console e2e in the pinned Playwright image against the built hex binary; pass specs after --'
+    desc: 'Weekly tier: console e2e, every project, in the pinned Playwright image against the built hex binary; pass specs after --'
     cmds:
       - task: build
       # The repository is mounted at its host path: the harness copies the
@@ -39,4 +45,4 @@ tasks:
         -v "{{.TARGET_DIR}}/debug/hex:{{.TARGET_DIR}}/debug/hex:ro"
         -w {{.ROOT_DIR}}/crates/hex-ui
         {{.PLAYWRIGHT_IMAGE}}
-        npx playwright test -c playwright.console.config.ts {{.CLI_ARGS}}
+        npx playwright test -c playwright.console.config.ts {{.PROJECTS}} {{.CLI_ARGS}}

@@ -1,0 +1,42 @@
+name: weekly
+
+# The weekly tier: the costly checks that are not critical to a change or a
+# release. Pull requests, pushes to main and the release gate run the light tier
+# of these same workflows (one browser, one project, no screenshot baselines).
+# This one runs every project and baseline on a Monday, and on request.
+# Also weekly, in their own files: the macOS and Windows Rust legs and the
+# advisory DB (rust-ci.yml), the diagram fuzz target (diagram-ci.yml).
+# Never here: nox harness integration (`nox doctor` against real CLIs), which
+# is `workflow_dispatch` only in nox-ci.yml.
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch: {}
+
+permissions: {}
+
+concurrency:
+  group: weekly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    uses: ./.github/workflows/web-ci.yml
+    with:
+      full: true
+    permissions:
+      contents: read
+
+  console:
+    uses: ./.github/workflows/console-ci.yml
+    with:
+      full: true
+    permissions:
+      contents: read
+
+  gate:
+    uses: ./.github/workflows/gate-ci.yml
+    with:
+      full: true
+    permissions:
+      contents: read

@@ -18,11 +18,10 @@ on:
       - 'taskfiles/**'
       - '.github/workflows/nox-ci.yml'
       - '.github/workflows/publish.yml'
+  # The `doctor` job installs and drives the real harness CLIs. It runs on
+  # manual dispatch only: no schedule, no pull request, no release gate. The
+  # other jobs do not run on dispatch.
   workflow_dispatch: {}
-  # ADR 0027 item 7: the weekly run is the doctor alone. It replaces the exact
-  # version pins as the drift detector for the vendor CLIs.
-  schedule:
-    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
@@ -36,7 +35,7 @@ jobs:
   # interpreter (cheap next to the suite) and are what proves the code runs
   # on 3.12-3.14, since ruff and pyright are both pinned to py311 semantics.
   verify:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -70,7 +69,7 @@ jobs:
           fail_ci_if_error: false
 
   matrix:
-    if: github.event_name != 'schedule'
+    if: github.event_name != 'workflow_dispatch'
     needs: verify
     runs-on: ${{ matrix.os }}
     strategy:
@@ -105,14 +104,14 @@ jobs:
         if: runner.os == 'Linux'
         run: task nox:cov:report
 
-  # Drift detector (ADR 0027 item 7). Installs the newest vendor CLIs and runs
+  # Drift detector (ADR 0027 item 7), manual only. Installs the newest vendor CLIs and runs
   # `nox doctor` exits 1 on `incompatible` (a dropped containment flag, a failed
   # bogus-value probe, a version below a containment floor), `indeterminate`
   # (an adapter crash) and `unsupported` (a failed preflight); `absent` and
   # `unauthenticated` exit 0. No credential exists in this job, so every probe
   # stops before auth and nothing calls a model.
   doctor:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

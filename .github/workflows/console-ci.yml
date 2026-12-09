@@ -1,10 +1,17 @@
 name: console-ci
 
 # The session console end to end: `task console:e2e` builds the hex binary on
-# the runner and drives it from Playwright (Chromium, Firefox, WebKit) in the
-# digest-pinned image. The live-client smoke (`console_live.rs`) is never run
+# the runner and drives it from Playwright in the digest-pinned image: Chromium
+# only on a pull request or push (light tier), every project plus the timing
+# and eight-target size reports from weekly.yml (`full`). The live-client smoke (`console_live.rs`) is never run
 # here: it spends a paid session and stays a manual `HEX_PROBE_LIVE=1` run.
 on:
+  workflow_call:
+    inputs:
+      full:
+        description: 'Run the weekly tier (every project and platform); set by weekly.yml'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -32,7 +39,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: console-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,11 +65,15 @@ jobs:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: task web:install:packages
-      - run: task console:e2e
+      - if: ${{ !inputs.full }}
+        run: task console:e2e:light
+      - if: ${{ inputs.full }}
+        run: task console:e2e
 
   # Report-only figures of the code part (C-3493): the release-profile timing
   # tests log into the job summary and never fail the workflow.
   timing:
+    if: ${{ inputs.full }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -95,8 +106,9 @@ jobs:
             2>&1 | tee timing-adr.log || true
           { echo '### ADR page timing (report only)'; echo '```'; grep '^REPORT' timing-adr.log || echo 'no figures logged'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # Linux x86_64 gnu is gated by `task rust:size` (size.toml); the other seven
-  # targets are built and reported in the job summary, never gated.
+  # Linux x86_64 gnu is gated by `task rust:size` (size.toml) on every run; the
+  # other seven targets are built and reported in the job summary on the weekly
+  # tier only, never gated.
   size:
     runs-on: ${{ matrix.os }}
     permissions:
@@ -104,15 +116,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, gated: true }
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, musl: true }
-          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, musl: true }
-          - { target: aarch64-apple-darwin, os: macos-15 }
-          - { target: x86_64-apple-darwin, os: macos-15-intel }
-          - { target: x86_64-pc-windows-msvc, os: windows-latest }
-          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
+        include: ${{ fromJSON(inputs.full && '[{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","gated":true},{"target":"x86_64-unknown-linux-musl","os":"ubuntu-latest","musl":true},{"target":"aarch64-unknown-linux-gnu","os":"ubuntu-24.04-arm"},{"target":"aarch64-unknown-linux-musl","os":"ubuntu-24.04-arm","musl":true},{"target":"aarch64-apple-darwin","os":"macos-15"},{"target":"x86_64-apple-darwin","os":"macos-15-intel"},{"target":"x86_64-pc-windows-msvc","os":"windows-latest"},{"target":"aarch64-pc-windows-msvc","os":"windows-11-arm"}]' || '[{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","gated":true}]') }}
     # The report-only legs may fail to build without failing the workflow.
     continue-on-error: ${{ !matrix.gated }}
     steps:

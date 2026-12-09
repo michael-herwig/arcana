@@ -59,13 +59,13 @@ tasks:
       - uv run --extra dev coverage run -m pytest {{.CLI_ARGS}}
 
   doctor:
-    desc: Probe every registered harness (no model call); exit 1 if one is incompatible, indeterminate or unsupported
+    desc: 'MANUAL ONLY (nox-ci.yml doctor job, workflow_dispatch): probe every registered harness (no model call); exit 1 if one is incompatible, indeterminate or unsupported'
     cmds:
       # -P: keep the cwd (a checked-out branch) off sys.path, so only the installed nox imports.
       - uv run --extra dev python -P -m nox doctor {{.CLI_ARGS}}
 
   test:contract:
-    desc: Run the contract tier against real harness binaries (owner's machine only)
+    desc: 'MANUAL ONLY: run the contract tier against real harness binaries (owner machine; never CI, never a gate)'
     cmds:
       - NOX_CONTRACT=1 uv run --extra dev pytest tests/contract {{.CLI_ARGS}}
 
