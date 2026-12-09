@@ -801,4 +801,58 @@ mod tests {
             (json!(true), json!([]))
         );
     }
+
+    #[tokio::test]
+    async fn a_task_wait_completes_with_a_console_choice_answer() {
+        use std::sync::Arc;
+
+        use rmcp::model::{TaskPayload, TaskStatus};
+
+        let repo = repo();
+        repo.state
+            .bind_idle_rung(crate::console::model::IdleRung::WaitCall);
+        repo.state.inbox.bind("s1").expect("bind");
+        let state = Arc::new(repo.state);
+        let tasks = Arc::new(crate::mcp::tasks::Tasks::default());
+        let waiting = Arc::clone(&state);
+        let handle = tasks.spawn(async move { wait(&waiting, json!({"timeout_s": 60})).await });
+        tokio::task::yield_now().await;
+        // The console answers every choice as `link`.
+        state
+            .inbox
+            .create(NewItem {
+                id: "k1".to_owned(),
+                kind: InboxKind::Choice,
+                record: "docs/a.md".to_owned(),
+                anchor_id: None,
+                thread: None,
+                control: Some("pick".to_owned()),
+                values: Some(vec!["a".to_owned()]),
+                decision: None,
+                class: None,
+                proposal: None,
+                body: "a".to_owned(),
+                credential: Credential::Link,
+            })
+            .expect("create");
+        let id = handle.task.task_id;
+        for _ in 0..400 {
+            let task = tasks.get(&id).expect("a known task");
+            if task.status() == TaskStatus::Working {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                continue;
+            }
+            let TaskPayload::Completed { result } = task.payload else {
+                panic!("the wait must complete");
+            };
+            assert_eq!(result["structuredContent"]["timed_out"], json!(false));
+            assert!(
+                result["structuredContent"]["items"][0]
+                    .as_str()
+                    .is_some_and(|f| f.contains("id=k1"))
+            );
+            return;
+        }
+        panic!("the task never ended");
+    }
 }

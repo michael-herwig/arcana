@@ -29,7 +29,8 @@ that exists:
 
 1. **Console attached** (the `hex-mcp` tools are present): write the question
    as a `choice` block in the record, give the owner its console link, and
-   take the answer from the console with `hex_console_wait` or `hex_inbox`.
+   take the answer from the console with `hex_console_wait` or `hex_inbox`;
+   also check `hex_inbox` at each turn boundary, because a wait can miss input.
    Do not use the client's terminal question prompt while a console is
    attached.
 2. No console, a client with a structured-choice prompt: use that prompt.

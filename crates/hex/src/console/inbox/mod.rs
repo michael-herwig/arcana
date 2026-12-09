@@ -968,10 +968,15 @@ impl Inbox {
     /// `paired` and `signed` input alone may block a stop or wake an idle agent,
     /// except a routed item: the receiving session did not verify it, so it
     /// rides the `link` rungs R1 and R2.
-    fn offerable(item: &InboxItem, rung: Rung) -> Option<bool> {
+    /// `link_wakes` lets a non-routed `link` item through at R4: the `hex_console_wait` call
+    /// is the agent's own request for input, and the console's answers are all `link`.
+    fn offerable(item: &InboxItem, rung: Rung, link_wakes: bool) -> Option<bool> {
         let attested = item.credential != Credential::Link && item.routed_from.is_none();
+        let waited = link_wakes && rung == Rung::R4 && item.routed_from.is_none();
         match item.state {
-            InboxState::Pending if attested || matches!(rung, Rung::R1 | Rung::R2) => Some(false),
+            InboxState::Pending if attested || waited || matches!(rung, Rung::R1 | Rung::R2) => {
+                Some(false)
+            }
             InboxState::HandedOff
                 if item.offers < MAX_OFFERS && matches!(rung, Rung::R1 | Rung::R2) =>
             {
@@ -998,6 +1003,10 @@ impl Inbox {
     /// most three stops in a row; R4 exists only when an idle rung is built.
     #[must_use]
     pub fn hand_off(&self, rung: Rung, agent_id: &str) -> Option<HookOutput> {
+        self.hand_off_as(rung, agent_id, false)
+    }
+
+    fn hand_off_as(&self, rung: Rung, agent_id: &str, link_wakes: bool) -> Option<HookOutput> {
         if !agent_id.is_empty()
             || self.read_only
             || rung == Rung::Floor
@@ -1021,7 +1030,9 @@ impl Inbox {
         };
         let eligible: Vec<(&PathBuf, &InboxItem, bool)> = items
             .iter()
-            .filter_map(|(path, item)| Self::offerable(item, rung).map(|re| (path, item, re)))
+            .filter_map(|(path, item)| {
+                Self::offerable(item, rung, link_wakes).map(|re| (path, item, re))
+            })
             .collect();
         let room = self.minute_room().min(PUSH_ITEMS);
         let mut frames = Vec::new();
@@ -1141,7 +1152,7 @@ impl Inbox {
         if !live.load(Ordering::SeqCst) || self.waiter.load(Ordering::SeqCst) != mine {
             return None;
         }
-        self.hand_off(Rung::R4, "")
+        self.hand_off_as(Rung::R4, "", true)
     }
 
     /// Registers this inbox as the snapshot provider of the inbox topic.
@@ -1653,6 +1664,27 @@ mod tests {
         assert_eq!(second.await.expect("join"), Wait::TimedOut);
     }
 
+    #[tokio::test]
+    async fn a_wait_returns_for_a_link_choice() {
+        let (_dir, inbox) = waiting_inbox();
+        let waiter = Arc::clone(&inbox);
+        let task = tokio::spawn(async move { waiter.wait(Duration::from_secs(10)).await });
+        tokio::task::yield_now().await;
+        let mut new = item("k1");
+        new.kind = InboxKind::Choice;
+        new.control = Some("pick".to_owned());
+        new.values = Some(vec!["a".to_owned()]);
+        new.credential = Credential::Link;
+        inbox.create(new).expect("create");
+        let outcome = tokio::time::timeout(Duration::from_secs(5), task)
+            .await
+            .expect("the wait must wake")
+            .expect("join");
+        assert!(
+            matches!(outcome, Wait::Items(out) if out.context_text().is_some_and(|t| t.contains("id=k1")))
+        );
+    }
+
     #[test]
     fn a_superseded_or_dropped_waiter_hands_off_nothing() {
         let (_dir, inbox) = waiting_inbox();
@@ -1715,7 +1747,7 @@ mod tests {
             .create_routed("s2", item("c2"), routed("s1"))
             .expect("routed");
         let at = |item: &InboxItem| {
-            [Rung::R1, Rung::R2, Rung::R3, Rung::R4].map(|rung| Inbox::offerable(item, rung))
+            [Rung::R1, Rung::R2, Rung::R3, Rung::R4].map(|rung| Inbox::offerable(item, rung, false))
         };
         assert_eq!(
             at(&plain),

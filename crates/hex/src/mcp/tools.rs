@@ -44,7 +44,7 @@ pub(super) fn instructions(base: Option<&str>, read_only: bool, rung: IdleRung) 
 }
 
 /// Added to the instructions when `hex_console_wait` is listed.
-const WAIT_LINE: &str = "\nCall hex_console_wait once at start and again after each result it returns (not after a placeholder): it receives input given while you are idle.";
+const WAIT_LINE: &str = "\nCall hex_console_wait once at start and again after each result it returns (not after a placeholder): it receives input given while you are idle. Also check hex_inbox at each turn boundary.";
 
 fn description(name: &str) -> &'static str {
     match name {
