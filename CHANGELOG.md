@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2026-12-09
+
+### Added
+
+- live session state, agent activity board, comment popover and inbox pane
+- show the console link at session start and ask for the console wait
+- records table, live widgets, unread inbox and theme pass
+- background console wait, startup sign-in link and live records
+
+### Chores
+
+- refresh the installed grimoire artifacts to the 0.7.0 release
+- bump the hex and nox versions to 0.7.1
+
+### Documentation
+
+- add the hex-time element contract
+
+### Other
+
+- resume an already-published release and ship a catalog README
+
+### Tests
+
+- raise the bundle budget to 64 KiB and drop the diagram frame bench
+
 ## [0.5.1] - 2026-10-04
 
 ### Added

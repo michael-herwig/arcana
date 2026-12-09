@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.1] - 2026-12-09
+
+### Added
+
+- **The console wait runs in the background.** `hex_console_wait` answers a client that supports MCP tasks (Claude Code) with a task handle at once, so the session stays free while the wait runs and wakes when console input arrives. Other clients keep the blocking wait.
+- **A sign-in link at startup and resume.** The new `startup|resume` SessionStart command entry in [`hex-console-hooks`](hex-console-hooks/README.md) prints a one-time sign-in link, valid for 5 minutes, and asks the agent to start the console wait.
+- **Console: a records table, live records and an unread inbox.** `/records` is a searchable table with a chip per record type. Home lists the active records and those waiting for a decision, with a count badge, and a ribbon under the top bar shows the active ones on every page. New records and state changes arrive as toasts. Comment threads, their counts and marks, and decision widgets update without a reload. The inbox highlights unread answers, shows a live badge in the navigation, and lays out each item as a card. Times read in the host time zone, by age. Tool calls in the activity views are a table with state icons and the command as code.
+
+### Changed
+
+- **Console theme.** Lists, checkboxes, links and status marks follow the palette, the "Send to" select and the comment-mode chip are readable in both schemes, and a dialog closes on a click outside it.
+
+### Fixed
+
+- **A comment on a task-list item, a line break or a link no longer fails with "The text changed since you selected it".** The server's block text now matches what the page shows.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added
