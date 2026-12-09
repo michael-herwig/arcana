@@ -40,7 +40,7 @@ handler = { type = "mcp_tool", server = "hex-mcp", tool = "hex_hook_ingest", inp
 [[hooks]]
 id = "session-start-launch"
 tier = "observer"
-argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "SessionStart"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.2", "--", "hex", "hook", "SessionStart"]
 timeout = 10
 
 [hooks.claude]
@@ -50,7 +50,7 @@ onFailure = "continue"
 [[hooks]]
 id = "user-prompt-submit"
 tier = "observer"
-argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "UserPromptSubmit"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.2", "--", "hex", "hook", "UserPromptSubmit"]
 timeout = 10
 
 [hooks.claude]
@@ -78,7 +78,7 @@ id = "post-tool-use-question"
 event = "PostToolUse"
 tier = "observer"
 matcher = "AskUserQuestion"
-argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "hook", "PostToolUse"]
+argv = ["ocx", "package", "exec", "ocx.sh/arcana/hex:0.7.2", "--", "hex", "hook", "PostToolUse"]
 timeout = 10
 
 [hooks.claude]

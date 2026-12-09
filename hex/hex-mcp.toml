@@ -5,5 +5,5 @@ repository = "https://github.com/michael-herwig/arcana"
 [server]
 transport = "stdio"
 command = "ocx"
-args = ["package", "exec", "ocx.sh/arcana/hex:0.7.1", "--", "hex", "mcp"]
+args = ["package", "exec", "ocx.sh/arcana/hex:0.7.2", "--", "hex", "mcp"]
 timeout = 86460000
