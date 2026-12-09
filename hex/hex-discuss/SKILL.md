@@ -53,7 +53,8 @@ artifact.
   Inline drains pass it too. The lane offer is a spend confirmation, not a
   second gate.
 - Consent is typed. Only a message the human typed in this conversation
-  ratifies. A failed, empty, synthetic or timed-out question result is not
+  ratifies; an answer the human gave in the console counts as typed. A failed,
+  empty, synthetic or timed-out question result is not
   consent, and an option that carried a recommendation is not taken as chosen
   on such a result, because clients have returned the recommended option with
   no human present. A soft confirmation ("sounds good") and an answer to a
@@ -107,8 +108,8 @@ priority ship and the rest carry to the next batch. Spend no question on what
 the artifact or the repo already answers.
 
 A design question ships as chips: selectable options plus a free-text escape,
-through the client's structured-choice prompt where one exists and as a
-numbered list otherwise. Open prose is for the case where options would
+routed per [`record-blocks.md` § Asking the owner](../hex-core/references/record-blocks.md#asking-the-owner)
+(console first, then the client prompt, then a numbered list). Open prose is for the case where options would
 prejudge the answer. A failed or empty prompt result is no answer and settles
 nothing.
 
