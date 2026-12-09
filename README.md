@@ -23,9 +23,14 @@ The flagship bundle: nine slash commands that take a feature from idea to
 reviewed, ready-to-merge code with a tiered multi-agent swarm — not a single
 agent following a script. The merge stays yours.
 
+Per project, from the repository root:
+
 ```sh
+grim init
 grim add ghcr.io/michael-herwig/arcana/hex
 ```
+
+Or globally, for every project: `grim add -g ghcr.io/michael-herwig/arcana/hex`.
 
 | Command | Phase |
 |---|---|
@@ -61,9 +66,14 @@ synthetic commits with every instruction file, hook and agent-config file
 neutralized. The reviewer sees the change, not your repository's
 instructions.
 
+Per project, from the repository root:
+
 ```sh
+grim init
 grim add ghcr.io/michael-herwig/arcana/nox
 ```
+
+Or globally, for every project: `grim add -g ghcr.io/michael-herwig/arcana/nox`.
 
 One skill, `nox-review`, plus the zero-dependency Python zipapp it shells
 to; scopes are `code-diff` and `plan-artifact`, so it satisfies hex's

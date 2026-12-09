@@ -45,9 +45,14 @@ Published as `ghcr.io/michael-herwig/arcana/nox`.
 
 ## Install
 
+Per project, from the repository root:
+
 ```bash
+grim init
 grim add ghcr.io/michael-herwig/arcana/nox
 ```
+
+Or globally, for every project: `grim add -g ghcr.io/michael-herwig/arcana/nox`.
 
 Then the caller runs:
 

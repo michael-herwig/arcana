@@ -7,9 +7,14 @@ which AI coding client you run it in.
 
 ## Quickstart
 
+Per project, from the repository root:
+
 ```sh
+grim init
 grim add ghcr.io/michael-herwig/arcana/hex
 ```
+
+Or globally, for every project: `grim add -g ghcr.io/michael-herwig/arcana/hex`.
 
 hex ships as three bundles. This one holds the eleven skills and the `hex-state` rule
 and is all most projects need. The opt-in `hex-native` bundle adds a guard hook,
@@ -236,9 +241,10 @@ grim config set --global options.experimental.settings true
 grim add --global ghcr.io/michael-herwig/arcana/hex-native
 ```
 
-and in the project:
+and in the project root:
 
 ```sh
+grim init
 grim add ghcr.io/michael-herwig/arcana/hex
 ```
 
