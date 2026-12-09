@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.2] - 2026-12-09
+
+### Added
+
+- markdown in messages, own comments read, full-width inbox cards, comment targets and favicon
+
+### Chores
+
+- bump the hex and nox versions to 0.7.2
+
+### Documentation
+
+- run grim init before a per-project grim add
+
+### Fixed
+
+- fire the console launch hook under grim and drop --offline from hook argv
+
+### Other
+
+- split tests into light, release, weekly and manual tiers
+
 ## [0.7.1] - 2026-12-09
 
 ### Added

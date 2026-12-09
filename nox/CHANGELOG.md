@@ -10,6 +10,20 @@ tracks the train, never a cadence of nox's own, and it is bumped in
 `pyproject.toml`, `src/nox/__init__.py` and `nox-review/SKILL.md` together or
 the release gate refuses to sign.
 
+## [0.7.2] - 2026-12-09
+
+### Chores
+
+- bump the hex and nox versions to 0.7.2
+
+### Documentation
+
+- run grim init before a per-project grim add
+
+### Other
+
+- split tests into light, release, weekly and manual tiers
+
 ## [0.7.1] - 2026-12-09
 
 ### Chores

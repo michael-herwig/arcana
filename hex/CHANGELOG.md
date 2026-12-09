@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.2] - 2026-12-09
+
+### Fixed
+
+- **The console sign-in link now appears under grim.** grim matches a hook `matcher` against the tool name, so the `startup|resume` matcher on the SessionStart launch entry of [`hex-console-hooks`](hex-console-hooks/README.md) never fired. The entry now has no matcher, and `hex hook SessionStart` reads the source from grim's envelope: it prints the link and the wait instruction on `startup` and `resume`, and nothing on `clear` and `compact`. Called by Claude Code directly, its output is unchanged.
+- **Console: own comments no longer count as unread.** A comment or reply you write does not raise the inbox badge, and the inbox cards fill the width of their list.
+- **Console: every part comment mode offers takes a comment.** A part with no anchor of its own takes a comment on the whole record, so "This part cannot take a comment" no longer appears.
+
+### Added
+
+- **Console: markdown in messages.** Agent replies, inbox items and decision answers render inline code, bold, italic, links, lists and code blocks. Raw HTML, images and `javascript:` links stay literal text.
+- **Console: a favicon** with the hex mark, in the light and dark brand colours.
+
+### Changed
+
+- **Hooks no longer pass `--offline`** to `ocx package exec`, and `hex doctor`'s guard probe follows. An installed package is still not looked up online.
+- **The quickstarts say to run `grim init` before a per-project `grim add`**, and give `grim add -g` for a global install.
+
+### Upgrade note
+
+- If you worked around the missing link with your own SessionStart hook in `~/.claude/settings.json` that calls `hex hook SessionStart`, remove it after upgrading, or the link prints twice.
+
 ## [0.7.1] - 2026-12-09
 
 ### Added
