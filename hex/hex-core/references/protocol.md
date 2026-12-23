@@ -527,12 +527,10 @@ plan section carries it.
 
 Every orchestrator's **final phase** re-points any `hex.md › Pointers` entry
 this run revealed as drifted — a verification command that changed, a new
-artifact home, a moved rule file — and updates `hex.md › Memory` (active
-plan pointer, artifact index, learned facts). On a review run reaching a
-plan's **terminal review state** (`State: done`, or `landing` for a plan
-carrying a `Repo` column), that update **clears** the active-plan pointer —
-the first clear in the bundle; the archive mechanic and what is recorded are
-defined in [`archive.md`](archive.md#plan-archive).
+artifact home, a moved rule file — and updates `hex.md › Memory`, which
+holds active state only. Finished work leaves it, and its lessons go to the
+archive file: [`memory.md`](memory.md#what-leaves-memory) says what moves and
+when, [`archive.md`](archive.md#plan-archive) what happens to the plan.
 Verify-on-consumption already
 repaired whatever a phase acted on mid-run; upkeep sweeps the remainder.
 `hex.md › Preferences` is user-owned and is **never edited here**: a
@@ -552,8 +550,8 @@ go to the track report, and the meta applies them.
 
 The upkeep duties in this section belong to the four orchestrators; a
 **non-orchestrator hex skill makes an upkeep write only where its own
-contract names one**: `hex-discuss`'s post-gate discussion hand-off
-record and index rows and `hex-retro`'s candidate lines
+contract names one**: `hex-discuss`'s post-gate hand-off line and
+promotion candidates and `hex-retro`'s candidate lines
 are the only such cases.
 
 `hex-retro`'s candidate lines, in `hex.md › Memory`: `- Retro candidate
