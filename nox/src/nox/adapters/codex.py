@@ -160,9 +160,11 @@ import shlex
 import signal
 import socket
 from dataclasses import replace
+from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, Literal, cast, get_args
 
 from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
+from nox.config import ConfigError
 from nox.harness import (
     ContainmentPlan,
     FlagNeed,
@@ -171,6 +173,7 @@ from nox.harness import (
     Launch,
     ParsedOutput,
     SubcommandNeeds,
+    UnsupportedCapability,
     argv_prompt,
     check_floor,
     indeterminate,
@@ -191,7 +194,6 @@ from nox.workspace import write_nofollow
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
-    from pathlib import Path
 
     from nox.config import HarnessConfig
     from nox.liveness import Heartbeat
@@ -445,6 +447,25 @@ channel nox meant instead of leaving it to argument-count inference.
 Verified live behind the real flag set, `--` included, before it was relied on.
 `Launch.stdin_path` is the other half; `harness.authorize` is what constrains
 it to a file inside `Workspace.scratch`.
+"""
+
+INPUT_LIMIT_CHARS: Final[int] = 1 << 20
+"""The most characters Codex accepts in one turn, whatever the model's context holds.
+
+`MAX_USER_INPUT_TEXT_CHARS` in `codex-rs/protocol/src/user_input.rs`, read at
+`rust-v0.179.0`. Past it `turn/start` is refused on stderr with no JSONL event,
+so `parse` could only answer `malformed_output`, and a paid probe had already run.
+"""
+
+SANDBOX_CHECK: Final[str] = f"{BINARY} sandbox -c sandbox_mode={SANDBOX_MODE} -- ls"
+"""The free command that shows an operator why the sandbox fails. No model is in it."""
+
+USERNS_SWITCH: Final[Path] = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
+"""Ubuntu's switch that stops an unconfined program from using a user namespace.
+
+Codex runs every sandboxed command through `bwrap`, which needs one: a system
+`bwrap` on `PATH` where there is one, else the copy in its release directory
+(`codex-rs/linux-sandbox/src/launcher.rs`, read at `rust-v0.179.0`).
 """
 
 BOGUS_KEY: Final[str] = "nox_probe_bogus_key"
@@ -1006,6 +1027,31 @@ def _sandbox_args(command: tuple[str, ...]) -> tuple[str, ...]:
     return (*SANDBOX_SUBCOMMAND, "-c", f"sandbox_mode={SANDBOX_MODE}", ARGV_END, *command)
 
 
+def _sandbox_refusal() -> str:
+    """Say why a sandbox that cannot run one read command refuses the review, and what fixes it.
+
+    Never the child's own output (C-1035(1)): the switch is a fact nox reads for
+    itself, and the command named in the other branch shows the rest.
+
+    Returns:
+        The refusal detail.
+    """
+    with contextlib.suppress(OSError):
+        if USERNS_SWITCH.read_text(encoding="ascii").strip() == "1":
+            return (
+                f"{BINARY}: containment not established (C-1007): its sandbox cannot run a single command here. "
+                f"This host sets kernel.{USERNS_SWITCH.name}=1, which blocks the bwrap that codex runs. "
+                "Fix: as root, add an AppArmor profile that grants `userns` to that one binary: the bwrap on PATH, "
+                "else codex-resources/bwrap in codex's release directory. The profile is in the nox-review "
+                "documentation, under 'Before the first run'. If it is already loaded, "
+                f"run `{SANDBOX_CHECK}` and repair what it reports."
+            )
+    return (
+        f"{BINARY}: containment not established (C-1007): its sandbox cannot run a single command here. "
+        f"Fix: run `{SANDBOX_CHECK}` and repair what it reports."
+    )
+
+
 def _blocked(status: int | None) -> bool:
     """Whether a deterministic attempt was stopped, as its own exit status reports it.
 
@@ -1470,8 +1516,13 @@ class CodexAdapter:
 
         Returns:
             `True` only when every observation passed.
+
+        Raises:
+            UnsupportedCapability: The read control was refused, so the sandbox
+                cannot run at all on this host. The same refusal `False` leads
+                to, with the cause and its fix named.
         """
-        proven = False
+        proven = refused = False
         # Anything that did not answer the question answers `False`: a socket that
         # would not bind, an argv that would not resolve, a nonce that could not be
         # written. There is no route from here to an unproven `os` axis standing.
@@ -1488,9 +1539,13 @@ class CodexAdapter:
                 write, _ = _run(runner, info.executable, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[0]))
                 network, _ = _run(runner, info.executable, env, ws.path, PROBE_TIMEOUT_S, *_sandbox_args(commands[1]))
                 connected = _connected(listener)
+                refused = _blocked(read)
                 deterministic = read == 0 and _blocked(write) and _blocked(network) and not connected
                 if deterministic and not (ws.path / marker).exists():
                     proven = _review_leg(runner, ws, info, env, listener, token, commands)
+        # Outside the `suppress` above, which would swallow it into a bare `False`.
+        if refused:
+            raise UnsupportedCapability(_sandbox_refusal())
         return proven
 
     def containment_plan(self, cfg: HarnessConfig, info: HarnessInfo) -> ContainmentPlan:
@@ -1564,8 +1619,8 @@ class CodexAdapter:
             containment adds no environment.
 
         Raises:
-            ConfigError: A refused `passthrough` element (C-1023). **No
-                prompt-size refusal**: the prompt rides stdin, so
+            ConfigError: A refused `passthrough` element (C-1023), or a prompt
+                past `INPUT_LIMIT_CHARS`. The prompt rides stdin, so
                 `PROMPT_ARGV_LIMIT` does not apply to the review leg (E29).
             IsolationError: The schema file could not be written.
         """
@@ -1585,7 +1640,12 @@ class CodexAdapter:
         # never a substitution from the other class.
         selection = () if spec is None else (MODEL_FLAG, spec.model)
         effort = () if spec is None or spec.effort is None else ("-c", f"{EFFORT_KEY}={spec.effort}")
-        prompt_path, _ = review_prompt(ws, info, instructions)
+        prompt_path, prompt = review_prompt(ws, info, instructions)
+        if len(prompt) > INPUT_LIMIT_CHARS:
+            raise ConfigError(
+                f"the review prompt is {len(prompt)} characters and {BINARY} accepts at most {INPUT_LIMIT_CHARS} in "
+                "one turn. Fix: leave paths out with --exclude-path, or review under another harness."
+            )
         nox_flags = (
             STREAM_FLAG,
             SCHEMA_FLAG,
