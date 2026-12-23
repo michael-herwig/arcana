@@ -55,9 +55,8 @@ artifact.
 - Consent is typed. Only a message the human typed in this conversation
   ratifies; an answer the human gave in the console counts as typed. A failed,
   empty, synthetic or timed-out question result is not
-  consent, and an option that carried a recommendation is not taken as chosen
-  on such a result, because clients have returned the recommended option with
-  no human present. A soft confirmation ("sounds good") and an answer to a
+  consent, because clients have returned the recommended option with no human
+  present. A soft confirmation ("sounds good") and an answer to a
   clarifying question are not consent either.
 - Without a human in the session (a sub-agent, a headless or scheduled run, or
   a question prompt that is absent or fails) nothing is ratified. Items stay
@@ -66,7 +65,6 @@ artifact.
 - Spend: at most 3 concurrent researchers in the default gear, announced;
   anything above it is the human's choice. A lane expansion is capped at 12
   researchers; demand above that truncates to 12, announced once.
-- One composite intake ask. A skipped slot is not re-asked.
 - An inline drain is for a short question only. The `→ loop` target keeps its
   artifact, so it does not drain inline.
 - When `ocx` is missing or the spine call fails, stop and say so
@@ -83,7 +81,7 @@ tickets, example apps, references, code; (3) the outcome shape: plan, ADR,
 spec, goal loop, or just clarity. Any subset is enough and the run proceeds
 with what arrives. Slot 3 pre-sets the drain target. Slot 2 seeds `## Related`
 and grounds every researcher prompt. A gap a skipped slot leaves resurfaces
-later as one design question with a recommendation.
+later as one design question with a recommendation, not as a second ask.
 
 ### Entry wave
 
@@ -173,24 +171,22 @@ The interview ends when the [restate](#the-restate-gate) can be filled with no
 gap and the human has no design point left, not at a question count. Before the
 first restate, list the questions that would carry as open and let the human
 pick which to discuss. A short question may drain inline: the stub is
-deleted, the research artifacts persist and are listed in the final report,
-and the drain still passes the gate.
+deleted, and the research artifacts persist and are listed in the final report.
 
 ## The discussion artifact
 
 The home is `homes.discussions`, one file per discussion, its slug derived from
 the topic and stable for the discussion's life. Every write to it and to a
-research home stays inside that resolved home, with no `..` segment and no
-absolute path, as
-[`archive.md` § Containment](../hex-core/references/archive.md#containment-the-resolved-path-never-leaves-the-spec-home)
-requires.
+research home stays inside that resolved home, because a path with `..` could
+overwrite any file
+([`archive.md` § Containment](../hex-core/references/archive.md#containment-the-resolved-path-never-leaves-the-spec-home)).
 A slug already present at `State: active` or `parked` is resumed and not
 overwritten, because it holds another conversation's decisions. A slug that
 collides with a drained artifact takes a date suffix.
 
 Entry on a new slug writes a stub: the header only, `State: active` and
 `Updated:`. Resuming refreshes `Updated:` and sets `parked` back to `active`,
-which re-arms the edit lock for the resumed conversation. Everything below the
+which re-arms the edit lock. Everything below the
 header is lazy: a section appears on its first content. The section menu and
 the format of a tagged item live only in the template
 [`discussion.md`](../hex-init/assets/templates/discussion.md). Where `/hex-init`
@@ -216,12 +212,12 @@ test fixtures included, or is marked as new; check this on a park too. Open
 questions carry forward as `[NEEDS CLARIFICATION: <question>]` with a
 `Recommended: <answer> — <reason>` line beneath. They become the receiving
 orchestrator's docket. An artifact that fails the bar returns to the
-conversation with the gap named, and is not drained with a warning.
+conversation with the gap named, not drained with a warning.
 
 ## The restate gate
 
-The gate sits at the exit, before any drain. At entry nothing is committed,
-and the irreversible act is handing a downstream orchestrator a mandate.
+The gate sits at the exit, before any drain, because the irreversible act is
+handing a downstream orchestrator a mandate.
 
 In a turn of its own, emit a six-part restate: Outcome (what will be built or
 decided) · User (who it is for) · Why now (the trigger) · Success (how it is
@@ -249,9 +245,9 @@ explicit yes. The human typing the drain's `Next:` command after the restate is
 that yes: drain first, then run it. A "no" returns to the conversation with the
 disputed part named, without a re-ask of the whole restate.
 
-Whenever an artifact survives the drain, the drain appends the
-`Ratified: <date> → <target>` line, a `Settled:` line with the item counts
-(`Settled: 5 settled, 2 tentative, 1 open`, over the tagged items), and `Confidence:` where the
+A drain that keeps its artifact appends the `Ratified: <date> → <target>` line,
+a `Settled:` line with the counts of the tagged items
+(`Settled: 5 settled, 2 tentative, 1 open`), and `Confidence:` where the
 provenance exists: who ratified and which research vintages back the
 decisions. An inline drain leaves no artifact and no `Ratified:` line, so its
 outcome cannot enter `/hex-architect`'s fast path.
@@ -272,10 +268,8 @@ Five drain targets, each after the yes:
   two lowest tiers, so the restate states the `high` floor in place of a
   command that would dead-end.
 - `→ spec`: emit the plan command above and a line saying the spec is reached
-  by `/hex-review`'s Fold-Back on the converged plan. This skill writes no
-  spec and runs no fold, so the
-  [`archive.md`](../hex-core/references/archive.md#safety-envelope) envelope
-  stays the only fold path.
+  only by `/hex-review`'s Fold-Back on the converged plan
+  ([`archive.md`](../hex-core/references/archive.md#safety-envelope)).
 - `→ loop`: `Next: /hex-loop <artifact path>` alone, and a sentence that any
   permission or limit after the path must be the human's own words. Work that
   needs several loops drains as one artifact per loop. The restate names the
@@ -287,9 +281,8 @@ Five drain targets, each after the yes:
   recorded as a promotion candidate in `hex.md › Memory`, where the next
   `/hex-init` re-audit proposes it, with consent
   ([`audit.md`](../hex-init/references/audit.md)). The drain sets
-  `State: handed-off → context` and the next step is `/hex-init`. This skill
-  writes no CLAUDE.md or AGENTS.md. A preference goes to `hex.md › Preferences`
-  by [`protocol.md` § Upkeep step](../hex-core/references/protocol.md#upkeep-step),
+  `State: handed-off → context` and the next step is `/hex-init`. A preference
+  goes to `hex.md › Preferences` by [`protocol.md` § Upkeep step](../hex-core/references/protocol.md#upkeep-step),
   which is a different route.
 
 `dropped` is a valid success: a discussion that concludes the thing should not
@@ -303,10 +296,9 @@ index rows, staged by name on the checked-out branch, and does not push
 The yes at the gate is the ask, and a yes that leaves the commit out leaves
 the files uncommitted. For `→ loop` the commit is made only when the
 checked-out branch is the trunk, since the loop branch starts from the trunk;
-otherwise nothing is committed, the report says so, and the artifact stays
-uncommitted for the human. The restate says which case applies. An inline drain commits nothing and leaves its
-research artifacts uncommitted. A parked or aborted discussion commits
-nothing.
+otherwise the artifact stays uncommitted for the human and the report says so.
+The restate says which case applies. An inline drain and a parked or aborted
+discussion commit nothing.
 
 No downstream command carries a tier unless the human named one at the
 restate. Terminal states are `parked` and
@@ -326,7 +318,7 @@ vocabulary lives in the template. Every drain closes on:
 
 ## Disclosures
 
-Each mandated disclosure is one line, printed once, and none is a block:
+Each is one line, printed once:
 
 - a research aside: `— checked that: <one-line finding> [<source>]`;
 - at entry, `— discussion notes: <path> · recon: N dispatched`;
@@ -350,17 +342,15 @@ found drifted on consumption, re-pointed in the same run per
 at the restate. After the gate, at the drain, write only the artifact's header
 update (`State:`, `Ratified:`, `Settled:`, `Confidence:`), one
 `hex.md › Memory` hand-off line, promotion candidates, and the
-`hex.md › Pointers` discussions-home row. This skill writes no code, config, plan, ADR, spec,
-CLAUDE.md, AGENTS.md or `hex.md › Preferences`, which is user-owned. It commits
+`hex.md › Pointers` discussions-home row. This skill writes no code, config,
+plan, ADR, spec, CLAUDE.md, AGENTS.md or `hex.md › Preferences`, which is user-owned. It commits
 only as [Handoff](#handoff) says and does not push.
 
 Undoing an abandoned discussion means deleting the discussion file and the
-research artifacts it lists under `## Research`. The research home is shared
-with every other hex skill, so it is not removed wholesale.
+research artifacts it lists under `## Research`, not the shared research home.
 
 The edit lock is the always-on `hex-state` rule plus the `edit_lock` field of
-`hex status --json`. The rule hardens a discussion and is not a
-precondition: this skill is complete without it, and
+`hex status --json`. This skill is complete without the rule;
 [`references/reach.md`](references/reach.md) lists where it lands per client.
 This skill sits outside the federation satellite halt of
 [`memory.md`](../hex-core/references/memory.md#federation-satellites), since it
