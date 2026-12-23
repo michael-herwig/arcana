@@ -95,8 +95,16 @@ attached, then one class up, then defer as residue and keep the loop going.
   ([§ The review call](../../hex-review/SKILL.md#the-review-call)). A re-check is a round of the call that began at round 1,
   not a new call. The round closes in `hex review verdict`: a finding of
   the call not re-reported there becomes fixed, a gate finding only when the
-  round re-ran the gates over the call's full range and they did not report it. "The same finding again" is a fingerprint match in the
+  round re-ran the gates over the call's full range and they did not report it.
+  Silence never closes a finding of an earlier call. The verdict lists what
+  earlier calls left open, and `hex review ledger --fixed <fingerprint>` closes
+  one that a re-check found fixed. For a gate finding it needs a later gate run
+  over the same range that did not report it.
+  "The same finding again" is a fingerprint match in the
   carry-forward ledger ([`hex review add`](protocol.md#calling-the-spine)).
+  The fingerprint covers file, symbol, class and anchor, or the summary when
+  there is no anchor. So report a finding that is still open by passing its
+  record from `hex review ledger --json` on unchanged, not by writing it anew.
   A fingerprint that `review add` reports as persistent (still open after a
   fix round) or oscillating (it returned after being marked fixed)
   auto-defers (`hex review ledger --defer`) and is reported; oscillation

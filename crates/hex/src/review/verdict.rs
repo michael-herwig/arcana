@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 
 use super::findings::{SEVERITIES, rank};
 use super::gitio::{git_out, top, write_json, write_refusal};
-use super::ledger::{close_round, key, read_ledger};
+use super::ledger::{cap, close_round, key, read_ledger};
 use super::{Convergence, Gate, Tier};
 use crate::brief::scan::scan;
 use crate::plan::write::{Stranded, review_write};
@@ -83,6 +83,41 @@ fn severity(rec: &Value) -> Option<&str> {
 
 fn status(rec: &Value) -> &str {
     text(rec, "status")
+}
+
+/// The lines that name what earlier calls left open: it does not gate this call, and only a named act closes it.
+fn earlier_open(led: &Value, call: i64) -> Vec<String> {
+    let left: Vec<&Value> = led
+        .get("findings")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|f| f.values())
+        .filter(|r| matches!(status(r), "open" | "oscillating"))
+        .filter(|r| {
+            r.get("last_round")
+                .and_then(|l| l.get(0))
+                .and_then(Value::as_i64)
+                .is_some_and(|c| c < call)
+        })
+        .collect();
+    if left.is_empty() {
+        return Vec::new();
+    }
+    let mut out = vec![format!(
+        "Open from earlier calls: {}, not counted above; close each with `hex review ledger --fixed FP` after a re-check, or `--defer FP`",
+        left.len()
+    )];
+    out.extend(left.iter().map(|r| {
+        format!(
+            "- {} [{}] {}:{} \u{2014} {}",
+            text(r, "fingerprint"),
+            severity(r).unwrap_or("ungraded"),
+            text(r, "file"),
+            line(r),
+            bounded(text(r, "summary"))
+        )
+    }));
+    out
 }
 
 /// The findings of this call that still gate the verdict.
@@ -384,8 +419,10 @@ fn plan_line(w: &Value) -> String {
 /// Closes the round, counts what still gates and names the verdict; exits 0 on every verdict.
 ///
 /// # Errors
-/// A refusal outside a repository, for a bad key or an unreadable ledger, and for a failed write.
+/// A refusal for a call or round over the cap (as `review add`), outside a repository, for a bad key or an
+/// unreadable ledger, and for a failed write.
 pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Refusal> {
+    cap(opts.call, opts.round)?;
     let top = top(root)?;
     let key = key(&top, opts.ledger)?;
     let (path, mut led) = read_ledger(&top, &key)?;
@@ -406,6 +443,7 @@ pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Re
         opts,
         (&adversary, &finder),
     );
+    lines.extend(earlier_open(&led, opts.call));
     let mut res = Map::new();
     res.insert("ok".to_owned(), json!(true));
     res.insert("command".to_owned(), json!("review verdict"));
@@ -448,6 +486,7 @@ pub(super) fn verdict_lines(res: &Map<String, Value>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::review::testutil::{commit, init, put};
 
     #[test]
     fn a_source_spec_splits_into_name_ran_and_reason() {
@@ -470,5 +509,50 @@ mod tests {
         let c = counts(&mine, &gate);
         assert_eq!(count(&c, "block"), 1);
         assert_eq!(count(&c, "deferred"), 1);
+    }
+
+    fn opts(call: i64, round: i64) -> Opts<'static> {
+        Opts {
+            ledger: Some("k"),
+            call,
+            round,
+            tier: None,
+            gate: Gate::Green,
+            convergence: Convergence::None,
+            sources_completed: 1,
+            adversary: &[],
+            finder: &[],
+            plan: None,
+        }
+    }
+
+    #[test]
+    fn a_verdict_refuses_the_rounds_that_add_refuses() {
+        let dir = init();
+        put(dir.path(), "a", "x");
+        commit(dir.path(), "x");
+        for (call, round) in [(1, 4), (4, 1), (0, 1), (1, 0)] {
+            let refused = run(dir.path(), &opts(call, round)).expect_err("over the cap");
+            assert_eq!(
+                refused.error,
+                format!("call {call} round {round} is over the cap")
+            );
+        }
+        let last = run(dir.path(), &opts(3, 3)).expect("the last round");
+        assert_eq!(last["verdict"], "Approve");
+    }
+
+    #[test]
+    fn what_an_earlier_call_left_open_is_listed_until_it_is_closed() {
+        let led = json!({"findings": {
+            "a": {"fingerprint": "a", "last_round": [1, 3], "status": "open", "severity": "warn", "file": "x.rs", "line": 4, "summary": "s"},
+            "b": {"fingerprint": "b", "last_round": [1, 3], "status": "fixed"},
+            "c": {"fingerprint": "c", "last_round": [2, 1], "status": "open"},
+            "d": {"fingerprint": "d", "last_round": [3, 1], "status": "open"},
+        }});
+        let lines = earlier_open(&led, 2);
+        assert!(lines[0].starts_with("Open from earlier calls: 1, not counted"));
+        assert_eq!(lines[1..], ["- a [warn] x.rs:4 \u{2014} \"s\""]);
+        assert!(earlier_open(&led, 1).is_empty());
     }
 }

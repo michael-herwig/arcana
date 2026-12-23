@@ -240,6 +240,7 @@ mod tests {
             grade: &[],
             defer: &all,
             drop: &[],
+            fixed: &[],
             reset: false,
         };
         ledger::run(dir, &defer).expect("defer");

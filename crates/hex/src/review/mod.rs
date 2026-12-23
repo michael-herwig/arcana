@@ -169,14 +169,16 @@ enum Cmd {
         /// The round number.
         #[arg(long)]
         round: i64,
-        /// The findings file.
+        /// The findings file, or - for stdin. A finding is the same as an earlier one when its
+        /// fingerprint is: file, symbol, class and anchor, or the summary when there is no anchor.
+        /// To report one again, pipe its record from `review ledger --json` unchanged.
         #[arg(long)]
         findings: String,
         /// The base ref.
         #[arg(long)]
         base: Option<String>,
     },
-    /// Grade, defer, drop or reset ledger entries.
+    /// Grade, defer, drop, close or reset ledger entries.
     #[command(infer_long_args = true)]
     Ledger {
         /// Print one JSON object instead of text lines.
@@ -185,15 +187,19 @@ enum Cmd {
         /// The finding ledger.
         #[arg(long)]
         ledger: Option<String>,
-        /// A grade to apply.
-        #[arg(long)]
+        /// Grades to apply; a gate finding takes none below its entry severity.
+        #[arg(long, num_args = 1.., value_name = "FP=SEVERITY")]
         grade: Vec<String>,
-        /// A finding to defer.
-        #[arg(long)]
+        /// Findings to defer.
+        #[arg(long, num_args = 1.., value_name = "FP")]
         defer: Vec<String>,
-        /// A finding to drop.
-        #[arg(long)]
+        /// Findings to drop; a gate finding is refused.
+        #[arg(long, num_args = 1.., value_name = "FP")]
         drop: Vec<String>,
+        /// Findings a re-check found fixed, of any call; a gate finding needs a later gate run
+        /// that did not report it.
+        #[arg(long, num_args = 1.., value_name = "FP")]
+        fixed: Vec<String>,
         /// Clear the ledger.
         #[arg(long)]
         reset: bool,
@@ -222,7 +228,7 @@ enum Cmd {
         /// The convergence result.
         #[arg(long, value_enum, default_value = "none")]
         convergence: Convergence,
-        /// How many sources completed.
+        /// How many sources completed a review, the adversary included.
         #[arg(long, default_value_t = 1)]
         sources_completed: i64,
         /// An adversary source: NAME=ran or NAME=skipped:<reason>.
@@ -342,6 +348,7 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
             grade,
             defer,
             drop,
+            fixed,
             reset,
             ..
         } => {
@@ -350,6 +357,7 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
                 grade,
                 defer,
                 drop,
+                fixed,
                 reset: *reset,
             };
             let res = ledger::run(ctx.root(), &opts);

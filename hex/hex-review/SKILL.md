@@ -249,7 +249,8 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      raise, plus its own findings. Add those (`source: hex-seat`), apply the
      grades with `hex review ledger --grade FP=SEVERITY`, then triage the
      rest: `--defer FP` for deferred, `--drop FP` for a stated-convention or
-     trivia finding (a gate finding is refused).
+     trivia finding. Each flag takes several values. A gate finding can be
+     deferred or graded up; a drop or a grade below its fixed severity is refused.
    - A finder that fails (absent, error, no result) prints one line,
      `Finder skipped: <reason>`, then the panel runs. An empty list is not a
      clean pass, because the verdict needs a completed source.
@@ -269,18 +270,20 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 7. **Verdict.** `hex review verdict --ledger <key> --call <N> --round <R>
    --tier <tier>` with `--gate` (the integration gate's result from the brief:
    `green`, `red` or `none`), `--convergence` (`converged`, `unconverged` or
-   `none`), `--sources-completed` (the sources that completed a review,
+   `none`), `--sources-completed <n>` (how many sources completed a review,
    the adversary included), one `--adversary
    NAME=ran|skipped:<reason>` per configured adversary, `--finder
    NAME=ran|skipped:<reason>` and, for a plan target, `--plan <plan>`. The
    spine counts and writes, not prose. The verdict closes the round: a finding
-   of an earlier round not re-reported in a fix round becomes fixed there.
+   of an earlier round not re-reported in a fix round becomes fixed there. A
+   call or round over the cap is refused, as in `review add`.
 
 **A fix round** (`--fix-round`) reports only findings in its range: the fix
 delta (round 1's range for kind `full-reread`) plus the files the previous
 round's findings named, read in full. On the panel it re-runs only the
-perspectives with actionable findings. Persistent and oscillating findings
-follow [`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
+perspectives with actionable findings. Re-reported, persistent and oscillating
+findings, and those an earlier call left open, follow
+[`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
 
 ## Seats
 
