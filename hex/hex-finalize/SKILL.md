@@ -66,7 +66,10 @@ The pull-request body projects the review record
 
 Run `hex finalize route --json` first.
 
-- `start: PREFLIGHT`: run forward through pre-flight and the gate.
+- `start: PREFLIGHT`: run forward through pre-flight and the gate. When
+  pre-flight then answers `armed: true`, a recomposed series waits for its
+  push: [`finalize.md` § Re-entry](../hex-core/references/finalize.md#re-entry)
+  says where to go on.
 - `start: RESUME_PUBLISHED`: the rewrite is already on the remote. Rewrite
   nothing and force-push nothing. Present the [gate](#gate) with the reduced
   act set in `acts` (skip it when `gate_required` is false), then act on

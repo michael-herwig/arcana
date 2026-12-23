@@ -196,6 +196,52 @@ pub(crate) fn recomposer(root: &Path) -> Option<String> {
     (!name.is_empty() && !email.is_empty()).then(|| format!("{name} <{email}>"))
 }
 
+/// git's empty tree in a SHA-1 repository.
+const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/// True when `info/attributes`, the one attribute source git cannot be told to skip, names a merge
+/// driver or cannot be read.
+fn local_merge_driver(root: &Path) -> bool {
+    let path = git::run(root, &["rev-parse", "--git-path", "info/attributes"]);
+    match std::fs::read(root.join(py_strip(&path.stdout))) {
+        Ok(text) => String::from_utf8_lossy(&text).contains("merge"),
+        Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+    }
+}
+
+/// True when `branch` holds exactly the work of `series`, rebased onto the branch's own base on
+/// `target`. False on lost or added work, on a conflict, and where git lacks one of the options.
+pub(crate) fn same_work(root: &Path, target: &str, series: &str, branch: &str) -> bool {
+    let base = git::run(root, &["merge-base", target, branch]);
+    let onto = py_strip(&base.stdout);
+    // A merge driver could drop a change and still answer "clean", so git's own text merge runs:
+    // no attributes, and a default driver nobody defines.
+    let attributes = format!("--attr-source={EMPTY_TREE}");
+    let merged = git::run_with(
+        root,
+        &[
+            &attributes,
+            "-c",
+            "core.attributesFile=/dev/null",
+            "-c",
+            "merge.default=hex-text",
+            "-c",
+            "merge.renormalize=false",
+            "merge-tree",
+            "--write-tree",
+            onto,
+            series,
+        ],
+        &[("GIT_ATTR_NOSYSTEM", "1")],
+    );
+    let tree = git::run(root, &["rev-parse", &format!("{branch}^{{tree}}")]);
+    base.success()
+        && merged.success()
+        && tree.success()
+        && py_strip(&merged.stdout) == py_strip(&tree.stdout)
+        && !local_merge_driver(root)
+}
+
 /// A path as the spine prints it.
 pub(crate) fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()

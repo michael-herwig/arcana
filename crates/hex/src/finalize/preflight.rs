@@ -7,15 +7,15 @@ use regex::Regex;
 use serde_json::{Value, json};
 
 use super::common::{
-    Res, Usage, cur_branch, detached, echo, error, fix, halt, halt_object, ls_remote, need_branch,
-    opt, rev, shown, truthy_str,
+    Res, Usage, armed_sha, cur_branch, detached, echo, error, fix, halt, halt_object, ls_remote,
+    need_branch, opt, rev, same_work, shown, truthy_str,
 };
 use crate::forge::command::{Params, command};
 use crate::forge::reads::pr_for;
 use crate::forge::{Detected, detect, probe};
 use crate::git;
 use crate::invocation;
-use crate::py::{py_strip, re, read_text, repr, resolve, shlex_quote as q};
+use crate::py::{py_strip, re, read_text, repr, resolve, shlex_quote as q, splitlines};
 use crate::refs::{armed_for, trunk};
 use crate::state::homes::{Homes, homes};
 use crate::state::memory::find_memory;
@@ -635,7 +635,8 @@ fn remote_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     }
     push_check(res, "fetch", true);
     if let Some(pin) = &fetched.pin {
-        pin_halt(run, res, pin, local.as_deref())?;
+        let target = fetched.target_sha.as_deref();
+        pin_halt(run, res, pin, target, local.as_deref())?;
     }
     Ok(())
 }
@@ -666,11 +667,90 @@ fn satellite_halt(run: &Run, res: &mut Res) -> Result<(), Stop> {
     Ok(())
 }
 
-/// Halt 6 (ii): the fetched remote tip must be an ancestor of the branch.
-fn pin_halt(run: &Run, res: &mut Res, pin: &str, local: Option<&str>) -> Result<(), Stop> {
-    let (branch, remote) = (run.branch, run.remote);
-    if !git::run(run.root, &["merge-base", "--is-ancestor", pin, branch]).success() {
+fn is_ancestor(root: &Path, old: &str, new: &str) -> bool {
+    git::run(root, &["merge-base", "--is-ancestor", old, new]).success()
+}
+
+/// True when the remote commits landed on `target`: it has the patch of each, and right after the
+/// last of them it held all their work.
+fn landed(root: &Path, pin: &str, target: &str) -> bool {
+    let range = format!("{target}...{pin}");
+    // `git cherry` would leave the remote's merge commits out of this list.
+    let missing = git::run(root, &["rev-list", "--cherry-pick", "--right-only", &range]);
+    if !missing.success() || !py_strip(&missing.stdout).is_empty() {
+        return false;
+    }
+    let twins = git::run(
+        root,
+        &[
+            "rev-list",
+            "--topo-order",
+            "--cherry-mark",
+            "--left-only",
+            &range,
+        ],
+    );
+    match splitlines(&twins.stdout)
+        .into_iter()
+        .find_map(|line| line.strip_prefix('='))
+    {
+        // A patch id ignores whitespace and position, so without the trees a different change passes.
+        Some(last) => same_work(root, last, pin, last),
+        None => is_ancestor(root, pin, target),
+    }
+}
+
+/// The Fix of a rewrite that no longer equals the armed series, which still contains the pin.
+fn rewrite_differs(branch: &str, armed: &str, short: &str) -> String {
+    let keep = format!("backup/{branch}-{short}-rewrite");
+    fix(&[
+        &format!(
+            "git range-diff {}   # what the rewrite changed",
+            q(&format!("{armed}...{branch}"))
+        ),
+        "# keep the rewrite under its own name, then restore the original series",
+        &format!(
+            "git branch -f {} && git reset --hard {}",
+            q(&keep),
+            q(armed)
+        ),
+        &format!(
+            "{} finalize inert   # releases the lock, then re-run",
+            invocation::prefix()
+        ),
+    ])
+}
+
+/// Halt 6 (ii): a force-push must not discard what only the remote carries.
+fn pin_halt(
+    run: &Run,
+    res: &mut Res,
+    pin: &str,
+    target: Option<&str>,
+    local: Option<&str>,
+) -> Result<(), Stop> {
+    let (root, branch, remote) = (run.root, run.branch, run.remote);
+    let tip = format!("refs/heads/{branch}");
+    let armed = armed_sha(root, branch).filter(|armed| is_ancestor(root, pin, armed));
+    let kept = is_ancestor(root, pin, &tip)
+        || target.is_some_and(|t| {
+            armed.as_ref().is_some_and(|a| same_work(root, t, a, &tip)) || landed(root, pin, t)
+        });
+    if !kept {
         let at_risk = q(&format!("{branch}..{remote}/{branch}"));
+        let by_hand = || {
+            fix(&[
+                &format!("git log --oneline {at_risk}   # exactly what is at risk"),
+                "# someone else's work → reconcile by hand, then re-run",
+                "# work this checkout lost track of (fresh clone, hard reset, dropped",
+                "#   reflog) → establish integration locally, e.g.",
+                &format!(
+                    "#   git rebase {}, then re-run",
+                    q(&format!("{remote}/{branch}"))
+                ),
+                "# never force past this halt",
+            ])
+        };
         return Err(fail(
             res,
             "pin-ancestor",
@@ -684,17 +764,14 @@ fn pin_halt(run: &Run, res: &mut Res, pin: &str, local: Option<&str>) -> Result<
                 "integrated what the remote already carries, so a force-push would",
                 "discard it.",
             ]),
-            fix(&[
-                &format!("git log --oneline {at_risk}   # exactly what is at risk"),
-                "# someone else's work → reconcile by hand, then re-run",
-                "# work this checkout lost track of (fresh clone, hard reset, dropped",
-                "#   reflog) → establish integration locally, e.g.",
-                &format!(
-                    "#   git rebase {}, then re-run",
-                    q(&format!("{remote}/{branch}"))
-                ),
-                "# never force past this halt",
-            ]),
+            armed.map_or_else(by_hand, |_| {
+                let short = git::run(root, &["rev-parse", "--short", &tip]).stdout;
+                rewrite_differs(
+                    branch,
+                    &format!("backup/{branch}-pre-finalize"),
+                    py_strip(&short),
+                )
+            }),
         )
         .into());
     }

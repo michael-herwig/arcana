@@ -43,12 +43,19 @@ carry `$` or `;`.
 
 ## Pre-flight
 
-`finalize preflight` owns the halts and their order. One of them needs a rule.
+`finalize preflight` owns the halts and their order. Two of them need a rule.
 
 - **Where it runs.** Any worktree that has the branch checked out, primary or
   linked, wherever it lives. Halt `not-primary` refuses only a pipeline
   worktree (`hex/<slug>--<pipeline>`), because its feature branch is the one
   to finalize.
+- **What the remote carries.** Halt `pin-not-ancestor` protects commits that
+  only the remote has. The remote tip passes when one of these holds:
+  - it is an ancestor of the branch;
+  - the armed ref contains it, and the branch still carries the whole armed
+    series;
+  - all its work landed on the target commit by commit. That is a branch name
+    used again after its earlier pull request was rebase-merged.
 
 ## Release gate
 
@@ -274,6 +281,14 @@ Position is reconstructed from git and the PR, with no journal or state file.
 an armed ref exists and the remote tip equals the local tip, `PREFLIGHT`
 otherwise. An inert ref means a prior finalize ended, so a branch with new
 pushed commits is rebuilt, not resumed.
+
+**An armed series that was not pushed** starts at `PREFLIGHT`, and pre-flight
+answers `armed: true`. Run the release gate as usual, then skip
+`finalize arm`, since the armed ref still holds the original series. When the
+series is complete and `target_sha` is its base, go on to the series checks
+and the gate. Otherwise recompose again from the rebase step, with
+`target_sha` as `--onto` and `git merge-base <target_sha> <branch>` as
+`--merge-base`.
 
 `RESUME_PUBLISHED` does not rewrite, because re-signing mints new SHAs for
 identical content and would push, dispatch and attest twice. It reaches the

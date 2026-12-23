@@ -220,6 +220,8 @@ mod support {
     }
 }
 
+use std::path::{Path, PathBuf};
+
 use serde_json::Value;
 
 #[cfg(unix)]
@@ -395,4 +397,196 @@ fn recompose_skips_the_rebase_of_a_branch_that_already_holds_the_target() {
     );
     let tree = git(&wt, &["rev-parse", &format!("{tip}^{{tree}}")]);
     done(&wt, &["verify-series", "--target", onto, "--tree", &tree]);
+}
+
+#[test]
+fn a_recomposed_series_that_waits_for_its_push_passes_pre_flight_again() {
+    let repo = Repo::new();
+    let wt = repo.linked("sessions/one", "feat/x");
+    commit(&wt, "a.txt", "1\n", "wip: a");
+    git(&wt, &["push", "-q", "origin", "feat/x"]);
+    commit(&wt, "a.txt", "1\n2\n", "wip: more");
+    repo.remote_commit("main", "m.txt", "m\n");
+    let pin = done(&wt, &["preflight"])["pin"].clone();
+    recompose(&wt);
+
+    let again = done(&wt, &["preflight"]);
+    assert_eq!((&again["armed"], &again["pin"]), (&true.into(), &pin));
+
+    // The target moves once more while the gate is open.
+    repo.remote_commit("main", "m2.txt", "m\n");
+    done(&wt, &["preflight"]);
+}
+
+/// A rewrite that a merge driver has robbed of `log: ours`, after `setting` put that driver in place.
+#[cfg(test)]
+fn robbed_rewrite(repo: &Repo, setting: &dyn Fn(&Path)) -> (PathBuf, String) {
+    let primary = repo.primary();
+    git(&primary, &["config", "merge.ours.driver", "true"]);
+    commit(&primary, "log", "base\n", "chore: log");
+    git(&primary, &["push", "-q", "origin", "main"]);
+    setting(&primary);
+    let wt = repo.linked("sessions/one", "feat/x");
+    commit(&wt, "a.txt", "1\n", "wip: a");
+    let original = commit(&wt, "log", "ours\n", "wip: log");
+    git(&wt, &["push", "-q", "origin", "feat/x"]);
+    repo.remote_commit("main", "log", "theirs\n");
+    done(&wt, &["preflight"]);
+    recompose(&wt);
+    assert_eq!(git(&wt, &["show", "HEAD:log"]), "theirs");
+    (wt, original)
+}
+
+#[cfg(unix)]
+#[test]
+fn an_armed_rewrite_that_differs_halts_and_its_fix_restores_the_series() {
+    let repo = Repo::new();
+    let (wt, original) = robbed_rewrite(&repo, &|primary| {
+        let attributes = ".gitattributes";
+        commit(primary, attributes, "log merge=ours\n", "chore: attributes");
+        git(primary, &["push", "-q", "origin", "main"]);
+    });
+    for _ in 0..2 {
+        let halted = finalize(&wt, &["preflight"]);
+        assert_eq!(halt_id(&halted), "pin-not-ancestor", "{halted:#}");
+        let after = follow_fix(&wt, text(&halted["halt"]["fix"]));
+        assert_eq!(
+            (&after["ok"], &after["armed"]),
+            (&true.into(), &false.into())
+        );
+        assert_eq!(git(&wt, &["rev-parse", "HEAD"]), original);
+        recompose(&wt);
+    }
+}
+
+#[test]
+fn no_merge_driver_setting_hides_lost_work() {
+    let settings: [&dyn Fn(&Path); 3] = [
+        &|at| std::fs::write(at.join(".git/info/attributes"), "log merge=ours\n").expect("write"),
+        &|at| {
+            std::fs::write(at.join(".git/mine"), "log merge=ours\n").expect("write");
+            let file = at.join(".git/mine");
+            git(
+                at,
+                &["config", "core.attributesFile", &file.to_string_lossy()],
+            );
+        },
+        &|at| drop(git(at, &["config", "merge.default", "ours"])),
+    ];
+    for (n, setting) in settings.iter().enumerate() {
+        let repo = Repo::new();
+        let (wt, _) = robbed_rewrite(&repo, setting);
+        let halted = finalize(&wt, &["preflight"]);
+        assert_eq!(
+            halt_id(&halted),
+            "pin-not-ancestor",
+            "setting {n}: {halted:#}"
+        );
+    }
+}
+
+#[test]
+fn an_armed_ref_excuses_neither_lost_work_nor_a_commit_pushed_since() {
+    let repo = Repo::new();
+    let wt = repo.linked("sessions/one", "feat/x");
+    commit(&wt, "a.txt", "1\n", "wip: a");
+    git(&wt, &["push", "-q", "origin", "feat/x"]);
+    recompose(&wt);
+    let rewrite = git(&wt, &["rev-parse", "HEAD"]);
+
+    // The rewrite dropped what the remote carries.
+    git(&wt, &["reset", "-q", "--hard", "main"]);
+    commit(&wt, "b.txt", "1\n", "feat: something else");
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
+
+    // The rewrite is whole, but another clone pushed after the arming.
+    git(&wt, &["reset", "-q", "--hard", &rewrite]);
+    done(&wt, &["preflight"]);
+    repo.remote_commit("feat/x", "sam.txt", "s\n");
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
+}
+
+/// `feat/x` on the remote with two commits whose patches a rebase merge put on `main`, and a
+/// linked worktree with a new `feat/x` from that `main`. Answers the worktree.
+#[cfg(test)]
+fn reused_name(repo: &Repo) -> PathBuf {
+    let old = repo.linked("sessions/old", "feat/x");
+    let a = commit(&old, "a.txt", "1\n", "feat: a");
+    let b = commit(&old, "b.txt", "1\n", "feat: b");
+    git(&old, &["push", "-q", "origin", "feat/x"]);
+    let primary = repo.primary();
+    git(&primary, &["worktree", "remove", &old.to_string_lossy()]);
+    git(&primary, &["branch", "-q", "-D", "feat/x"]);
+    commit(&primary, "m.txt", "m\n", "chore: main moved");
+    git(&primary, &["cherry-pick", &a, &b]);
+    git(&primary, &["push", "-q", "origin", "main"]);
+    let wt = repo.linked("sessions/new", "feat/x");
+    commit(&wt, "c.txt", "1\n", "feat: c");
+    wt
+}
+
+#[test]
+fn a_branch_name_reused_after_a_rebase_merge_passes_pre_flight() {
+    let repo = Repo::new();
+    let wt = reused_name(&repo);
+    // Later work on the same lines does not undo that the old commits landed.
+    repo.remote_commit("main", "a.txt", "1, later\n");
+    let pre = done(&wt, &["preflight"]);
+    assert_eq!(pre["remote_branch"], "present");
+    recompose(&wt);
+    publish(&wt, "feat/x", text(&pre["pin"]));
+}
+
+#[test]
+fn a_reused_branch_name_still_halts_on_a_commit_only_the_remote_has() {
+    let repo = Repo::new();
+    let wt = reused_name(&repo);
+    done(&wt, &["preflight"]);
+    repo.remote_commit("feat/x", "late.txt", "late\n");
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
+}
+
+/// Both commits have one patch id, because a patch id ignores whitespace.
+#[test]
+fn a_reused_branch_name_still_halts_when_only_the_indentation_differs() {
+    let repo = Repo::new();
+    let wt = reused_name(&repo);
+    repo.remote_commit("main", "a.txt", "1\n  indented()\n");
+    repo.remote_commit("feat/x", "a.txt", "1\n    indented()\n");
+    git(&wt, &["fetch", "-q", "origin"]);
+    let range = "origin/main...origin/feat/x";
+    let only_remote = ["rev-list", "--cherry-pick", "--right-only", range];
+    assert_eq!(git(&wt, &only_remote), "", "the patch ids agree");
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
+}
+
+/// `git cherry` skips merge commits, so work that lives only in one would be lost unseen.
+#[test]
+fn a_reused_branch_name_still_halts_on_work_inside_a_remote_merge_commit() {
+    let repo = Repo::new();
+    let wt = reused_name(&repo);
+    let side = repo.dir.path().join("sessions/side");
+    let side_text = side.to_string_lossy().into_owned();
+    git(&wt, &["fetch", "-q", "origin"]);
+    git(
+        &wt,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "--detach",
+            &side_text,
+            "origin/feat/x~1",
+        ],
+    );
+    let z = commit(&side, "z.txt", "1\n", "feat: z");
+    git(&side, &["checkout", "-q", "origin/feat/x"]);
+    git(&side, &["merge", "-q", "--no-ff", "--no-commit", &z]);
+    std::fs::write(side.join("a.txt"), "only in the merge\n").expect("write");
+    git(&side, &["commit", "-q", "-a", "-m", "merge z"]);
+    git(&side, &["push", "-q", "origin", "HEAD:refs/heads/feat/x"]);
+    // Every plain commit of the remote branch is on the target; the merge commit is not.
+    git(&repo.primary(), &["cherry-pick", &z]);
+    git(&repo.primary(), &["push", "-q", "origin", "main"]);
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
 }
