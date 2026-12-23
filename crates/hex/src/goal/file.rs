@@ -11,11 +11,11 @@ use sha2::{Digest, Sha256};
 
 use crate::fsutil;
 use crate::git;
-use crate::py::{is_py_space, py_split, py_strip, re, read_text, repr, resolve};
+use crate::py::{py_split, py_strip, re, read_text, repr, resolve};
 use crate::report::Refusal;
 use crate::state::memory::section;
 
-/// CI configuration the loop may not edit unless the human unprotects it.
+/// CI configuration the loop may not edit unless § Permissions allows it.
 pub(super) const CI_PATHS: &[&str] = &[
     ".github/workflows/",
     ".gitlab-ci.yml",
@@ -36,8 +36,6 @@ pub(super) const CI_PATHS: &[&str] = &[
     ".appveyor.yml",
     ".cirrus.yml",
 ];
-
-const CONTROL_GRANT: &str = "a grant holds a control character or a newline";
 
 /// A goal file inside the worktree: the worktree top, its repo-relative path, its text.
 pub(super) struct GoalFile {
@@ -106,32 +104,7 @@ pub(super) fn load(root: &Path, goal: &str) -> Result<GoalFile, Refusal> {
     }
 }
 
-/// Refuses a grant, local grant or stop text that is not one line of plain text.
-pub(super) fn check_grants<'a>(texts: impl IntoIterator<Item = &'a String>) -> Result<(), Refusal> {
-    if texts.into_iter().any(|t| ctl(t)) {
-        return Err(Refusal::new(
-            CONTROL_GRANT,
-            "pass each grant as one line of plain text",
-        ));
-    }
-    Ok(())
-}
-
-/// Refuses an `--unprotect` path that is empty, unsafe or holds white space.
-pub(super) fn check_unprotect(paths: &[String]) -> Result<(), Refusal> {
-    if paths
-        .iter()
-        .any(|u| bad_entry(u) || u.is_empty() || u.chars().any(is_py_space))
-    {
-        return Err(Refusal::new(
-            "an --unprotect path is not a safe repo-relative path",
-            "pass the CI configuration path",
-        ));
-    }
-    Ok(())
-}
-
-/// `<git common dir>/hex`, where the session and the recorded needs live.
+/// `<git common dir>/hex`, where the session and the printed permissions live.
 pub(super) fn hex_dir(top: &Path) -> Result<PathBuf, Refusal> {
     let out = git::run(
         top,
@@ -305,16 +278,14 @@ impl Limits {
     }
 }
 
-/// The protected entries, those dropped for holding the goal file, and the CI defaults unprotected.
-pub(super) type ProtectedSet = (Vec<String>, Vec<String>, Vec<String>);
-
-/// The protected set of a loop: existing CI configuration plus the goal file's `Protected:` entries.
+/// The protected set of a loop, and its entries dropped for holding the goal file: existing CI
+/// configuration without the `unprotect` entries, plus the goal file's `Protected:` entries.
 pub(super) fn protected_set(
     top: &Path,
     goal_rel: &str,
     text: &str,
     unprotect: &[String],
-) -> Result<ProtectedSet, Refusal> {
+) -> Result<(Vec<String>, Vec<String>), Refusal> {
     let ci: Vec<&str> = CI_PATHS
         .iter()
         .copied()
@@ -341,41 +312,23 @@ pub(super) fn protected_set(
         }
         own.push(e.to_owned());
     }
-    let mut removed: BTreeSet<&str> = BTreeSet::new();
-    for u in unprotect {
-        let hit: Vec<&str> = ci
-            .iter()
-            .copied()
-            .filter(|e| {
-                u == e || u == e.trim_end_matches('/') || (e.ends_with('/') && u.starts_with(e))
-            })
-            .collect();
-        if bad_entry(u) || hit.is_empty() || hit.iter().any(|e| own.iter().any(|o| o == e)) {
-            return Err(Refusal::new(
-                format!(
-                    "--unprotect {} matches no CI default entry the goal file leaves unnamed",
-                    repr(u)
-                ),
-                "unprotect only CI configuration paths, never a Protected: entry",
-            ));
-        }
-        removed.extend(hit);
+    if let Some(u) = unprotect.iter().find(|u| own.contains(u)) {
+        return Err(Refusal::new(
+            format!("§ Permissions allows {u}, and the Protected: header protects it"),
+            "delete it from one of the two",
+        ));
     }
     let entries: BTreeSet<String> = ci
         .iter()
-        .filter(|e| !removed.contains(*e))
         .map(|e| (*e).to_owned())
+        .filter(|e| !unprotect.contains(e))
         .chain(own)
         .collect();
     let holds =
         |e: &String| e == goal_rel || (e.ends_with('/') && goal_rel.starts_with(e.as_str()));
     let dropped: Vec<String> = entries.iter().filter(|e| holds(e)).cloned().collect();
     let kept = entries.into_iter().filter(|e| !holds(e)).collect();
-    Ok((
-        kept,
-        dropped,
-        removed.into_iter().map(str::to_owned).collect(),
-    ))
+    Ok((kept, dropped))
 }
 
 #[cfg(test)]

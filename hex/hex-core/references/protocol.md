@@ -79,7 +79,8 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   usage error with nothing on stdout. 101 is a defect in hex: report it.
 - Any other result came from ocx, with nothing on stdout. Stop and report
   the matching two lines, with the exit code filled in. A mechanism the
-  spine owns has no prose fallback.
+  spine owns has no prose fallback; `/hex-loop` alone goes on without the
+  CLI, and writes its goal file and paste itself.
   - 127, 9009 in `cmd`, or `CommandNotFoundException` in PowerShell:
     `Error: the hex spine needs ocx, and ocx is not on PATH (exit 127)`
     `Fix: install it with curl -fsSL https://setup.ocx.sh/sh | sh (PowerShell: irm https://setup.ocx.sh/pwsh | iex), then open a new shell`
@@ -168,10 +169,9 @@ which spawns nothing; `hex-discuss`, which keeps exactly one
 approval gate, positioned at the drain, with workers that are read-only,
 capped by its own contract, and never on the critical path, so
 there is no swarm to strand; `/hex-loop`, which spawns and starts
-nothing, writes one goal file inside its own home, asks one question
-listing every permission the run needs, where an unanswered question
-grants nothing, and whose approval remains the user's paste of the prompt
-it prints; `/hex-retro`, which spawns
+nothing, writes one goal file inside its own home, asks nothing, prints
+the run's permissions in one line, and whose approval is the user's paste
+of the prompt it prints; `/hex-retro`, which spawns
 nothing, whose one gate is a single structured question at the point
 it would apply a local edit, and whose loop-mode edits land before
 the loop branch's closing `/hex-review` and pass it and the human's
@@ -508,7 +508,8 @@ single-gate rule governs *pre-work* approval and is not violated by a
 post-completion offer. Never more than one question, and never a question
 in place of the block. `hex handoff` counts a program plan and the open plans
 naming it in `Program:` as one unit, and `Active plan:` names the program;
-`PLANS-AMBIGUOUS` needs more than one unit. A `PLANS-AMBIGUOUS` token inside a
+`PLANS-AMBIGUOUS` needs more than one unit, and never comes from a mode that
+resolves no plan, such as a discussion drain. A `PLANS-AMBIGUOUS` token inside a
 goal loop whose brief named the plan is a report only, never a reason to stop.
 
 **Retro nudge.** When the retro inbox ([`hex-retro` §
@@ -527,12 +528,10 @@ plan section carries it.
 
 Every orchestrator's **final phase** re-points any `hex.md › Pointers` entry
 this run revealed as drifted — a verification command that changed, a new
-artifact home, a moved rule file — and updates `hex.md › Memory` (active
-plan pointer, artifact index, learned facts). On a review run reaching a
-plan's **terminal review state** (`State: done`, or `landing` for a plan
-carrying a `Repo` column), that update **clears** the active-plan pointer —
-the first clear in the bundle; the archive mechanic and what is recorded are
-defined in [`archive.md`](archive.md#plan-archive).
+artifact home, a moved rule file — and updates `hex.md › Memory`, which
+holds active state only. Finished work leaves it, and its lessons go to the
+archive file: [`memory.md`](memory.md#what-leaves-memory) says what moves and
+when, [`archive.md`](archive.md#plan-archive) what happens to the plan.
 Verify-on-consumption already
 repaired whatever a phase acted on mid-run; upkeep sweeps the remainder.
 `hex.md › Preferences` is user-owned and is **never edited here**: a
@@ -552,8 +551,8 @@ go to the track report, and the meta applies them.
 
 The upkeep duties in this section belong to the four orchestrators; a
 **non-orchestrator hex skill makes an upkeep write only where its own
-contract names one**: `hex-discuss`'s post-gate discussion hand-off
-record and index rows and `hex-retro`'s candidate lines
+contract names one**: `hex-discuss`'s post-gate hand-off line and
+promotion candidates and `hex-retro`'s candidate lines
 are the only such cases.
 
 `hex-retro`'s candidate lines, in `hex.md › Memory`: `- Retro candidate

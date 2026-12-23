@@ -2,5 +2,5 @@
   "ok": false,
   "command": "review partition",
   "error": "seat a is given twice",
-  "fix": "name each seat once"
+  "fix": "name each seat once and give all its globs there: --seat NAME=GLOB,GLOB"
 }

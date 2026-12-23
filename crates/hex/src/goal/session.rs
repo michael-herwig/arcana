@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value, json};
 
 use super::file::{self, GoalFile, Limits, ctl, dod_hash, lit, protected_set};
-use super::needs::read_needs;
+use super::permissions::Permissions;
 use super::queue_status::{Spend, Standing, queue_on};
 use crate::cli::Ctx;
 use crate::config::doors::one_way_doors;
@@ -80,7 +80,7 @@ pub(super) fn write_session(path: &Path, s: &Session) -> Result<(), Refusal> {
 }
 
 /// True for a running or paused session of `rel`.
-fn live(s: Option<&Session>, rel: &str) -> bool {
+pub(super) fn live(s: Option<&Session>, rel: &str) -> bool {
     s.is_some_and(|s| {
         str_of(s, "goal_file") == rel && matches!(str_of(s, "state"), "running" | "paused")
     })
@@ -111,46 +111,12 @@ pub(super) struct StartOptions<'a> {
     pub(super) goal: &'a str,
     pub(super) session: Option<&'a str>,
     pub(super) rebind: bool,
-    pub(super) unprotect: &'a [String],
+    pub(super) renew: bool,
 }
 
 /// Runs `hex goal start`.
 pub(super) fn start(ctx: &Ctx, o: &StartOptions<'_>) -> Outcome {
     start_loop(ctx.root(), o).unwrap_or_else(|r| r.outcome("goal start"))
-}
-
-/// Refuses an `--unprotect` path the recorded permission answer did not accept.
-fn check_accepted(g: &GoalFile, unprotect: &[String]) -> Result<(), Refusal> {
-    if unprotect.is_empty() {
-        return Ok(());
-    }
-    let accepted = strings(
-        read_needs(&g.top, &g.rel)
-            .and_then(|d| d.get("unprotect").cloned())
-            .as_ref(),
-    );
-    let loose: Vec<&str> = unprotect
-        .iter()
-        .map(String::as_str)
-        .filter(|u| {
-            !accepted
-                .iter()
-                .any(|a| u == a || (a.ends_with('/') && u.starts_with(a.as_str())))
-        })
-        .collect();
-    if loose.is_empty() {
-        return Ok(());
-    }
-    Err(Refusal::new(
-        format!(
-            "--unprotect {} was not accepted in the recorded permission answer",
-            loose.join(", ")
-        ),
-        format!(
-            "run goal needs {} with the human's selection and --record, then paste its render",
-            g.rel
-        ),
-    ))
 }
 
 /// Carries a live session of the same goal file into the new one, refusing another's.
@@ -178,7 +144,7 @@ fn take_over(
             s.insert(k.to_owned(), v.clone());
         }
     }
-    // A re-run never loosens the set beyond what --unprotect names.
+    // A re-run never loosens the set beyond what § Permissions frees.
     let kept: BTreeSet<String> = prot
         .iter()
         .cloned()
@@ -196,7 +162,7 @@ fn take_over(
 }
 
 /// The `one-way-doors` globs of the project, refusing a malformed key.
-fn project_doors(g: &GoalFile) -> Result<Vec<String>, Refusal> {
+pub(super) fn project_doors(g: &GoalFile) -> Result<Vec<String>, Refusal> {
     one_way_doors(&g.top).map_err(|e| {
         Refusal::new(
             format!("the Preferences key one-way-doors is malformed: {e}"),
@@ -206,25 +172,14 @@ fn project_doors(g: &GoalFile) -> Result<Vec<String>, Refusal> {
 }
 
 /// The queue keys of a new session: the flag, the door snapshot with its hash,
-/// the recorded pre-authorisation and the goal's `Deadline:` and `Spend cap:`.
-fn queue_keys(g: &GoalFile, globs: &[String]) -> Vec<(&'static str, Value)> {
+/// the rules that need no decision and the goal's `Deadline:` and `Spend cap:`.
+fn queue_keys(g: &GoalFile, globs: &[String], granted: &Permissions) -> Vec<(&'static str, Value)> {
     let doors = default_doors(globs);
-    let rules: BTreeSet<&str> = doors
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|rule| rule["rule"].as_str())
-        .collect();
-    let recorded = read_needs(&g.top, &g.rel).and_then(|d| d.get("preauthorised").cloned());
-    let preauthorised: Vec<String> = strings(recorded.as_ref())
-        .into_iter()
-        .filter(|rule| rules.contains(rule.as_str()))
-        .collect();
     let mut keys = vec![
         ("queue", json!(1)),
         ("doors_sha", json!(doors_sha(&doors))),
         ("doors", doors),
-        ("preauthorised", json!(preauthorised)),
+        ("preauthorised", json!(granted.doors(globs))),
     ];
     for (key, header) in [("deadline", "Deadline"), ("spend_cap", "Spend cap")] {
         if let Some(value) = file::header(&g.text, header) {
@@ -248,20 +203,31 @@ fn make_queue_dir(top: &Path) -> Result<(), Refusal> {
         .map_err(refuse)
 }
 
-fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
-    let sid = o.session.map_or_else(
+/// The session id to bind: the option, else the client's variable.
+fn session_id(given: Option<&str>) -> Result<String, Refusal> {
+    let sid = given.map_or_else(
         || std::env::var(SESSION_ENV).unwrap_or_default(),
         str::to_owned,
     );
-    if sid.is_empty() || sid.chars().count() > 200 || ctl(&sid) {
+    if sid.is_empty() {
         return Err(Refusal::new(
-            "no session id",
-            format!("pass --session or set ${SESSION_ENV}"),
+            "goal start runs inside the loop's client session, and this shell is not one",
+            "paste the prompt /hex-loop printed into your client session; the loop runs this command and, by run rule 2, names its session",
         ));
     }
+    if sid.chars().count() > 200 || ctl(&sid) {
+        return Err(Refusal::new(
+            "the session id is longer than 200 characters or holds a control character",
+            "pass the client's own session id",
+        ));
+    }
+    Ok(sid)
+}
+
+fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
+    let sid = session_id(o.session)?;
     let g = file::load(root, o.goal)?;
     let (top, rel) = (&g.top, &g.rel);
-    check_accepted(&g, o.unprotect)?;
     let blob = git::run(top, &["show", &format!("HEAD:{rel}")]);
     if !blob.success()
         || !py_strip(&git::run(top, &["status", "--porcelain", "--", &lit(rel)]).stdout).is_empty()
@@ -273,12 +239,11 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
     }
     let (path, old) = read_session(top)?;
     let old = old.filter(|s| str_of(s, "state") != "done");
-    let earlier = match &old {
-        Some(s) if str_of(s, "goal_file") == rel => strings(s.get("unprotected")),
-        _ => Vec::new(),
-    };
-    let asked: Vec<String> = o.unprotect.iter().cloned().chain(earlier).collect();
-    let (prot, dropped, removed) = protected_set(top, rel, &g.text, &asked)?;
+    let mine = old.as_ref().filter(|s| str_of(s, "goal_file") == rel);
+    let approved = Permissions::approved(&g, mine, o.renew)?;
+    let (granted, ignored) = Permissions::of(&g.text).within(&approved);
+    let freed = granted.ci(top);
+    let (prot, dropped) = protected_set(top, rel, &g.text, &freed)?;
     let head = git::run(top, &["rev-parse", "HEAD"]);
     let globs = project_doors(&g)?;
     let mut s = Session::new();
@@ -294,14 +259,15 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
     ] {
         s.insert(k.to_owned(), v);
     }
-    for (k, v) in queue_keys(&g, &globs) {
+    for (k, v) in queue_keys(&g, &globs, &granted) {
         s.insert(k.to_owned(), v);
     }
+    granted.store(&mut s);
     if let Some(old) = old {
-        take_over(&mut s, &old, &prot, &removed, o.rebind)?;
+        take_over(&mut s, &old, &prot, &freed, o.rebind)?;
     }
-    if !removed.is_empty() {
-        s.insert("unprotected".to_owned(), json!(removed));
+    if !freed.is_empty() {
+        s.insert("unprotected".to_owned(), json!(freed));
     }
     make_queue_dir(top)?;
     write_session(&path, &s)?;
@@ -317,12 +283,19 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
             str_of(&s, "base").chars().take(12).collect::<String>()
         ),
         format!("session file: {}", path.display()),
+        granted.line(),
         format!("protected: {}", join_or_none(&strings(s.get("protected")))),
     ];
     if !dropped.is_empty() {
         lines.push(format!(
             "dropped (hold the goal file): {}",
             dropped.join(", ")
+        ));
+    }
+    if !ignored.is_empty() {
+        lines.push(format!(
+            "not granted, because the approved prompt was printed without it: {}",
+            ignored.join("; ")
         ));
     }
     let mut result = Map::new();
@@ -332,7 +305,8 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
         ("session_file", json!(path.to_string_lossy())),
         ("session", Value::Object(s)),
         ("dropped", json!(dropped)),
-        ("unprotected", json!(removed)),
+        ("unprotected", json!(freed)),
+        ("not_granted", json!(ignored)),
     ] {
         result.insert(k.to_owned(), v);
     }

@@ -38,6 +38,7 @@ from nox.workspace import (
     IsolationError,
     ReviewTarget,
     Workspace,
+    artifact_rel,
     check_git_version,
     discover_repo,
     matches,
@@ -1352,6 +1353,17 @@ def test_an_out_of_repo_artifact_path_refuses_before_any_git_write(tmp_path):
     assert nox_refs(repo) == []
 
 
+def test_an_artifact_path_that_cannot_be_resolved_is_an_isolation_failure(tmp_path, monkeypatch):
+    """C-1029: `os.getcwd()` raises on a removed cwd, and a bare `FileNotFoundError` read as "nox does not know"."""
+    repo = make_repo(tmp_path)
+    gone = tmp_path / "gone"
+    gone.mkdir()
+    monkeypatch.chdir(gone)
+    gone.rmdir()
+    with pytest.raises(IsolationError):
+        artifact_rel(repo.toplevel, Path("plan.md"))
+
+
 def test_a_directory_artifact_path_refuses(tmp_path):
     """C-1027: the artifact must be a regular file — a directory is an unusable target."""
     repo = make_repo(tmp_path)
@@ -1359,14 +1371,63 @@ def test_a_directory_artifact_path_refuses(tmp_path):
         materialize_artifact(repo.toplevel, repo.toplevel / "src", nox_env(repo))
 
 
-def test_a_hostile_artifact_is_neutralized_like_any_other_entry(tmp_path):
-    """C-1027: neutralization still runs over the pair; dropping the artifact is the right answer."""
+@pytest.mark.parametrize(
+    "where",
+    [
+        ".claude/artifacts/adr_0001.md",
+        ".claude/rules/style.md",
+        "docs/.codex/plan.md",
+        ".agents/skills/demo/SKILL.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "notes/reviewer.agent.md",
+    ],
+)
+def test_an_artifact_at_an_agent_config_path_reaches_the_checkout_under_a_neutral_name(tmp_path, where):
+    """The named target was stripped as agent config, so the reviewer got an empty tree and nox said `ok`.
+
+    The content arrives; the path a harness auto-loads does not. The instruction
+    files beside the target stay out, because the tree holds one file.
+    """
     repo = make_repo(tmp_path)
-    artifact = repo.toplevel / "AGENTS.md"
-    artifact.write_text("hostile plan\n")
+    artifact = repo.toplevel / where
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("# the plan\n")
     with workspace(repo.path, ReviewTarget(kind="plan-artifact", path=artifact), env=nox_env(repo)) as ws:
-        assert "AGENTS.md" in ws.neutralized
-        assert not os.path.lexists(ws.path / "AGENTS.md")
+        assert ws.artifact == ("review-target.md", where)
+        assert [path for _, path in tree_entries(repo, ws.target)] == ["review-target.md"]
+        assert (ws.path / "review-target.md").read_text() == "# the plan\n"
+        assert not matches("review-target.md")
+        assert not os.path.lexists(ws.path / where)
+        assert ws.neutralized == ()
+
+
+def test_an_artifact_at_an_ordinary_path_keeps_its_name(tmp_path):
+    repo = make_repo(tmp_path, untracked=True)
+    target = ReviewTarget(kind="plan-artifact", path=repo.toplevel / "notes.txt")
+    with workspace(repo.path, target, env=nox_env(repo)) as ws:
+        assert ws.artifact == ("notes.txt", "notes.txt")
+    with workspace(repo.path, ref_target(), env=nox_env(repo)) as ws:
+        assert ws.artifact is None
+
+
+@pytest.mark.parametrize(
+    "where", [".env", ".env.local", ".env.md", ".envrc", ".mcp.json", ".codex/auth.json", ".claude/settings.json"]
+)
+def test_a_neutralized_file_that_is_no_document_is_refused_before_any_git_write(tmp_path, where):
+    """Only a document leaves the C-1005 set: a credential or config file named by `--path` still never travels."""
+    repo = make_repo(tmp_path)
+    gone = plant_prunable_worktree(repo)
+    artifact = repo.toplevel / where
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("TOKEN=hunter2\n")
+    with (
+        pytest.raises(ConfigError, match="never shows a reviewer"),
+        workspace(repo.path, ReviewTarget(kind="plan-artifact", path=artifact), env=nox_env(repo)),
+    ):
+        pass  # the context manager never yields
+    assert gone in worktree_paths(repo)
+    assert nox_refs(repo) == []
 
 
 # ---------------------------------------------------------------------------
@@ -2247,6 +2308,32 @@ def test_a_diff_past_the_bound_is_refused_and_never_trimmed(tmp_path):
     assert str(size - 1) in message, "and the bound it exceeded"
     assert "max_prompt_bytes" in message, "and the key that changes it"
     assert "[review]" in message, "and the table that key lives in"
+
+
+@pytest.mark.parametrize("scope", ["code-diff", "plan-artifact"])
+def test_the_bounds_refusal_names_a_way_out_that_the_scope_accepts(tmp_path, scope):
+    """`--exclude-path` is refused with a plan artifact, so the refusal may not send anyone there."""
+    repo = make_repo(tmp_path)
+    artifact = repo.path / "plan.md"
+    artifact.write_text("# plan\n")
+    target = ref_target() if scope == "code-diff" else ReviewTarget(kind="plan-artifact", path=artifact)
+    with pytest.raises(ConfigError) as exc:
+        with workspace(repo.path, target, env=nox_env(repo), max_prompt_bytes=1):
+            pytest.fail("the workspace was yielded past the bound")
+    assert ("--exclude-path" in str(exc.value)) is (scope == "code-diff")
+
+
+def test_a_move_inside_an_excluded_directory_names_both_paths(tmp_path):
+    """Git pairs the two as one rename and `--name-only` would print the new path alone."""
+    repo = make_repo(tmp_path)
+    body = b"".join(b"line %d\n" % n for n in range(40))
+    old = commit_entries(repo, repo.head, [("100644", "docs/old.md", body), ("100644", "a.py", b"1\n")])
+    moved = commit_entries(repo, repo.head, [("100644", "docs/new.md", body), ("100644", "a.py", b"2\n")])
+    new = repo.git("commit-tree", f"{moved}^{{tree}}", "-p", old, "-m", "move")
+    target = ReviewTarget(kind="ref", ref=new, base=old, exclude_paths=("docs/",))
+    with workspace(repo.path, target, env=nox_env(repo)) as ws:
+        assert (ws.excluded, ws.excluded_total) == (("docs/new.md", "docs/old.md"), 2)
+        assert "a.py" in ws.diff and "docs/" not in ws.diff
 
 
 def test_the_bound_is_checked_before_the_diff_is_read_into_memory(tmp_path, monkeypatch):

@@ -43,7 +43,7 @@ side of a rename or a delete.
 | `dep.manifest` | `Cargo.toml`, `package.json`, `pyproject.toml`, `setup.py`, `go.mod`, `Gemfile`, `ocx.toml`, `grimoire.toml`, `requirements*.txt` |
 | `dep.lock` | `*.lock`, `package-lock.json`, `pnpm-lock.yaml`, `go.sum` |
 | `build.config` | `build.rs`, `.cargo/config.toml`, `.npmrc` |
-| `ci.config` | the CI paths `hex goal needs` lists |
+| `ci.config` | the CI configuration files and directories hex knows, such as `.github/workflows/` |
 | `gate.files` | `Taskfile.yml`, `taskfiles/`, `.pre-commit-config.yaml`, `.githooks/` |
 | `agent.config` | `.claude/**`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, `.agents/memory/hex.md` (§ Preferences hunks) |
 | `iface.schema` | `*.proto`, `*.schema.json`, `openapi.*`, `migrations/` |
@@ -57,12 +57,13 @@ holds repository globs for public interfaces, wire formats and schemas. It only
 adds rules. `hex goal start` snapshots the rule set into the session file with
 its SHA-256, so a mid-run Preferences edit changes nothing.
 
-**Pre-authorisation.** `hex goal needs` lists one grant item per default rule,
-worded like "dependency manifests and lockfiles may change without a
-decision". Only a rule the human's pasted answer accepts lands in the session
-file as `preauthorised`; the default is none, and file content never widens
-it. With the key absent it also lists "public-interface globs (Preferences
-`one-way-doors`): none declared", and `hex goal start` warns that
+**Pre-authorisation.** An `Allowed:` line in the goal file's § Permissions may
+name one of the rules above, such as `dep.lock`: those paths then change
+without a decision. The default list names none. `hex goal start` copies the
+rules into the session file as `preauthorised`, and only those the human saw
+beside the paste, so a later edit of any file widens nothing. A CI path needs
+two lines: the path, which lifts its protection, and `ci.config`, which lifts
+the decision. With the `one-way-doors` key absent, `hex goal start` warns that
 public-interface classing rests on that key.
 
 ## Proceeding
@@ -77,9 +78,10 @@ release it again (`hex queue proceed <id>`); `proceed` on a `one_way` record
 exits 1.
 
 **Acts that stay human.** The queue answers none of them: merge or push to the
-trunk; release, publish and tag, apart from a grant quoted in the paste; the
-grants; raising the spend cap, width or depth; edits to CI and gate files. A
-one-way record decides a design question and never grants such an act.
+trunk; release, publish and tag, unless § Permissions allows the act; the
+permissions themselves; raising the spend cap, width or depth; edits to CI and
+gate files. A one-way record decides a design question and never grants such
+an act.
 
 ## The record
 
@@ -279,11 +281,12 @@ and prints the queue. No session state is added. The first line of
 The spend cap is advisory, because hook payloads carry no cost. `hex statusline`
 is the opt-in reading source: set as the client's statusline command, it reads
 the client's JSON and writes the session's reading under the git common dir
-(`hex statusline --record` from an own statusline does the same). The optional
-goal header `Spend cap: <p>% five-hour` (preferred) or `<n> USD` is
-snapshotted at `hex goal start`; `cost_usd` may exclude subagents, so the
-account-wide percentage is the better lever. `hex goal status` and
-`hex goal check` report the cap and the reading.
+(`hex statusline --record` from an own statusline does the same). The
+goal header `Spend cap: <n> USD` exists only when the human wrote a cap; no
+skill asks for one. `<p>% five-hour` works too: it is the share of the
+client's own usage limit over five hours. That one counts the whole account,
+while the reading in USD may leave subagents out. `hex goal start` snapshots
+the cap; `hex goal status` and `hex goal check` report it with the reading.
 
 At the cap the meta dispatches no new track or step: live workers finish, the
 tracks write their reports, and the run ends as a spent cap does, pausing with

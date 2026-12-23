@@ -210,7 +210,8 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 
 1. **Inputs.** `hex review partition --base <sha> --head <sha>` (or
    `--worktree`) writes the diff and file list a seat reads by path; the
-   panel adds `--seat NAME=GLOB` per pipeline slice. `hex review gates`
+   panel adds one `--seat NAME=GLOB[,GLOB]` per pipeline slice, with all its
+   globs in that one flag. `hex review gates`
    takes the same range, except on a fix round: the call's full range (round
    1's base to the head), so the verdict can mark a gate finding fixed. It uses
    no model, runs at every tier and reports secrets, weakened or deleted
@@ -249,7 +250,8 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      raise, plus its own findings. Add those (`source: hex-seat`), apply the
      grades with `hex review ledger --grade FP=SEVERITY`, then triage the
      rest: `--defer FP` for deferred, `--drop FP` for a stated-convention or
-     trivia finding (a gate finding is refused).
+     trivia finding. Each flag takes several values. A gate finding can be
+     deferred or graded up; a drop or a grade below its fixed severity is refused.
    - A finder that fails (absent, error, no result) prints one line,
      `Finder skipped: <reason>`, then the panel runs. An empty list is not a
      clean pass, because the verdict needs a completed source.
@@ -269,23 +271,25 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 7. **Verdict.** `hex review verdict --ledger <key> --call <N> --round <R>
    --tier <tier>` with `--gate` (the integration gate's result from the brief:
    `green`, `red` or `none`), `--convergence` (`converged`, `unconverged` or
-   `none`), `--sources-completed` (the sources that completed a review,
+   `none`), `--sources-completed <n>` (how many sources completed a review,
    the adversary included), one `--adversary
    NAME=ran|skipped:<reason>` per configured adversary, `--finder
    NAME=ran|skipped:<reason>` and, for a plan target, `--plan <plan>`. The
    spine counts and writes, not prose. The verdict closes the round: a finding
-   of an earlier round not re-reported in a fix round becomes fixed there.
+   of an earlier round not re-reported in a fix round becomes fixed there. A
+   call or round over the cap is refused, as in `review add`.
 
 **A fix round** (`--fix-round`) reports only findings in its range: the fix
 delta (round 1's range for kind `full-reread`) plus the files the previous
 round's findings named, read in full. On the panel it re-runs only the
-perspectives with actionable findings. Persistent and oscillating findings
-follow [`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
+perspectives with actionable findings. Re-reported, persistent and oscillating
+findings, and those an earlier call left open, follow
+[`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
 
 ## Seats
 
 - A target made of pipelines gets its Stage 1 seats once per pipeline, scoped
-  by `--seat NAME=GLOB`, plus one `spec` seat for the seams (contract-wave
+  by its `--seat`, plus one `spec` seat for the seams (contract-wave
   files and where pipelines meet). One pipeline, or no plan: one slice. Stage 2
   seats cover the whole range.
 - A seat's brief carries the
@@ -337,8 +341,8 @@ check and before Upkeep. Otherwise print `not performed - <reason>`.
 ### Upkeep
 
 Last, run [`protocol.md` § Upkeep](../hex-core/references/protocol.md#upkeep-step).
-After a terminal review state, also clear the `hex.md › Memory` active-plan
-pointer and index the plan with its fold target ([`archive.md` § Plan archive](../hex-core/references/archive.md#plan-archive)).
+After a terminal review state, also delete the plan's lines from
+`hex.md › Memory` ([`memory.md` § What leaves Memory](../hex-core/references/memory.md#what-leaves-memory)).
 
 ## Handoff
 

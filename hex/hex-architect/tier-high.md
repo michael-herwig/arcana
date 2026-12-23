@@ -92,6 +92,8 @@ cited source, or a "no new signal" note is logged.
 ## Phase 3: Classify (sequential)
 
 [phases.md § Classify](../hex-core/references/phases.md#classify), `high` row.
+A tier the user named or approved at the gate stays: report the larger scope in
+the handoff and do not re-run.
 
 ## Phase 4: Reason & Design (architect worker, ADR mandatory)
 

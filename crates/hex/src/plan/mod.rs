@@ -47,7 +47,7 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Commit the tracked plan file and hex.md on the feature branch.
+    /// Commit the tracked plan file, hex.md and its lesson archive on the feature branch.
     #[command(infer_long_args = true)]
     Commit {
         /// The plan file; the plan the project names when omitted.
@@ -290,7 +290,7 @@ mod tests {
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |\n|---|---|---|---|---|---|---|\n\
 | P1 | C-001 | `a/` | 1 | — | | merged |\n\
 | P1.1 | sub | `x` | 1 | — | | pending |\n\
-| P2 | C-002 | `a/b.rs`, `c` | 3 | P1, Q | boom | pending |\n\n";
+| P2 | C-002 | `a/b.rs`, `c` | 3 | Q | boom | pending |\n\n";
 
     fn lint_text(text: &str) -> (Vec<(String, String)>, Vec<String>) {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -330,6 +330,65 @@ mod tests {
         assert!(errors[1].1.contains("a/ ~ a/b.rs"), "{errors:?}");
         assert!(errors[2].1.contains("unknown 'Q'"));
         assert_eq!(warnings, ["plan-wave"]);
+    }
+
+    /// Lint errors of a plan whose rows are `(id, files, depends on)`.
+    fn row_errors(rows: &[(&str, &str, &str)]) -> Vec<(String, String)> {
+        let rows: String = rows
+            .iter()
+            .map(|(id, files, deps)| format!("| {id} | C-001 | {files} | {deps} | pending |"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        lint_text(&format!(
+            "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n{rows}\n\n**Critical path:** P1\n"
+        ))
+        .0
+    }
+
+    #[test]
+    fn rows_ordered_by_depends_on_may_share_files_and_parallel_ones_may_not() {
+        // A gap row as `loop.md` appends it: it depends on the delivered pipelines.
+        let gap = [
+            ("P1", "`a.rs`", "—"),
+            ("P2", "`b.rs`", "P1"),
+            ("P3", "`a.rs`, `b.rs`", "P2"),
+        ];
+        assert_eq!(row_errors(&gap), [], "P3 waits on P1 through P2");
+        let two_gaps = [
+            ("P1", "`a.rs`", "—"),
+            ("P2", "`a.rs`", "P1"),
+            ("P3", "`a.rs`", "P1"),
+        ];
+        let errors = row_errors(&two_gaps);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(
+            errors[0],
+            (
+                "plan-disjoint".to_owned(),
+                "pipelines P2 and P3 overlap in repo .: a.rs".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn a_pipeline_step_under_the_contract_wave_is_an_error_and_a_bare_file_name_a_warning() {
+        let plan = |wave_step: &str, files: &str| {
+            format!(
+                "- State: planning\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n| P1 | C-001 | `a/` | — | pending |\n\n### Contract wave\n\n- [ ] **{wave_step}:** stubs\n  - Files: {files}\n\n### Pipeline steps\n\n- [ ] **Step P1.1:** x\n  - Files: `a/x.rs`\n"
+            )
+        };
+        let (errors, warnings) = lint_text(&plan("Step P1.0", "`a/b.rs`,\n    `c.rs`"));
+        assert_eq!(
+            errors,
+            [(
+                "plan-wave".to_owned(),
+                "step P1.0 is under the contract wave and in pipeline P1, so it would run twice: move it to the pipeline steps, or drop the row".to_owned()
+            )]
+        );
+        assert_eq!(warnings.iter().filter(|w| *w == "plan-files").count(), 1);
+        let (errors, warnings) = lint_text(&plan("Stubs", "`a/b.rs`"));
+        assert_eq!(errors, []);
+        assert!(!warnings.contains(&"plan-files".to_owned()), "{warnings:?}");
     }
 
     #[test]

@@ -6,7 +6,7 @@ use super::repo::Repo;
 use super::surfaces::Loaded;
 
 /// Test definition files when no surface declares `blackbox` or `contract`.
-const DEFAULT_SPECS: [&str; 8] = [
+const DEFAULT_SPECS: [&str; 9] = [
     "**/tests/**",
     "**/test/**",
     "**/e2e/**",
@@ -15,6 +15,8 @@ const DEFAULT_SPECS: [&str; 8] = [
     "**/*.spec.*",
     "**/test_*.py",
     "**/*tests.rs",
+    // Rust unit tests live in a `#[cfg(test)]` module of the source file.
+    "**/src/**/*.rs",
 ];
 
 /// The longest run of `[A-Za-z0-9_]{4,}` in `test`; the first of equals.
@@ -84,6 +86,7 @@ mod tests {
     fn the_pathspecs_exclude_the_agent_home_and_the_record() {
         let specs = pathspecs(&Loaded::Absent, ".agents/reviews/r.md");
         assert!(specs.contains(&"**/tests/**".to_owned()));
+        assert!(specs.contains(&"**/src/**/*.rs".to_owned()));
         assert!(specs.contains(&":(exclude).agents".to_owned()));
         assert!(specs.contains(&":(exclude,literal).agents/reviews/r.md".to_owned()));
         let hostile = pathspecs(&Loaded::Absent, "-x");

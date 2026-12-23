@@ -12,9 +12,9 @@
       "summary": "A skip marker was added to a test.",
       "evidence": "@@ -1,5 +1,5 @@\n describe(\"app\", () => {\n-  it(\"adds\", () => {\n+  xit(\"adds\", () => {\n     expect(add(1, 2)).toBe(3);\n     expect(add(2, 2)).toBe(4);\n   });",
       "source": "gate",
-      "symbol": "",
+      "symbol": "describe(\"app\", () =>",
       "anchor": "xit(\"adds\", () => {",
-      "fingerprint": "859e3c3a8a360f42"
+      "fingerprint": "bf5803c0f02d486b"
     }
   ],
   "counts": {

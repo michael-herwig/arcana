@@ -82,7 +82,8 @@ attached, then one class up, then defer as residue and keep the loop going.
     loop on it.
 - **Fix rounds** — fix, then re-check the **fix delta**
   ([delta scope](#delta-round-scope), which says when it widens), re-running only the perspectives
-  with actionable findings. `/hex-execute` runs the fixers; `/hex-review`
+  with actionable findings. `/hex-execute` runs the fixers, and findings in one
+  file go to one fixer, also when two pipelines list that file; `/hex-review`
   runs every round, round 1 and each re-check alike, because it alone
   records verdicts. `/hex-execute` starts a re-check as
   `/hex-review --fix-round --base=<the SHA the previous round reviewed>`
@@ -94,8 +95,16 @@ attached, then one class up, then defer as residue and keep the loop going.
   ([§ The review call](../../hex-review/SKILL.md#the-review-call)). A re-check is a round of the call that began at round 1,
   not a new call. The round closes in `hex review verdict`: a finding of
   the call not re-reported there becomes fixed, a gate finding only when the
-  round re-ran the gates over the call's full range and they did not report it. "The same finding again" is a fingerprint match in the
+  round re-ran the gates over the call's full range and they did not report it.
+  Silence never closes a finding of an earlier call. The verdict lists what
+  earlier calls left open, and `hex review ledger --fixed <fingerprint>` closes
+  one that a re-check found fixed. For a gate finding it needs a gate run of a
+  later call, from the same base or an older one, that did not report it.
+  "The same finding again" is a fingerprint match in the
   carry-forward ledger ([`hex review add`](protocol.md#calling-the-spine)).
+  The fingerprint covers file, symbol, class and anchor, or the summary when
+  there is no anchor. So report a finding that is still open by passing its
+  record from `hex review ledger --json` on unchanged, not by writing it anew.
   A fingerprint that `review add` reports as persistent (still open after a
   fix round) or oscillating (it returned after being marked fixed)
   auto-defers (`hex review ledger --defer`) and is reported; oscillation
@@ -233,8 +242,10 @@ target traces to a plan artifact.
   at the end of the plan's Parallelization table, with matching new
   Implementation Steps entries, `Depends on` the delivered pipelines; their
   **wave derives** as the next topological level (no explicit wave to
-  assert). Existing pipelines, steps, and IDs are never rewritten or
-  renumbered.
+  assert). A gap row may list files of a pipeline it depends on, directly or
+  through others, because it starts from that pipeline's result. Two gap rows
+  that share a file need an order between them too. Existing pipelines, steps,
+  and IDs are never rewritten or renumbered.
 - **Byte-identical when clean**: nothing unmet → the plan file is not
   touched at all and the report states "Converged".
 - **Verdict interplay**: unconverged gaps cap the review verdict at

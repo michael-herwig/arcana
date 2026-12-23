@@ -198,7 +198,7 @@ pub(super) fn segments(cmd: &str) -> Option<Vec<Vec<String>>> {
 }
 
 /// `VAR=value` as a shell sees an assignment word.
-fn is_assignment(word: &str) -> bool {
+pub(super) fn is_assignment(word: &str) -> bool {
     let Some((name, _)) = word.split_once('=') else {
         return false;
     };
@@ -213,11 +213,25 @@ fn skip(rest: &mut &[String], count: usize) {
     *rest = rest.get(count..).unwrap_or_default();
 }
 
+/// True when the option word `word` takes its value from the next word: `-I`, and `-rI` where only
+/// its last letter takes one. In `-I{}` and `-k5s` the value is attached.
+fn wants_next(word: &str, takes_value: &[&str]) -> bool {
+    let cluster = word.strip_prefix('-').filter(|rest| !rest.starts_with('-'));
+    let Some(letters) = cluster else {
+        return takes_value.contains(&word);
+    };
+    let takes = |c: char| takes_value.contains(&format!("-{c}").as_str());
+    letters
+        .char_indices()
+        .find(|&(_, c)| takes(c))
+        .is_some_and(|(at, c)| at + c.len_utf8() == letters.len())
+}
+
 /// Skips the option words at the front of `rest`: each `-x` word, the word after one that takes a
 /// value, and a `--` that ends them.
-fn skip_options(rest: &mut &[String], takes_value: &[&str]) {
+pub(super) fn skip_options(rest: &mut &[String], takes_value: &[&str]) {
     while let Some(a) = rest.first().filter(|a| a.starts_with('-')) {
-        let (value, end) = (takes_value.contains(&a.as_str()), a == "--");
+        let (value, end) = (wants_next(a, takes_value), a == "--");
         skip(rest, 1);
         if end {
             break;
@@ -506,6 +520,8 @@ mod tests {
             &["time", "-p", "git", "status"],
             &["/usr/bin/time", "-f", "%e", "git", "status"],
             &["xargs", "-r", "-I", "{}", "-P", "4", "git", "status"],
+            &["xargs", "-rI", "{}", "-rn1", "git", "status"],
+            &["timeout", "-k5s", "10", "git", "status"],
             &["/usr/bin/env", "-i", "A=1", "git", "status"],
             &["{", "git", "status"],
             &["nohup", "nice", "{", "sudo", "git", "status"],

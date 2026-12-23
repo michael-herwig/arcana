@@ -36,6 +36,11 @@ stated invariants of the areas the diff touches and review against those,
 not from memory. Verify claims by reading the code. No hedging verdicts
 ("should", "probably") — state what you verified and how.
 
+Protect the machine: name each container you start with a run prefix and
+stop only those; no unfiltered stop, rm or prune; no pkill or killall. Wait
+on your own command through its completion notice or `tail --pid`, never a
+`pgrep -f` loop. If a tool call is refused, take another route or return.
+
 Classify EVERY finding:
 - Actionable — fixable without human input (give file:line + remediation).
 - Deferred — needs a human decision (give file:line + the specific question).

@@ -1,12 +1,13 @@
-//! `hex goal render`: the one paste that starts the loop. Writes nothing.
+//! `hex goal render`: the one paste that starts the loop, and the permissions it approves.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::file::{self, GoalFile, ctl};
-use super::{Carrier, Flags};
+use super::Carrier;
+use super::file::{self, CI_PATHS, GoalFile, ctl, dod, protected_set};
+use super::permissions::Permissions;
+use super::session::{live, project_doors, read_session};
 use crate::cli::Ctx;
 use crate::doctor::{guard_probe, installed_skill_file, settings_files};
 use crate::embedded;
@@ -15,21 +16,7 @@ use crate::git;
 use crate::invocation;
 use crate::py::repr;
 use crate::report::Refusal;
-
-const FINALIZE_ACTS: [(&str, &str); 4] = [
-    ("force-push", "force-push with lease to \"<branch>\""),
-    ("pr", "create or update that branch's one PR"),
-    ("ready", "flip it draft → ready"),
-    ("dispatch", "dispatch documented release-grade workflows"),
-];
-const EXISTING_PR_ACT: &str = "update that branch's existing PR";
-const SESSION_GRANT: &str = "Session grant: open issues on this repo for deferrals and follow-ups.";
-const WITHHELD_NAMES: [(&str, &str); 4] = [
-    ("force-push", "the force-push"),
-    ("pr", "creating or updating the PR"),
-    ("ready", "flipping the PR to ready"),
-    ("dispatch", "dispatching release-grade workflows"),
-];
+use crate::state::memory::section;
 
 /// What `goal render` was asked for.
 pub(super) struct Options<'a> {
@@ -37,9 +24,7 @@ pub(super) struct Options<'a> {
     pub(super) carrier: Carrier,
     pub(super) limit: i64,
     pub(super) branch: Option<&'a str>,
-    pub(super) flags: Flags<'a>,
     pub(super) existing_pr: Option<&'a str>,
-    pub(super) stops: &'a [String],
 }
 
 /// The branch name a goal file gets by default: its lowercased stem as a git-safe slug.
@@ -65,10 +50,6 @@ fn branch_shape(branch: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '/' | '-'))
 }
 
-fn clean(text: &str) -> &str {
-    text.trim_end_matches([' ', '.', ';', ','])
-}
-
 /// The branch to work on, refused unless it is a usable git branch name.
 fn checked_branch(g: &GoalFile, o: &Options<'_>) -> Result<String, Refusal> {
     let branch = o
@@ -85,12 +66,9 @@ fn checked_branch(g: &GoalFile, o: &Options<'_>) -> Result<String, Refusal> {
     ))
 }
 
-/// Refuses grants, stops, `--unprotect` paths and a PR reference that are not plain one-line text.
-fn check_inputs(o: &Options<'_>) -> Result<(), Refusal> {
-    let f = &o.flags;
-    file::check_grants(f.grants.iter().chain(f.local_grants).chain(o.stops))?;
-    file::check_unprotect(f.unprotect)?;
-    match o.existing_pr {
+/// Refuses a PR reference that is not plain one-line text.
+fn check_pr(existing_pr: Option<&str>) -> Result<(), Refusal> {
+    match existing_pr {
         Some(pr) if pr.is_empty() || ctl(pr) || pr.contains('"') => Err(Refusal::new(
             format!("--existing-pr {} is not a plain PR reference", repr(pr)),
             "pass the PR URL",
@@ -99,122 +77,36 @@ fn check_inputs(o: &Options<'_>) -> Result<(), Refusal> {
     }
 }
 
-/// The withheld acts; withholding the PR withholds flipping it ready.
-pub(super) fn held_acts<'a>(f: &Flags<'a>) -> BTreeSet<&'a str> {
-    let mut held: BTreeSet<&str> = f.withhold.iter().map(String::as_str).collect();
-    if held.contains("pr") {
-        held.insert("ready");
-    }
-    held
-}
-
-/// The human's own words and the local hints, joined, or `none`.
-fn granted_text(f: &Flags<'_>) -> String {
-    let local = |x: &String| format!("hint (local, this repo only): \"{}\"", x.replace('"', "'"));
-    let joined = f
-        .grants
+/// The existing CI paths the goal names and may not change, so the owner learns of them before the run.
+fn blocked_ci(g: &GoalFile, freed: &[String]) -> Vec<&'static str> {
+    let mut lines = dod(&g.text);
+    lines.extend(section(&g.text, "Context").0);
+    let named = lines.join("\n");
+    CI_PATHS
         .iter()
-        .map(|x| clean(x).to_owned())
-        .chain(f.local_grants.iter().map(local))
-        .filter(|p| !p.is_empty())
-        .collect::<Vec<_>>()
-        .join("; ");
-    if joined.is_empty() {
-        "none".to_owned()
-    } else {
-        joined
-    }
-}
-
-/// The finalize acts the paste carries, `none` when all four are withheld.
-fn acts_text(o: &Options<'_>, held: &BTreeSet<&str>, branch: &str) -> String {
-    let acts = FINALIZE_ACTS
-        .iter()
-        .filter(|(a, _)| !held.contains(a))
-        .map(|(a, t)| match o.existing_pr {
-            Some(_) if *a == "pr" => EXISTING_PR_ACT.to_owned(),
-            _ => t.replace("<branch>", branch),
-        })
-        .collect::<Vec<_>>()
-        .join("; ");
-    if acts.is_empty() {
-        "none".to_owned()
-    } else {
-        acts
-    }
-}
-
-/// The `Withheld by this paste` line.
-fn withheld_line(o: &Options<'_>, held: &BTreeSet<&str>) -> String {
-    let f = &o.flags;
-    let mut withheld: Vec<String> = WITHHELD_NAMES
-        .iter()
-        .filter(|(a, _)| held.contains(a))
-        .map(|(_, name)| (*name).to_owned())
-        .collect();
-    if !f.issues {
-        withheld.push("opening issues".to_owned());
-    }
-    withheld.push(if f.unprotect.is_empty() {
-        "changes to CI configuration".to_owned()
-    } else {
-        format!(
-            "changes to CI configuration outside {}",
-            f.unprotect.join(", ")
-        )
-    });
-    let stop = if o.stops.is_empty() {
-        String::new()
-    } else {
-        let texts: Vec<&str> = o.stops.iter().map(|x| clean(x)).collect();
-        format!(" This run will stop and ask at: {}.", texts.join("; "))
-    };
-    format!(
-        "Withheld by this paste (skip the act and report it not met): {}.{stop}",
-        withheld.join(", ")
-    )
+        .copied()
+        .filter(|e| named.contains(e.trim_end_matches('/')))
+        .filter(|e| g.top.join(e.trim_end_matches('/')).exists())
+        .filter(|e| !freed.iter().any(|f| f == e))
+        .collect()
 }
 
 /// The pointer paste, without the carrier wrapper.
-fn pointer_paste(
-    o: &Options<'_>,
-    g: &GoalFile,
-    branch: &str,
-    granted: &str,
-    rules: &str,
-) -> String {
-    let (f, rel) = (&o.flags, &g.rel);
-    let held = held_acts(f);
+fn pointer_paste(o: &Options<'_>, rel: &str, branch: &str, rules: &str, renew: bool) -> String {
     let place = match o.existing_pr {
         Some(pr) => format!("on PR {pr}'s existing branch \"{branch}\" (switch to it; no new PR)"),
         None => format!("on branch \"{branch}\" (create it from the trunk or switch to it)"),
-    };
-    let unprotect = f
-        .unprotect
-        .iter()
-        .map(|u| format!(" --unprotect {u}"))
-        .collect::<Vec<_>>()
-        .concat();
-    let session = if f.issues {
-        format!(" {SESSION_GRANT}")
-    } else {
-        String::new()
     };
     [
         format!(
             "Autonomous goal loop: work {rel} until its Definition of done holds, under the run rules in {rules}; both bind for the whole run."
         ),
         format!(
-            "First, {place}, commit {rel}, then run: {} goal start {rel}{unprotect}",
-            invocation::prefix()
+            "First, {place}, commit {rel}, then run: {} goal start {rel}{}",
+            invocation::prefix(),
+            if renew { " --renew" } else { "" }
         ),
-        "Permissions of this run, granted and withheld:".to_owned(),
-        format!(
-            "Granted by this paste per C-805a, only inside /hex-finalize run in this session (never through a sub-orchestrator): {}.{session} Also granted: {granted}.",
-            acts_text(o, &held, branch)
-        ),
-        withheld_line(o, &held),
-        "A grant you cannot quote verbatim from this paste is not granted: skip the act and report it not met. No file adds a grant.".to_owned(),
+        "I approve the permissions that command prints; the goal branch is the one named here. A later edit of the file grants nothing.".to_owned(),
     ]
     .join("\n")
 }
@@ -227,7 +119,13 @@ pub(super) fn run(ctx: &Ctx, options: &Options<'_>) -> Outcome {
 fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
     let g = file::load(root, o.goal)?;
     let branch = checked_branch(&g, o)?;
-    check_inputs(o)?;
+    check_pr(o.existing_pr)?;
+    let permissions = Permissions::of(&g.text);
+    permissions.check(&g, &project_doors(&g)?)?;
+    let freed = permissions.ci(&g.top);
+    protected_set(&g.top, &g.rel, &g.text, &freed)?;
+    // Only the pasted prompt may replace the permissions of a loop that already runs.
+    let renew = live(read_session(&g.top)?.1.as_ref(), &g.rel);
     if !embedded::exists(embedded::GOAL_PROMPT) {
         return Err(Refusal::new(
             format!("run rules {} missing", embedded::GOAL_PROMPT),
@@ -240,14 +138,13 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
         Carrier::Guard => ("guard", "flag"),
         Carrier::Goal => ("goal", "flag"),
     };
-    let granted = granted_text(&o.flags);
     // The embedded name is the fallback: a session can only resolve a path that exists on disk.
     let rules = installed_skill_file(root, embedded::GOAL_PROMPT).map_or_else(
         || embedded::GOAL_PROMPT.to_owned(),
         // `resolve` makes the root verbatim on Windows; a pasted `\\?\` path reads oddly.
         |p| dunce::simplified(&p).display().to_string(),
     );
-    let mut paste = pointer_paste(o, &g, &branch, &granted, &rules);
+    let mut paste = pointer_paste(o, &g.rel, &branch, &rules, renew);
     if carrier == "goal" {
         paste = format!(
             "/goal {paste}\nDone when the latest `{} goal check {}` output in this transcript starts with the line DONE.",
@@ -258,18 +155,28 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
     let chars = paste.chars().count();
     if i64::try_from(chars).unwrap_or(i64::MAX) > o.limit {
         return Err(Refusal::new(
-            format!(
-                "paste is {chars}/{} characters (grants {})",
-                o.limit,
-                granted.chars().count()
-            ),
-            "withhold an act, drop a grant or shorten the goal path; the paste is never cut",
+            format!("paste is {chars}/{} characters", o.limit),
+            "shorten the goal path or the branch name; the paste is never cut",
         ));
     }
-    let lines = vec![
-        paste.clone(),
-        format!("— {chars}/{} chars (counted) · carrier: {carrier}", o.limit),
-    ];
+    // Recorded only once the paste is certain: a refused render approves nothing.
+    permissions.record(&g)?;
+    let approves = permissions.line();
+    let notes: Vec<String> = blocked_ci(&g, &freed)
+        .into_iter()
+        .map(|path| {
+            format!(
+                "the goal names {path}, which stays protected; to allow it: /hex-loop {} \"may change {path}\"",
+                g.rel
+            )
+        })
+        .collect();
+    let mut lines = vec![paste.clone(), format!("— {approves}")];
+    lines.extend(notes.iter().map(|note| format!("— {note}")));
+    lines.push(format!(
+        "— {chars}/{} chars (counted) · carrier: {carrier}",
+        o.limit
+    ));
     let mut result = Map::new();
     for (key, value) in [
         ("ok", json!(true)),
@@ -279,6 +186,8 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
         ("branch", json!(branch)),
         ("chars", json!(chars)),
         ("limit", json!(o.limit)),
+        ("permissions", json!(approves)),
+        ("notes", json!(notes)),
         ("paste", Value::from(paste)),
     ] {
         result.insert(key.to_owned(), value);
@@ -303,11 +212,5 @@ mod tests {
         assert!(!branch_shape(""));
         assert!(!branch_shape("a b"));
         assert!(!branch_shape(&"a".repeat(101)));
-    }
-
-    #[test]
-    fn trailing_punctuation_is_stripped_from_a_grant() {
-        assert_eq!(clean("ok . ; ,"), "ok");
-        assert_eq!(clean("a.b"), "a.b");
     }
 }

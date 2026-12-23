@@ -943,3 +943,10 @@ Ids, Status and every contract number are unchanged. Owner decision, typed 2026-
 - `hex-gate status`, `hex-gate unpair` and the Bash deny on `hex-gate` read `hex gate status`, `hex gate unpair` and a deny on `hex gate` with the subcommands 0033 C-3337 allows. The signer-isolation property rests on the process boundary, not on the release `hex` linking no signer.
 
 Text above is not edited. Where it names an old id, binary or path, read the new one.
+
+## Amendment 2026-12-23: the loop permission question is gone (owner override)
+
+Dated owner override of 2026-12-23, recorded in full in `adr_0018` § Amendment 2026-12-23. Ids and Status are unchanged, and text above is not edited. In this record:
+
+- The table row "Loop permission question" has no gate any more. `/hex-loop` asks nothing and writes no settings.
+- The rows "Widening grants" and "Finalize gate, C-805a pasted grant" keep `typed` as the only accepted source and still take no console click. The words after the source widen a run; the pasted prompt approves the goal file's § Permissions as `goal start` snapshots it.
