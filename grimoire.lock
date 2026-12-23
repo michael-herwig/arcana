@@ -5,7 +5,7 @@ lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:7cf9d645ea8f0b76af45a9631b6ff23873c13b7d53e26531c138152a5ae34127"
 generated_by = "grim 0.17.2"
-generated_at = "2026-12-23T17:28:33Z"
+generated_at = "2026-12-23T17:29:46Z"
 
 [[skill]]
 name = "ai-config-authoring"
@@ -104,12 +104,12 @@ bundle_tag = "latest"
 [[skill]]
 name = "hex-architect"
 path = "./hex/hex-architect"
-hash = "sha256:f69f882fb4e73933026a6e09c2785b5347bd1e17da35242d7ef887db81eb5988"
+hash = "sha256:7d4c746670a50499965d29aba154816c1db83a9aa299bbcce3aea81023ccf2aa"
 
 [[skill]]
 name = "hex-core"
 path = "./hex/hex-core"
-hash = "sha256:17fe02815bfa26297f497d2a151c352c8603fd6cda506a14963c93cebd81e1a4"
+hash = "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9"
 
 [[skill]]
 name = "hex-diagram"
@@ -119,42 +119,42 @@ hash = "sha256:b7f2fe1e4df03010f1df61784c7411c853f14b1a8adfa98ffd6efa5065918b19"
 [[skill]]
 name = "hex-discuss"
 path = "./hex/hex-discuss"
-hash = "sha256:1579b287cabbf7eff74ca8314920742d3cf876e41f4a20df6dca04a9015ca16e"
+hash = "sha256:e6711bb63a17ae23f98907b24a9736377d616776c1daf92109ba525964232377"
 
 [[skill]]
 name = "hex-execute"
 path = "./hex/hex-execute"
-hash = "sha256:b0eb709f3ad90eecfb9c9898faa42b2b67408d026b5ca37906661366dacbf58f"
+hash = "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
 
 [[skill]]
 name = "hex-finalize"
 path = "./hex/hex-finalize"
-hash = "sha256:417287f31bcfc99208d404b9f95d4732d2c47fb3a66c477d2448b05725d6210b"
+hash = "sha256:b2382c44f76e630ca89f7fede4e24dedb0f17b29badbeb8c3b7074870926daba"
 
 [[skill]]
 name = "hex-init"
 path = "./hex/hex-init"
-hash = "sha256:9b577303c8af1ee31739ce80c4b7fd7e420ce9f786446b7433d357c903ae4448"
+hash = "sha256:805016f99ee0d4667952e49b95cf6ed5e7316575360d0c7b8239d8bda8dd3a00"
 
 [[skill]]
 name = "hex-loop"
 path = "./hex/hex-loop"
-hash = "sha256:d48d8a162015d11b7e0989d36084b3767cf2ad9f200e38d630538fa1e0594df4"
+hash = "sha256:8ec7bc3b7b2a3280e0525f07a8bcc72b99c5c25685a2595fde327e50eec3a63f"
 
 [[skill]]
 name = "hex-plan"
 path = "./hex/hex-plan"
-hash = "sha256:3f660ac0560c378dddcd7beff55c874cc275626e089782561c034a14e48132fc"
+hash = "sha256:39f3bbd501ae4ed165f1d6a5564f9655f8cd2d6c965d2f40b41f74d75d825eeb"
 
 [[skill]]
 name = "hex-retro"
 path = "./hex/hex-retro"
-hash = "sha256:353f84c0caf50f64ce876f0546a1ec1cb5ab60830a1d0c679d427ecc22f9048e"
+hash = "sha256:1c2654c6a8940ba68786280e6e78f685e1b220f1c0788eea4d4b81b157985bd2"
 
 [[skill]]
 name = "hex-review"
 path = "./hex/hex-review"
-hash = "sha256:73a2e126919296e186fa86efd880197c5d41f7caefceb2f74cd7bc247dadc26b"
+hash = "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
 
 [[skill]]
 name = "installer-script"
@@ -312,7 +312,7 @@ id = "./docs-quality-reference:0"
 [[rule]]
 name = "hex-state"
 path = "./hex/hex-state.md"
-hash = "sha256:9c5620a5fb959df6b66c13907528630f1c483c8bd70af9ef14b98542392ef5dc"
+hash = "sha256:da795e972acb8094d3ee73c09c84e92faf9ff99e68e2eb7e52c218053b4c971b"
 
 [[rule]]
 name = "powershell-quality"

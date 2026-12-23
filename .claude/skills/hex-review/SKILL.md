@@ -210,7 +210,7 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 
 1. **Inputs.** `hex review partition --base <sha> --head <sha>` (or
    `--worktree`) writes the diff and file list a seat reads by path; the
-   panel adds `--seat NAME=GLOB` per pipeline slice. `hex review gates`
+   panel adds one `--seat NAME=GLOB[,GLOB]` per pipeline slice. `hex review gates`
    takes the same range, except on a fix round: the call's full range (round
    1's base to the head), so the verdict can mark a gate finding fixed. It uses
    no model, runs at every tier and reports secrets, weakened or deleted
@@ -222,10 +222,10 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      with the tier's argument string (the key's `high` string at `medium` and
      `high`, its `xhigh` string at `xhigh` and `max`) and the target in that
      skill's form. The review is read-only, so the seat passes no
-     argument that edits the tree or posts to a forge (for Claude Code's
-     `code-review`, for example `--fix`, `--comment`, `--post`); a configured
+     argument that edits the tree or posts to a forge (Claude Code's
+     `code-review`: `--fix`, `--comment`, `--post`); a configured
      argument string holding one is dropped from the call and announced. It
-     returns the findings copied, not rewritten, as the spine's records. Where
+     returns the findings verbatim, as the spine's records. Where
      a seat cannot run the skill, the orchestrator invokes it. On a fix round the target
      is the round's range; findings outside it are dropped before `review add`.
    - A `perspectives.always` rule or a required security perspective
@@ -237,7 +237,7 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      [graceful skip](../hex-core/references/adversary.md#graceful-skip): the line
      `Cross-model review skipped: <reason>`.
    - Add the findings per source (`hex review add`: `finder`, `adversary`,
-     `gate`), piped on stdin (`--findings -`), not written to a file.
+     `gate`), piped on stdin (`--findings -`).
    - Then **one hex seat**: `reviewer`, focus `conformance`
      ([`reviewer.md`](../hex-core/references/workers/reviewer.md)).
      Its inline brief carries the ledger's findings (the orchestrator runs
@@ -249,13 +249,14 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      raise, plus its own findings. Add those (`source: hex-seat`), apply the
      grades with `hex review ledger --grade FP=SEVERITY`, then triage the
      rest: `--defer FP` for deferred, `--drop FP` for a stated-convention or
-     trivia finding (a gate finding is refused).
+     trivia finding. A gate finding cannot be dropped or graded below its fixed
+     severity.
    - A finder that fails (absent, error, no result) prints one line,
-     `Finder skipped: <reason>`, then the panel runs. An empty list is not a
-     clean pass, because the verdict needs a completed source.
+     `Finder skipped: <reason>`, then the panel runs. An empty list is no
+     clean pass: the verdict needs a completed source.
 3. **Without a finder** the tier file's staged panel runs, its seats in one
-   batch with the adversary last. Each seat returns records, grades its own
-   findings, and the orchestrator adds them (`source: seat:<name>`) with the
+   batch with the adversary last. Each seat returns graded records, and the
+   orchestrator adds them (`source: seat:<name>`) with the
    gates' findings and triages 4-way as above.
 4. **Grading.** Every finding carries a severity by
    [`severity.md`](../hex-core/references/severity.md#finding-severity); the
@@ -269,7 +270,7 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 7. **Verdict.** `hex review verdict --ledger <key> --call <N> --round <R>
    --tier <tier>` with `--gate` (the integration gate's result from the brief:
    `green`, `red` or `none`), `--convergence` (`converged`, `unconverged` or
-   `none`), `--sources-completed` (the sources that completed a review,
+   `none`), `--sources-completed <n>` (how many sources completed a review,
    the adversary included), one `--adversary
    NAME=ran|skipped:<reason>` per configured adversary, `--finder
    NAME=ran|skipped:<reason>` and, for a plan target, `--plan <plan>`. The
@@ -279,13 +280,14 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 **A fix round** (`--fix-round`) reports only findings in its range: the fix
 delta (round 1's range for kind `full-reread`) plus the files the previous
 round's findings named, read in full. On the panel it re-runs only the
-perspectives with actionable findings. Persistent and oscillating findings
-follow [`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
+perspectives with actionable findings. Re-reported, persistent and oscillating
+findings, and those an earlier call left open, follow
+[`loop.md` § The loop](../hex-core/references/loop.md#the-loop).
 
 ## Seats
 
 - A target made of pipelines gets its Stage 1 seats once per pipeline, scoped
-  by `--seat NAME=GLOB`, plus one `spec` seat for the seams (contract-wave
+  by its `--seat`, plus one `spec` seat for the seams (contract-wave
   files and where pipelines meet). One pipeline, or no plan: one slice. Stage 2
   seats cover the whole range.
 - A seat's brief carries the
@@ -337,8 +339,8 @@ check and before Upkeep. Otherwise print `not performed - <reason>`.
 ### Upkeep
 
 Last, run [`protocol.md` § Upkeep](../hex-core/references/protocol.md#upkeep-step).
-After a terminal review state, also clear the `hex.md › Memory` active-plan
-pointer and index the plan with its fold target ([`archive.md` § Plan archive](../hex-core/references/archive.md#plan-archive)).
+After a terminal review state, also delete the plan's lines from
+`hex.md › Memory` ([`memory.md` § What leaves Memory](../hex-core/references/memory.md#what-leaves-memory)).
 
 ## Handoff
 

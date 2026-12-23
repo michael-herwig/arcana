@@ -66,7 +66,10 @@ The pull-request body projects the review record
 
 Run `hex finalize route --json` first.
 
-- `start: PREFLIGHT`: run forward through pre-flight and the gate.
+- `start: PREFLIGHT`: run forward through pre-flight and the gate. When
+  pre-flight then answers `armed: true`, a recomposed series waits for its
+  push: [`finalize.md` § Re-entry](../hex-core/references/finalize.md#re-entry)
+  says where to go on.
 - `start: RESUME_PUBLISHED`: the rewrite is already on the remote. Rewrite
   nothing and force-push nothing. Present the [gate](#gate) with the reduced
   act set in `acts` (skip it when `gate_required` is false), then act on
@@ -87,9 +90,11 @@ remote step.
 Then run `hex finalize preflight [--target <target>] --json`. It resolves
 the forge rung, the branch and target by precedence (argument, the open PR's
 base field, the trunk), fetches both refs, pins the lease and runs the six
-halts in order. On `ok: false` print `halt.error` and `halt.fix` and go to the
+halts in order. It runs in any worktree that has the branch checked out
+([`finalize.md` § Pre-flight](../hex-core/references/finalize.md#pre-flight)).
+On `ok: false` print `halt.error` and `halt.fix` and go to the
 handoff: nothing was written. The `dirty-hex` halt prints the `plan commit`
-command that clears it; finalize does not run it, because committing a Status
+command that clears it. Finalize does not run that one, because the pending
 write is `/hex-execute`'s hand-off and the human's. Since the `dirty-fold`
 halt's `git add` is `/hex-review`'s fold consent point, finalize never takes it. On `ok: true` use
 `branch`, `target`, `target_source`, `rung` (`full` or `local-only`), `forge`,
@@ -117,6 +122,10 @@ An empty or unreadable enforcement read is `unknown`, not `unenforced`.
 Every resolved convention reaches the gate with value, source and class.
 
 ## Release gate
+
+First write and commit the plan's one Status line, because the plan and
+`hex.md` stay unchanged from here on
+([`finalize.md` § Plan status and memory](../hex-core/references/finalize.md#plan-status-and-memory)).
 
 Run the project's own documented release-grade verification
 ([`verify.md` § Verification](../hex-core/references/verify.md#verification)),
@@ -158,7 +167,9 @@ Steps, in order:
    recompose base. A local branch name is never the base, since a local `main` can lag
    the fetched target; a null `onto` means pre-flight did not fetch it: stop.
 2. `hex finalize recompose rebase --onto <onto> --merge-base <merge_base> --json`,
-   both values from step 1's output and from nothing else. Halt `conflict` lists the paths.
+   both values from step 1's output and from nothing else, except on re-entry. Halt `conflict` lists the paths.
+   When the target has not moved it answers `skipped` and changes nothing: a replay would
+   flatten merge commits and meet their solved conflicts again. Step 3 runs either way.
 3. `hex finalize recompose reset --onto <onto> --json`. The diff is
    now one staged tree; a re-run rebuilds from it instead of stacking one
    recomposition on another.
@@ -201,8 +212,8 @@ produced.
 ## Gate
 
 One approval, at the local/remote boundary, on every rung (local-only
-included), except under C-805a, where the pasted grant answers it and the
-full disclosure still prints. A `no` ends the run with the rewrite standing
+included), except under C-805a, where the pasted loop prompt answers it and
+the full disclosure still prints. A `no` ends the run with the rewrite standing
 ([`finalize.md` § Consent model](../hex-core/references/finalize.md#consent-model)
 owns what the decline performs).
 
@@ -248,8 +259,8 @@ makes that attestation permanent and public. A worked rendering:
 
 ## Remote
 
-Only after a `yes`, or under C-805a only the acts its pasted text names. Argv
-per act comes from `hex finalize forge --json` (`commands`); the act-to-key
+Only after a `yes`, or under C-805a only the acts its pasted text or snapshot
+allows. Argv per act comes from `hex finalize forge --json` (`commands`); the act-to-key
 map is [`forge.md` § Forge writes](../hex-core/references/forge.md#forge-writes).
 
 1. **Force-push the branch**:
@@ -303,9 +314,9 @@ local-only and success. It carries:
   resumes and the one rename that releases it;
 - `Next:` naming the merge as the human's step and emitting no hex command.
 
-Append one line to the plan's existing terminal Status block
-([`archive.md` § Plan archive](../hex-core/references/archive.md)). A plan not
-at its terminal review state gets no append; say so in a line of its own:
+Write nothing to the plan or `hex.md` now. A plan that was not at its terminal
+review state ([`archive.md` § Plan archive](../hex-core/references/archive.md))
+got no Status line; say so in a line of its own:
 `Plan: <path> is at State: <state>, not done — no quality status appended`.
 
 End with the three `lines` from `hex handoff --mode hex-finalize --json`,

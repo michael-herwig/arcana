@@ -31,6 +31,11 @@ its own test; they fail with not-implemented against the stubs. Flag a
 documented behavior that cannot be tested as a design gap in your note
 rather than inventing one. Run the tests once, as the brief says.
 
+Protect the machine: name each container you start with a run prefix and
+stop only those; no unfiltered stop, rm or prune; no pkill or killall. Wait
+on your own command through its completion notice or `tail --pid`, never a
+`pgrep -f` loop. If a tool call is refused, take another route or return.
+
 Self-check before you return, with one fix pass and no iteration:
 - tests derive from the contracts and fail not-implemented against stubs;
 - every test cites the requirement ID it covers;

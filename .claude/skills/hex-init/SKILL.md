@@ -82,7 +82,7 @@ project-context file(s) and the docs they point to:
 - `hex doctor --json`: show every check. For `ignore-local`, `ignore-versioned` and `pointers`, offer
   the fix named under the same heading in `audit.md`. For `allow-rule`, offer `doctor --fix`: it writes
   `would_write.allow_rule` into `would_write.files` and copies the workflow driver, and nothing else. For
-  `unattended`, tell the user the `missing_permissions` rules to add by hand; `/hex-loop` offers them per run.
+  `unattended`, tell the user the `missing_permissions` rules to add by hand.
 
 Each audit item carries a de facto discovery hint: scan where a practiced but undocumented scheme
 lives (CI workflows, task runners, `docs/adr*`) and propose adopting what exists by pointer before
@@ -98,6 +98,7 @@ proposing anything new. The items, all in `audit.md`:
 - Environment: worktree path and retro inbox ignored; no versioned home ignored (these three are
   `doctor`'s); agent worktrees excluded from watchers; scratch convention; cross-model adversary skill.
 - Drift: pointers and index lines (what `doctor`'s `pointers` cannot see: a pointed-at section that moved);
+  finished work left in `hex.md › Memory`;
   federation pointers and back-pointer slugs; workflow fork stamps against the installed hex version.
 
 Produce a gap report, one line per item: found, missing or drifted. This step writes nothing.
@@ -212,8 +213,8 @@ written by Step 4½; this step covers the other two sections.
 - **`Memory`** stays empty at bootstrap; the orchestrators maintain it.
 
 On a re-entrant run update only what Step 1 found drifted or the user changed in Steps 2 to 4½. `Pointers`
-and `Memory` are skill-managed: a re-run re-points drifted pointers and touches nothing else, and leaves
-`Memory` alone because the orchestrators own it. A missing `hex.md` is normal; every hex skill falls
+and `Memory` are skill-managed: a re-run re-points drifted pointers, moves finished `Memory` entries to the
+archive after the consent of its audit item, and touches nothing else. A missing `hex.md` is normal; every hex skill falls
 back to its shipped defaults.
 
 ### 6. Discovery note (optional)
