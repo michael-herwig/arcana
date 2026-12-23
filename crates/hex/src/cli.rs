@@ -70,7 +70,7 @@ enum Verb {
     Brief(brief::Args),
     /// What is ready now, from git and the plan.
     Next(brief::NextArgs),
-    /// Goal loop: render the paste, needs, start, check, pause, resume, status.
+    /// Goal loop: render the paste, start, check, pause, resume, status.
     Goal(goal::Args),
     /// The closing block: state token, decision, evidence counts.
     Handoff(handoff::Args),
@@ -532,7 +532,7 @@ mod tests {
             "-0.5"
         ]));
         assert!(parse(&[
-            "goal", "needs", "g.md", "--select", "a", "b", "--apply", "c", "d"
+            "review", "ledger", "--ledger", "k", "--defer", "a", "b", "--fixed", "c", "d"
         ]));
         assert!(parse(&["goal", "status"]));
         assert!(parse(&["retro", "fold", "d.json", "--wall-min", "-3"]));
