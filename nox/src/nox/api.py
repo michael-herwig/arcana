@@ -938,9 +938,9 @@ def _require_visible(ws: Workspace) -> None:
     raise ConfigError(
         "the diff is empty, so there is nothing to show a reviewer: the two ends do not differ, or every changed "
         "path is one nox removes (instruction, agent-config and credential files, symlinks, submodules) or "
-        "--exclude-path leaves out. Fix: name the --base the change starts from, `git add` a new file, or narrow "
-        "--exclude-path. A changed document can be reviewed on its own with --scope plan-artifact --path <file>; "
-        f"a configuration or credential file cannot.{changed}"
+        "--exclude-path leaves out. Fix: name the --base the change starts from, `git add` a new file (commit it "
+        "when you pass --base), or narrow --exclude-path. A changed document can be reviewed on its own with "
+        f"--scope plan-artifact --path <file>; a configuration or credential file cannot.{changed}"
     )
 
 
