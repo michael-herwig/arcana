@@ -164,6 +164,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final, Literal, cast, get_args
 
 from nox.capability import Capability, ModelClass, ModelSpec, ModelSpecT
+from nox.config import ConfigError
 from nox.harness import (
     ContainmentPlan,
     FlagNeed,
@@ -446,6 +447,14 @@ channel nox meant instead of leaving it to argument-count inference.
 Verified live behind the real flag set, `--` included, before it was relied on.
 `Launch.stdin_path` is the other half; `harness.authorize` is what constrains
 it to a file inside `Workspace.scratch`.
+"""
+
+INPUT_LIMIT_CHARS: Final[int] = 1 << 20
+"""The most characters Codex accepts in one turn, whatever the model's context holds.
+
+`MAX_USER_INPUT_TEXT_CHARS` in `codex-rs/protocol/src/user_input.rs`, read at
+`rust-v0.179.0`. Past it `turn/start` is refused on stderr with no JSONL event,
+so `parse` could only answer `malformed_output`, and a paid probe had already run.
 """
 
 SANDBOX_CHECK: Final[str] = f"{BINARY} sandbox -c sandbox_mode={SANDBOX_MODE} -- ls"
@@ -1610,8 +1619,8 @@ class CodexAdapter:
             containment adds no environment.
 
         Raises:
-            ConfigError: A refused `passthrough` element (C-1023). **No
-                prompt-size refusal**: the prompt rides stdin, so
+            ConfigError: A refused `passthrough` element (C-1023), or a prompt
+                past `INPUT_LIMIT_CHARS`. The prompt rides stdin, so
                 `PROMPT_ARGV_LIMIT` does not apply to the review leg (E29).
             IsolationError: The schema file could not be written.
         """
@@ -1631,7 +1640,12 @@ class CodexAdapter:
         # never a substitution from the other class.
         selection = () if spec is None else (MODEL_FLAG, spec.model)
         effort = () if spec is None or spec.effort is None else ("-c", f"{EFFORT_KEY}={spec.effort}")
-        prompt_path, _ = review_prompt(ws, info, instructions)
+        prompt_path, prompt = review_prompt(ws, info, instructions)
+        if len(prompt) > INPUT_LIMIT_CHARS:
+            raise ConfigError(
+                f"the review prompt is {len(prompt)} characters and {BINARY} accepts at most {INPUT_LIMIT_CHARS} in "
+                "one turn. Fix: leave paths out with --exclude-path, or review under another harness."
+            )
         nox_flags = (
             STREAM_FLAG,
             SCHEMA_FLAG,

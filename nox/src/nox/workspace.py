@@ -285,12 +285,16 @@ class ReviewTarget:
         path: The artifact, for `kind="plan-artifact"`. Must exist and resolve
             inside the repository, else `nox.config.ConfigError` before any
             repository state is touched (C-1027).
+        exclude_paths: Repository paths, directories or globs whose part of the
+            diff the reviewer is not shown. Only nox's caller sets it, never a
+            repository's own config: a branch may not choose what is reviewed.
     """
 
     kind: Literal["working-tree", "ref", "plan-artifact"]
     ref: str | None = None
     base: str | None = None
     path: Path | None = None
+    exclude_paths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -412,6 +416,10 @@ class Workspace:
             differencing the renderings let such a pair cancel out.
         omitted: Untracked paths not carried into the review (C-1026). Non-empty
             only for `working-tree`; a commit has no untracked files.
+        excluded: Changed paths `ReviewTarget.exclude_paths` left out of `diff`,
+            sorted. They stay in the checkout for context. The caller asked for
+            this, so it does not constrain the verdict.
+        excluded_total: How many there were before the `ENUMERATION_BUDGET` cap.
         artifact: `(name in the checkout, repository path)` for a
             `plan-artifact` target, else `None`. The two differ where the
             artifact sits at a C-1005 path and is presented as `ARTIFACT_STEM`;
@@ -454,6 +462,8 @@ class Workspace:
     omitted: tuple[str, ...]
     omitted_total: int
     omitted_ignored: int
+    excluded: tuple[str, ...] = ()
+    excluded_total: int = 0
     artifact: tuple[str, str] | None = None
 
 
@@ -1761,9 +1771,20 @@ def workspace(
             # written, so the diff exists on disk and nowhere else until it has
             # been measured (E53). The open is `write_nofollow`'s own
             # `O_CREAT|O_EXCL|O_NOFOLLOW`, so C-1009 holds exactly as it did.
-            _git(worktree, "diff", "--no-ext-diff", "--no-textconv", spec, env=resolved, stdout=diff_path)
+            diff_args = ("diff", "--no-ext-diff", "--no-textconv", spec)
+            globs = target.exclude_paths
+            scoped = ("--", ":(top)", *(f":(top,exclude,glob){glob}" for glob in globs)) if globs else ()
+            _git(worktree, *diff_args, *scoped, env=resolved, stdout=diff_path)
+            excluded: tuple[str, ...] = ()
+            if globs:
+                only = (f":(top,glob){glob}" for glob in globs)
+                # `--no-renames`, or a move inside an excluded directory names only one of its two paths.
+                names = ("--no-renames", "--name-only", "-z", "--", *only)
+                left_out = _split_z(_git(worktree, *diff_args, *names, env=resolved))
+                excluded = tuple(sorted(sanitize_path(entry) for entry in left_out))
             size = diff_path.stat().st_size
             if size > max_prompt_bytes:
+                narrower = "split the document" if target.path else "leave paths out with --exclude-path"
                 # Refused, never trimmed (C-1028): a reviewer handed a silently
                 # shortened diff reports on a change nobody made, and the
                 # anti-injection framing lives at the END of the prompt. The three
@@ -1775,7 +1796,7 @@ def workspace(
                     f"the diff is {size} bytes and the delivery bound is {max_prompt_bytes} "
                     "(`[review] max_prompt_bytes` in nox.toml). nox refuses rather than shortening it: "
                     "a reviewer shown part of a change reports on a change nobody made. Raise the key "
-                    "from your user-level nox.toml, or review a narrower target."
+                    f"from your user-level nox.toml, or {narrower}."
                 )
             verify(worktree, [*head_named, *(entry for entry, _, _ in head_filtered)])
             materialized = tuple(entry for _, _, entry in _ls_tree(toplevel, synthetic_target, resolved))
@@ -1816,6 +1837,8 @@ def workspace(
                 omitted=all_omitted[:ENUMERATION_BUDGET],
                 omitted_total=len(all_omitted),
                 omitted_ignored=ignored,
+                excluded=excluded[:ENUMERATION_BUDGET],
+                excluded_total=len(excluded),
                 artifact=named,
             )
         finally:

@@ -937,9 +937,10 @@ def _require_visible(ws: Workspace) -> None:
     changed = f" Changed symlink or submodule entries: {', '.join(ws.filtered_changed)}." if ws.filtered_changed else ""
     raise ConfigError(
         "the diff is empty, so there is nothing to show a reviewer: the two ends do not differ, or every changed "
-        "path is one nox removes (instruction, agent-config and credential files, symlinks, submodules)."
-        f"{changed} Fix: name the --base the change starts from, or review a changed document on its own with "
-        "--scope plan-artifact --path <file>."
+        "path is one nox removes (instruction, agent-config and credential files, symlinks, submodules) or "
+        "--exclude-path leaves out. Fix: name the --base the change starts from, `git add` a new file, or narrow "
+        "--exclude-path. A changed document can be reviewed on its own with --scope plan-artifact --path <file>; "
+        f"a configuration or credential file cannot.{changed}"
     )
 
 
@@ -968,6 +969,8 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
       majority and every repository with a `.gitignore` would become
       permanently un-approvable — which is the "disabled within a week" failure
       C-1026 names about itself. Making it visible is the whole remedy.
+    - `excluded` — changed paths nox's caller left out. **`suggest`**: the
+      caller narrowed the target, so the verdict is about what is left.
 
     Counts are stated as **"N of M"** wherever the list was capped: all four
     `Workspace` lists stop at `ENUMERATION_BUDGET` and each ships its untruncated
@@ -979,7 +982,7 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
     review would exercise.
 
     Args:
-        ws: The live workspace, which owns all three lists and their totals.
+        ws: The live workspace, which owns the lists and their totals.
 
     Returns:
         One `Finding`, or `None` when nothing was withheld and nothing was
@@ -996,6 +999,11 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
             f"entries dropped by mode that differ between the two ends "
             f"({len(ws.filtered_changed)} of {ws.filtered_changed_total}): {', '.join(ws.filtered_changed)}"
         )
+    if ws.excluded:
+        parts.append(
+            f"changed paths the caller left out with --exclude-path ({len(ws.excluded)} of {ws.excluded_total}): "
+            f"{', '.join(ws.excluded)}"
+        )
     if ws.omitted_ignored:
         parts.append(f"untracked paths the checked-out ignore rules hid: {ws.omitted_ignored}")
     if not parts:
@@ -1006,6 +1014,8 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
         title=(
             "the reviewer was shown less than the change"
             if withheld
+            else "the caller left changed paths out of the review"
+            if ws.excluded
             else "untracked paths were hidden by the checked-out ignore rules"
         ),
         body="\n".join(parts),

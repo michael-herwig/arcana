@@ -197,6 +197,7 @@ def build_parser() -> argparse.ArgumentParser:
     The skill's body spells exactly one shape, and C-1042(4) fixes it:
 
         nox review --scope <code-diff|plan-artifact> [--base <ref>|--path <file>]
+                   [--exclude-path <path>]...
                    --harness <name> --exclude <name> [--authored-by <model>]
                    [--repo <path>]
 
@@ -233,6 +234,13 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--scope", choices=("code-diff", "plan-artifact"), required=True, help="what is under review")
     run.add_argument("--base", type=_stated, help="base commit-ish, for --scope code-diff")
     run.add_argument("--path", type=_stated, help="the artifact, for --scope plan-artifact")
+    run.add_argument(
+        "--exclude-path",
+        type=_stated,
+        action="append",
+        default=[],
+        help="path, directory or glob left out of the diff, for --scope code-diff; repeatable",
+    )
     run.add_argument("--harness", type=_stated, help="adapter to run; falls back to [review] harness")
     run.add_argument("--exclude", type=_stated, help="the harness this caller runs as, which nox may not use")
     run.add_argument("--authored-by", help="the model that wrote the change, for the asymmetry warning")
@@ -244,7 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def to_target(scope: str, base: str | None, path: str | None) -> ReviewTarget:
+def to_target(scope: str, base: str | None, path: str | None, exclude_paths: Sequence[str] = ()) -> ReviewTarget:
     """Map the scope flag and its one companion onto a `ReviewTarget` (C-1042(4)).
 
     Three shapes, and the flags are mutually exclusive by scope:
@@ -260,27 +268,35 @@ def to_target(scope: str, base: str | None, path: str | None) -> ReviewTarget:
         scope: `"code-diff"` or `"plan-artifact"`.
         base: The base commit-ish, for `code-diff`.
         path: The artifact, for `plan-artifact`.
+        exclude_paths: What to leave out of the diff, for `code-diff`.
 
     Returns:
         The target.
 
     Raises:
-        ValueError: `--path` with `code-diff`, `--base` with `plan-artifact`, or
-            `plan-artifact` with no `--path`. `main` turns it into an argparse
-            usage error rather than a review: nothing about the repository was
-            read, so there is no run to report a tri-state for.
+        ValueError: `--path` with `code-diff`, `--base` or `--exclude-path` with
+            `plan-artifact`, `plan-artifact` with no `--path`, or an
+            `--exclude-path` that is no plain path from the repository root. `main` turns it
+            into an argparse usage error rather than a review: nothing about the
+            repository was read, so there is no run to report a tri-state for.
     """
     if scope == "plan-artifact":
         if base is not None:
             raise ValueError("--base belongs to --scope code-diff, not to --scope plan-artifact")
         if path is None:
             raise ValueError("--scope plan-artifact needs --path")
+        if exclude_paths:
+            raise ValueError("--exclude-path belongs to --scope code-diff, not to --scope plan-artifact")
         return ReviewTarget(kind="plan-artifact", path=Path(path))
     if path is not None:
         raise ValueError("--path belongs to --scope plan-artifact, not to --scope code-diff")
+    for entry in exclude_paths:
+        # git matches none of these, so the run would review everything and say nothing.
+        if {"", ".", ".."} & set(entry.removesuffix("/").split("/")):
+            raise ValueError(f"--exclude-path takes a plain path from the repository root, such as docs, not {entry!r}")
     if base is None:
-        return ReviewTarget(kind="working-tree")
-    return ReviewTarget(kind="ref", ref="HEAD", base=base)
+        return ReviewTarget(kind="working-tree", exclude_paths=tuple(exclude_paths))
+    return ReviewTarget(kind="ref", ref="HEAD", base=base, exclude_paths=tuple(exclude_paths))
 
 
 def render(result: Review) -> str:
@@ -583,7 +599,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.write(doctor_json(rows) if args.json else render_doctor(rows))
         return EXIT_CODES["error" if any(row.status in _DOCTOR_FAILING for row in rows) else "ok"]
     try:
-        target = to_target(args.scope, args.base, args.path)
+        target = to_target(args.scope, args.base, args.path, args.exclude_path)
     except ValueError as exc:
         parser.error(str(exc))
     request = ReviewRequest(

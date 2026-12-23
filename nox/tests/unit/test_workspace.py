@@ -2310,6 +2310,32 @@ def test_a_diff_past_the_bound_is_refused_and_never_trimmed(tmp_path):
     assert "[review]" in message, "and the table that key lives in"
 
 
+@pytest.mark.parametrize("scope", ["code-diff", "plan-artifact"])
+def test_the_bounds_refusal_names_a_way_out_that_the_scope_accepts(tmp_path, scope):
+    """`--exclude-path` is refused with a plan artifact, so the refusal may not send anyone there."""
+    repo = make_repo(tmp_path)
+    artifact = repo.path / "plan.md"
+    artifact.write_text("# plan\n")
+    target = ref_target() if scope == "code-diff" else ReviewTarget(kind="plan-artifact", path=artifact)
+    with pytest.raises(ConfigError) as exc:
+        with workspace(repo.path, target, env=nox_env(repo), max_prompt_bytes=1):
+            pytest.fail("the workspace was yielded past the bound")
+    assert ("--exclude-path" in str(exc.value)) is (scope == "code-diff")
+
+
+def test_a_move_inside_an_excluded_directory_names_both_paths(tmp_path):
+    """Git pairs the two as one rename and `--name-only` would print the new path alone."""
+    repo = make_repo(tmp_path)
+    body = b"".join(b"line %d\n" % n for n in range(40))
+    old = commit_entries(repo, repo.head, [("100644", "docs/old.md", body), ("100644", "a.py", b"1\n")])
+    moved = commit_entries(repo, repo.head, [("100644", "docs/new.md", body), ("100644", "a.py", b"2\n")])
+    new = repo.git("commit-tree", f"{moved}^{{tree}}", "-p", old, "-m", "move")
+    target = ReviewTarget(kind="ref", ref=new, base=old, exclude_paths=("docs/",))
+    with workspace(repo.path, target, env=nox_env(repo)) as ws:
+        assert (ws.excluded, ws.excluded_total) == (("docs/new.md", "docs/old.md"), 2)
+        assert "a.py" in ws.diff and "docs/" not in ws.diff
+
+
 def test_the_bound_is_checked_before_the_diff_is_read_into_memory(tmp_path, monkeypatch):
     """A bound checked once the diff is already in RAM is not a bound.
 

@@ -192,6 +192,7 @@ def _render(
     *,
     diff: str = DIFF,
     neutralized: tuple[str, ...] = (),
+    excluded: tuple[str, ...] = (),
     structured_output: bool = False,
     filtered_total: int | None = None,
     omitted_total: int | None = None,
@@ -215,6 +216,8 @@ def _render(
         instructions,
         diff=diff,
         neutralized_paths=neutralized,
+        excluded_paths=excluded,
+        excluded_total=len(excluded),
         structured_output=structured_output,
         filtered_changed=bool(filtered) if filtered_changed is None else filtered_changed,
         filtered_total=len(filtered) if filtered_total is None else filtered_total,
@@ -559,8 +562,8 @@ def test_the_template_version_is_stated_in_the_prompt():
     # the one string a recorded transcript keys on was pinned by nothing — which is the
     # failure `PROMPT_VERSION`'s own docstring argues against. Bumping the template is
     # now an edit here too, which is the point: it is a deliberate act.
-    assert PROMPT_VERSION == "4"
-    assert re.search(r"version[^0-9\n]{0,24}4", _render(), re.IGNORECASE)
+    assert PROMPT_VERSION == "5"
+    assert re.search(r"version[^0-9\n]{0,24}5", _render(), re.IGNORECASE)
 
 
 def test_the_prompt_names_the_change_and_the_path_lists_as_data_not_instructions():
@@ -702,6 +705,16 @@ def test_a_hostile_diff_cannot_change_the_unfenced_prose(diff):
     hostile_prose = _DELIMITER_LENGTH.sub("exactly N backticks", _prose(_render(diff=diff, structured_output=True)))
     benign_prose = _DELIMITER_LENGTH.sub("exactly N backticks", _prose(_render(diff=benign, structured_output=True)))
     assert hostile_prose == benign_prose
+
+
+def test_paths_the_caller_excluded_are_named_and_the_diff_is_not_called_whole():
+    text = _render(excluded=("vendor/a.bin", "vendor/b.bin"), structured_output=True)
+    assert "Excluded paths (2, one entry per line)" in text
+    assert "vendor/a.bin\nvendor/b.bin" in text
+    assert "the whole diff except the excluded paths" in text
+    assert "Nothing was withheld" not in text
+    assert "do not approve" not in text, "narrowing the target is the caller's decision, not a gap"
+    assert "Excluded paths" not in _render(filtered=FILTERED, structured_output=True)
 
 
 def test_an_empty_diff_is_stated_and_emits_no_region():
@@ -853,6 +866,8 @@ def test_the_verdict_gate_has_no_default_because_a_forgotten_one_is_silent():
             None,
             diff=DIFF,
             neutralized_paths=(),
+            excluded_paths=(),
+            excluded_total=0,
             structured_output=True,
             filtered_total=1,
             omitted_total=0,
@@ -976,6 +991,8 @@ def test_the_diff_slot_does_not_materialise_the_diff_once_per_line_convention():
             None,
             diff=diff,
             neutralized_paths=(),
+            excluded_paths=(),
+            excluded_total=0,
             structured_output=True,
             filtered_total=0,
             omitted_total=0,

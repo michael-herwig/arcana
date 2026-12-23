@@ -718,6 +718,38 @@ def test_a_verdict_with_no_finding_and_no_summary_is_no_review(tmp_path, ambient
     assert [item.origin for item in result.findings] == ["nox"], "what was withheld is still stated"
 
 
+def test_a_path_the_caller_excluded_is_out_of_the_diff_and_named_by_nox(tmp_path, ambient, install):
+    """A branch past the harness's input limit could not be narrowed, so it got no cross-model review at all."""
+    del ambient
+    repo = make_repo(tmp_path)
+    head = commit_entries(
+        repo,
+        repo.head,
+        [("100644", "vendor/deep/a.txt", b"blob\n"), ("100644", "art/x.svg", b"<svg/>\n"), ("100644", "b.py", b"1\n")],
+    )
+    seen: list[str] = []
+
+    class _SeeingStub(_Stub):
+        def prepare(self, ws, info, cfg, instructions):
+            seen.append(ws.diff)
+            return super().prepare(ws, info, cfg, instructions)
+
+    install(_SeeingStub())
+    target = ReviewTarget(kind="ref", ref=head, base=repo.head, exclude_paths=("vendor", "**/*.svg"))
+    result = api.review(_request(target=target), repo=repo.path, runner=FakeRunner())
+    assert result.status == "ok", result.detail
+    assert "b.py" in seen[0] and "vendor" not in seen[0] and "svg" not in seen[0]
+    (finding,) = result.findings
+    assert (finding.origin, finding.severity) == ("nox", "suggest")
+    assert "(2 of 2): art/x.svg, vendor/deep/a.txt" in finding.body
+    assert result.verdict == "approve"
+
+    everything = dataclasses.replace(target, exclude_paths=("vendor", "art", "b.py"))
+    result = api.review(_request(target=everything), repo=repo.path, runner=FakeRunner())
+    assert (result.status, result.reason) == ("error", FailureReason.INVALID_CONFIG)
+    assert result.detail is not None and "--exclude-path" in result.detail
+
+
 def test_nothing_withheld_and_nothing_ignored_produces_no_finding(tmp_path):
     """C-1026: the completeness statement exists to name a gap, so an intact review carries none."""
     assert api._completeness_finding(_workspace(tmp_path)) is None

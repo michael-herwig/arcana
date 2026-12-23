@@ -2840,6 +2840,8 @@ def review_prompt(
         instructions,
         diff=ws.diff,
         neutralized_paths=ws.neutralized,
+        excluded_paths=ws.excluded,
+        excluded_total=ws.excluded_total,
         structured_output=Capability.STRUCTURED_OUTPUT in info.capabilities,
         filtered_total=ws.filtered_total,
         omitted_total=ws.omitted_total,

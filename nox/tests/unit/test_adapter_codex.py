@@ -1129,6 +1129,30 @@ def test_the_launch_carrying_two_config_flags_survives_derivation_on_both_axes(a
     assert derived.network_enforcement == "os"
 
 
+@pytest.mark.parametrize(("extra", "refused"), [(0, False), (1, True)], ids=["at-the-limit", "one-over"])
+def test_a_prompt_past_codexs_own_input_limit_is_refused_before_any_spawn(
+    adapter, ws, info, monkeypatch, extra, refused
+):
+    """Codex refuses the turn past 1 Mi characters, on stderr and with no event at all.
+
+    nox read that as `malformed_output`, after a paid probe, with nothing in the
+    detail about size. Characters and not bytes, because that is what codex counts.
+    """
+    adapter_text = "é" * 40
+    monkeypatch.setattr(codex, "review_prompt", lambda *_: (ws.scratch / "prompt.md", adapter_text))
+    monkeypatch.setattr(codex, "INPUT_LIMIT_CHARS", len(adapter_text) - extra)
+    if not refused:
+        assert adapter.prepare(ws, info, config(), None).argv
+        return
+    with pytest.raises(ConfigError, match=r"40 characters.*39.*--exclude-path"):
+        adapter.prepare(ws, info, config(), None)
+
+
+def test_the_input_limit_is_the_one_codex_ships():
+    """`MAX_USER_INPUT_TEXT_CHARS` in codex-rs/protocol/src/user_input.rs, read at rust-v0.179.0."""
+    assert codex.INPUT_LIMIT_CHARS == 1 << 20
+
+
 def test_an_unproven_sandbox_probe_refuses_the_launch_rather_than_weakening_it(adapter, ws, info):
     """C-1007/C-1040: `authorize` runs the probe, and a `False` leaves both axes `None`."""
     cfg = config()

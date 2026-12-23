@@ -62,6 +62,7 @@ refused.
 python3 <skill-dir>/scripts/nox.pyz review \
   --scope <code-diff|plan-artifact> \
   [--base <ref> | --path <file>] \
+  [--exclude-path <path>] \
   [--harness <name>] \
   [--exclude <the harness you are running as>] \
   [--authored-by <model>] \
@@ -73,6 +74,12 @@ Bracketed arguments are optional; drop the brackets when you pass one.
 `--repo <path>` is the repository under review. Without it, nox reviews the
 current working directory — so pass it whenever you are not already there. A
 relative `--path` is read from `--repo` when you pass one.
+
+`--exclude-path <path>` leaves changed files out of a `code-diff` review:
+generated files, vendored code, plan records. It takes a path, a directory or a
+glob such as `**/*.svg`, relative to the repository root, and may be repeated.
+nox names the paths it left out in a finding of its own, so a narrowed review
+never reads as a whole one.
 
 `--authored-by <model>` names the model that wrote the change. Supply it when
 you know it: some writer/reviewer model pairings are measurably weak, and nox
@@ -129,7 +136,8 @@ its own flow. Four prerequisites are easy to miss:
   ```
 
   That path is the standalone install's. Codex prefers a `bwrap` on `PATH`; with
-  one installed, name that file instead.
+  one installed, name that file instead. The profile covers the file, not Codex:
+  every program that can start or replace it gets user namespaces too.
 
 - **POSIX only.** On Windows the run refuses `unsupported` before anything is
   spawned.
@@ -200,8 +208,12 @@ runs about 8.4x the diff, and 96 MiB keeps a worst case under 1 GiB.
 Past it the run refuses `invalid_config` and names the size it measured. **It
 never trims the diff.** A reviewer shown part of a change reports on a change
 nobody made, and the framing that tells it to treat repository text as data sits
-at the end of the prompt, which is exactly what a truncation would cut. Review a
-narrower target, or raise the key.
+at the end of the prompt, which is exactly what a truncation would cut. Leave
+paths out with `--exclude-path`, or raise the key.
+
+**Codex has a lower ceiling of its own:** 1,048,576 characters in one turn, and
+no key moves it. nox refuses a larger prompt before it spends a model call. Split
+the change with `--exclude-path`, one run per part, or pick another harness.
 
 The key is trust-gated: only the *user-level* `nox.toml`
 (`~/.config/nox/nox.toml`) may set it. A repository's own file is ignored with a
@@ -271,7 +283,7 @@ pass with nothing triaged.
 | `killed` | nox killed the process |
 | `isolation_failed` | the ephemeral worktree could not be built or torn down — including a git phase that ran past the run's wall clock |
 | `unsupported` | a required capability, the harness's own sandbox, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
-| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, a target with nothing left to show the reviewer, or a diff past `[review] max_prompt_bytes` |
+| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, a target with nothing left to show the reviewer, or a diff past `[review] max_prompt_bytes` or the harness's own input limit |
 
 The exit code carries the same three states: `0` when the status is `ok`, `1`
 when it is `error` (`incompatible` is one), `3` when it is `indeterminate`. `2` is a usage error from
