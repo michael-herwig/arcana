@@ -68,7 +68,7 @@ carries the state machines, checks, routes and renders a mode would
 otherwise work out by hand; the mode keeps the judgement. In hex text,
 `hex <command>` stands for this exact command:
 
-`ocx package exec ocx.sh/arcana/hex:0.7.2 -- hex <command> ...`
+`ocx package exec ocx.sh/arcana/hex:0.7.3 -- hex <command> ...`
 
 - Run it exactly so, from anywhere in the project. Never swap in a `hex`
   found on PATH, and never add `--offline` or `--format json`: the
@@ -79,19 +79,20 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   usage error with nothing on stdout. 101 is a defect in hex: report it.
 - Any other result came from ocx, with nothing on stdout. Stop and report
   the matching two lines, with the exit code filled in. A mechanism the
-  spine owns has no prose fallback.
+  spine owns has no prose fallback; `/hex-loop` alone goes on without the
+  CLI, and writes its goal file and paste itself.
   - 127, 9009 in `cmd`, or `CommandNotFoundException` in PowerShell:
     `Error: the hex spine needs ocx, and ocx is not on PATH (exit 127)`
     `Fix: install it with curl -fsSL https://setup.ocx.sh/sh | sh (PowerShell: irm https://setup.ocx.sh/pwsh | iex), then open a new shell`
-  - 75: `Error: ocx could not reach the registry for ocx.sh/arcana/hex:0.7.2 (exit 75)`
+  - 75: `Error: ocx could not reach the registry for ocx.sh/arcana/hex:0.7.3 (exit 75)`
     `Fix: run the same command again once the network is back`
-  - 79: `Error: ocx.sh/arcana/hex:0.7.2 is not published (exit 79)`
+  - 79: `Error: ocx.sh/arcana/hex:0.7.3 is not published (exit 79)`
     `Fix: run grim update so the hex skills pin a published version`
-  - 81: `Error: ocx is offline and ocx.sh/arcana/hex:0.7.2 is not cached (exit 81)`
+  - 81: `Error: ocx is offline and ocx.sh/arcana/hex:0.7.3 is not cached (exit 81)`
     `Fix: run the command once online, or unset OCX_OFFLINE`
-  - 65: `Error: ocx.sh/arcana/hex:0.7.2 was withdrawn or its data is invalid (exit 65)`
+  - 65: `Error: ocx.sh/arcana/hex:0.7.3 was withdrawn or its data is invalid (exit 65)`
     `Fix: run grim update to move to a current version`
-  - 77: `Error: ocx did not accept the signature of ocx.sh/arcana/hex:0.7.2 (exit 77)`
+  - 77: `Error: ocx did not accept the signature of ocx.sh/arcana/hex:0.7.3 (exit 77)`
     `Fix: do not retry; report it, since the package may not be the one hex publishes`
   - any other code from 64 to 82, or 1 with empty stdout:
     `Error: ocx could not start the hex spine (exit <code>)`
@@ -104,7 +105,7 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   interactive session.
 - These skills speak spine contract 1. After an exit 2 on a command a
   skill named, run `hex version --json`. Another `contract` is reported as
-  `Error: the hex skills speak spine contract 1, but ocx.sh/arcana/hex:0.7.2 speaks contract <N>`
+  `Error: the hex skills speak spine contract 1, but ocx.sh/arcana/hex:0.7.3 speaks contract <N>`
   and `Fix: run grim update so every hex skill and the spine share one version`.
 
 ## Tier grammar
@@ -168,10 +169,9 @@ which spawns nothing; `hex-discuss`, which keeps exactly one
 approval gate, positioned at the drain, with workers that are read-only,
 capped by its own contract, and never on the critical path, so
 there is no swarm to strand; `/hex-loop`, which spawns and starts
-nothing, writes one goal file inside its own home, asks one question
-listing every permission the run needs, where an unanswered question
-grants nothing, and whose approval remains the user's paste of the prompt
-it prints; `/hex-retro`, which spawns
+nothing, writes one goal file inside its own home, asks nothing, prints
+the run's permissions in one line, and whose approval is the user's paste
+of the prompt it prints; `/hex-retro`, which spawns
 nothing, whose one gate is a single structured question at the point
 it would apply a local edit, and whose loop-mode edits land before
 the loop branch's closing `/hex-review` and pass it and the human's
@@ -508,7 +508,8 @@ single-gate rule governs *pre-work* approval and is not violated by a
 post-completion offer. Never more than one question, and never a question
 in place of the block. `hex handoff` counts a program plan and the open plans
 naming it in `Program:` as one unit, and `Active plan:` names the program;
-`PLANS-AMBIGUOUS` needs more than one unit. A `PLANS-AMBIGUOUS` token inside a
+`PLANS-AMBIGUOUS` needs more than one unit, and never comes from a mode that
+resolves no plan, such as a discussion drain. A `PLANS-AMBIGUOUS` token inside a
 goal loop whose brief named the plan is a report only, never a reason to stop.
 
 **Retro nudge.** When the retro inbox ([`hex-retro` §
@@ -527,12 +528,10 @@ plan section carries it.
 
 Every orchestrator's **final phase** re-points any `hex.md › Pointers` entry
 this run revealed as drifted — a verification command that changed, a new
-artifact home, a moved rule file — and updates `hex.md › Memory` (active
-plan pointer, artifact index, learned facts). On a review run reaching a
-plan's **terminal review state** (`State: done`, or `landing` for a plan
-carrying a `Repo` column), that update **clears** the active-plan pointer —
-the first clear in the bundle; the archive mechanic and what is recorded are
-defined in [`archive.md`](archive.md#plan-archive).
+artifact home, a moved rule file — and updates `hex.md › Memory`, which
+holds active state only. Finished work leaves it, and its lessons go to the
+archive file: [`memory.md`](memory.md#what-leaves-memory) says what moves and
+when, [`archive.md`](archive.md#plan-archive) what happens to the plan.
 Verify-on-consumption already
 repaired whatever a phase acted on mid-run; upkeep sweeps the remainder.
 `hex.md › Preferences` is user-owned and is **never edited here**: a
@@ -552,8 +551,8 @@ go to the track report, and the meta applies them.
 
 The upkeep duties in this section belong to the four orchestrators; a
 **non-orchestrator hex skill makes an upkeep write only where its own
-contract names one**: `hex-discuss`'s post-gate discussion hand-off
-record and index rows and `hex-retro`'s candidate lines
+contract names one**: `hex-discuss`'s post-gate hand-off line and
+promotion candidates and `hex-retro`'s candidate lines
 are the only such cases.
 
 `hex-retro`'s candidate lines, in `hex.md › Memory`: `- Retro candidate

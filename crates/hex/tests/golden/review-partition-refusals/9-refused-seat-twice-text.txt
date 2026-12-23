@@ -1,2 +1,2 @@
 Error: seat a is given twice
-Fix: name each seat once
+Fix: name each seat once and give all its globs there: --seat NAME=GLOB,GLOB

@@ -95,11 +95,11 @@ fn branch(name: &str, at: Option<&str>) -> Vec<Step> {
     })
 }
 
-/// A commit carrying `Hex-Step: <id>` when given.
+/// A commit carrying `Hex-Step: <id>` of [`PLAN`] when given.
 fn work(trailer: Option<&str>, files: &[(&str, &str)]) -> Step {
     let message = trailer.map_or_else(
         || "feat: work".to_owned(),
-        |id| format!("feat: work\n\nHex-Step: {id}"),
+        |id| format!("feat: work\n\nHex-Step: {id}\nHex-Plan: {PLAN}"),
     );
     Step::Commit {
         message,
@@ -153,7 +153,7 @@ pub fn all() -> Vec<Scenario> {
         commit_scenarios(),
         merge_order_scenarios(),
         reap_scenarios(),
-        vec![trailers_unscoped()],
+        vec![another_plans_steps()],
     ]
     .concat()
 }
@@ -325,12 +325,12 @@ fn add_refusals() -> Vec<Scenario> {
         ),
         scenario(
             "worktree-add-path-not-registered",
-            spec(&p, vec![step(in_wt("p1", "stray.txt", "x\n"))]),
+            spec(&p, vec![step(in_wt("p--p1", "stray.txt", "x\n"))]),
             both,
         ),
         scenario(
             "worktree-add-wrong-branch",
-            spec(&p, vec![wt("p1", "other")]),
+            spec(&p, vec![wt("p--p1", "other")]),
             both,
         ),
         scenario(
@@ -964,11 +964,9 @@ fn reap_scenarios() -> Vec<Scenario> {
 
 // --- done-step detection --------------------------------------------------------
 
-/// The Python spine reads `Hex-Step:` trailers without scoping them by plan: a
-/// `wave` commit that reached plan `p`'s feature branch from another plan's
-/// work makes `p`'s own wave look done, so `add P1` proceeds and `merge-order`
-/// calls the wave merged. The binary matches.
-fn trailers_unscoped() -> Scenario {
+/// A `wave` commit of plan `q` on plan `p`'s feature branch leaves `p`'s own
+/// wave open: `add P1` is refused and `merge-order` calls the wave missing.
+fn another_plans_steps() -> Scenario {
     let own = plan(&two_rows(), &["Stubs"]);
     let sibling = plan(&two_rows(), &["Other stubs"]);
     let steps = vec![
@@ -981,13 +979,16 @@ fn trailers_unscoped() -> Scenario {
         Step::Checkout {
             rev: "hex/p".to_owned(),
         },
-        work(Some("wave"), &[("q/wave.rs", "from plan q\n")]),
+        Step::Commit {
+            message: "feat: work\n\nHex-Step: wave\nHex-Plan: .agents/plans/q.md".to_owned(),
+            files: vec![("q/wave.rs".to_owned(), "from plan q\n".to_owned())],
+        },
         Step::Checkout {
             rev: "main".to_owned(),
         },
     ];
     scenario(
-        "worktree-done-steps-ignore-the-plan",
+        "worktree-done-steps-follow-the-plan",
         git(steps),
         &[
             (T, "order-before", &["merge-order", PLAN]),

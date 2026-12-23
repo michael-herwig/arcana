@@ -200,17 +200,21 @@ impl ServerHandler for Server {
         )))
     }
 
-    fn get_task(
+    async fn get_task(
         &self,
         request: GetTaskParams,
         _context: RequestContext<RoleServer>,
-    ) -> impl Future<Output = Result<GetTaskResult, ErrorData>> + Send + '_ {
-        std::future::ready(
-            self.tasks
-                .get(&request.task_id)
-                .map(GetTaskResult::new)
-                .ok_or_else(|| ErrorData::invalid_params("unknown task", None)),
-        )
+    ) -> Result<GetTaskResult, ErrorData> {
+        let id = request.task_id;
+        if let Some(task) = self.tasks.get(&id) {
+            return Ok(GetTaskResult::new(task));
+        }
+        let state = Arc::clone(&self.state);
+        tokio::task::spawn_blocking(move || call::ended_wait(&state, &id))
+            .await
+            .map_err(|error| ErrorData::internal_error(error.to_string(), None))?
+            .map(GetTaskResult::new)
+            .ok_or_else(|| ErrorData::invalid_params("unknown task", None))
     }
 
     fn cancel_task(
@@ -218,11 +222,15 @@ impl ServerHandler for Server {
         request: CancelTaskParams,
         _context: RequestContext<RoleServer>,
     ) -> impl Future<Output = Result<(), ErrorData>> + Send + '_ {
-        std::future::ready(if self.tasks.cancel(&request.task_id) {
-            Ok(())
-        } else {
-            Err(ErrorData::invalid_params("unknown task", None))
-        })
+        let id = &request.task_id;
+        // A well-formed id this process does not hold names a wait that is already over.
+        std::future::ready(
+            if self.tasks.cancel(id) || ulid::Ulid::from_string(id).is_ok() {
+                Ok(())
+            } else {
+                Err(ErrorData::invalid_params("unknown task", None))
+            },
+        )
     }
 
     async fn initialize(

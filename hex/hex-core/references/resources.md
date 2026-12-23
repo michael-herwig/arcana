@@ -49,9 +49,11 @@ else; any other path outside the worktree is reported, never deleted. Rules:
    after symlink resolution — under the run's own worktree or scratch root
    is reported and skipped. Another run's leftovers are swept and reported,
    never deleted. Ambiguity means report, not delete.
-2. **Containers: label-scoped only.** `docker container prune -f --filter
-   label=<the run's label>`, and only where the run set that label. Where it
-   did not, report the leftovers and delete nothing. Never `docker system
+2. **Containers: by name or label only**
+   ([universal rule 12](workers.md#universal-worker-protocol)). Remove the
+   names this run gave, or run `docker container prune -f --filter
+   label=<the run's label>` where the run set that label. Where it set
+   neither, report the leftovers and delete nothing. Never `docker system
    prune -f --volumes` — it destroys unrelated work on the machine.
 3. **Daemons stop with the worktree** (`./gradlew --stop`), so no daemon
    outlives the tree it serves.
@@ -84,7 +86,7 @@ value a project should choose.**
 | Gradle | workers = ncpu; one daemon per JVM-args combo | `--max-workers`, `maxParallelForks`, `--no-daemon` | `.gradle/` | identical `org.gradle.jvmargs`; `~/.gradle/caches` shared | `./gradlew --stop` at cleanup |
 | Go | `-p NumCPU` | `GOFLAGS=-p=K` | — | `GOCACHE` / `GOMODCACHE` shared by default | `go clean -cache` |
 | Bazel | one server per output base; each defaults to all host CPUs and most RAM | `--local_resources`, `--max_idle_secs` | one `--output_base` per worktree | `--disk_cache` shared; `--output_user_root` and repo cache shared | `bazel shutdown` + `clean --expunge` at cleanup |
-| Docker / testcontainers | — | — | containers, anonymous volumes, build cache | label every container the run starts | label-filtered container prune at cleanup |
+| Docker / testcontainers | — | — | containers, anonymous volumes, build cache | name every container the run starts with a run prefix, or label it | remove by name, or a label-filtered container prune, at cleanup |
 | Playwright | — | — | 1.2 GB of browsers *if* `PLAYWRIGHT_BROWSERS_PATH=0` | leave the default `~/.cache/ms-playwright` | — |
 
 A Bazel server is a heavy tool: its server per output base is gate-only

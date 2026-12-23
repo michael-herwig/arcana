@@ -1,3 +1,0 @@
-wave hex/p--wave merged
-P1 hex/p--p1 missing
-P2 hex/p--p2 missing

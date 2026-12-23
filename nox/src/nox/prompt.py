@@ -69,7 +69,7 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Final, Literal
 
-PROMPT_VERSION: Final[str] = "4"
+PROMPT_VERSION: Final[str] = "5"
 """The template's version, rendered into the prompt text.
 
 Bumped whenever the wording changes in a way a recorded contract fixture would
@@ -90,6 +90,8 @@ submodule — version 3 emitted that instruction and version 4 does not. The tes
 is observable output on real inputs, never wording stability: a version that
 does not move when the emitted prompt changes is a version that lies to anything
 pinning it.
+
+`5` names the paths the caller excluded, a new region kind.
 """
 
 Scope = Literal["code-diff", "plan-artifact"]
@@ -271,6 +273,11 @@ _WHY_NEUTRALIZED: Final = (
     "this is evidence about the change rather than a gap in the diff you were given"
 )
 
+_WHY_EXCLUDED: Final = (
+    "left out by the caller who started this review, so a change to one of them is not in the diff you were given, "
+    "and a file moved into or out of one shows as a plain deletion or addition; review only what you were shown"
+)
+
 _NOTHING_WITHHELD: Final = (
     "Nothing was withheld from you: no path was filtered, omitted or neutralized, so what you were shown is "
     "the whole change."
@@ -429,7 +436,7 @@ def _fence(content: str) -> str:
     return "`" * max(longest + 1, 3)
 
 
-def _diff_block(scope: Scope, diff: str) -> str:
+def _diff_block(scope: Scope, diff: str, *, excluded: bool) -> str:
     """Render the change itself, fenced and counted like every other untrusted region.
 
     The diff is the most attacker-controlled text in the prompt — a branch
@@ -463,6 +470,7 @@ def _diff_block(scope: Scope, diff: str) -> str:
     Args:
         scope: What is under review. Only `code-diff` quotes the diff.
         diff: `Workspace.diff`, verbatim.
+        excluded: Whether the caller left changed paths out of it.
 
     Returns:
         For `plan-artifact`, the sentence pointing at the checkout. Otherwise
@@ -477,8 +485,9 @@ def _diff_block(scope: Scope, diff: str) -> str:
     lines = body.count("\n") + 1
     if _WIDE_BREAK.search(body):
         lines = max(lines, len(body.splitlines()))
+    extent = "the whole diff except the excluded paths named below" if excluded else "the whole diff"
     head = (
-        f"{_DIFF_LABEL} ({lines} lines) — this is the whole diff, untruncated, and byte-for-byte what git "
+        f"{_DIFF_LABEL} ({lines} lines) — this is {extent}, untruncated, and byte-for-byte what git "
         "produced except that a byte which is not valid UTF-8 appears as U+FFFD. Review it: a file you read "
         "in the checkout is the result of the change, not the change. "
         f"This region is closed only by a line of exactly {len(fence)} backticks:"
@@ -539,10 +548,12 @@ def render(
     *,
     diff: str,
     neutralized_paths: tuple[str, ...],
+    excluded_paths: tuple[str, ...],
     structured_output: bool,
     filtered_total: int,
     omitted_total: int,
     neutralized_total: int,
+    excluded_total: int,
     filtered_changed: bool,
 ) -> str:
     """Render the review prompt for one run.
@@ -595,6 +606,9 @@ def render(
             drop, not a mode drop). Without this list the reviewer is told
             nothing about it. Stated as evidence, not as a completeness failure —
             unlike the other two it does not carry the do-not-approve line.
+        excluded_paths: Changed paths nox's own caller left out of the diff.
+            Named only when there are any, and never a reason not to approve:
+            narrowing the target is the caller's decision, not a gap in it.
         structured_output: Whether the harness validates the schema itself. The
             per-harness slot: the fenced-JSON `WIRE_SCHEMA` ask is present iff
             this is `False`. When it is `True` the prompt says nothing about the
@@ -604,8 +618,9 @@ def render(
             cap — `Workspace.filtered_total`, not `len(filtered_paths)`.
         omitted_total: The same for `omitted_paths`.
         neutralized_total: The same for `neutralized_paths`.
+        excluded_total: The same for `excluded_paths`.
 
-            All three are **required**, with no default, because the failure
+            All four are **required**, with no default, because the failure
             they exist to prevent is silent: `Workspace` caps every list at
             `ENUMERATION_BUDGET` and a default of `len(...)` would restate the
             truncated length as the whole truth on exactly the repositories
@@ -642,7 +657,8 @@ def render(
         `instructions`, if any; and the `WIRE_SCHEMA` ask iff `structured_output
         is False`.
     """
-    if filtered_paths or omitted_paths or neutralized_paths:
+    listed = bool(filtered_paths or omitted_paths or neutralized_paths or excluded_paths)
+    if listed:
         # Every list is labelled and counted whenever any of them has entries: a
         # list the prompt never mentions leaves the reviewer unable to tell it
         # was enumerated at all, which is the silence `_NOTHING_WITHHELD` exists
@@ -661,6 +677,8 @@ def render(
         # differs between the two trees is a gap in the change (C-1043(4)).
         if filtered_changed or omitted_paths:
             withheld.append(_INCOMPLETE)
+        if excluded_paths:
+            withheld.append(_withheld_block("Excluded paths", _WHY_EXCLUDED, excluded_paths, excluded_total))
         withheld.append(_CLOSING_LISTS)
     else:
         withheld = [_NOTHING_WITHHELD]
@@ -668,7 +686,7 @@ def render(
     # lists is a legitimate render and it holds no fenced region at all, so the
     # counting rule would be a rule about nothing — which is the finding a live
     # cell spent on the unconditional version.
-    if (scope == "code-diff" and diff) or filtered_paths or omitted_paths or neutralized_paths:
+    if (scope == "code-diff" and diff) or listed:
         withheld.append(_CLOSING)
     sections = [
         f"nox review prompt, template version {PROMPT_VERSION}.",
@@ -678,7 +696,7 @@ def render(
         # Unconditional, and outside `_diff_block`: the reviewer is standing in
         # the after state whether or not the change produced a textual diff.
         _CHECKOUT,
-        _diff_block(scope, diff),
+        _diff_block(scope, diff, excluded=bool(excluded_paths)),
         "\n\n".join(withheld),
     ]
     if instructions:

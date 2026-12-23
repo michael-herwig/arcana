@@ -1225,6 +1225,38 @@ fn hex_console_wait_is_a_task_for_a_client_that_declares_tasks() {
     assert_eq!(ok_content(&blocked)["timed_out"], json!(true));
 }
 
+/// A resumed session polls the task of the server it had before: that wait is over, not unknown.
+#[test]
+fn hex_console_wait_task_of_an_earlier_server_is_answered_as_ended() {
+    if idle_probe_chosen().unwrap_or_default() != "wait_call" {
+        return;
+    }
+    let repo = repo_with_fixtures();
+    let meta = json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "2.1.337"},
+        "io.modelcontextprotocol/clientCapabilities": {"extensions": {"io.modelcontextprotocol/tasks": {}}},
+    });
+    let call = json!({"name": "hex_console_wait", "arguments": {"timeout_s": 60}, "_meta": meta});
+    let mut before = Raw::start(&repo, &["--no-console"]);
+    let started = before.rpc("tools/call", &call);
+    let task = json!({"taskId": result_of(&started)["taskId"], "_meta": meta});
+    drop(before);
+
+    let mut server = Raw::start(&repo, &["--no-console"]);
+    let resumed = server.rpc("tasks/get", &task);
+    let ended = result_of(&resumed);
+    assert_eq!(ended["status"], json!("completed"), "{resumed}");
+    assert_eq!(
+        ended["result"]["structuredContent"]["timed_out"],
+        json!(true)
+    );
+    let cancel = server.rpc("tasks/cancel", &task);
+    assert!(cancel.get("error").is_none(), "{cancel}");
+    let foreign = server.rpc("tasks/get", &json!({"taskId": "nope", "_meta": meta}));
+    assert_eq!(foreign["error"]["code"], json!(-32602), "{foreign}");
+}
+
 /// C-3059: an embedded probe newer than the client's version yields `none`, and
 /// the rung binds after `initialize`, so `hex_console_wait` is not listed.
 #[test]

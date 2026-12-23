@@ -60,6 +60,7 @@ Then the caller runs:
 python3 <skill-dir>/scripts/nox.pyz review \
   --scope <code-diff|plan-artifact> \
   [--base <ref> | --path <file>] \
+  [--exclude-path <path>] \
   [--harness <name>] \
   [--exclude <the harness you are running as>] \
   [--authored-by <model>] \
@@ -80,6 +81,8 @@ refuses and names every registered harness. There is no shipped default.
 by default, from a measured ~8.4x peak-memory multiplier over diff size. A
 larger change is refused whole and never trimmed. The key is trust-gated, so
 only the user-level `nox.toml` may move it.
+Codex takes at most 1,048,576 characters in one turn, whatever that key says.
+`--exclude-path` leaves changed paths out and names them in the result.
 
 Every harness authenticates from its own store, so sign each one in through its
 own flow first. nox runs the harness binary that `PATH` resolves and records its

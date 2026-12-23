@@ -31,8 +31,10 @@ pub(crate) const WORKERS: &str = "hex-core/references/workers.md";
 pub(crate) const BUILDER: &str = "hex-core/references/workers/builder.md";
 /// The workflow script `doctor` copies and `brief` names as the driver source.
 pub(crate) const DRIVE_JS: &str = "hex-core/workflows/drive.js";
-/// The paste template `goal render` fills.
+/// The run rules the paste of `goal render` names.
 pub(crate) const GOAL_PROMPT: &str = "hex-loop/assets/goal-prompt.md";
+/// The goal template, whose § Permissions is the default set.
+pub(crate) const GOAL_TEMPLATE: &str = "hex-init/assets/templates/goal.md";
 /// The retro skill whose Thresholds section `hex retro` reads.
 pub(crate) const RETRO_SKILL: &str = "hex-retro/SKILL.md";
 
@@ -69,6 +71,7 @@ pub(crate) const ALL: &[Embedded] = embed![
     "hex-architect/tier-max.md",
     "hex-loop/assets/goal-prompt.md",
     "hex-init/assets/templates/adr.md",
+    "hex-init/assets/templates/goal.md",
     "hex-core/workflows/drive.js",
     "hex-retro/SKILL.md",
 ];

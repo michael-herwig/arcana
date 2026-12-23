@@ -25,6 +25,8 @@ use crate::proc::{EnvFilter, run};
 use crate::py::re;
 use crate::state::homes::Homes;
 use crate::state::plans::pipeline_table;
+use crate::worktree::names::plan_slug;
+use crate::worktree::steps::{self, StepCommit};
 
 /// The label of a hop with no recorded edge.
 pub(crate) const NO_LINK: &str = "no link recorded";
@@ -223,15 +225,6 @@ pub(crate) struct Pipe {
     pub(crate) steps: (usize, usize),
 }
 
-/// A commit carrying a `Hex-Step:` trailer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Commit {
-    /// The commit id.
-    pub(crate) sha: String,
-    /// The trailer value, a step id such as `Q5.1`.
-    pub(crate) step: String,
-}
-
 /// Every record, edge, pipeline and step commit of one homes revision.
 #[derive(Debug, Default)]
 pub(crate) struct Index {
@@ -244,7 +237,7 @@ pub(crate) struct Index {
     /// Pipelines of every plan, in plan then row order.
     pub(crate) pipes: Vec<Pipe>,
     /// Commits with a `Hex-Step:` trailer, newest first.
-    pub(crate) commits: Vec<Commit>,
+    pub(crate) commits: Vec<StepCommit>,
 }
 
 impl Index {
@@ -266,11 +259,12 @@ impl Index {
             .find(|p| plan.is_none_or(|plan| p.plan == plan) && pipe_key(&p.id) == key)
     }
 
-    /// Commits whose step belongs to pipeline `id`.
-    pub(crate) fn commits_of(&self, id: &str) -> Vec<&Commit> {
-        let key = pipe_key(id);
+    /// Commits whose step belongs to pipeline `id` of `plan`, and those that name no plan.
+    pub(crate) fn commits_of(&self, plan: &str, id: &str) -> Vec<&StepCommit> {
+        let (slug, key) = (plan_slug(Path::new(plan)), pipe_key(id));
         self.commits
             .iter()
+            .filter(|c| c.plan.as_ref().is_none_or(|p| *p == slug))
             .filter(|c| pipe_key(c.step.split('.').next().unwrap_or_default()) == key)
             .collect()
     }
@@ -293,7 +287,7 @@ impl Index {
     }
 
     /// [`Self::build`] with the step commits already read.
-    fn build_with(root: &Path, homes: &Homes, rev: String, commits: Vec<Commit>) -> Self {
+    fn build_with(root: &Path, homes: &Homes, rev: String, commits: Vec<StepCommit>) -> Self {
         let mut texts = BTreeMap::new();
         let mut records = BTreeMap::new();
         // Fail closed: when git cannot say what is ignored, no record is read.
@@ -946,50 +940,36 @@ fn read_text(path: &Path) -> Option<String> {
 
 /// Commits with a `Hex-Step:` trailer. Fixed argv, no shell, no `--grep`: the
 /// trailer text is only ever matched in Rust.
-fn commits(root: &Path) -> Vec<Commit> {
-    let ran = run(
-        &[
-            "git",
-            "log",
-            "-n",
-            MAX_COMMITS,
-            "--format=%H%x00%(trailers:key=Hex-Step,valueonly)",
-        ],
-        Some(root),
-        EnvFilter::default(),
-        None,
-        GIT_DEADLINE,
-    );
-    if ran.code != 0 {
-        return Vec::new();
+fn commits(root: &Path) -> Vec<StepCommit> {
+    let git = |args: &[&str]| {
+        let mut full = vec!["git"];
+        full.extend_from_slice(args);
+        let ran = run(&full, Some(root), EnvFilter::default(), None, GIT_DEADLINE);
+        (ran.code == 0).then_some(ran.stdout)
+    };
+    let log = |args: &[&str]| {
+        let mut full = vec!["log", "-n", MAX_COMMITS];
+        full.extend_from_slice(args);
+        git(&full)
+    };
+    let mut found = steps::read(&log, &["HEAD"]).unwrap_or_default();
+    found.retain(is_plain);
+    if found.iter().any(|c| c.plan.is_none())
+        && let Some(head) = git(&["rev-parse", "HEAD"])
+    {
+        let tips = [(head.trim().to_owned(), None)];
+        steps::settle(&log, &mut found, &[], &tips);
     }
-    parse_trailers(&ran.stdout)
+    found
 }
 
-fn parse_trailers(out: &str) -> Vec<Commit> {
-    let mut commits = Vec::new();
-    let mut sha: Option<&str> = None;
-    for line in out.lines() {
-        let value = if let Some((head, rest)) = line.split_once('\0') {
-            sha = Some(head).filter(|h| h.len() >= 7 && h.bytes().all(|b| b.is_ascii_hexdigit()));
-            rest
-        } else {
-            line
-        };
-        let value = value.trim();
-        let step = !value.is_empty()
-            && value.len() <= 40
-            && value
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
-        if let (Some(sha), true) = (sha, step) {
-            commits.push(Commit {
-                sha: sha.to_owned(),
-                step: value.to_owned(),
-            });
-        }
-    }
-    commits
+/// A step value the trace view shows: a step id, not other text someone committed.
+fn is_plain(commit: &StepCommit) -> bool {
+    let step = &commit.step;
+    step.len() <= 40
+        && step
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
 /// The index of the latest homes revision, rebuilt when a record file or the
@@ -1002,7 +982,7 @@ pub(super) struct Cache {
     build: Mutex<()>,
     /// The step commits for one `HEAD` state: a record write rebuilds the
     /// index but leaves the 20,000-commit trailer scan alone.
-    commits: Mutex<Option<(String, Arc<Vec<Commit>>)>>,
+    commits: Mutex<Option<(String, Arc<Vec<StepCommit>>)>>,
 }
 
 impl Cache {
@@ -1467,6 +1447,16 @@ fn rows_of(index: &Index, found: &BTreeMap<String, bool>) -> Vec<String> {
         .collect()
 }
 
+fn commit_row(commit: &StepCommit) -> String {
+    let short = commit.sha.get(..8).unwrap_or(&commit.sha);
+    let basis = if commit.plan.is_none() {
+        " <span class=\"rel-basis\">names no plan</span>"
+    } else {
+        ""
+    };
+    format!("<code>{}</code> {}{basis}", esc(short), esc(&commit.step))
+}
+
 /// The walk from the work back to its reasons.
 fn trace(index: &Index, found: &Subject<'_>) -> String {
     let mut out = String::from("<ol class=\"rel-trace\">");
@@ -1542,9 +1532,8 @@ fn trace(index: &Index, found: &Subject<'_>) -> String {
             "branch <code>{}</code>",
             esc(&plan.review_branch())
         )];
-        for commit in index.commits_of(&pipe.id) {
-            let short = commit.sha.get(..8).unwrap_or(&commit.sha);
-            rows.push(format!("<code>{}</code> {}", esc(short), esc(&commit.step)));
+        for commit in index.commits_of(&pipe.plan, &pipe.id) {
+            rows.push(commit_row(commit));
         }
         hop(&mut out, "Branches and commits", &rows);
         let also: Vec<String> = index
@@ -1789,21 +1778,16 @@ mod tests {
     }
 
     #[test]
-    fn trailers_are_matched_in_rust_and_hostile_values_are_dropped() {
-        let out = "aaaaaaa1\0Q5.1\nQ5.2\n\nbbbbbbb2\0\n\nccccccc3\0$(rm -rf .)\nQ4.1\n";
-        let found = parse_trailers(out);
-        let steps: Vec<(&str, &str)> = found
-            .iter()
-            .map(|c| (c.sha.as_str(), c.step.as_str()))
-            .collect();
-        assert_eq!(
-            steps,
-            [
-                ("aaaaaaa1", "Q5.1"),
-                ("aaaaaaa1", "Q5.2"),
-                ("ccccccc3", "Q4.1")
-            ]
-        );
+    fn a_step_value_that_is_no_step_id_is_dropped() {
+        let commit = |step: &str| StepCommit {
+            sha: "aaaaaaa1".to_owned(),
+            step: step.to_owned(),
+            plan: None,
+            landed: false,
+        };
+        assert!(is_plain(&commit("Q5.1")));
+        assert!(!is_plain(&commit("$(rm -rf .)")));
+        assert!(!is_plain(&commit(&"a".repeat(41))));
     }
 
     #[test]
@@ -1815,14 +1799,21 @@ mod tests {
             dir.path(),
             &["commit", "-q", "-m", "x\n\nHex-Step: Q5.1\nHex-Step: Q5.2"],
         );
+        let named = |plan: &str| format!("x\n\nHex-Step: Q5.3\nHex-Plan: {plan}");
+        for plan in [PLAN, ".agents/plans/plan_other.md"] {
+            git(
+                dir.path(),
+                &["commit", "-q", "--allow-empty", "-m", &named(plan)],
+            );
+        }
         let index = Index::build(dir.path(), &homes(None), String::new());
-        let steps: Vec<&str> = index
-            .commits_of("pipe-q5")
+        let steps: Vec<(&str, bool)> = index
+            .commits_of(PLAN, "pipe-q5")
             .iter()
-            .map(|c| c.step.as_str())
+            .map(|c| (c.step.as_str(), c.plan.is_some()))
             .collect();
-        assert_eq!(steps, ["Q5.1", "Q5.2"]);
-        assert_eq!(index.commits_of("q4").len(), 0);
+        assert_eq!(steps, [("Q5.3", true), ("Q5.1", false), ("Q5.2", false)]);
+        assert_eq!(index.commits_of(PLAN, "q4").len(), 0);
         assert!(
             !index.records.contains_key(GOAL),
             "an ignored record is not read"
@@ -1872,12 +1863,12 @@ mod tests {
             Arc::ptr_eq(&scan, &held(&cache)),
             "a record write leaves HEAD alone"
         );
-        assert_eq!(next.commits_of("q5").len(), 0);
+        assert_eq!(next.commits_of(PLAN, "q5").len(), 0);
         git(dir.path(), &["add", "-A"]);
         git(dir.path(), &["commit", "-q", "-m", "x\n\nHex-Step: Q5.1"]);
         let after = cache.get(dir.path(), &homes(None), &git_dir);
         assert!(!Arc::ptr_eq(&scan, &held(&cache)), "a commit moves HEAD");
-        assert_eq!(after.commits_of("q5").len(), 1);
+        assert_eq!(after.commits_of(PLAN, "q5").len(), 1);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 use std::fmt;
 
 use super::{Detected, Kind};
-use crate::py::{read_text, repr};
+use crate::py::{read_text, repr, url_quote};
 
 /// Every act the map knows.
 pub(crate) const ACTS: [&str; 16] = [
@@ -136,10 +136,15 @@ fn gh(act: &str, p: &Params) -> Built {
         "merge-strategy" => strings(&["gh", "api", "repos/{owner}/{repo}"]),
         "protection" | "required-checks" => {
             let branch = need(p.branch.as_ref(), "branch")?;
+            // Unencoded, a `/` makes the forge answer with the rules of another branch.
+            let segment = match branch {
+                "<branch>" => branch.to_owned(),
+                name => url_quote(name),
+            };
             strings(&[
                 "gh",
                 "api",
-                &format!("repos/{{owner}}/{{repo}}/rules/branches/{branch}"),
+                &format!("repos/{{owner}}/{{repo}}/rules/branches/{segment}"),
             ])
         }
         "issue-create" => {
@@ -705,6 +710,21 @@ mod tests {
             command(&gl_det(), "pr-view", &params).expect("argv")[3],
             nasty
         );
+    }
+
+    #[test]
+    fn a_branch_name_is_one_encoded_segment_of_the_rules_request() {
+        let slashed = Params {
+            branch: s("feat/a#1%"),
+            ..Params::default()
+        };
+        for act in ["protection", "required-checks"] {
+            let argv = command(&gh_det(), act, &slashed).expect("argv");
+            assert_eq!(
+                argv.get(2).map(String::as_str),
+                Some("repos/{owner}/{repo}/rules/branches/feat%2Fa%231%25")
+            );
+        }
     }
 
     #[test]

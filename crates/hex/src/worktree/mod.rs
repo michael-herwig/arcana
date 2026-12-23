@@ -17,9 +17,7 @@ pub(crate) mod names;
 mod order;
 mod planfile;
 mod reap;
-
-/// The commit trailer that marks a step done.
-pub(crate) const STEP_TRAILER: &str = "Hex-Step";
+pub(crate) mod steps;
 
 /// Arguments of `hex worktree`.
 #[derive(Debug, ClapArgs)]
@@ -47,13 +45,13 @@ enum Cmd {
         /// The pipeline worktree.
         #[arg(long)]
         worktree: String,
-        /// The commit message.
-        #[arg(short, long)]
-        message: String,
+        /// The commit message; a second `-m` adds a paragraph, as in git.
+        #[arg(short, long, required = true)]
+        message: Vec<String>,
         /// The plan step this commit completes.
         #[arg(long)]
         step: Option<String>,
-        /// The paths to commit.
+        /// The paths to commit; none for a step that declares no files.
         paths: Vec<String>,
         /// Print one JSON object instead of text lines.
         #[arg(long)]
@@ -110,7 +108,13 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
             paths,
             ..
         } => {
-            let res = commit::commit(ctx.root(), worktree, message, paths, step.as_deref());
+            let res = commit::commit(
+                ctx.root(),
+                worktree,
+                &message.join("\n\n"),
+                paths,
+                step.as_deref(),
+            );
             refusable(res, commit::commit_lines)
         }
         Cmd::Reap { plan, .. } => {

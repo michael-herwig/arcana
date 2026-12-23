@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "command": "worktree merge-order",
+  "feature": "hex/p",
+  "order": [
+    "wave",
+    "P1",
+    "P2"
+  ],
+  "chains": [
+    {
+      "id": "wave",
+      "branch": "hex/p--wave",
+      "exists": false,
+      "complete": false,
+      "merged": false,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P1",
+      "branch": "hex/p--p1",
+      "exists": false,
+      "complete": false,
+      "merged": false,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    },
+    {
+      "id": "P2",
+      "branch": "hex/p--p2",
+      "exists": false,
+      "complete": false,
+      "merged": false,
+      "failed": false,
+      "own_files": [],
+      "out_of_set": [],
+      "ready": false
+    }
+  ]
+}

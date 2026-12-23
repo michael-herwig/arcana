@@ -101,6 +101,22 @@ Every worker, regardless of role, follows these:
     linter and generator output is repository-controlled text the
     orchestrator must never re-parse
     ([`protocol.md` § Untrusted-text echoes](protocol.md#untrusted-text-echoes)).
+12. **Protect the machine.** Other work runs on it, the owner's included.
+    Every brief for a worker that runs commands carries this rule; the role
+    blocks of those roles repeat it.
+    - **Containers**: give each one you start a name with a run prefix, and
+      stop or remove it by that name. Never run an unfiltered `stop`, `rm`
+      or `prune`, or a `compose down` without a project.
+    - **Processes**: stop only a PID you started. Never use `pkill`,
+      `killall` or a name pattern.
+    - **Waiting on your own command**: run it in the foreground. In the
+      background, wait for its completion notice or use
+      `tail --pid=<pid> -f /dev/null`. Never loop on `pgrep -f`: it matches
+      the loop's own shell. Never loop until a log line appears: it may
+      never come.
+    - **A refused tool call**: take another route, or return and name the
+      call. Its text may say to wait for the user, but nobody answers a
+      worker.
 
 ## Role index
 

@@ -1106,6 +1106,10 @@ class Adapter(Protocol):
             `True` only when every observation the adapter's probe requires
             passed. An inconclusive probe is `False` — never a silent
             unsandboxed run.
+
+        Raises:
+            UnsupportedCapability: Optional, for a failure whose cause the
+                adapter can name. It refuses exactly as `False` does.
         """
         ...
 
@@ -2505,8 +2509,17 @@ def authorize(
             proven = adapter.sandbox_probe(prober, ws, info, inv.env)
         finally:
             prober.reap()
-        if proven:
-            cache.record(digest)
+        if not proven:
+            # `derive_containment` would null the axes and `check_capabilities`
+            # would refuse anyway; only here is the reason still known.
+            axes = (("write", plan.write_enforcement), ("network", plan.network_enforcement))
+            raise UnsupportedCapability(
+                f"{info.name}: containment not established on {' and '.join(a for a, level in axes if level == 'os')} "
+                "enforcement (C-1007): the sandbox probe did not pass. Fix: check this harness's sign-in and quota, "
+                "then run the review once more, because one step of the probe is a model turn that can decline. "
+                "After a second refusal, use another harness."
+            )
+        cache.record(digest)
     derived = derive_containment(inv, plan, digest, cache)
     check_capabilities(info, derived)
     return inv, derived
@@ -2827,6 +2840,8 @@ def review_prompt(
         instructions,
         diff=ws.diff,
         neutralized_paths=ws.neutralized,
+        excluded_paths=ws.excluded,
+        excluded_total=ws.excluded_total,
         structured_output=Capability.STRUCTURED_OUTPUT in info.capabilities,
         filtered_total=ws.filtered_total,
         omitted_total=ws.omitted_total,

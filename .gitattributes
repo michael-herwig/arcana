@@ -2,3 +2,6 @@
 
 *.png binary
 *.ico binary
+
+# Lessons are appended by parallel branches; keep both sides.
+.agents/memory/hex-archive.md merge=union

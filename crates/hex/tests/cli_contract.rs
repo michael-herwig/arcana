@@ -102,9 +102,7 @@ const SUBCOMMANDS: [(&str, &[&str]); 11] = [
     ("worktree", &["add", "commit", "merge-order", "reap"]),
     (
         "goal",
-        &[
-            "render", "start", "check", "pause", "resume", "status", "needs",
-        ],
+        &["render", "start", "check", "pause", "resume", "status"],
     ),
     (
         "review",

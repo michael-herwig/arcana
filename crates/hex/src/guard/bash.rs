@@ -10,7 +10,7 @@ use super::segments::{segments, strip};
 use super::{Decision, Failure, Kind};
 
 /// Command text longer than this many characters is not a match.
-const MAX_COMMAND: usize = 100_000;
+pub(super) const MAX_COMMAND: usize = 100_000;
 
 /// The one answer for the hits: every deny reason, else every ask reason, each once.
 pub(super) fn answer(hits: &[Hit]) -> Option<Decision> {

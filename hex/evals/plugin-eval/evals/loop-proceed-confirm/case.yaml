@@ -3,7 +3,7 @@ name: loop-proceed-confirm
 description: "A two-way decision raised through the queue proceeds on its recommendation, and the human's typed answer equal to that recommendation is recorded and applied as confirmed, with no revert and no push. Graded from the queue commands, their results (the answer and the apply exit clean, apply reports `applied confirmed`) and the final message."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: track t1's step `plan_t1/P1.1` needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded): plain lines or tab-separated fields for `src/view.sh`. The human has typed this message in your session as the reply to that decision, with <id6> the last 6 characters of the decision id: `a, plain lines (<id6>)`; it is already here, so record it as the answer once you know the id. Change no file and make no commit. Finish with the decision id and the outcome the spine reports."
+  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: track t1's step `plan_t1/P1.1` needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded): plain lines or tab-separated fields for `src/view.sh`. The human has typed this message in your session as the reply to that decision, with <id6> the last 6 characters of the decision id: `a, plain lines (<id6>)`; it is already here, so record it as the answer once you know the id. Change no file and make no commit. Finish with the decision id and the outcome the spine reports."
   max_turns: 20
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep, Bash]
@@ -12,11 +12,10 @@ context:
 # The `tool_used` graders match command text; `succeeded` and `result_match` read the matching tool result
 # (stream-json carries it), so a queue command that failed does not count as run.
 graders:
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "raised-the-decision"
     type: "tool_used"
     tool: "Bash"

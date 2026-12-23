@@ -5,32 +5,15 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use super::STEP_TRAILER;
 use super::cmd::{err, git, real, registered, rev};
 use super::doors;
-use super::graph::{Graph, graph, messages};
-use super::names::{PIPE_BRANCH_RE, abspath, plan_slug};
+use super::graph::{Chain, Graph, graph, messages};
+use super::names::{PIPE_BRANCH_RE, abspath};
 use super::order::match_files;
-use crate::py::py_strip;
+use super::planfile::plan_of;
+use super::steps::{PLAN_TRAILER, STEP_TRAILER, plan_value};
+use crate::py::{py_strip, splitlines};
 use crate::refs::armed_ref;
-use crate::state::homes::homes;
-use crate::state::memory::find_memory;
-
-/// The sorted `*.md` files of a plans home, dotfiles included (`Path.glob("*.md")`).
-pub(super) fn plan_files(home: &Path) -> Vec<std::path::PathBuf> {
-    let mut files: Vec<_> = std::fs::read_dir(home)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| {
-            p.file_name()
-                .is_some_and(|n| n.to_string_lossy().ends_with(".md"))
-        })
-        .collect();
-    files.sort();
-    files
-}
 
 /// `os.path.normpath` for a POSIX path: exactly two leading slashes are kept, one or three or more collapse to one.
 fn normpath(p: &str) -> String {
@@ -93,8 +76,8 @@ fn locate(
     res: &mut Map<String, Value>,
 ) -> Result<(Graph, usize, String), String> {
     let wt_path = Path::new(wt);
-    let entry = registered(root).remove(&real(wt_path));
-    let Some(entry) = entry else {
+    let mut checkouts = registered(root);
+    let Some(entry) = checkouts.remove(&real(wt_path)) else {
         return Err(format!(
             "{wt} is not a registered worktree of this repository"
         ));
@@ -115,15 +98,10 @@ fn locate(
         .and_then(|b| PIPE_BRANCH_RE.captures(b))
         .ok_or_else(|| format!("branch {shown} is not of the form hex/<slug>--<pipeline>"))?;
     let (plan_part, pipe_part) = (m[1].to_owned(), m[2].to_owned());
-    let hs = homes(find_memory(root).as_deref());
-    let plans_rel = hs.path(root, "plans").unwrap_or_else(|| root.to_path_buf());
-    let Some(plan_file) = plan_files(&plans_rel)
-        .into_iter()
-        .find(|p| plan_slug(p) == plan_part)
-    else {
+    let Some(plan_file) = plan_of(root, wt_path, &plan_part) else {
         return Err(format!(
-            "no plan in {} has the slug {plan_part}",
-            hs.plans.path
+            "no plan with the slug {plan_part} is known for this worktree; run `{} worktree add <plan> <pipeline>` again in the checkout that holds the plan, then commit",
+            crate::invocation::prefix()
         ));
     };
     if rev(root, &armed_ref(&shown)).is_some() {
@@ -131,7 +109,14 @@ fn locate(
             "an armed finalize ref exists for {shown}; a finalize is in flight"
         ));
     }
-    let g = graph(root, &plan_file)
+    // The noted plan lies in the checkout that ran `add`; its paths are relative to that one.
+    let top = plan_file
+        .parent()
+        .map(|dir| git(dir, &["rev-parse", "--show-toplevel"]))
+        .filter(crate::git::Output::success)
+        .map(|out| Path::new(py_strip(&out.stdout)).to_path_buf())
+        .filter(|top| !plan_file.starts_with(root) && checkouts.contains_key(&real(top)));
+    let g = graph(top.as_deref().unwrap_or(root), &plan_file)
         .map_err(|i| format!("plan graph is invalid: {}", messages(&i.errors)))?;
     let Some(at) = g.chains.iter().position(|c| c.slug == pipe_part) else {
         return Err(format!(
@@ -143,7 +128,7 @@ fn locate(
 }
 
 /// The trailers only the spine writes: a hand-written line of one is refused.
-const SPINE_TRAILERS: [&str; 3] = [STEP_TRAILER, "Hex-Assumes", "Hex-Decided"];
+const SPINE_TRAILERS: [&str; 4] = [STEP_TRAILER, PLAN_TRAILER, "Hex-Assumes", "Hex-Decided"];
 
 /// The first spine-owned trailer key the message carries by hand.
 fn hand_written_trailer(msg: &str) -> Option<&'static str> {
@@ -159,6 +144,77 @@ fn ledger_trailers(root: &Path, slug: &str, step: &str) -> Result<Vec<String>, S
         .map_err(|e| e.to_string())
 }
 
+/// The caller's paths as posix paths relative to the worktree, all inside the chain's files.
+fn declared(wt: &Path, paths: &[String], chain: &Chain) -> Result<Vec<String>, String> {
+    let mut inside = Vec::new();
+    for p in paths {
+        let rel = within(wt, p)?;
+        if !match_files(&rel, &chain.files) {
+            return Err(format!(
+                "path {p} is outside the declared file set of {}",
+                chain.id
+            ));
+        }
+        inside.push(rel);
+    }
+    Ok(inside)
+}
+
+/// `git <args> -- <paths>` in the worktree.
+fn on_paths(wt: &Path, args: &[&str], paths: &[&str]) -> crate::git::Output {
+    let mut full = args.to_vec();
+    full.push("--");
+    full.extend_from_slice(paths);
+    git(wt, &full)
+}
+
+/// Stages the paths, deletions included. Returns the paths a commit can name and those that
+/// exist neither on disk nor in git.
+fn stage<'a>(wt: &Path, inside: &'a [String]) -> Result<(Vec<&'a str>, Vec<&'a str>), String> {
+    let listed = |args: &[&str], p: &str| {
+        let out = on_paths(wt, args, &[p]);
+        !out.success() || !out.stdout.is_empty()
+    };
+    let paths = inside.iter().map(String::as_str);
+    // git refuses a whole `add` for one path it knows nothing of, such as a deletion that is
+    // staged already.
+    let present: Vec<&str> = paths
+        .clone()
+        .filter(|p| listed(&["ls-files", "--cached", "--others"], p))
+        .collect();
+    if !present.is_empty() {
+        let r = on_paths(wt, &["add"], &present);
+        if !r.success() {
+            return Err(format!("git add failed: {}", err(&r)));
+        }
+    }
+    let (known, absent): (Vec<&str>, Vec<&str>) =
+        paths.partition(|p| listed(&["ls-files", "--with-tree=HEAD"], p));
+    if known.is_empty() || on_paths(wt, &["diff", "--cached", "--quiet"], &known).success() {
+        return Err(format!("nothing to commit in {}", inside.join(", ")));
+    }
+    Ok((known, absent))
+}
+
+/// Refuses to record a step without files while the worktree holds changes.
+fn check_clean(wt: &Path, step: &str) -> Result<(), String> {
+    let r = git(wt, &["status", "--porcelain"]);
+    if !r.success() {
+        return Err(format!("git status failed: {}", err(&r)));
+    }
+    let changed: Vec<&str> = splitlines(&r.stdout)
+        .into_iter()
+        .filter_map(|ln| ln.get(3..))
+        .collect();
+    if changed.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "step {step} declares no files, but the worktree has changes in {}; name them after `--` or remove them",
+        changed.join(", ")
+    ))
+}
+
 fn commit_into(
     root: &Path,
     wt: &str,
@@ -171,22 +227,14 @@ fn commit_into(
     let (g, at, slug) = locate(root, wt, res)?;
     let chain = g.chains.get(at).ok_or("chain vanished")?;
     res.insert("pipeline".to_owned(), Value::from(chain.id.as_str()));
-    if paths.is_empty() {
+    let step = step.filter(|s| !s.is_empty());
+    let no_files = step.and_then(|s| g.step(s)).is_some_and(|s| s.no_files);
+    if paths.is_empty() && !no_files {
         return Err("no path given; name the files to commit after `--`".to_owned());
     }
-    let mut inside = Vec::new();
-    for p in paths {
-        let rel = within(wt_path, p)?;
-        if !match_files(&rel, &chain.files) {
-            return Err(format!(
-                "path {p} is outside the declared file set of {}",
-                chain.id
-            ));
-        }
-        inside.push(rel);
-    }
+    let inside = declared(wt_path, paths, chain)?;
     if let Some(key) = hand_written_trailer(msg) {
-        return Err(if key == STEP_TRAILER {
+        return Err(if [STEP_TRAILER, PLAN_TRAILER].contains(&key) {
             format!("the message carries a {key}: line; only --step writes that trailer")
         } else {
             format!("the message carries a {key}: line; only the queue stamps that trailer")
@@ -201,34 +249,38 @@ fn commit_into(
             chain.steps.join(", ")
         ));
     }
-    let stamps = match step.filter(|s| !s.is_empty()) {
+    let stamps = match step {
         Some(s) => ledger_trailers(root, &slug, s)?,
         None => Vec::new(),
     };
-    let mut add = vec!["add", "--"];
-    add.extend(inside.iter().map(String::as_str));
-    let r = git(wt_path, &add);
-    if !r.success() {
-        return Err(format!("git add failed: {}", err(&r)));
-    }
-    let mut staged = vec!["diff", "--cached", "--quiet", "--"];
-    staged.extend(inside.iter().map(String::as_str));
-    if git(wt_path, &staged).success() {
-        return Err(format!("nothing to commit in {}", inside.join(", ")));
-    }
-    let trailer = step.filter(|s| !s.is_empty()).map(|s| {
-        std::iter::once(format!("{STEP_TRAILER}: {s}"))
-            .chain(stamps.iter().cloned())
-            .collect::<Vec<_>>()
-            .join("\n")
+    let trailer = step.map(|s| {
+        [
+            format!("{STEP_TRAILER}: {s}"),
+            format!("{PLAN_TRAILER}: {}", plan_value(&g.plan, &g.slug)),
+        ]
+        .into_iter()
+        .chain(stamps.iter().cloned())
+        .collect::<Vec<_>>()
+        .join("\n")
     });
     let mut commit = vec!["commit", "--no-verify", "-m", msg];
     if let Some(t) = &trailer {
         commit.extend(["-m", t.as_str()]);
     }
-    commit.push("--");
-    commit.extend(inside.iter().map(String::as_str));
-    let r = git(wt_path, &commit);
+    let r = match step {
+        Some(s) if inside.is_empty() => {
+            check_clean(wt_path, s)?;
+            commit.push("--allow-empty");
+            git(wt_path, &commit)
+        }
+        _ => {
+            let (known, absent) = stage(wt_path, &inside)?;
+            if !absent.is_empty() {
+                res.insert("skipped".to_owned(), Value::from(absent));
+            }
+            on_paths(wt_path, &commit, &known)
+        }
+    };
     if !r.success() {
         return Err(format!("git commit failed: {}", err(&r)));
     }
@@ -240,7 +292,11 @@ fn commit_into(
     );
     let base = rev(wt_path, "HEAD^").unwrap_or_else(|| sha.clone());
     // The commit's own diff, not `inside`: a directory path or a rename's old side must not hide a door.
-    let doors = doors::on_commit(root, &listed, &stamps, &sha, &base);
+    let doors = if listed.is_empty() {
+        doors::Doors::default()
+    } else {
+        doors::on_commit(root, &listed, &stamps, &sha, &base)
+    };
     if !doors.reasons.is_empty() {
         res.insert(
             "one_way".to_owned(),
@@ -310,19 +366,25 @@ pub(crate) fn commit_lines(res: &Map<String, Value>) -> Vec<String> {
         s if s.is_empty() => String::new(),
         s => format!(" ({s})"),
     };
-    let files: Vec<&str> = res
-        .get("files")
-        .and_then(Value::as_array)
-        .map_or(&[][..], Vec::as_slice)
-        .iter()
-        .filter_map(Value::as_str)
-        .collect();
-    vec![format!(
-        "worktree commit: {} on {}{step}: {}",
+    let list = |k: &str| {
+        let items = res.get(k).and_then(Value::as_array);
+        let items = items.into_iter().flatten().filter_map(Value::as_str);
+        items.collect::<Vec<_>>().join(", ")
+    };
+    let mut files = list("files");
+    if files.is_empty() {
+        "(no file change)".clone_into(&mut files);
+    }
+    let mut lines = vec![format!(
+        "worktree commit: {} on {}{step}: {files}",
         text("sha").chars().take(10).collect::<String>(),
         text("branch"),
-        files.join(", ")
-    )]
+    )];
+    let skipped = list("skipped");
+    if !skipped.is_empty() {
+        lines.push(format!("skipped, nothing there: {skipped}"));
+    }
+    lines
 }
 
 #[cfg(test)]
@@ -346,19 +408,6 @@ mod tests {
         assert_eq!(normpath("//"), "//");
         assert_eq!(normpath("///"), "/");
         assert_eq!(normpath("//a/../.."), "//");
-    }
-
-    #[test]
-    fn plan_files_lists_dotfile_plans_sorted() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        for name in ["b.md", ".a.md", "c.txt", ".hidden"] {
-            std::fs::write(dir.path().join(name), "").expect("seed");
-        }
-        let names: Vec<String> = plan_files(dir.path())
-            .iter()
-            .map(|p| p.file_name().expect("name").to_string_lossy().into_owned())
-            .collect();
-        assert_eq!(names, [".a.md", "b.md"]);
     }
 
     #[test]

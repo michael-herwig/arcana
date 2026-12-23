@@ -4,14 +4,16 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::common::{Res, Usage, cur_branch, detached, echo, ls_remote, rev};
+use super::common::{Res, Usage, cur_branch, detached, echo, ls_remote, rev, same_work};
 use crate::forge::reads::{full_suite_run, own_dispatch_runs, pr_for};
 use crate::forge::{detect, probe};
-use crate::py::repr;
-use crate::refs::armed_for;
+use crate::git;
+use crate::py::{py_strip, repr, splitlines};
+use crate::refs::{armed_for, trunk};
 use crate::state::homes::Homes;
 use crate::state::homes::homes;
 use crate::state::memory::find_memory;
+use crate::state::worktrees::{RefKind, backup_refs};
 
 fn opt_value(value: Option<&str>) -> Value {
     value.map_or(Value::Null, |v| json!(v))
@@ -20,6 +22,46 @@ fn opt_value(value: Option<&str>) -> Value {
 fn is_green(run: &Map<String, Value>) -> bool {
     run.get("status").and_then(Value::as_str) == Some("completed")
         && run.get("conclusion").and_then(Value::as_str) == Some("success")
+}
+
+/// True when an inert backup ref of `branch` holds the work of `tip` in other commits, so a
+/// finished finalize published `tip`. A plain rebase of the backup is no recomposition.
+fn released(root: &Path, remote: &str, branch: &str, tip: &str) -> bool {
+    let target =
+        trunk(root, remote).and_then(|name| rev(root, &format!("refs/remotes/{remote}/{name}")));
+    target.is_some_and(|target| {
+        backup_refs(root).iter().any(|backup| {
+            backup.kind == RefKind::Inert
+                && backup.branch.as_deref() == Some(branch)
+                && older_than_release(root, &backup.full, tip)
+                && recomposed(root, &target, &backup.sha, tip)
+                && same_work(root, &target, &backup.sha, tip)
+        })
+    })
+}
+
+/// True when `tip` was committed before its backup ref got the inert name. The rename is the ref's
+/// last reflog entry; without one there is no proof.
+fn older_than_release(root: &Path, reference: &str, tip: &str) -> bool {
+    let selector = ["log", "-g", "-1", "--date=unix", "--format=%gd", reference];
+    let renamed = git::run(root, &selector).stdout;
+    let committed = git::run(root, &["log", "-1", "--format=%ct", tip]).stdout;
+    let renamed = renamed
+        .rsplit_once("@{")
+        .and_then(|(_, at)| py_strip(at).strip_suffix('}')?.parse::<u64>().ok());
+    let committed = py_strip(&committed).parse::<u64>().ok();
+    committed.is_some_and(|at| renamed.is_some_and(|end| at <= end))
+}
+
+/// True when `tip` is more than `series` rebased as it was: a rebase keeps author dates and subjects.
+fn recomposed(root: &Path, target: &str, series: &str, tip: &str) -> bool {
+    let log = |rev: &str| {
+        let range = format!("{target}..{rev}");
+        git::run(root, &["log", "--format=%at %s", &range]).stdout
+    };
+    let (old, new) = (log(series), log(tip));
+    let old = splitlines(&old);
+    splitlines(&new).iter().any(|commit| !old.contains(commit))
 }
 
 /// The re-entry chain of finalize.md: published rewrite or fresh pre-flight, then the step.
@@ -50,8 +92,10 @@ pub(super) fn route(
     } else {
         None
     };
-    let published =
-        armed && remote_sha.as_deref().is_some_and(|s| !s.is_empty()) && local == remote_sha;
+    let published = local.as_deref().is_some_and(|tip| {
+        remote_sha.as_deref() == Some(tip)
+            && (armed || gate_passed == Some(tip) || released(root, remote, &branch, tip))
+    });
     let mut res = Res::new();
     res.insert("ok".into(), json!(true));
     res.insert("command".into(), json!("finalize route"));

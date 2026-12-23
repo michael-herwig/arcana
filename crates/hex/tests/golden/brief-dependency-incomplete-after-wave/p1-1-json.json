@@ -3,7 +3,7 @@
   "command": "brief",
   "step": "P1.1",
   "pipeline": "P1",
-  "worktree": "<FIXTURE>/repo/.agents/worktrees/p1",
+  "worktree": "<FIXTURE>/repo/.agents/worktrees/p--p1",
   "branch": "hex/p--p1",
   "files": [
     "a/",

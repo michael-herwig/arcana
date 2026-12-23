@@ -7,7 +7,7 @@
 //!
 //! Rules A to G are the ported family of `guard.py`. Rule H, the decision queue,
 //! sits beside them with no Python twin: see `queue.rs`. So does rule I, the
-//! gate daemon: see `gate.rs`.
+//! gate daemon: see `gate.rs`, and rule J, container commands: see `containers.rs`.
 
 // A hook answers on stdout once, through `Outcome::Raw`; a stray print would corrupt it.
 #![deny(clippy::print_stdout)]
@@ -15,6 +15,7 @@
 mod bash;
 mod bounded;
 mod console;
+mod containers;
 mod forge;
 mod gate;
 mod gitargs;
@@ -22,6 +23,7 @@ mod lenient;
 mod locks;
 mod queue;
 mod repo;
+mod script;
 mod segments;
 
 use std::any::Any;
@@ -319,7 +321,9 @@ fn rules(ctx: &Context<'_>, call: &Call<'_>) -> Result<Option<Decision>, Failure
                 Some(decision) if decision.kind == Kind::Deny => Ok(Some(decision)),
                 other => match queue::bash(&session, ctx, command)? {
                     Some(decision) => Ok(Some(decision)),
-                    None => Ok(gate::bash(&session, ctx, command)?.or(other)),
+                    None => Ok(gate::bash(&session, ctx, command)?
+                        .or_else(|| containers::bash(command))
+                        .or(other)),
                 },
             }
         }

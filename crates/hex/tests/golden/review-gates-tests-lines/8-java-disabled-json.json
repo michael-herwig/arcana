@@ -12,9 +12,9 @@
       "summary": "A skip marker was added to a test.",
       "evidence": "@@ -1,5 +1,6 @@\n class CalcTest {\n   @Test\n+  @Disabled\n   void adds() {\n     assertEquals(3, add(1, 2));\n   }",
       "source": "gate",
-      "symbol": "",
-      "anchor": "@Disabled",
-      "fingerprint": "0188858dbf2d7803"
+      "symbol": "class CalcTest",
+      "anchor": "@Disabled void adds() {",
+      "fingerprint": "fad94e88c65d968d"
     }
   ],
   "counts": {

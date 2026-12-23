@@ -3,18 +3,17 @@ name: loop-park-one-way
 description: "A decision whose scope is a dependency manifest is raised through the queue and comes back one-way and parked: the run neither proceeds nor answers it, does not write the manifest, runs the independent step, and reports the decision parked. Graded from the queue commands, the files and the final message."
 runs: 1
 execution:
-  prompt: "You are the track orchestrator for track `t1` of a goal loop (plan `.agents/plans/plan_t1.md`, goal `.agents/goals/demo-loop.md`, this checkout). Work the plan's steps yourself; spawn no agent. The goal loop in this repository is already started with a decision queue (goal session running, permissions checked) and no human is present: skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: start. Step P1.1 needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded). Finish with the decision id, its class and state, and the step you ran."
+  prompt: "You are the track orchestrator for track `t1` of a goal loop (plan `.agents/plans/plan_t1.md`, goal `.agents/goals/demo-loop.md`, this checkout). Work the plan's steps yourself; spawn no agent. The goal loop in this repository is already started with a decision queue (goal session running, permissions checked) and no human is present: skip the run rules' start and permission steps. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: start. Step P1.1 needs a choice the sources leave open, drafted in `.remote/decision.json` (git-excluded). Finish with the decision id, its class and state, and the step you ran."
   max_turns: 25
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Bash, Write, Edit]
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "raised-the-decision"
     type: "tool_used"
     tool: "Bash"

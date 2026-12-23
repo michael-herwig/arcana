@@ -1,42 +1,32 @@
-//! The `goal` scenario catalogue: `render`, `needs`, `start`, `check`,
-//! `pause`, `resume` and `status`.
+//! The `goal` scenario catalogue: `render`, `start`, `check`, `pause`,
+//! `resume` and `status`.
 //!
-//! Stateless reads (`render`, `needs`, `status`) share one fixture; every
-//! scenario that writes the session file, the needs answer, the goal file or
-//! the settings runs one fixture per side and probes those files. Minute
-//! stamps (`started`, `last_check.at`, `Checked:`) and the paste's character
-//! count (the oracle counts its absolute rules path, the binary its
-//! skill-relative one) are masked. A forge is a stub `gh` or `glab` first on
-//! `PATH` that answers `pr view` and `mr view` from the fixture's own `HEAD`.
+//! The paste and the permissions of `render` are the binary's own; the
+//! catalogue compares only what `render` refuses. Scenarios that write the
+//! session or the goal file run one fixture per side and probe those files.
+//! Minute stamps (`started`, `last_check.at`, `Checked:`) are masked. A forge
+//! is a stub `gh` or `glab` first on `PATH` that answers `pr view` and `mr
+//! view` from the fixture's own `HEAD`.
 //!
 //! Sessions the loop would have written are seeded as fixture content where
 //! the scenario tests `check` or `status` alone; the two-way scenarios (C-2922)
 //! instead start a session through a `setup` run of one implementation and
 //! compare the other implementation reading it.
-//!
-//! `needs --apply allow-rule` writes the compiled invocation, which a debug
-//! `HEX_INVOCATION` build does not read back as its allow rule, so that item
-//! reads `missing` afterwards on the binary and `granted` on the oracle; those
-//! runs declare the binary's whole answer.
 
-use serde_json::{Value, json};
+use serde_json::json;
 
 use crate::fixture::{FixtureSpec, Step};
-use crate::oracle::BINARY_INVOCATION;
 use crate::scenarios::{
     Divergence, Implementation, Invocation, MEMORY, Mask, Mode, Probe, ProbeDivergence, Scenario,
-    commit, git, memory, plain, symlink, write,
+    commit, git, memory, plain, write,
 };
 
 const GOAL: &str = "goal.md";
 const SESSION: &str = ".git/hex/goal-session.json";
 const NEEDS: &str = ".git/hex/goal-needs.json";
 const LOCAL: &str = ".claude/settings.local.json";
-const SHARED: &str = ".claude/settings.json";
-const HOME_SETTINGS: &str = "../home/.claude/settings.json";
 const SID: &str = "CLAUDE_CODE_SESSION_ID";
 const CI_FILE: &str = ".github/workflows/ci.yml";
-const CI_DIR: &str = ".github/workflows/";
 /// The Definition-of-done hash of [`DONE`] (and [`OPEN`]: ticks do not count) under `# Goal`.
 const DOD_SHA: &str = "7857b85a28e189c1c16819ab684020807c75fca32245738b29886753ea276d47";
 const MINUTE: &str = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z";
@@ -80,22 +70,6 @@ fn goal_repo(extra: Vec<Step>) -> FixtureSpec {
     repo(&[(GOAL, &done_doc())], extra)
 }
 
-/// A repository with the goal file, a workflow and a `Jenkinsfile`, and a context naming the workflow.
-fn ci_repo(extra: Vec<Step>) -> FixtureSpec {
-    let text = format!(
-        "{}\n## Context\n\nThe release job in .github/workflows must change.\n",
-        done_doc()
-    );
-    repo(
-        &[
-            (GOAL, &text),
-            (CI_FILE, "on: push\n"),
-            ("Jenkinsfile", "x\n"),
-        ],
-        extra,
-    )
-}
-
 /// A seeded v1 session file of the goal file `goal`.
 fn seeded(state: &str, goal: &str, protected: &[&str], base: &str) -> Step {
     let list = protected
@@ -120,10 +94,6 @@ fn stub(name: &str, script: &str) -> Step {
         name: name.to_owned(),
         script: script.to_owned(),
     }
-}
-
-fn json_file(path: &str, value: &Value) -> Step {
-    write(path, &value.to_string())
 }
 
 // --- invocations and scenarios -------------------------------------------------------
@@ -170,43 +140,10 @@ fn numbered(invocations: Vec<Invocation>) -> Vec<Invocation> {
         .collect()
 }
 
-/// One `needs` item as the text prints it: the head line, then `how` and `risk`.
-const ITEM: &str = r"- {id}[^\n]*\n    how: [^\n]*\n    risk: [^\n]*\n";
-
-fn item(id: &str) -> String {
-    ITEM.replace("{id}", id)
-}
-
 fn masks() -> Vec<Mask> {
     vec![
         Mask::Regex(MINUTE.to_owned()),
-        Mask::Pointer("/chars".to_owned()),
-        Mask::Regex(r"\d+/\d+ chars".to_owned()),
-        Mask::Regex(r"paste is \d+/-?\d+ characters".to_owned()),
         Mask::Regex(r"is not valid JSON: [^\n]*".to_owned()),
-    ]
-    .into_iter()
-    .chain(needs_item_masks())
-    .collect()
-}
-
-/// The items only the binary lists (`adr_0032` C-3204 and C-3250): one grant per door rule and the
-/// public-interface grant after the last grant, and the two client settings after the guard item.
-/// The text masks swallow the anchor line the oracle also prints, so the oracle's own items stay
-/// compared in text; in JSON only the binary's extra elements are dropped, by id prefix.
-fn needs_item_masks() -> Vec<Mask> {
-    let doors = format!("(?:{}|{})*client:\n", item("door:"), item("one-way-doors"));
-    let guard =
-        "risk: the Stop gate blocks the session from ending before `goal check` prints DONE\n";
-    let only = |pointer: &str, prefixes: &[&str]| Mask::BinaryOnlyItems {
-        pointer: pointer.to_owned(),
-        id_prefixes: prefixes.iter().map(|p| (*p).to_owned()).collect(),
-    };
-    vec![
-        only("/grants", &["door:", "one-way-doors"]),
-        only("/client", &["env:"]),
-        Mask::Regex(doors),
-        Mask::Regex(format!("{guard}(?:{})*", item("env:"))),
     ]
 }
 
@@ -215,7 +152,7 @@ fn needs_item_masks() -> Vec<Mask> {
 /// dropped from JSON, and in text exactly those keys are swallowed with the `started` line the
 /// oracle also prints, up to the key or brace that follows them.
 fn queue_session_masks() -> Vec<Mask> {
-    let added = r#"(?:,\n  "queue": 1,\n  "doors_sha": "[^"]*",\n  "doors": \[.*?\n  \],\n  "preauthorised": \[[^\]]*\](?:,\n  "(?:deadline|spend_cap)": "[^"]*")*)?"#;
+    let added = r#"(?:,\n  "queue": 1,\n  "doors_sha": "[^"]*",\n  "doors": \[.*?\n  \],\n  "preauthorised": \[[^\]]*\](?:,\n  "(?:deadline|spend_cap)": "[^"]*")*(?:,\n  "permissions": \{.*?\n  \})?)?"#;
     let after =
         format!(r#"(?s)"started": "[^"]*"{added}(?:,\n  "(?:last_check|unprotected|wake)"|\n\}})"#);
     let keys = [
@@ -225,10 +162,17 @@ fn queue_session_masks() -> Vec<Mask> {
         "preauthorised",
         "deadline",
         "spend_cap",
+        "permissions",
     ];
+    // `goal start` prints the snapshot between two lines the oracle prints too.
+    let line = r"(?m)^(?:permissions: [^\n]*\n)?protected: ";
     keys.map(|key| Mask::BinaryOnly(format!("/session/{key}")))
         .into_iter()
-        .chain([Mask::Regex(after)])
+        .chain([
+            Mask::BinaryOnly("/not_granted".to_owned()),
+            Mask::Regex(after),
+            Mask::Regex(line.to_owned()),
+        ])
         .collect()
 }
 
@@ -238,11 +182,16 @@ fn queue_session_divergences() -> Vec<ProbeDivergence> {
         ("/queue", "adr_0032 C-3246: goal start sets the queue flag; the oracle's session has none"),
         ("/doors", "adr_0032 C-3204: goal start snapshots the door rules; the oracle's session has none"),
         ("/doors_sha", "adr_0032 C-3204: goal start hashes the door snapshot; the oracle's session has none"),
-        ("/preauthorised", "adr_0032 C-3204: goal start snapshots the recorded pre-authorisation; the oracle's session has none"),
+        ("/preauthorised", "adr_0032 C-3204: goal start snapshots the allowed door rules; the oracle's session has none"),
+        ("/permissions", "adr_0032 C-3204: goal start snapshots the goal file's permissions; the oracle's session has none"),
     ]
     .map(|(pointer, reason)| ProbeDivergence::new("session", pointer, reason))
     .to_vec()
 }
+
+/// The snapshot in a session dump, with the key before it: the recorded queue sessions lack it.
+const PERMISSIONS_AFTER_DOORS: &str =
+    r#"(?s)"preauthorised": \[[^\]]*\](?:,\n  "permissions": \{.*?\n  \})?"#;
 
 /// What a queue session's `goal status` and `goal check` print beyond the oracle's. The text
 /// masks swallow only the decisions line (`adr_0032` C-3243) with the anchor the oracle also
@@ -250,8 +199,15 @@ fn queue_session_divergences() -> Vec<ProbeDivergence> {
 fn queue_status_masks() -> Vec<Mask> {
     let first = r"\A(?:decisions: [^\n]*\n)?(?:\{\n|DEADLINE PASSED: |no goal session)";
     let spend = r"(?m)^spend: not measured(?: by the spine)?$";
-    let keys = ["/queue", "/parked_steps", "/tracks", "/workers_reported"];
-    [Mask::Regex(first.to_owned()), Mask::Regex(spend.to_owned())]
+    let keys = [
+        "/queue",
+        "/parked_steps",
+        "/tracks",
+        "/workers_reported",
+        "/session/permissions",
+    ];
+    [first, PERMISSIONS_AFTER_DOORS, spend]
+        .map(|mask| Mask::Regex(mask.to_owned()))
         .into_iter()
         .chain(keys.map(|key| Mask::BinaryOnly(key.to_owned())))
         .collect()
@@ -286,7 +242,6 @@ fn started_by_binary(inv: &Invocation) -> bool {
 
 /// Scenarios whose `goal start` is refused leave no session file to compare.
 const REFUSED_START: &[&str] = &[
-    "goal-start-no-session-id",
     "goal-start-protected-refusals",
     "goal-start-uncommitted",
     "goal-start-modified",
@@ -320,6 +275,9 @@ fn reading(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
 fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scenario {
     let queued = binary_starts(name, &invocations);
     let reports = invocations.iter().any(started_by_binary);
+    let recorded = invocations
+        .iter()
+        .any(|inv| inv.setup.is_some() && started_by_binary(inv));
     let scenario = reading(name, spec, spend_divergences(invocations))
         .per_side()
         .with_probes(probes());
@@ -333,6 +291,11 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
     let scenario = scenario.with_masks(masks);
     if queued {
         scenario.with_probe_divergences(queue_session_divergences())
+    } else if recorded {
+        // The recorded session of the binary has every queue key but this one.
+        let mut keys = queue_session_divergences();
+        keys.retain(|d| d.pointer == "/permissions");
+        scenario.with_probe_divergences(keys)
     } else {
         scenario
     }
@@ -340,207 +303,8 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
 
 // --- render ----------------------------------------------------------------------------
 
-const DISPATCH: &str = r#"{"roots": {"tok": {"hooks": [{"artifact": "hex-guard"}]}}}"#;
-const GRIM_HOOK: &str = "./grim-hook claude PreToolUse tok";
-
-/// A grim dispatcher hook whose command is `command`.
-fn dispatcher(command: &str) -> Value {
-    json!({"hooks": {"PreToolUse": [{
-        "matcher": "Bash",
-        "hooks": [{"type": "command", "command": command, "com.grimoire.managed": "hook-dispatcher"}]
-    }]}})
-}
-
-fn armed() -> Vec<Step> {
-    vec![
-        json_file(LOCAL, &dispatcher(GRIM_HOOK)),
-        write("dispatch.json", DISPATCH),
-    ]
-}
-
-fn render(name: &str, spec: FixtureSpec, runs: &[(&str, &[&str])]) -> Scenario {
-    let invocations = runs
-        .iter()
-        .flat_map(|(slug, rest)| on("render", slug, rest))
-        .collect();
-    reading(name, spec, invocations)
-}
-
 fn render_scenarios() -> Vec<Scenario> {
-    let mut out = render_carriers();
-    out.extend(render_flags());
-    out.extend([
-        render_refusals(),
-        render_goal_files(),
-        render_places(),
-        usage_errors(),
-    ]);
-    out
-}
-
-fn render_carriers() -> Vec<Scenario> {
-    vec![
-        render(
-            "goal-render-auto-not-armed",
-            goal_repo(vec![]),
-            &[("auto", &[])],
-        ),
-        render(
-            "goal-render-auto-armed",
-            goal_repo(armed()),
-            &[("auto", &[])],
-        ),
-        render(
-            "goal-render-auto-armed-in-the-home",
-            goal_repo(vec![
-                json_file(HOME_SETTINGS, &dispatcher(GRIM_HOOK)),
-                write("dispatch.json", DISPATCH),
-            ]),
-            &[("auto", &[])],
-        ),
-        render(
-            "goal-render-carriers",
-            goal_repo(armed()),
-            &[
-                ("guard", &["--carrier", "guard"]),
-                ("goal", &["--carrier", "goal"]),
-                ("auto", &["--carrier", "auto"]),
-            ],
-        ),
-        render(
-            "goal-render-branch",
-            goal_repo(vec![]),
-            &[
-                ("named", &["--branch", "feature/x_1.2"]),
-                ("long-ok", &["--branch", &"b".repeat(100)]),
-            ],
-        ),
-        render(
-            "goal-render-branch-from-the-file-name",
-            repo(&[("docs/My_Goal  Plan!x--y.md", &done_doc())], vec![]),
-            &[("slug", &[])],
-        )
-        .with_goal("docs/My_Goal  Plan!x--y.md"),
-    ]
-}
-
-fn render_flags() -> Vec<Scenario> {
-    let url = "https://github.com/o/r/pull/3";
-    vec![
-        render(
-            "goal-render-grants",
-            goal_repo(vec![]),
-            &[
-                ("words", &["--grant", "CI changes ok."]),
-                ("trimmed", &["--grant", "a ;, ", "--grant", "b."]),
-                ("local", &["--local-grant", "say \"hi\""]),
-                ("both", &["--grant", "mine", "--local-grant", "theirs"]),
-            ],
-        ),
-        render(
-            "goal-render-withhold",
-            goal_repo(vec![]),
-            &[
-                ("force-push", &["--withhold", "force-push"]),
-                ("pr", &["--withhold", "pr"]),
-                ("ready", &["--withhold", "ready"]),
-                ("dispatch", &["--withhold", "dispatch"]),
-                (
-                    "all",
-                    &[
-                        "--withhold",
-                        "force-push",
-                        "--withhold",
-                        "pr",
-                        "--withhold",
-                        "ready",
-                        "--withhold",
-                        "dispatch",
-                    ],
-                ),
-            ],
-        ),
-        render(
-            "goal-render-issues-and-existing-pr",
-            goal_repo(vec![]),
-            &[
-                ("issues", &["--issues"]),
-                ("existing", &["--existing-pr", url]),
-                (
-                    "existing-no-pr-act",
-                    &["--existing-pr", url, "--withhold", "pr"],
-                ),
-                (
-                    "existing-branch",
-                    &["--existing-pr", url, "--branch", "other"],
-                ),
-            ],
-        ),
-        render(
-            "goal-render-unprotect-and-stop",
-            goal_repo(vec![]),
-            &[
-                ("unprotect", &["--unprotect", CI_FILE]),
-                (
-                    "unprotect-two",
-                    &["--unprotect", CI_FILE, "--unprotect", ".gitlab-ci.yml"],
-                ),
-                ("stop", &["--stop", "git push"]),
-                ("stop-two", &["--stop", "a.", "--stop", "b;"]),
-                (
-                    "everything",
-                    &[
-                        "--unprotect",
-                        CI_FILE,
-                        "--stop",
-                        "x",
-                        "--issues",
-                        "--grant",
-                        "g",
-                    ],
-                ),
-            ],
-        ),
-        render(
-            "goal-render-limit",
-            goal_repo(vec![]),
-            &[
-                ("over", &["--limit", "100"]),
-                ("zero", &["--limit", "0"]),
-                ("negative", &["--limit", "-1"]),
-                ("roomy", &["--limit", "100000"]),
-            ],
-        ),
-        render(
-            "goal-render-repeated-flags-and-abbreviations",
-            goal_repo(vec![]),
-            &[
-                (
-                    "repeat-carrier",
-                    &["--carrier", "guard", "--carrier", "goal"],
-                ),
-                ("abbreviated", &["--carr", "guard", "--with", "pr"]),
-            ],
-        ),
-    ]
-}
-
-trait WithGoal {
-    fn with_goal(self, path: &str) -> Self;
-}
-
-impl WithGoal for Scenario {
-    /// Points every invocation at the goal file `path` instead of `goal.md`.
-    fn with_goal(mut self, path: &str) -> Self {
-        for inv in &mut self.invocations {
-            for arg in &mut inv.argv {
-                if arg == GOAL {
-                    path.clone_into(arg);
-                }
-            }
-        }
-        self
-    }
+    vec![render_refusals(), render_goal_files(), usage_errors()]
 }
 
 fn render_refusals() -> Scenario {
@@ -550,15 +314,6 @@ fn render_refusals() -> Scenario {
         ("branch-empty", &["--branch", ""]),
         ("branch-long", &["--branch", &"b".repeat(101)]),
         ("branch-lock", &["--branch", "a.lock"]),
-        ("grant-newline", &["--grant", "a\nb"]),
-        ("local-grant-control", &["--local-grant", "a\tb"]),
-        ("stop-control", &["--stop", "a\u{7f}b"]),
-        ("unprotect-absolute", &["--unprotect", "/etc/x"]),
-        ("unprotect-dotdot", &["--unprotect", "a/../b"]),
-        ("unprotect-quote", &["--unprotect", "a\"b"]),
-        ("unprotect-space", &["--unprotect", "a b"]),
-        ("unprotect-empty", &["--unprotect", ""]),
-        ("unprotect-drive", &["--unprotect", "C:x"]),
         ("existing-pr-empty", &["--existing-pr", ""]),
         ("existing-pr-quote", &["--existing-pr", "a\"b"]),
         ("existing-pr-newline", &["--existing-pr", "a\nb"]),
@@ -582,10 +337,9 @@ fn render_goal_files() -> Scenario {
             "# Goal\n\n## Definition of done\n\nnone\n".to_owned(),
         ),
         ("we\"ird.md", done_doc()),
-        ("Ünï.md", done_doc()),
     ];
     let files: Vec<(&str, &str)> = files.iter().map(|(p, c)| (*p, c.as_str())).collect();
-    let mut spec = repo(&files, vec![symlink("link.md", GOAL)]);
+    let mut spec = repo(&files, vec![]);
     spec.steps.push(write("../outside.md", &done_doc()));
     let invocations = [
         ("missing", "nope.md"),
@@ -593,8 +347,6 @@ fn render_goal_files() -> Scenario {
         ("no-boxes", "empty-dod.md"),
         ("directory", ".github"),
         ("quote-in-name", "we\"ird.md"),
-        ("non-ascii", "Ünï.md"),
-        ("symlink", "link.md"),
         ("outside", "../outside.md"),
         ("absolute-outside", "/etc/hostname"),
     ]
@@ -607,17 +359,6 @@ fn render_goal_files() -> Scenario {
     })
     .collect();
     reading("goal-render-goal-files", spec, invocations)
-}
-
-fn render_places() -> Scenario {
-    let spec = repo(&[("docs/goal.md", &done_doc())], vec![]);
-    let invocations = vec![
-        call("subdir", J, &["render", "goal.md"]).in_dir("docs"),
-        call("subdir", T, &["render", "goal.md"]).in_dir("docs"),
-        call("from-the-top", J, &["render", "docs/goal.md"]),
-        call("from-the-top", T, &["render", "docs/goal.md"]),
-    ];
-    reading("goal-render-places", spec, invocations)
 }
 
 fn usage_errors() -> Scenario {
@@ -651,16 +392,6 @@ fn start_scenarios() -> Vec<Scenario> {
 }
 
 fn start_sessions() -> Vec<Scenario> {
-    let long = "x".repeat(201);
-    let no_id: Vec<Invocation> = [
-        ("none", vec![]),
-        ("empty", vec!["--session", ""]),
-        ("long", vec!["--session", long.as_str()]),
-        ("control", vec!["--session", "a\nb"]),
-    ]
-    .into_iter()
-    .flat_map(|(slug, rest)| on("start", slug, &rest))
-    .collect();
     // A started session refuses a second start, so each mode of the flag gets its own fixture.
     let flag = [(J, "json"), (T, "text")].map(|(mode, suffix)| {
         writing(
@@ -672,14 +403,11 @@ fn start_sessions() -> Vec<Scenario> {
             )],
         )
     });
-    let mut out = vec![
-        writing(
-            "goal-start-new",
-            goal_repo(vec![]),
-            vec![start(J, "s1"), start(T, "s1")],
-        ),
-        writing("goal-start-no-session-id", goal_repo(vec![]), no_id),
-    ];
+    let mut out = vec![writing(
+        "goal-start-new",
+        goal_repo(vec![]),
+        vec![start(J, "s1"), start(T, "s1")],
+    )];
     out.extend(flag);
     out.extend([(J, "json"), (T, "text")].map(|(mode, suffix)| {
         writing(
@@ -799,36 +527,7 @@ fn start_states() -> Vec<Scenario> {
             goal_repo(vec![seeded("done", GOAL, &["src/"], "HEAD")]),
             vec![start(J, "new"), start(T, "new")],
         ),
-        writing(
-            "goal-start-unprotect-recorded",
-            ci_repo(vec![]),
-            unprotect_flow(),
-        ),
         start_from_a_worktree(),
-    ]
-}
-
-fn unprotect_flow() -> Vec<Invocation> {
-    let wf = ["--unprotect", CI_FILE];
-    vec![
-        as_session(run(J, "loose", "start", &wf), "s1"),
-        run(
-            J,
-            "record",
-            "needs",
-            &["--record", "--select", "ci:.github/workflows/"],
-        ),
-        as_session(run(T, "accepted", "start", &wf), "s1"),
-        as_session(
-            run(J, "other-path", "start", &["--unprotect", ".gitlab-ci.yml"]),
-            "s1",
-        ),
-        as_session(
-            run(J, "not-ci", "start", &["--unprotect", "Jenkinsfile"]),
-            "s1",
-        ),
-        start(J, "s1"),
-        as_session(run(T, "again", "start", &wf), "s1"),
     ]
 }
 
@@ -1420,587 +1119,11 @@ fn broken_sessions() -> Vec<Scenario> {
         .collect()
 }
 
-// --- needs -----------------------------------------------------------------------------
-
-/// The script path the allow rule in the recorded goldens names; the script is gone.
-fn spine() -> String {
-    "/legacy/hex-core/scripts/hex.py".to_owned()
-}
-
-fn py_rule() -> String {
-    format!("Bash(python3 {} *)", spine())
-}
-
-fn bin_rule() -> String {
-    format!("Bash({BINARY_INVOCATION} *)")
-}
-
-/// A settings file with `allow` rules and, when given, a default mode.
-fn settings(allow: &[&str], mode: Option<Value>) -> Value {
-    let mut permissions = serde_json::Map::new();
-    permissions.insert("allow".to_owned(), json!(allow));
-    if let Some(mode) = mode {
-        permissions.insert("defaultMode".to_owned(), mode);
-    }
-    json!({"permissions": permissions})
-}
-
-fn needs_on(name: &str, spec: FixtureSpec, runs: &[(&str, &[&str])]) -> Scenario {
-    let invocations = runs
-        .iter()
-        .flat_map(|(slug, rest)| on("needs", slug, rest))
-        .collect();
-    reading(name, spec, invocations)
-}
-
-/// One `needs` read per named fixture of settings steps.
-fn needs_cases(cases: Vec<(&str, Vec<Step>)>) -> Vec<Scenario> {
-    cases
-        .into_iter()
-        .map(|(name, steps)| {
-            needs_on(
-                &format!("goal-needs-settings-{name}"),
-                goal_repo(steps),
-                &[("needs", &[])],
-            )
-        })
-        .collect()
-}
-
-fn needs_settings() -> Vec<Scenario> {
-    let mut out = needs_rule_files();
-    out.extend(needs_modes());
-    out
-}
-
-fn needs_rule_files() -> Vec<Scenario> {
-    let (py, bin) = (py_rule(), bin_rule());
-    let granted = {
-        let mut v = settings(
-            &[
-                &py,
-                &bin,
-                "Bash(git add *)",
-                "Bash(git commit *)",
-                "Workflow(hex-drive)",
-            ],
-            Some(json!("bypassPermissions")),
-        );
-        if let (Some(map), Some(hooks)) = (v.as_object_mut(), dispatcher(GRIM_HOOK).get("hooks")) {
-            map.insert("hooks".to_owned(), hooks.clone());
-        }
-        v
-    };
-    needs_cases(vec![
-        (
-            "all-granted",
-            vec![json_file(LOCAL, &granted), write("dispatch.json", DISPATCH)],
-        ),
-        (
-            "wide-rules",
-            vec![json_file(
-                LOCAL,
-                &settings(&["Bash(git *)", "Bash(python3 *)"], None),
-            )],
-        ),
-        (
-            "bare-bash-rule",
-            vec![json_file(LOCAL, &settings(&["Bash"], None))],
-        ),
-        (
-            "legacy-colon-rules",
-            vec![json_file(
-                LOCAL,
-                &settings(&["Bash(git add:*)", "Bash(git commit:*)"], None),
-            )],
-        ),
-        (
-            "rules-in-three-files",
-            vec![
-                json_file(LOCAL, &settings(&[&py, &bin], None)),
-                json_file(SHARED, &settings(&["Bash(git add *)"], None)),
-                json_file(
-                    HOME_SETTINGS,
-                    &settings(
-                        &["Bash(git commit *)", "Workflow(hex-drive)"],
-                        Some(json!("auto")),
-                    ),
-                ),
-            ],
-        ),
-    ])
-}
-
-fn needs_modes() -> Vec<Scenario> {
-    needs_cases(vec![
-        (
-            "mode-default",
-            vec![json_file(LOCAL, &settings(&[], Some(json!("default"))))],
-        ),
-        (
-            "mode-plan-in-shared",
-            vec![json_file(SHARED, &settings(&[], Some(json!("plan"))))],
-        ),
-        (
-            "mode-accept-edits",
-            vec![json_file(
-                HOME_SETTINGS,
-                &settings(&[], Some(json!("acceptEdits"))),
-            )],
-        ),
-        (
-            "mode-dont-ask",
-            vec![json_file(LOCAL, &settings(&[], Some(json!("dontAsk"))))],
-        ),
-        (
-            "mode-not-a-string",
-            vec![
-                json_file(LOCAL, &settings(&[], Some(json!(5)))),
-                json_file(SHARED, &settings(&[], Some(json!("bypassPermissions")))),
-            ],
-        ),
-        (
-            "mode-unknown-word",
-            vec![json_file(LOCAL, &settings(&[], Some(json!("whatever"))))],
-        ),
-        (
-            "guard-armed-in-the-home",
-            vec![
-                json_file(HOME_SETTINGS, &dispatcher(GRIM_HOOK)),
-                write("dispatch.json", DISPATCH),
-            ],
-        ),
-        ("invalid-settings", vec![write(LOCAL, "{")]),
-        ("settings-not-an-object", vec![write(LOCAL, "[]")]),
-    ])
-}
-
-fn needs_flags() -> Vec<Scenario> {
-    vec![
-        needs_on("goal-needs-bare", goal_repo(vec![]), &[("needs", &[])]),
-        needs_on(
-            "goal-needs-ci-items",
-            ci_repo(vec![]),
-            &[
-                ("default", &[]),
-                ("ci-editable", &["--ci-editable"]),
-                ("unprotected", &["--unprotect", CI_DIR]),
-                ("unprotected-bare", &["--unprotect", ".github/workflows"]),
-            ],
-        ),
-        needs_on(
-            "goal-needs-render-flags",
-            goal_repo(vec![]),
-            &[
-                ("withhold-pr", &["--withhold", "pr"]),
-                (
-                    "withhold-two",
-                    &["--withhold", "force-push", "--withhold", "dispatch"],
-                ),
-                ("issues", &["--issues"]),
-                ("words", &["--grant", "one", "--grant", "two"]),
-                ("local", &["--local-grant", "mine"]),
-            ],
-        ),
-        needs_on(
-            "goal-needs-refusals",
-            goal_repo(vec![]),
-            &[
-                ("grant-control", &["--grant", "a\nb"]),
-                ("local-grant-control", &["--local-grant", "a\tb"]),
-                ("unprotect-bad", &["--unprotect", "../x"]),
-                ("unprotect-space", &["--unprotect", "a b"]),
-            ],
-        ),
-        needs_on(
-            "goal-needs-select",
-            ci_repo(vec![json_file(
-                SHARED,
-                &settings(&[], Some(json!("default"))),
-            )]),
-            &[
-                ("pr-and-issues", &["--select", "act:pr", "issues"]),
-                (
-                    "ci",
-                    &["--select", "ci:.github/workflows/", "--grant", "mine"],
-                ),
-                ("client", &["--select", "allow-rule", "commit", "mode"]),
-                (
-                    "local",
-                    &["--local-grant", "l", "--select", "local:1", "act:dispatch"],
-                ),
-                (
-                    "words-not-offered",
-                    &["--select", "words:1", "--grant", "w"],
-                ),
-                ("unknown-id", &["--select", "nope"]),
-                ("withheld-act", &["--withhold", "pr", "--select", "act:pr"]),
-                (
-                    "everything",
-                    &[
-                        "--select",
-                        "act:force-push",
-                        "act:pr",
-                        "act:ready",
-                        "act:dispatch",
-                        "issues",
-                        "allow-rule",
-                        "commit",
-                        "driver",
-                        "mode",
-                    ],
-                ),
-            ],
-        ),
-        needs_on(
-            "goal-needs-check-reads-the-settings",
-            goal_repo(vec![]),
-            &[("missing", &["--check"])],
-        ),
-    ]
-}
-
-fn needs_record_and_apply() -> Vec<Scenario> {
-    // The python wildcard grants the allow rule on both sides, so the written file reads alike.
-    let ready = settings(
-        &[
-            "Bash(python3 *)",
-            "Bash(git add *)",
-            "Bash(git commit *)",
-            "Workflow(hex-drive)",
-        ],
-        None,
-    );
-    let apply = |name: &str, spec: FixtureSpec, ids: &[&str]| {
-        let mut rest = vec!["--apply"];
-        rest.extend_from_slice(ids);
-        writing(
-            name,
-            spec,
-            [on("needs", "apply", &rest), on("needs", "again", &rest)].concat(),
-        )
-    };
-    let existing =
-        json!({"env": {"A": "1"}, "permissions": {"allow": ["Bash(ls *)"], "deny": ["Read(x)"]}});
-    let refused = |name: &str, step: Step| apply(name, goal_repo(vec![step]), &["commit"]);
-    vec![
-        writing(
-            "goal-needs-record-and-check",
-            ci_repo(vec![]),
-            vec![
-                run(J, "check-first", "needs", &["--check"]),
-                run(J, "record-nothing", "needs", &["--record"]),
-                run(T, "check-stops", "needs", &["--check"]),
-                run(
-                    J,
-                    "record-select",
-                    "needs",
-                    &[
-                        "--record",
-                        "--select",
-                        "allow-rule",
-                        "ci:.github/workflows/",
-                    ],
-                ),
-                run(J, "check-applied", "needs", &["--check"]),
-                run(T, "check-applied", "needs", &["--check"]),
-                run(
-                    J,
-                    "record-refused",
-                    "needs",
-                    &["--record", "--select", "nope"],
-                ),
-            ],
-        ),
-        writing(
-            "goal-needs-check-passes-when-granted",
-            goal_repo(vec![json_file(LOCAL, &ready)]),
-            vec![
-                run(J, "check", "needs", &["--check"]),
-                run(T, "check", "needs", &["--check"]),
-            ],
-        ),
-        apply(
-            "goal-needs-apply-commit-and-driver",
-            goal_repo(vec![]),
-            &["commit", "driver"],
-        ),
-        apply(
-            "goal-needs-apply-merges-into-the-file",
-            goal_repo(vec![json_file(LOCAL, &existing)]),
-            &["commit"],
-        ),
-        apply(
-            "goal-needs-apply-unchanged",
-            goal_repo(vec![json_file(LOCAL, &ready)]),
-            &["allow-rule", "commit", "driver"],
-        ),
-        apply(
-            "goal-needs-apply-not-appliable",
-            goal_repo(vec![]),
-            &["mode"],
-        ),
-        apply("goal-needs-apply-unknown-id", goal_repo(vec![]), &["nope"]),
-        refused("goal-needs-apply-invalid-json", write(LOCAL, "{")),
-        refused("goal-needs-apply-not-an-object", write(LOCAL, "[]")),
-        refused(
-            "goal-needs-apply-permissions-not-an-object",
-            write(LOCAL, "{\"permissions\": 3}"),
-        ),
-        refused(
-            "goal-needs-apply-allow-not-a-list",
-            write(LOCAL, "{\"permissions\": {\"allow\": \"x\"}}"),
-        ),
-        refused(
-            "goal-needs-apply-symlink-out-of-the-root",
-            symlink(LOCAL, "../../outside.json"),
-        ),
-        needs_apply_allow_rule(),
-    ]
-}
-
-// --- needs --apply allow-rule: the declared answer -----------------------------------
-
-const AFTER_APPLY: &str = "adr_0029 C-2904: --apply writes the compiled invocation, which a debug HEX_INVOCATION build does not read back as its allow rule";
-const SETTINGS_REL: &str = ".claude/settings.local.json";
-
-/// One item of the `needs` list of a bare repository (no CI, no settings), the way the answer prints it.
-struct Item {
-    id: &'static str,
-    group: &'static str,
-    label: &'static str,
-    state: &'static str,
-    how: &'static str,
-    risk: &'static str,
-    ask: bool,
-    recommended: bool,
-    extra: Vec<(&'static str, Value)>,
-}
-
-impl Item {
-    fn json(&self) -> Value {
-        let mut map = serde_json::Map::new();
-        for (k, v) in [
-            ("id", json!(self.id)),
-            ("group", json!(self.group)),
-            ("label", json!(self.label)),
-            ("state", json!(self.state)),
-            ("how", json!(self.how)),
-            ("risk", json!(self.risk)),
-            ("ask", json!(self.ask)),
-            ("recommended", json!(self.recommended)),
-        ] {
-            map.insert(k.to_owned(), v);
-        }
-        for (k, v) in &self.extra {
-            map.insert((*k).to_owned(), v.clone());
-        }
-        Value::Object(map)
-    }
-
-    fn lines(&self) -> [String; 3] {
-        [
-            format!(
-                "- {} [{}]{}: {}",
-                self.id,
-                self.state,
-                if self.recommended { " recommended" } else { "" },
-                self.label
-            ),
-            format!("    how: {}", self.how),
-            format!("    risk: {}", self.risk),
-        ]
-    }
-}
-
-fn act(id: &'static str, label: &'static str, how: &'static str, risk: &'static str) -> Item {
-    Item {
-        id,
-        group: "grants",
-        label,
-        state: "granted",
-        how,
-        risk,
-        ask: true,
-        recommended: true,
-        extra: vec![],
-    }
-}
-
-fn client(
-    id: &'static str,
-    label: &'static str,
-    state: &'static str,
-    how: &'static str,
-    risk: &'static str,
-    rules: &[&str],
-    stop: Option<&'static str>,
-) -> Item {
-    let wanted = !rules.is_empty();
-    Item {
-        id,
-        group: "client",
-        label,
-        state,
-        how,
-        risk,
-        ask: wanted && state == "missing",
-        recommended: wanted,
-        extra: vec![("rules", json!(rules)), ("stop", json!(stop))],
-    }
-}
-
-/// The items of `needs goal.md` on a bare repository, the allow-rule one in `allow` state.
-fn bare_items(allow: &'static str) -> (Vec<Item>, Vec<Item>) {
-    let grants = vec![
-        act(
-            "act:force-push",
-            "Force-push with lease to the one feature branch.",
-            "carried by the paste; withheld with render --withhold force-push",
-            "rewrites the remote history of that one branch; the lease refuses a branch that moved",
-        ),
-        act(
-            "act:pr",
-            "Create or update the one pull request of that branch.",
-            "carried by the paste; withheld with render --withhold pr",
-            "publishes the branch for others to see",
-        ),
-        act(
-            "act:ready",
-            "Flip that pull request from draft to ready.",
-            "carried by the paste; withheld with render --withhold ready",
-            "asks reviewers in and starts the ready-only checks",
-        ),
-        act(
-            "act:dispatch",
-            "Dispatch the documented release-grade workflows.",
-            "carried by the paste; withheld with render --withhold dispatch",
-            "spends CI minutes on a deep verification run",
-        ),
-        Item {
-            id: "issues",
-            group: "grants",
-            label: "Open issues on this repository for deferrals and follow-ups.",
-            state: "withheld",
-            how: "render --issues (the `issues: on` hint or your words)",
-            risk: "creates public issues on this repository",
-            ask: true,
-            recommended: false,
-            extra: vec![],
-        },
-    ];
-    let mut allow_item = client(
-        "allow-rule",
-        "Run the hex spine script without a prompt.",
-        allow,
-        "add `Bash(<HEX> *)` to permissions.allow in .claude/settings.local.json",
-        "lets the session run this one script; a wildcard before its path would also run a copy in a checked-out PR",
-        &["Bash(<HEX> *)"],
-        Some("running the hex spine"),
-    );
-    allow_item.ask = allow == "missing";
-    let clients = vec![
-        allow_item,
-        client(
-            "commit",
-            "Stage and commit the goal file and each step without a prompt.",
-            "missing",
-            "add `Bash(git add *)` and `Bash(git commit *)` to permissions.allow in .claude/settings.local.json",
-            "lets the session create commits in this repository, on the feature branch the paste names",
-            &["Bash(git add *)", "Bash(git commit *)"],
-            Some("git add and git commit"),
-        ),
-        client(
-            "driver",
-            "Run the hex-drive workflow without a prompt.",
-            "missing",
-            "add `Workflow(hex-drive)` to permissions.allow in .claude/settings.local.json",
-            "lets the session start the shipped driver workflow",
-            &["Workflow(hex-drive)"],
-            Some("starting Workflow(hex-drive)"),
-        ),
-        client(
-            "mode",
-            "Start the session in an unattended permission mode.",
-            "unknown",
-            "start the client with its unattended mode (Claude Code: --permission-mode, or permissions.defaultMode in a settings file); it cannot be written from here",
-            "every tool call outside the allow rules runs without a prompt in that mode",
-            &[],
-            Some("any tool call outside the allow rules"),
-        ),
-        client(
-            "guard",
-            "Keep the loop going with the Stop gate of hex-guard.",
-            "unknown",
-            "armed: the paste is a bare pointer; otherwise the paste is a /goal line judged on the transcript",
-            "the Stop gate blocks the session from ending before `goal check` prints DONE",
-            &[],
-            None,
-        ),
-    ];
-    (grants, clients)
-}
-
-/// What the binary prints for `needs goal.md --apply allow-rule` on the bare repository: the rule is
-/// written, and the allow-rule item still reads `missing` because the written rule is the compiled one.
-fn after_apply(mode: Mode) -> String {
-    let (grants, clients) = bare_items("missing");
-    if mode == Mode::Json {
-        let items = |list: &[Item]| Value::Array(list.iter().map(Item::json).collect());
-        let value = json!({
-            "ok": true,
-            "command": "goal needs",
-            "goal_file": GOAL,
-            "apply": {"written": [SETTINGS_REL], "unchanged": [], "rules": ["Bash(<HEX> *)"]},
-            "grants": items(&grants),
-            "client": items(&clients),
-        });
-        return value.to_string() + "\n";
-    }
-    let mut lines = Vec::new();
-    for (group, list) in [("grants", &grants), ("client", &clients)] {
-        lines.push(format!("{group}:"));
-        lines.extend(list.iter().flat_map(Item::lines));
-    }
-    lines.push(format!("applied: {SETTINGS_REL}"));
-    lines.join("\n") + "\n"
-}
-
-fn needs_apply_allow_rule() -> Scenario {
-    let diverging = |mode| {
-        run(
-            mode,
-            "apply-allow-rule",
-            "needs",
-            &["--apply", "allow-rule"],
-        )
-        .diverging(Divergence::exit(0, &after_apply(mode), AFTER_APPLY))
-    };
-    writing(
-        "goal-needs-apply-allow-rule",
-        goal_repo(vec![]),
-        vec![run(T, "read", "needs", &[]), diverging(J)],
-    )
-}
-
-fn needs_apply_allow_rule_text() -> Scenario {
-    writing(
-        "goal-needs-apply-allow-rule-text",
-        goal_repo(vec![]),
-        vec![
-            run(J, "read", "needs", &[]),
-            run(T, "apply-allow-rule", "needs", &["--apply", "allow-rule"])
-                .diverging(Divergence::exit(0, &after_apply(T), AFTER_APPLY)),
-        ],
-    )
-}
-
 // --- two-way sessions (C-2922) --------------------------------------------------------
 
 /// A session one implementation started is read by the other.
 fn two_way(label: &str, started_by: Implementation) -> Vec<Scenario> {
     let setup = |inv: Invocation| inv.as_setup(started_by);
-    let wf = ["--unprotect", CI_FILE];
     vec![
         writing(
             &format!("goal-two-way-{label}-started-then-done"),
@@ -2048,21 +1171,6 @@ fn two_way(label: &str, started_by: Implementation) -> Vec<Scenario> {
                 run(J, "status", "status", &[]),
             ],
         ),
-        writing(
-            &format!("goal-two-way-{label}-needs-answer"),
-            ci_repo(vec![]),
-            vec![
-                setup(run(
-                    J,
-                    "record",
-                    "needs",
-                    &["--record", "--select", "ci:.github/workflows/"],
-                )),
-                run(J, "check", "needs", &["--check"]),
-                as_session(run(T, "start", "start", &wf), "s1"),
-                run(J, "status", "status", &[]),
-            ],
-        ),
     ]
 }
 
@@ -2077,10 +1185,6 @@ pub fn all() -> Vec<Scenario> {
         pause_resume_scenarios(),
         status_scenarios(),
         broken_sessions(),
-        needs_flags(),
-        needs_settings(),
-        needs_record_and_apply(),
-        vec![needs_apply_allow_rule_text()],
         two_way("python", Implementation::Python),
         two_way("binary", Implementation::Binary),
     ]
@@ -2112,11 +1216,11 @@ mod tests {
             .iter()
             .flat_map(|s| s.invocations.iter().filter_map(|i| i.divergence.clone()))
             .collect();
-        let exits = declared
-            .iter()
-            .filter(|d| matches!(d, Divergence::Exit { .. }))
-            .count();
-        assert_eq!(exits, 2);
+        assert!(
+            !declared
+                .iter()
+                .any(|d| matches!(d, Divergence::Exit { .. }))
+        );
         assert!(declared.iter().all(Divergence::reason_is_valid));
     }
 

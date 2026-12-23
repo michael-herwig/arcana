@@ -81,7 +81,7 @@ def test_width(text):
 
 def test_levels(text):
     body = section(text, "Levels")
-    has(body, r"three orchestration levels", r"no fourth", r"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=\d",
+    has(body, r"three orchestration levels", r"no fourth", r"None is needed", r"optional\s+tuning", r"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=\d",
         r"CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS=1800000", r"hex/<goal-slug>--<track>", r"Only the meta merges",
         r"`hex queue check --range <a>\.\.<b>`", r"merges its own\s+pipelines there")
     assert len(re.findall(r"CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", text)) == 1
@@ -114,7 +114,7 @@ def test_waiting(text):
         r"honoured only for paths the track's brief named",
         r"misrouted notice", r"redispatches nothing", r"changes no file[^.]*is no action",
         r"Tracks hold no timers", r"every\s+20 to 30 minutes", r"older than 20 minutes: one nudge",
-        r"goal pause <goal file> --wake", r"outside the paste's\s+grants", r"not detectable")
+        r"goal pause <goal file> --wake", r"outside the run's\s+permissions", r"not detectable")
     # T8 smoke: the table row alone read as "no action" for a worker notice the meta did not spawn.
     has(body, r"`running`, `waiting`, `parked`\s*\|[^|]*unless it is a misrouted one \(below\)")
     # T8 smoke: a compacted meta met a `done` report whose plan shows an uncommitted step and finished it itself.
@@ -204,15 +204,13 @@ def test_run_rules_call_the_verbs_and_carry_the_console_sentence():
     assert banned_hits(body) == []
 
 
-def test_skill_and_template_carry_the_spend_cap_and_pre_authorisation():
+def test_skill_and_queue_carry_the_spend_cap_and_pre_authorisation():
     skill = re.sub(r"\s+", " ", SKILL.read_text(encoding="utf-8"))
-    for token in ["one pre-authorisation item per default one-way rule", "(default none)", "the public-interface item",
-                  '"none declared" without the `one-way-doors` key', "`Spend cap:`", "`hex statusline`",
-                  "queue.md#spend", "queue.md#classes"]:
-        assert token in skill, token
+    assert "`Spend cap: <n> USD`" in skill and "queue.md#spend" in skill
+    has(QUEUE.read_text(encoding="utf-8"), r"no\s+skill asks for one", r"names? one of the rules above",
+        r"The default list names none", r"only those the human saw\s+beside the paste")
     template = GOAL_TEMPLATE.read_text(encoding="utf-8")
-    assert re.search(r"^Spend cap: <p>% five-hour", template, re.M)
-    assert "no queue" not in template.lower()
+    assert "§ Classes" in template and "no queue" not in template.lower()
 
 
 def test_loop_skill_stays_inside_its_token_budget():

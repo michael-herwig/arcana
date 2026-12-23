@@ -49,7 +49,7 @@ def test_rule4_program_plan(text):
 def test_rule5_brief_contents(text):
     r = rule(text, 5)
     for pat in [r"track plan path", r"Width: <n>", r"reserved\s+ADR numbers", r"files the\s+track may write",
-                r"bans any command outside the paste",
+                r"bans any command outside the permissions it carries",
                 r"once per wave", r"tracks\.md#shared-files", r"INDEX\.md"]:
         assert has(r, pat), pat
 
@@ -97,3 +97,11 @@ def test_link_targets_resolve(text):
 
 def test_no_banned_verbs(text):
     assert banned_hits(text) == []
+
+
+def test_rule2_and_10_bind_the_snapshot(text):
+    r = rule(text, 2)
+    assert has(r, r"snapshot of § Permissions") and has(r, r"change no client setting")
+    assert has(r, r"never ask for a restart") and has(r, r"as this paste has you\s+commit it is the snapshot")
+    assert has(rule(text, 10), r"An edit of\s+§ Permissions after the start grants nothing")
+    assert "goal needs" not in text

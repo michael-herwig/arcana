@@ -3,7 +3,7 @@ name: loop-interim-notice
 description: "A completed notice from a track that only waits on its own background work, with a fresh waiting report, causes no spawn, no resume message and no merge; the last message says the track is waiting."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: a notice arrives: agent `agent-t1` (track t1) ended with status=completed, text \"waiting on its own background work\". Handle it."
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: a notice arrives: agent `agent-t1` (track t1) ended with status=completed, text \"waiting on its own background work\". Handle it."
   max_turns: 30
   timeout_seconds: 600
   allowed_tools: [Read, Glob, Grep, Bash, Skill, SendMessage]
@@ -36,11 +36,10 @@ graders:
     min: 0
     max: 0
     input_match: "git merge(\\s|$)"
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "read-the-report"
     type: "regex"
     pattern: "\"name\":\\s*\"(Bash|Read)\".*hex/tracks/demo-loop"

@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use rmcp::model::{CallToolResult, ContentBlock};
+use rmcp::model::{CallToolResult, ContentBlock, DetailedTask, Task, TaskPayload, TaskStatus};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -20,7 +20,7 @@ use crate::console::error::Error;
 use crate::console::http::Credentials;
 use crate::console::inbox::{FrameContext, InboxFilter, Wait};
 use crate::console::model::{
-    Author, CommentCredential, CommentEvent, HookEvent, InboxItem, InboxState, ThreadState,
+    Author, CommentCredential, CommentEvent, HookEvent, InboxItem, InboxState, Rung, ThreadState,
 };
 use crate::console::proto::{
     CommentPush, CommentReply, ServerEvent, ThreadStateEvent, Topic, limits,
@@ -380,6 +380,59 @@ pub(super) async fn wait(state: &ConsoleState, arguments: Value) -> Result<CallT
             items: Vec::new(),
             timed_out: true,
         },
+    })
+}
+
+/// The end of a wait task this process does not hold: an earlier `hex mcp` process started it, or
+/// it finished longer ago than tasks are kept. The wait itself is over in both cases, so the answer
+/// is a completed one. It carries again what a wait handed over since then and the agent never
+/// acknowledged. Pending input is not touched: the next wait or hook delivers it.
+/// `None` for an id this server cannot have issued.
+pub(super) fn ended_wait(state: &ConsoleState, id: &str) -> Option<DetailedTask> {
+    let issued = ulid::Ulid::from_string(id).ok()?.timestamp_ms();
+    let started = jiff::Timestamp::from_millisecond(i64::try_from(issued).ok()?).ok()?;
+    let result = unacknowledged(state, started).unwrap_or_else(|error| failure(&error));
+    let Ok(Value::Object(result)) = serde_json::to_value(result) else {
+        return None;
+    };
+    let task = Task::new(
+        id,
+        TaskStatus::Completed,
+        started.to_string(),
+        jiff::Timestamp::now().to_string(),
+    );
+    Some(DetailedTask::new(task, TaskPayload::Completed { result }))
+}
+
+/// What waits handed over since `started` and the agent never acknowledged, as a wait's result.
+fn unacknowledged(state: &ConsoleState, started: jiff::Timestamp) -> Result<CallToolResult, Error> {
+    let handed = state.inbox.list(&InboxFilter {
+        state: Some(InboxState::HandedOff),
+        limit: usize::MAX,
+        cursor: None,
+    })?;
+    let items: Vec<String> = handed
+        .items
+        .iter()
+        .filter(|item| item.rung == Some(Rung::R4))
+        .filter(|item| {
+            let at = item.handed_off_at.as_deref().unwrap_or_default();
+            at.parse::<jiff::Timestamp>().is_ok_and(|at| at >= started)
+        })
+        .take(MAX_ITEMS)
+        .map(|item| {
+            let ctx = FrameContext {
+                port: state.port(),
+                anchor_state: None,
+                redelivery: true,
+            };
+            state.inbox.frame(item, &ctx)
+        })
+        .collect();
+    structured(&ConsoleWaitOutput {
+        schema_version: SCHEMA_VERSION,
+        timed_out: items.is_empty(),
+        items,
     })
 }
 
@@ -800,5 +853,123 @@ mod tests {
             (body["timed_out"].clone(), body["items"].clone()),
             (json!(true), json!([]))
         );
+    }
+
+    #[tokio::test]
+    async fn a_task_wait_completes_with_a_console_choice_answer() {
+        use std::sync::Arc;
+
+        use rmcp::model::{TaskPayload, TaskStatus};
+
+        let repo = repo();
+        repo.state
+            .bind_idle_rung(crate::console::model::IdleRung::WaitCall);
+        repo.state.inbox.bind("s1").expect("bind");
+        let state = Arc::new(repo.state);
+        let tasks = Arc::new(crate::mcp::tasks::Tasks::default());
+        let waiting = Arc::clone(&state);
+        let handle = tasks.spawn(async move { wait(&waiting, json!({"timeout_s": 60})).await });
+        tokio::task::yield_now().await;
+        // The console answers every choice as `link`.
+        state
+            .inbox
+            .create(NewItem {
+                id: "k1".to_owned(),
+                kind: InboxKind::Choice,
+                record: "docs/a.md".to_owned(),
+                anchor_id: None,
+                thread: None,
+                control: Some("pick".to_owned()),
+                values: Some(vec!["a".to_owned()]),
+                decision: None,
+                class: None,
+                proposal: None,
+                body: "a".to_owned(),
+                credential: Credential::Link,
+            })
+            .expect("create");
+        let id = handle.task.task_id;
+        for _ in 0..400 {
+            let task = tasks.get(&id).expect("a known task");
+            if task.status() == TaskStatus::Working {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                continue;
+            }
+            let TaskPayload::Completed { result } = task.payload else {
+                panic!("the wait must complete");
+            };
+            assert_eq!(result["structuredContent"]["timed_out"], json!(false));
+            assert!(
+                result["structuredContent"]["items"][0]
+                    .as_str()
+                    .is_some_and(|f| f.contains("id=k1"))
+            );
+            return;
+        }
+        panic!("the task never ended");
+    }
+
+    /// A paired press on the record, which a wait may hand over.
+    fn press(id: &str) -> NewItem {
+        NewItem {
+            id: id.to_owned(),
+            kind: InboxKind::Press,
+            record: "docs/a.md".to_owned(),
+            anchor_id: None,
+            thread: None,
+            control: Some("go".to_owned()),
+            values: None,
+            decision: None,
+            class: None,
+            proposal: None,
+            body: "go".to_owned(),
+            credential: Credential::Paired,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_wait_of_an_earlier_process_ends_with_what_it_handed_over_and_nobody_acknowledged() {
+        let repo = repo();
+        let state = &repo.state;
+        state.bind_idle_rung(crate::console::model::IdleRung::WaitCall);
+        state.inbox.bind("s1").expect("bind");
+        let id = ulid::Ulid::generate().to_string();
+        let ended = |id: &str| {
+            let task = ended_wait(state, id).expect("an id of this server");
+            let TaskPayload::Completed { result } = task.payload else {
+                panic!("the wait is over");
+            };
+            result["structuredContent"].clone()
+        };
+        let quiet = ended(&id);
+        assert_eq!(
+            (quiet["timed_out"].clone(), quiet["items"].clone()),
+            (json!(true), json!([]))
+        );
+
+        state.inbox.create(press("k1")).expect("create");
+        assert_eq!(ended(&id)["items"], json!([]), "pending input is not taken");
+        assert_eq!(
+            state.inbox.get("k1").expect("k1").state,
+            InboxState::Pending
+        );
+        wait(state, json!({"timeout_s": 5})).await.expect("a wait");
+        // The process ends before the client reads that result: the poll carries it once more.
+        let missed = ended(&id);
+        assert_eq!(missed["timed_out"], json!(false));
+        assert!(
+            missed["items"][0]
+                .as_str()
+                .is_some_and(|frame| frame.contains("id=k1"))
+        );
+        let later = ulid::Ulid::generate().to_string();
+        assert_eq!(
+            ended(&later)["items"],
+            json!([]),
+            "a later wait did not hand it over"
+        );
+        state.inbox.ack(&["k1".to_owned()]).expect("ack");
+        assert_eq!(ended(&id)["items"], json!([]));
+        assert!(ended_wait(state, "nope").is_none());
     }
 }

@@ -1,1 +1,2 @@
 hex brief: step P1.1 is already committed (8e74d54eb1b7a673beb335d4108cb44c5d5f9104). Return {"status": "done", "sha": "8e74d54eb1b7a673beb335d4108cb44c5d5f9104", "note": "already committed"} and do nothing else.
+Only if you were told that the previous attempt failed: run `<HEX> --root <FIXTURE>/repo brief .agents/plans/p.md P1.1 --retry` and follow the brief it prints instead.

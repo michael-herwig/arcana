@@ -16,6 +16,8 @@ use crate::report::PLAN_STATES;
 use crate::state::memory::find_memory;
 use crate::state::plans::{pipeline_table, plan_status};
 
+/// The file beside `hex.md` that holds the lessons of finished work.
+const ARCHIVE: &str = "hex-archive.md";
 /// The commit message `plan commit` uses.
 const COMMIT_MESSAGE: &str = "docs(plan): record the plan status and the hex memory";
 /// The `- State: <word>` line: prefix, the State word, the rest.
@@ -287,7 +289,7 @@ fn git_failure(out: &git::Output) -> String {
     )
 }
 
-/// Commits the plan file and `hex.md` on the feature branch (`plan.commit`).
+/// Commits the plan file, `hex.md` and its lesson archive on the feature branch (`plan.commit`).
 /// Returns the envelope; `ok` is false on a refusal.
 #[must_use]
 pub(crate) fn commit(root: &Path, path: Option<&str>) -> Map<String, Value> {
@@ -353,23 +355,50 @@ pub(crate) fn commit(root: &Path, path: Option<&str>) -> Map<String, Value> {
         res.insert("plan".to_owned(), Value::from(inner.as_str()));
         wanted.push(inner);
     }
-    wanted.extend(find_memory(root).and_then(|memory| under(&top, &memory)));
-    stage_and_commit(root, res, &wanted)
+    let memory = find_memory(root);
+    let archive = memory
+        .as_ref()
+        .map(|file| file.with_file_name(ARCHIVE))
+        .filter(|file| file.is_file())
+        .and_then(|file| under(&top, &file));
+    let memory = memory.and_then(|file| under(&top, &file));
+    // A project that keeps `hex.md` out of git keeps its lessons out too.
+    let versioned = memory.as_deref().is_some_and(|file| tracked(root, file));
+    wanted.extend(memory);
+    wanted.extend(archive.clone());
+    stage_and_commit(root, res, &wanted, archive.as_deref().filter(|_| versioned))
 }
 
-/// Sorts `wanted` into skipped and taken paths, then commits the taken ones.
+fn tracked(root: &Path, rel_path: &str) -> bool {
+    git::run(root, &["ls-files", "--error-unmatch", "--", rel_path]).success()
+}
+
+/// Sorts `wanted` into skipped and taken paths, then commits the taken ones and nothing else that is
+/// staged. An untracked path is taken only when it is `archive`, which hex itself creates.
 fn stage_and_commit(
     root: &Path,
     mut res: Map<String, Value>,
     wanted: &[String],
+    archive: Option<&str>,
 ) -> Map<String, Value> {
     let mut take: Vec<&str> = Vec::new();
     let mut skipped = Vec::new();
+    let mut new: Option<&str> = None;
     for rel_path in wanted {
-        let tracked = git::run(root, &["ls-files", "--error-unmatch", "--", rel_path]).success();
-        let dirty = !py_strip(&git::run(root, &["status", "--porcelain", "--", rel_path]).stdout)
-            .is_empty();
-        let reason = match (tracked, dirty) {
+        let status = [
+            "status",
+            "--porcelain",
+            "--untracked-files=all",
+            "--",
+            rel_path,
+        ];
+        // An ignored file has no status line, so it is not dirty.
+        let dirty = !py_strip(&git::run(root, &status).stdout).is_empty();
+        let reason = match (tracked(root, rel_path), dirty) {
+            (false, true) if archive == Some(rel_path) => {
+                new = archive;
+                None
+            }
             (false, _) => Some("untracked: stays uncommitted"),
             (true, false) => Some("unchanged"),
             (true, true) => None,
@@ -386,8 +415,17 @@ fn stage_and_commit(
     }
     let mut args = vec!["commit", "--no-verify", "-q", "-m", COMMIT_MESSAGE, "--"];
     args.extend(take.iter().copied());
-    let out = git::run(root, &args);
+    // `git commit -- <path>` needs the path in the index; its content comes from the work tree.
+    let known = new.map(|path| git::run(root, &["add", "--intent-to-add", "--", path]));
+    let out = match known {
+        Some(failed) if !failed.success() => failed,
+        _ => git::run(root, &args),
+    };
     if !out.success() {
+        if let Some(path) = new {
+            // A failed undo only leaves the path known to git, so the next run commits it.
+            let _ = git::run(root, &["update-index", "--force-remove", "--", path]);
+        }
         res.insert("ok".to_owned(), Value::Bool(false));
         res.insert("error".to_owned(), Value::from(git_failure(&out)));
         return res;
@@ -530,6 +568,7 @@ pub(crate) fn review_write(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::review::testutil::{commit as make_commit, g, init, put};
     use std::path::PathBuf;
 
     const PLAN: &str = "# Plan\n\n## Status\n\n- State:   executing   <!-- c -->\n- Tier: high\n\n";
@@ -706,6 +745,81 @@ mod tests {
         assert_eq!(
             split_keepends("a\r\nb\rc\u{2028}d"),
             ["a\r\n", "b\r", "c\u{2028}", "d"]
+        );
+    }
+
+    /// A feature branch with a committed `hex.md` that has an edit, and an untracked archive beside it.
+    fn with_archive() -> (tempfile::TempDir, impl Fn(&[&str]) -> String) {
+        let dir = init();
+        let root = dir.path().to_path_buf();
+        put(&root, MEMORY, "# hex\n");
+        make_commit(&root, "memory");
+        let git = move |args: &[&str]| g(&root, args);
+        git(&["switch", "-q", "-c", "feature"]);
+        put(dir.path(), MEMORY, "# hex\n\n## Memory\n");
+        put(dir.path(), LESSONS, "- one\n");
+        (dir, git)
+    }
+
+    const MEMORY: &str = ".agents/memory/hex.md";
+    const LESSONS: &str = ".agents/memory/hex-archive.md";
+
+    #[test]
+    fn commit_takes_the_lesson_archive_from_its_first_line_on_and_nothing_else() {
+        let (dir, git) = with_archive();
+        put(dir.path(), ".agents/memory/notes.md", "private\n");
+        put(dir.path(), "staged.txt", "x\n");
+        git(&["add", "staged.txt"]);
+        let res = commit(dir.path(), None);
+        assert_eq!(res["committed"], serde_json::json!([MEMORY, LESSONS]));
+        let named = |args: &[&str]| -> Vec<String> {
+            let mut lines: Vec<String> = git(args).lines().map(str::to_owned).collect();
+            lines.sort();
+            lines
+        };
+        let in_head = ["show", "--name-only", "--format=", "HEAD"];
+        assert_eq!(named(&in_head), [LESSONS, MEMORY]);
+        assert_eq!(git(&["show", &format!("HEAD:{LESSONS}")]).trim(), "- one");
+        assert_eq!(
+            named(&["status", "--porcelain", "--untracked-files=all"]),
+            ["?? .agents/memory/notes.md", "A  staged.txt"]
+        );
+        put(dir.path(), LESSONS, "- one\n- two\n");
+        assert_eq!(
+            commit(dir.path(), None)["committed"],
+            serde_json::json!([LESSONS])
+        );
+        assert_eq!(named(&in_head), [LESSONS]);
+    }
+
+    #[test]
+    fn commit_leaves_the_archive_out_where_git_ignores_it_or_does_not_hold_the_memory_file() {
+        let left_out = |dir: &Path| {
+            let res = commit(dir, None);
+            assert_eq!(res["ok"], Value::Bool(true));
+            let skipped = res["skipped"].as_array().expect("a list").clone();
+            assert!(skipped.contains(
+                &serde_json::json!({"path": LESSONS, "reason": "untracked: stays uncommitted"})
+            ));
+        };
+        let (dir, _git) = with_archive();
+        put(dir.path(), ".git/info/exclude", "hex-archive.md\n");
+        left_out(dir.path());
+        let (dir, git) = with_archive();
+        git(&["rm", "-q", "--cached", MEMORY]);
+        git(&["commit", "-q", "-m", "private memory"]);
+        left_out(dir.path());
+    }
+
+    #[test]
+    fn a_failed_commit_leaves_the_archive_untracked() {
+        let (dir, git) = with_archive();
+        // Git cannot move a branch whose ref is locked.
+        put(dir.path(), ".git/refs/heads/feature.lock", "");
+        assert_eq!(commit(dir.path(), None)["ok"], Value::Bool(false));
+        assert!(
+            git(&["status", "--porcelain", "--untracked-files=all"])
+                .contains("?? .agents/memory/hex-archive.md")
         );
     }
 

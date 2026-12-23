@@ -15,6 +15,12 @@ use crate::report::Level;
 static STEP_RE: LazyLock<Regex> =
     LazyLock::new(|| re(r"^(\s*)- \[([ xX])\] \*\*Step ([^*:\s]+):?\*\*:?\s*(.*)$"));
 static SUB_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s+[-*]\s+(Files|Covers):\s*(.*)$"));
+static PATH_RE: LazyLock<Regex> = LazyLock::new(|| re(r"`[^`\s]*[/.][^`\s]*`"));
+static ITEM_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(\s*)- \[[ xX]\] "));
+static BULLET_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*[-*]\s"));
+static HEAD_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(#{1,6})\s+(.*)$"));
+static WAVE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^Contract wave\b"));
+static FENCE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*(```|~~~)"));
 static ARROW_RE: LazyLock<Regex> = LazyLock::new(|| re(r"→|->"));
 static CRIT_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^[\w.\-]+"));
 
@@ -150,6 +156,98 @@ fn step_pipeline(sid: &str, ids: &[&str]) -> Option<String> {
         .map(|pid| (*pid).to_owned())
 }
 
+/// The `Files:` and `Covers:` texts of the checklist item on line index `at`. A bullet may wrap:
+/// its deeper-indented lines up to a blank line or the next bullet belong to it. A line after one that
+/// does not end in a comma may be prose, so only its backticked paths count.
+fn sub_bullets(lines: &[String], at: usize, indent: usize) -> (Vec<String>, Vec<String>) {
+    let (mut files, mut covers) = (Vec::new(), Vec::new());
+    let mut open: Option<(bool, usize)> = None;
+    for ln in lines.iter().skip(at + 1) {
+        let blank = py_strip(ln).is_empty();
+        if !blank && indent_of(ln) <= indent {
+            break;
+        }
+        let text = if let Some(sub) = SUB_RE.captures(ln) {
+            let is_files = sub.get(1).is_some_and(|g| g.as_str() == "Files");
+            open = Some((is_files, indent_of(ln)));
+            sub.get(2).map_or("", |g| g.as_str()).to_owned()
+        } else if !blank
+            && !BULLET_RE.is_match(ln)
+            && open.is_some_and(|(_, own)| indent_of(ln) > own)
+        {
+            let listed = |list: &[String]| list.last().is_none_or(|l| py_strip(l).ends_with(','));
+            let more = py_strip(ln);
+            match open {
+                Some((true, _)) if !listed(&files) => PATH_RE
+                    .find_iter(more)
+                    .map(|path| path.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                _ => more.to_owned(),
+            }
+        } else {
+            open = None;
+            continue;
+        };
+        match open {
+            Some((true, _)) => files.push(text),
+            _ => covers.push(text),
+        }
+    }
+    (files, covers)
+}
+
+/// What is wrong with the checklist of `plan`: a pipeline's step under the contract wave, which the
+/// scheduler would run in both, and a listed file that is no path, which no commit can match.
+pub(super) fn check_steps(root: &Path, plan: &Parsed) -> Vec<(Level, &'static str, usize, String)> {
+    let ids: Vec<&str> = plan.rows.iter().map(|r| r.id.as_str()).collect();
+    let mut found = Vec::new();
+    let (mut fence, mut wave) = (false, None);
+    for (i, ln) in plan.lines.iter().enumerate() {
+        if FENCE_RE.is_match(ln) {
+            fence = !fence;
+        }
+        if fence {
+            continue;
+        }
+        if let Some(head) = HEAD_RE.captures(ln) {
+            let level = head.get(1).map_or(0, |g| g.as_str().len());
+            if WAVE_RE.is_match(head.get(2).map_or("", |g| g.as_str())) {
+                wave = Some(level);
+            } else if wave.is_some_and(|own| level <= own) {
+                wave = None;
+            }
+        }
+        let Some(item) = ITEM_RE.captures(ln) else {
+            continue;
+        };
+        if wave.is_some()
+            && let Some(m) = STEP_RE.captures(ln)
+            && let sid = m.get(3).map_or("", |g| g.as_str())
+            && let Some(pipeline) = step_pipeline(sid, &ids)
+        {
+            let message = format!(
+                "step {sid} is under the contract wave and in pipeline {pipeline}, so it would run twice: move it to the pipeline steps, or drop the row"
+            );
+            found.push((Level::Error, "plan-wave", i + 1, message));
+        }
+        // A federated plan lists files of other repositories, so the root says nothing about them.
+        if plan.federated {
+            continue;
+        }
+        let indent = item.get(1).map_or(0, |g| g.as_str().chars().count());
+        for name in file_tokens(&sub_bullets(&plan.lines, i, indent).0.join(", ")) {
+            if !name.contains('/') && !root.join(&name).exists() {
+                let message = format!(
+                    "`{name}` in a Files list is no file at the repository root: write its path from the root, unless the step creates it there"
+                );
+                found.push((Level::Warning, "plan-files", i + 1, message));
+            }
+        }
+    }
+    found
+}
+
 fn read_steps(plan: &Parsed, ids: &[&str]) -> Steps {
     let mut steps: Vec<(String, Step)> = Vec::new();
     for (i, ln) in plan.lines.iter().enumerate() {
@@ -161,30 +259,19 @@ fn read_steps(plan: &Parsed, ids: &[&str]) -> Steps {
             continue;
         }
         let indent = m.get(1).map_or(0, |g| g.as_str().chars().count());
-        let mut step = Step {
+        let (files, covers) = sub_bullets(&plan.lines, i, indent);
+        let step = Step {
             pipeline: step_pipeline(sid, ids),
             title: py_strip(m.get(4).map_or("", |g| g.as_str())).to_owned(),
-            files: Vec::new(),
-            covers: Vec::new(),
+            files: file_tokens(&files.join(", ")),
+            covers: ID_RE
+                .find_iter(&covers.join(" "))
+                .map(|f| f.as_str().to_owned())
+                .collect(),
             done: m.get(2).is_some_and(|g| g.as_str() != " "),
             line: i + 1,
             synthetic: false,
         };
-        for ln2 in plan.lines.iter().skip(i + 1) {
-            if !py_strip(ln2).is_empty() && indent_of(ln2) <= indent {
-                break;
-            }
-            let Some(sm) = SUB_RE.captures(ln2) else {
-                continue;
-            };
-            let text = sm.get(2).map_or("", |g| g.as_str());
-            if sm.get(1).is_some_and(|g| g.as_str() == "Files") {
-                step.files.extend(file_tokens(text));
-            } else {
-                step.covers
-                    .extend(ID_RE.find_iter(text).map(|f| f.as_str().to_owned()));
-            }
-        }
         steps.push((sid.to_owned(), step));
     }
     Steps(steps)
@@ -398,6 +485,17 @@ mod tests {
             keys,
             ["pipeline", "title", "files", "done", "covers", "line"]
         );
+    }
+
+    #[test]
+    fn a_wrapped_files_or_covers_bullet_is_read_whole() {
+        let text = "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on |\n|---|---|---|---|\n| P1 | C-1 | `a/` | |\n\n- [ ] **Step P1.1:** One\n  - Files: `a/b.rs`,\n    `a/c.rs`\n  - Details: not `a/x.rs`\n    nor `a/y.rs`\n  - Covers: C-001,\n    C-002\n\n    `a/z.rs` is prose after a blank line.\n- [ ] **Step P1.2:** Two\n  - Files: `a/d.rs` and\n    `a/e.rs`, to hold\n    the `Widget` type\n";
+        let (dir, file) = plan_at(text);
+        let steps = args(dir.path(), &file).expect("graph").steps.0;
+        let one = &steps.first().expect("a step").1;
+        assert_eq!(one.files, ["a/b.rs", "a/c.rs"]);
+        assert_eq!(one.covers, ["C-001", "C-002"]);
+        assert_eq!(steps.get(1).expect("two").1.files, ["a/d.rs", "a/e.rs"]);
     }
 
     #[test]

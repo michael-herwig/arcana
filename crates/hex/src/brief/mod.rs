@@ -21,6 +21,9 @@ pub(crate) struct Args {
     plan: String,
     /// The step id.
     step: String,
+    /// Print the brief of a committed step too: the attempt that committed it failed.
+    #[arg(long)]
+    retry: bool,
     /// Print one JSON object instead of text lines.
     #[arg(long)]
     json: bool,
@@ -59,7 +62,7 @@ impl NextArgs {
 
 /// Runs `hex brief`.
 pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
-    let res = step::brief(ctx, &args.plan, &args.step);
+    let res = step::brief(ctx, &args.plan, &args.step, args.retry);
     let text = res.get("text").and_then(|t| t.as_str()).unwrap_or("");
     let lines = crate::py::splitlines(text)
         .into_iter()

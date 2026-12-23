@@ -1,6 +1,0 @@
-{
-  "ok": false,
-  "command": "goal start",
-  "error": "no session id",
-  "fix": "pass --session or set $CLAUDE_CODE_SESSION_ID"
-}

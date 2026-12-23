@@ -1105,3 +1105,18 @@ Status: Accepted, unchanged. The header was already true.
 - C-801 set `claude.disable-model-invocation: "true"` so that only a human invocation reaches `/hex-finalize`. Commit [ce5d0cb](https://github.com/michael-herwig/arcana/commit/ce5d0cb) (2026-09-06) flipped it to `"false"` in `hex/hex-finalize/SKILL.md` so an agent can run finalize when a human asks for it; `claude.user-invocable` stays `"true"`. The flip had no record until this note. C-801 and C-805 above describe the earlier value.
 - Planned, not yet made: a per-repository agent-contribution policy, and finalize mutations through the spine (`adr_0025`, Phase 3 of the overhaul plan).
 - The companion `adr_0009_system_design.md` carries the same note.
+
+## Amendment 2026-12-23: finalize in any worktree (owner override)
+
+Dated owner override of 2026-12-23: the CLI has to work in linked worktrees. Ids and Status are unchanged, and text above is not edited. The shipped contract is `hex/hex-core/references/finalize.md`. It wins where it differs from a clause below.
+
+- **C-802 and C-804 halt 2.** Finalize runs in any worktree that has the branch checked out, primary or linked. The halt keeps its code `not-primary` and refuses only the worktree of a pipeline branch (`hex/<slug>--<pipeline>`), because the feature branch is the one to finalize. The old reason, a rewrite of a branch the session did not open, is covered by git: a branch is checked out in one worktree at a time.
+- **C-804 step (c).** The pin check still halts on any commit that only the remote has. Ancestry is no longer the only proof. The pin also passes when the armed ref contains it and the branch carries the whole armed series, or when all its work landed on the target commit by commit. Both are proven by comparing trees, and every doubt halts.
+- **C-804 halt 3.** A tracked file that a tool rewrites by itself still halts. No safe small rule was found.
+- **C-807 step 1.** The rebase is skipped when the branch already contains the fetched target tip. It would only flatten merge commits and stop on conflicts they had solved.
+- **C-818.** `published_rewrite` also holds without an armed ref when the remote tip equals the local tip and one of two proofs exists: `--gate-passed` names that commit, or an inert backup ref holds the same work and was released after the tip was committed. A branch that gained commits after the release still routes to pre-flight, as before.
+- **Plan status.** Finalize adds one line to the plan's Status block before the release gate and commits it. Results go to the pull request and the handoff, because a commit after the push would void the checks of the pushed SHA. `hex.md` gets no write.
+- **C-805a** is amended in `adr_0018` § Amendment 2026-12-23. Finalize accepts the snapshot only when its goal file is the one the paste names and that paste's `goal start` succeeded in this session. A stop line that names an act withholds it, and a permission line for a merge grants finalize nothing.
+- **Validation.** The checklist items for halt 2 and for `published_rewrite` read with these changes.
+
+Known limits: a squash-merged reused branch name and an armed rewrite with a conflict solved by hand still halt. Without a reflog a released series routes to pre-flight.

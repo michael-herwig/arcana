@@ -234,18 +234,24 @@ fn convention_home(word: &str) -> Option<&'static str> {
     })
 }
 
-/// The first backticked token that looks like a path; with `dirs_first`, a
-/// trailing-slash token beats an earlier file.
-pub(crate) fn first_path(value: &str, dirs_first: bool) -> Option<String> {
+/// The first backticked token that looks like a path. With `dir`, the directory it names:
+/// `a/<slug>.md` gives `a/`, and a bare file name counts only when no path stands in the row.
+/// A later path never wins: a row may mention another home after its own.
+pub(crate) fn first_path(value: &str, dir: bool) -> Option<String> {
     let tokens: Vec<&str> = TICK_RE
         .captures_iter(value)
         .filter_map(|caps| caps.get(1).map(|m| m.as_str()))
         .filter(|token| token.contains('/') || endswith(token, ".md"))
         .collect();
-    if dirs_first && let Some(dir) = tokens.iter().find(|token| token.ends_with('/')) {
-        return Some((*dir).to_owned());
-    }
-    tokens.first().map(|token| (*token).to_owned())
+    let path = tokens.iter().find(|token| dir && token.contains('/'));
+    let token = path.or_else(|| tokens.first())?;
+    let file = token
+        .find('<')
+        .or_else(|| endswith(token, ".md").then_some(token.len()));
+    let parent = file
+        .filter(|_| dir)
+        .and_then(|end| token.get(..end)?.rsplit_once('/'));
+    Some(parent.map_or_else(|| (*token).to_owned(), |(parent, _)| format!("{parent}/")))
 }
 
 /// A home must be a relative path that stays inside the project.
@@ -367,6 +373,25 @@ mod tests {
         );
         assert_eq!(got.adrs.path, "docs");
         assert_eq!(got.research.path, ".");
+    }
+
+    #[test]
+    fn the_first_path_of_a_row_is_the_home_and_a_file_path_names_its_directory() {
+        for row in [
+            "- Discussions: `.agents/discussions/<slug>.md` (research goes to `.agents/research/`)",
+            "- Discussions: one file each, `.agents/discussions/<slug>.md`, and the research\n  a discussion persists in `.agents/research/`",
+            "- Discussions home: `.agents/discussions/`; research home `.agents/research/`",
+            "- Discussions: `.agents/discussions/INDEX.md`, `.agents/research/`",
+            "- Discussions: `hex.md` says `.agents/discussions/<year>/<slug>.md`",
+        ] {
+            let got = resolved(row);
+            assert_eq!(got.discussions.path, ".agents/discussions", "{row}");
+            assert_eq!(got.discussions.source, Source::Pointer, "{row}");
+        }
+        assert_eq!(
+            resolved("- Plans: `/abs/<slug>.md`").rejected[0].value,
+            "/abs/"
+        );
     }
 
     #[test]
