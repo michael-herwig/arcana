@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -624,8 +625,12 @@ def lint_env(tmp_path, monkeypatch):
     (oracle / "parse.mjs").write_text(FAKE_ORACLE)
     (bin_ / "hex").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$HEX_FAKE_ARGV"\ncat "$HEX_FAKE_OUT"\n')
     (bin_ / "hex").chmod(0o755)
-    node = os.path.dirname(shutil.which("node"))
-    monkeypatch.setenv("PATH", os.pathsep.join([str(bin_), node, "/usr/bin", "/bin"]))
+    # node's own folder may hold a real `hex` too, so only node is passed on.
+    node = tmp_path / "node" / "node"
+    node.parent.mkdir()
+    node.write_text(f'#!/bin/sh\nexec {shlex.quote(shutil.which("node"))} "$@"\n')
+    node.chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(bin_), str(node.parent), "/usr/bin", "/bin"]))
     monkeypatch.setenv("HEX_FAKE_ARGV", str(tmp_path / "argv"))
     monkeypatch.setenv("HEX_FAKE_OUT", str(tmp_path / "out.json"))
     monkeypatch.setattr(case_run, "ORACLE", oracle / "parse.mjs")
