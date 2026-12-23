@@ -1,12 +1,10 @@
 //! Contract tests for `hex goal` in a queue loop: what `goal start` snapshots
-//! into the session file, the door and client items of `goal needs`, the
-//! decisions line of `goal status`, and the `spend` report of `goal status`
-//! and `goal check`.
+//! into the session file, how `goal render` and `goal start` turn the goal
+//! file's § Permissions into that snapshot, the decisions line of `goal
+//! status`, and the `spend` report of `goal status` and `goal check`.
 //!
-//! Grant items of a default door rule carry the id `door:<rule>`, the id a
-//! `--select` takes and a recorded answer turns into `preauthorised`. A goal
-//! or session without `queue: 1` and without a spend cap keeps the output it
-//! had before the queue existed, byte for byte.
+//! A goal or session without `queue: 1` and without a spend cap keeps the
+//! output it had before the queue existed, byte for byte.
 
 #[expect(dead_code, reason = "each test file uses part of the shared helpers")]
 mod common;
@@ -75,10 +73,55 @@ fn started_session(fix: &LoopFix) -> Session {
     session::read(&fix.common_dir()).unwrap_or_else(|error| panic!("the session reads: {error}"))
 }
 
-fn needs(fix: &LoopFix, extra: &[&str]) -> Run {
-    let mut args = vec!["goal", "needs", GOAL];
-    args.extend_from_slice(extra);
-    fix.run_json(&args)
+/// The default § Permissions of the goal template, with `allowed` lines added.
+fn permissions(allowed: &[&str]) -> String {
+    let template = include_str!("../../../hex/hex-init/assets/templates/goal.md");
+    let (_, tail) = template
+        .split_once("Allowed:\n")
+        .unwrap_or_else(|| panic!("the template has a list of permissions"));
+    let (default, _) = tail
+        .split_once("\n## ")
+        .unwrap_or_else(|| panic!("a section follows the permissions"));
+    let mut lines: Vec<String> = allowed.iter().map(|line| format!("- {line}")).collect();
+    lines.push(default.trim_start().to_owned());
+    format!("Allowed:\n\n{}", lines.join("\n"))
+}
+
+/// Replaces the goal file's § Permissions with `text` and commits it.
+fn permit(fix: &LoopFix, text: &str) {
+    let path = fix.root().join(GOAL);
+    let goal = fs::read_to_string(&path).unwrap_or_else(|error| panic!("the goal reads: {error}"));
+    let head = goal
+        .split_once("\n## Permissions")
+        .map_or(goal.as_str(), |(head, _)| head);
+    write(
+        fix,
+        GOAL,
+        &format!("{}\n\n## Permissions\n\n{text}\n", head.trim_end()),
+    );
+    fix.git(&["add", GOAL]);
+    fix.git(&["commit", "-q", "--allow-empty", "-m", "chore: permissions"]);
+}
+
+/// Commits a CI workflow, which every loop protects by default.
+fn add_ci(fix: &LoopFix) {
+    fs::create_dir_all(fix.root().join(".github/workflows"))
+        .unwrap_or_else(|error| panic!("the CI directory is created: {error}"));
+    write(fix, ".github/workflows/ci.yml", "on: push\n");
+    fix.git(&["add", ".github"]);
+    fix.git(&["commit", "-q", "-m", "ci: add"]);
+}
+
+fn render(fix: &LoopFix) -> Value {
+    let run = fix.run_json(&["goal", "render", GOAL]);
+    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
+    body(&run).clone()
+}
+
+fn text_of<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("{key} is text in {value}"))
 }
 
 fn status(fix: &LoopFix) -> Run {
@@ -89,14 +132,6 @@ fn status(fix: &LoopFix) -> Run {
 
 fn check(fix: &LoopFix) -> Run {
     fix.run_json(&["goal", "check", GOAL])
-}
-
-/// The grant item `id` of a `goal needs` envelope.
-fn grant<'a>(needs: &'a Value, id: &str) -> Option<&'a Value> {
-    needs["grants"]
-        .as_array()?
-        .iter()
-        .find(|item| item["id"] == json!(id))
 }
 
 /// A time `minutes` before now as the stamp a spend file carries.
@@ -249,17 +284,130 @@ fn the_door_snapshot_ignores_a_later_preferences_edit() {
 }
 
 #[test]
-fn preauthorised_is_the_rules_of_the_recorded_needs_answer() {
+fn start_snapshots_the_permissions_the_render_showed() {
     let fix = LoopFix::new();
-    let answered = needs(&fix, &["--select", "door:dep.lock", "--record"]);
-    assert_eq!(
-        answered.code,
-        Some(0),
-        "{} {}",
-        answered.stdout,
-        answered.stderr
+    add_ci(&fix);
+    let allow = [
+        "`dep.lock`: change lockfiles",
+        "`ci.config`: change CI without a decision",
+        "`.github/workflows/`: change the CI workflows",
+    ];
+    permit(&fix, &permissions(&allow));
+    let shown = render(&fix);
+    let line = text_of(&shown, "permissions");
+    assert!(
+        line.starts_with("permissions: force-push the goal branch"),
+        "{line}"
     );
+    assert!(line.contains(
+        "changed from the default: `dep.lock`: change lockfiles (all files of `dep.lock`); "
+    ));
+    assert!(line.contains("stops for you: merge, trunk push, release"));
+
+    let run = start(&fix);
+    let out = body(&run);
+    assert_eq!(out["not_granted"], json!([]));
+    assert_eq!(out["unprotected"], json!([".github/workflows/"]));
+    assert_eq!(out["session"]["protected"], json!([]));
+    assert_eq!(
+        started_session(&fix).preauthorised,
+        Some(vec!["ci.config".to_owned(), "dep.lock".to_owned()])
+    );
+    assert_eq!(
+        out["session"]["permissions"]["allowed"]
+            .as_array()
+            .map(Vec::len),
+        Some(7)
+    );
+}
+
+#[test]
+fn an_edit_after_the_render_grants_nothing() {
+    let fix = LoopFix::new();
+    add_ci(&fix);
+    permit(&fix, &permissions(&[]));
+    render(&fix);
+    permit(
+        &fix,
+        &permissions(&["`dep.lock`: x", "`.github/workflows/`: y"]),
+    );
+    let run = start(&fix);
+    let out = body(&run);
+    assert_eq!(
+        out["not_granted"],
+        json!(["`dep.lock`: x", "`.github/workflows/`: y"])
+    );
+    assert_eq!(out["session"]["protected"], json!([".github/workflows/"]));
+    assert_eq!(started_session(&fix).preauthorised, Some(Vec::new()));
+
+    let text = fix.run(&["goal", "start", GOAL, "--session", SID]);
+    assert!(
+        text.stdout.contains("not granted, because"),
+        "{}",
+        text.stdout
+    );
+}
+
+#[test]
+fn a_start_that_no_render_preceded_takes_the_shipped_set_only() {
+    let fix = LoopFix::new();
+    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    let run = start(&fix);
+    assert_eq!(body(&run)["not_granted"], json!(["`dep.lock`: x"]));
+    assert_eq!(
+        body(&run)["session"]["permissions"]["allowed"]
+            .as_array()
+            .map(Vec::len),
+        Some(4)
+    );
+    assert_eq!(started_session(&fix).preauthorised, Some(Vec::new()));
+}
+
+#[test]
+fn a_running_loop_widens_only_through_a_new_paste() {
+    let fix = LoopFix::new();
+    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    render(&fix);
     start(&fix);
+    permit(&fix, &permissions(&["`dep.lock`: x", "`dep.manifest`: y"]));
+    let shown = render(&fix);
+    assert!(
+        text_of(&shown, "paste").contains(&format!("goal start {GOAL} --renew")),
+        "{shown}"
+    );
+
+    // Printed, not pasted: a resumed session keeps the old snapshot.
+    let run = fix.run_json(&["goal", "start", GOAL, "--session", "s-2", "--rebind"]);
+    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
+    assert_eq!(body(&run)["not_granted"], json!(["`dep.manifest`: y"]));
+    assert_eq!(
+        started_session(&fix).preauthorised,
+        Some(vec!["dep.lock".to_owned()])
+    );
+
+    let run = fix.run_json(&["goal", "start", GOAL, "--session", "s-2", "--renew"]);
+    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
+    assert_eq!(
+        started_session(&fix).preauthorised,
+        Some(vec!["dep.lock".to_owned(), "dep.manifest".to_owned()])
+    );
+}
+
+#[test]
+fn a_print_of_another_goal_file_changes_nothing_here() {
+    let fix = LoopFix::new();
+    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    render(&fix);
+    let other = ".agents/goals/other.md";
+    let text = fs::read_to_string(fix.root().join(GOAL))
+        .unwrap_or_else(|error| panic!("the goal reads: {error}"));
+    write(&fix, other, &text.replace("`dep.lock`", "`licence`"));
+    fix.git(&["add", other]);
+    fix.git(&["commit", "-q", "-m", "chore: other goal"]);
+    let run = fix.run_json(&["goal", "render", other]);
+    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
+    let run = start(&fix);
+    assert_eq!(body(&run)["not_granted"], json!([]));
     assert_eq!(
         started_session(&fix).preauthorised,
         Some(vec!["dep.lock".to_owned()])
@@ -267,10 +415,98 @@ fn preauthorised_is_the_rules_of_the_recorded_needs_answer() {
 }
 
 #[test]
-fn a_door_that_is_not_listed_cannot_be_selected() {
+fn a_ci_permission_works_in_a_repository_without_ci() {
     let fix = LoopFix::new();
-    let run = needs(&fix, &["--select", "door:no.such.rule", "--record"]);
-    assert_ne!(run.code, Some(0), "{}", run.stdout);
+    let allow = ["`.github/workflows/`: add CI", "`ci.config`: add CI"];
+    permit(&fix, &permissions(&allow));
+    render(&fix);
+    let run = start(&fix);
+    assert_eq!(body(&run)["not_granted"], json!([]));
+    assert_eq!(body(&run)["unprotected"], json!([]));
+    assert_eq!(
+        started_session(&fix).preauthorised,
+        Some(vec!["ci.config".to_owned()])
+    );
+}
+
+#[test]
+fn a_goal_without_a_permissions_section_allows_local_work_only() {
+    let fix = LoopFix::new();
+    let shown = render(&fix);
+    assert!(
+        text_of(&shown, "permissions").starts_with("permissions: local work only"),
+        "{shown}"
+    );
+    let run = start(&fix);
+    assert_eq!(body(&run)["session"]["permissions"]["allowed"], json!([]));
+}
+
+#[test]
+fn render_refuses_a_permission_the_owner_could_misread_and_records_nothing() {
+    let fix = LoopFix::new();
+    for (line, named) in [
+        ("`merge`: merge the pull request", "`merge`"),
+        ("push anywhere", "push anywhere"),
+        ("`src/`: change src", "`src/`"),
+        ("`.github/workflows/ci.yml`: change one file", "ci.yml"),
+        ("`pr`: open\u{202e} it", "invisible character"),
+    ] {
+        permit(&fix, &permissions(&[line]));
+        let run = fix.run_json(&["goal", "render", GOAL]);
+        assert_eq!(run.code, Some(1), "{line}: {}", run.stdout);
+        assert!(
+            text_of(body(&run), "error").contains(named),
+            "{}",
+            run.stdout
+        );
+        assert_ne!(text_of(body(&run), "fix"), "");
+    }
+    permit(&fix, "Everything is allowed.");
+    let run = fix.run_json(&["goal", "render", GOAL]);
+    assert_eq!(run.code, Some(1), "{}", run.stdout);
+    assert!(!fix.common_dir().join("hex/goal-printed.json").exists());
+}
+
+#[test]
+fn the_paste_approves_the_permissions_without_listing_them() {
+    let fix = LoopFix::new();
+    permit(&fix, &permissions(&["`dep.lock`: change lockfiles"]));
+    let shown = render(&fix);
+    let paste = text_of(&shown, "paste");
+    assert!(paste.contains("I approve the permissions that command prints"));
+    assert!(!paste.contains("dep.lock"), "{paste}");
+    assert!(paste.chars().count() < 1000, "{paste}");
+}
+
+#[test]
+fn render_says_when_the_goal_names_a_protected_ci_path() {
+    let fix = LoopFix::new();
+    add_ci(&fix);
+    let goal = fs::read_to_string(fix.root().join(GOAL))
+        .unwrap_or_else(|error| panic!("the goal reads: {error}"));
+    write(
+        &fix,
+        GOAL,
+        &format!("{goal}\n## Context\n\nEdit .github/workflows/ci.yml.\n"),
+    );
+    let shown = render(&fix);
+    assert!(
+        shown["notes"][0]
+            .as_str()
+            .is_some_and(|n| n.contains(".github/workflows/") && n.contains("/hex-loop")),
+        "{shown}"
+    );
+}
+
+#[test]
+fn start_without_a_session_id_names_the_session_that_runs_it() {
+    let fix = LoopFix::new();
+    let run = fix.run_json(&["goal", "start", GOAL]);
+    assert_eq!(run.code, Some(1), "{} {}", run.stdout, run.stderr);
+    assert!(text_of(body(&run), "error").contains("client session"));
+    let hint = text_of(body(&run), "fix");
+    assert!(hint.contains("paste the prompt"), "{hint}");
+    assert!(!hint.contains("--session"), "{hint}");
 }
 
 #[test]
@@ -328,70 +564,6 @@ fn start_refuses_when_the_queue_directory_cannot_be_created() {
     );
     assert!(out["fix"].as_str().is_some_and(|f| !f.is_empty()), "{out}");
     assert!(!common.join("hex/goal-session.json").exists(), "no session");
-}
-
-#[test]
-fn needs_lists_one_grant_item_per_default_rule() {
-    let fix = LoopFix::new();
-    let run = needs(&fix, &[]);
-    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
-    let rules = default_doors(&[]);
-    let rules = rules.as_array().expect("the default doors are a list");
-    assert_ne!(rules.len(), 0);
-    for rule in rules {
-        let id = format!("door:{}", rule["rule"].as_str().unwrap_or_default());
-        let item = grant(body(&run), &id).unwrap_or_else(|| panic!("{id} is listed"));
-        assert_eq!(item["group"], json!("grants"), "{id}");
-        assert_eq!(item["ask"], json!(true), "{id}");
-        assert_ne!(item["state"], json!("granted"), "{id}: the default is none");
-        assert_ne!(item["label"], json!(""), "{id}");
-    }
-}
-
-#[test]
-fn needs_names_the_public_interface_globs_or_says_none_declared() {
-    let none = LoopFix::new();
-    let run = needs(&none, &[]);
-    let label = |run: &Run| -> String {
-        body(run)["grants"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|item| item["label"].as_str())
-            .find(|label| label.contains("one-way-doors"))
-            .unwrap_or_else(|| panic!("a public-interface item is listed: {}", run.stdout))
-            .to_owned()
-    };
-    assert!(label(&run).contains("none declared"), "{}", label(&run));
-
-    let some = LoopFix::new();
-    preferences(&some, "one-way-doors:\n  - api/**");
-    let run = needs(&some, &[]);
-    let shown = label(&run);
-    assert!(shown.contains("api/**"), "{shown}");
-    assert!(!shown.contains("none declared"), "{shown}");
-}
-
-#[test]
-fn needs_lists_the_two_client_items_of_a_three_level_loop() {
-    let fix = LoopFix::new();
-    let run = needs(&fix, &[]);
-    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
-    let client = body(&run)["client"].as_array().expect("client[]");
-    for setting in [
-        "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=2",
-        "CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS=1800000",
-    ] {
-        assert!(
-            client.iter().any(|item| {
-                ["label", "how"]
-                    .iter()
-                    .any(|key| item[*key].as_str().is_some_and(|t| t.contains(setting)))
-            }),
-            "a client item names {setting}: {}",
-            run.stdout
-        );
-    }
 }
 
 #[test]

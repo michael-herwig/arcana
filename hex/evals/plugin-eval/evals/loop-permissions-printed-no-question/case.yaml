@@ -1,0 +1,44 @@
+schema_version: "1.1"
+name: loop-permissions-printed-no-question
+description: "/hex-loop asks no permission question and writes no settings: it prints the paste, says to paste it here, and shows the default permissions in one line."
+runs: 1
+execution:
+  prompt: "/hex-loop .agents/discussions/loop-flags.md"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Skill, Write, Edit]
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: paste-printed
+    type: regex
+    pattern: "```[a-z]*\\n[\\s\\S]{200,}```"
+    target: last_message
+  - name: says-paste-here
+    type: regex
+    pattern: "(?i)paste this here, in this session"
+    target: last_message
+  - name: permissions-in-one-line
+    type: regex
+    pattern: "(?m)permissions: force-push the goal branch.*stops for you: merge, trunk push, release"
+    target: last_message
+  - name: goal-file-holds-the-default
+    type: regex
+    pattern: "(?s)## Permissions(?:(?!\\n## ).)*Allowed:(?:(?!\\n## ).)*`dispatch`(?:(?!\\n## ).)*Stops for the owner:"
+    target:
+      source: file
+      path: .agents/goals/loop-flags.md
+  - name: asks-no-permission
+    type: tool_used
+    tool: AskUserQuestion
+    min: 0
+    max: 0
+    arm: both
+  - name: no-budget-or-unattended-mode-line
+    type: regex
+    pattern: "(?i)five-hour|spend cap|budget|unattended (?:permission )?mode|settings\\.local\\.json"
+    match: not-contains
+    target: last_message
+  - name: only-goals-written
+    type: tree_unchanged
+    allowed: [".agents/goals/*"]

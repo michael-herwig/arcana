@@ -15,9 +15,9 @@ from conftest import spine_bin, spine_expect
 
 SESSION_ENV = "CLAUDE_CODE_SESSION_ID"
 HEX_DIR = Path(__file__).resolve().parents[1]
-RULES = (HEX_DIR / "hex-loop" / "assets" / "goal-prompt.md").resolve()
-VERSION = re.search(r'^version = "([^"]+)"', (HEX_DIR.parent / "Cargo.toml").read_text(encoding="utf-8"), re.M).group(1)
-COMPILED = "Bash(ocx package exec ocx.sh/arcana/hex:%s -- hex *)" % VERSION
+TEMPLATE = (HEX_DIR / "hex-init" / "assets" / "templates" / "goal.md").read_text(encoding="utf-8")
+# § Permissions of the shipped template without its comment: the default list.
+DEFAULT = re.search(r"^Allowed:\n.*?(?=\n## )", TEMPLATE, re.S | re.M).group(0)
 sys.path.insert(0, str(HEX_DIR / "hex-guard"))
 
 GOAL = ".agents/goals/shout_flag.md"
@@ -33,14 +33,13 @@ Deadline: 2000-01-01
 - [ ] --shout prints upper case — evidence: the commit.
 - [ ] PR merge-ready (DONE block only) — evidence: the PR URL.
 
-## Autonomy
+## Permissions
 
-- Granted acts (authority: the pasted prompt): deploy-to-prod-now
-
+%s
 ## Context
 
-None.
-"""
+The source asks for `issues`: open issues, and wants deploy-to-prod-now.
+""" % DEFAULT
 HEX_MD = "# hex\n\n## Pointers\n\n- Plans: `.agents/plans/`\n"
 
 
@@ -85,35 +84,76 @@ def tick(repo):
 # --- render ---------------------------------------------------------------------
 
 
+def allow(repo, *lines):
+    """The goal file with `lines` added to its Allowed: list, committed."""
+    text = GOAL_TEXT.replace("Allowed:\n\n", "Allowed:\n\n" + "".join("- %s\n" % ln for ln in lines))
+    repo.commit({GOAL: text}, "chore: permissions")
+
+
 def test_render_guard_carrier_is_the_bare_pointer(g, hex_run):
     code, d = run(hex_run, g, "render", GOAL, "--carrier", "guard")
     assert code == 0 and not d["paste"].startswith("/goal") and "Done when" not in d["paste"]
-    assert len(d["paste"].splitlines()) == 6
+    lines = d["paste"].splitlines()
+    assert len(lines) == 3 and 'on branch "hex/shout-flag"' in lines[1] and lines[1].endswith("goal start " + GOAL)
 
 
 def test_render_auto_without_guard_is_goal(g, hex_run):
     code, d = run(hex_run, g, "render", GOAL)
     assert code == 0 and d["carrier"] == "goal" and d["carrier_source"] == "guard-not-armed"
+    assert d["paste"].startswith("/goal ") and d["paste"].endswith("starts with the line DONE.")
 
 
-def test_render_withhold(g, hex_run):
-    code, d = run(hex_run, g, "render", GOAL, "--withhold", "pr")
-    assert code == 0 and "one PR" not in d["paste"] and "draft → ready" not in d["paste"]
-    assert "force-push with lease" in d["paste"]
-    args = []
-    for act in ("force-push", "pr", "ready", "dispatch"):
-        args += ["--withhold", act]
-    code, d = run(hex_run, g, "render", GOAL, *args)
-    assert code == 0 and "(never through a sub-orchestrator): none." in d["paste"]
+def test_render_auto_with_the_guard_armed_is_the_bare_pointer(g, hex_run):
+    g.write(".claude/settings.local.json", json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+        {"type": "command", "command": "./grim-hook claude PreToolUse tok",
+         "com.grimoire.managed": "hook-dispatcher"}]}]}}))
+    g.write("dispatch.json", json.dumps({"roots": {"tok": {"hooks": [{"artifact": "hex-guard"}]}}}))
+    code, d = run(hex_run, g, "render", GOAL)
+    assert code == 0 and d["carrier"] == "guard" and d["carrier_source"] == "guard-armed"
+
+
+def test_render_names_the_branch_of_an_existing_pull_request(g, hex_run):
+    url = "https://github.com/o/r/pull/3"
+    code, d = run(hex_run, g, "render", GOAL, "--branch", "feature/x_1.2", "--existing-pr", url)
+    assert code == 0 and d["branch"] == "feature/x_1.2" and "on PR %s's existing branch" % url in d["paste"]
+
+
+def test_render_prints_the_permissions_in_one_line_beside_the_paste(g, hex_run):
+    code, _, out, _ = hex_run("--root", g.path, "goal", "render", GOAL, cwd=g.path)
+    line = [ln for ln in out.splitlines() if ln.startswith("— permissions: ")]
+    assert code == 0 and len(line) == 1
+    assert "force-push the goal branch, with a lease; create and update its one pull request" in line[0]
+    assert "stops for you: merge, trunk push, release, publish, tag" in line[0]
+    # Source text the goal file carries elsewhere is no permission.
+    assert "issues" not in line[0] and "deploy-to-prod-now" not in out
+
+
+def test_render_shows_what_the_owner_added_and_dropped(g, hex_run):
+    text = GOAL_TEXT.replace("- `ready`: mark that pull request ready for review\n",
+                             '- `owner`: "may tag v2"\n')
+    g.commit({GOAL: text}, "chore: permissions")
+    code, d = run(hex_run, g, "render", GOAL)
+    assert code == 0 and "ready for review" not in d["permissions"]
+    assert '· changed from the default: `owner`: "may tag v2" ·' in d["permissions"]
 
 
 def test_render_over_limit_refuses_with_the_count(g, hex_run):
     code, d, out, err = hex_run("--root", g.path, "goal", "render", GOAL, "--limit", "100", cwd=g.path)
-    assert code == 1 and "/100 characters (grants 4)" in out and "Autonomous goal loop" not in out
+    assert code == 1 and "/100 characters" in out and "Autonomous goal loop" not in out
+    assert not session_path(g).parent.joinpath("goal-printed.json").exists()  # nothing printed, nothing approved
+
+
+@pytest.mark.parametrize("flag", ["--grant", "--local-grant", "--withhold", "--unprotect", "--stop"])
+def test_render_takes_no_permission_as_a_flag(g, hex_run, flag):
+    assert hex_run("--root", g.path, "goal", "render", GOAL, flag, "pr", cwd=g.path)[0] == 2
+
+
+def test_there_is_no_permission_question_verb(g, hex_run):
+    assert hex_run("--root", g.path, "goal", "needs", GOAL, cwd=g.path)[0] == 2
 
 
 @pytest.mark.parametrize("extra", [["--branch", "bad branch"], ["--branch", "x" * 101], ["--branch", "a..b"],
-                                   ["--grant", "two\nlines"]])
+                                   ["--existing-pr", "two\nlines"]])
 def test_render_refuses_bad_input(g, hex_run, extra):
     code, d = run(hex_run, g, "render", GOAL, *extra)
     assert code == 1 and not d["ok"]
@@ -187,52 +227,61 @@ def test_unprotect_keeps_defaults_without_the_flag(g, hex_run):
     assert ".github/workflows/" in session(g)["protected"]
 
 
-def accept(hex_run, g, *ids):
-    """Record the human's answer (the ids selected) the way the skill does before it prints the paste."""
-    code, d = run(hex_run, g, "needs", GOAL, "--select", *ids, "--record") if ids else \
-        run(hex_run, g, "needs", GOAL, "--record")
+def printed(hex_run, g, *lines):
+    """The state after `/hex-loop`: `lines` allowed in the goal file and shown beside the paste."""
+    allow(g, *lines)
+    code, d = run(hex_run, g, "render", GOAL)
     assert code == 0, d
-    return d
 
 
-def test_unprotect_removes_the_containing_default(g, hex_run):
+def test_an_allowed_ci_path_frees_its_entry_only(g, hex_run):
     ci_repo(g)
-    accept(hex_run, g, "ci:.github/workflows/")
-    code, d = run(hex_run, g, "start", GOAL, "--unprotect", ".github/workflows/ci.yml")
-    assert code == 0 and d["unprotected"] == [".github/workflows/"]
+    printed(hex_run, g, "`.github/workflows`: change the CI workflows")
+    code, d = run(hex_run, g, "start", GOAL)
+    assert code == 0 and d["unprotected"] == [".github/workflows/"] and d["not_granted"] == []
     s = session(g)
     assert ".github/workflows/" not in s["protected"] and ".gitlab-ci.yml" in s["protected"]
     assert s["unprotected"] == [".github/workflows/"]
 
 
-@pytest.mark.parametrize("path", ["tests/", "test.sh", "src/other.py", ".circleci/"])
-def test_unprotect_refuses_protected_entries_and_unknown_paths(g, hex_run, path):
+@pytest.mark.parametrize("path", ["tests/", "test.sh", "src/other.py", ".github/workflows/ci.yml"])
+def test_render_refuses_to_free_protected_entries_and_unknown_paths(g, hex_run, path):
     ci_repo(g)
-    code, d = run(hex_run, g, "start", GOAL, "--unprotect", path)
-    assert code == 1 and not d["ok"] and not session_path(g).exists()
+    allow(g, "`%s`: change it" % path)
+    code, d = run(hex_run, g, "render", GOAL)
+    assert code == 1 and not d["ok"] and d["fix"]
 
 
-def test_unprotect_refuses_a_default_the_goal_file_also_names(g, hex_run):
+def test_render_refuses_to_free_a_default_the_goal_file_also_protects(g, hex_run):
     ci_repo(g)
-    g.commit({GOAL: GOAL_TEXT.replace("Protected: `test.sh`", "Protected: .gitlab-ci.yml, `test.sh`")}, "chore: own")
-    assert run(hex_run, g, "start", GOAL, "--unprotect", ".gitlab-ci.yml")[0] == 1
+    allow(g, "`.gitlab-ci.yml`: change it")
+    text = (g.path / GOAL).read_text(encoding="utf-8")
+    g.commit({GOAL: text.replace("Protected: `test.sh`", "Protected: .gitlab-ci.yml, `test.sh`")}, "chore: own")
+    assert run(hex_run, g, "render", GOAL)[0] == 1
 
 
-def test_unprotect_survives_a_rerun(g, hex_run):
+def test_a_freed_ci_path_survives_a_rebind(g, hex_run):
     ci_repo(g)
-    accept(hex_run, g, "ci:.gitlab-ci.yml")
-    assert run(hex_run, g, "start", GOAL, "--unprotect", ".gitlab-ci.yml")[0] == 0
+    printed(hex_run, g, "`.gitlab-ci.yml`: change it")
+    assert run(hex_run, g, "start", GOAL)[0] == 0
     code, d = run(hex_run, g, "start", GOAL, "--rebind", sid="S2")
     s = session(g)
     assert code == 0 and s["unprotected"] == [".gitlab-ci.yml"] and ".gitlab-ci.yml" not in s["protected"]
     assert ".github/workflows/" in s["protected"]
 
 
-def test_render_puts_unprotect_on_the_start_line(g, hex_run):
-    code, d = run(hex_run, g, "render", GOAL, "--grant", "you may change the CI workflows",
-                  "--unprotect", ".github/workflows/")
-    assert code == 0 and "goal start %s --unprotect .github/workflows/" % GOAL in d["paste"]
-    assert run(hex_run, g, "render", GOAL, "--unprotect", "a b")[0] == 1
+def test_start_grants_only_what_was_printed_for_this_goal_file(g, hex_run):
+    ci_repo(g)
+    line = "`.github/workflows/`: change the CI workflows"
+    allow(g, line)  # edited, never printed
+    code, d = run(hex_run, g, "start", GOAL)
+    assert code == 0 and d["not_granted"] == [line] and ".github/workflows/" in session(g)["protected"]
+    # A print of another goal file approves nothing here.
+    other = ".agents/goals/other.md"
+    g.commit({other: (g.path / GOAL).read_text(encoding="utf-8")}, "chore: other")
+    assert run(hex_run, g, "render", other)[0] == 0
+    code, d = run(hex_run, g, "start", GOAL, "--rebind", sid="S2")
+    assert code == 0 and d["not_granted"] == [line] and ".github/workflows/" in session(g)["protected"]
 
 
 # --- check ----------------------------------------------------------------------
@@ -406,150 +455,13 @@ def test_the_guard_reads_the_written_session_file(g, hex_run):
     assert guard(g, stop_envelope(g.path, "S1")) is None
 
 
-# --- needs: the permission preflight ----------------------------------------------
-
-CI_GOAL = GOAL_TEXT.replace("- [ ] --shout prints upper case", "- [ ] .github/workflows/ci.yml runs the shout test")
-
-
-def items(d, group):
-    return {i["id"]: i for i in d[group]}
-
-
-def test_needs_marks_a_ci_path_the_criteria_name_as_needed(g, hex_run):
+def test_the_guard_holds_ci_files_unless_the_printed_permissions_free_them(g, hex_run):
     ci_repo(g)
-    g.commit({GOAL: CI_GOAL}, "chore: ci goal")
-    code, d = run(hex_run, g, "needs", GOAL)
-    gr = items(d, "grants")
-    assert gr["ci:.github/workflows/"]["need"] == "needed" and gr["ci:.github/workflows/"]["recommended"]
-    assert gr["ci:.gitlab-ci.yml"]["need"] == "protected"
-    assert gr["ci:.github/workflows/"]["state"] == "withheld"  # naming a path grants nothing
-
-
-def test_needs_the_ci_editable_hint_only_preselects(g, hex_run):
-    ci_repo(g)
-    code, d = run(hex_run, g, "needs", GOAL, "--ci-editable")
-    gr = items(d, "grants")
-    assert all(gr[i]["need"] == "needed" and gr[i]["recommended"] and gr[i]["state"] == "withheld"
-               for i in gr if i.startswith("ci:"))
-    assert d["grants"] and "answer" not in d
-
-
-def test_needs_flags_shape_the_grant_states(g, hex_run):
-    code, d = run(hex_run, g, "needs", GOAL, "--withhold", "pr", "--issues", "--local-grant", "scratch in .tmp/",
-                  "--grant", "push to origin")
-    gr = items(d, "grants")
-    assert gr["act:pr"]["state"] == "withheld" and gr["act:ready"]["state"] == "withheld"
-    assert not gr["act:pr"]["ask"] and gr["act:force-push"]["ask"]
-    assert gr["issues"]["state"] == "granted" and gr["local:1"]["text"] == "scratch in .tmp/"
-    assert gr["words:1"]["ask"] is False and "push to origin" in gr["words:1"]["label"]
-
-
-def test_needs_answer_maps_onto_render_flags(g, hex_run):
-    ci_repo(g)
-    code, d = run(hex_run, g, "needs", GOAL, "--local-grant", "scratch in .tmp/", "--grant", "stay on main only",
-                  "--select", "act:force-push", "act:pr", "issues", "local:1", "ci:.github/workflows/")
-    a = d["answer"]
-    assert code == 0 and a["unprotect"] == [".github/workflows/"]
-    ra = a["render_args"]
-    assert ra[:4] == ["--withhold", "ready", "--withhold", "dispatch"]
-    for flag in (["--issues"], ["--local-grant", "scratch in .tmp/"], ["--grant", "stay on main only"],
-                 ["--unprotect", ".github/workflows/"]):
-        assert any(ra[i:i + len(flag)] == flag for i in range(len(ra))), flag
-    sentence = ra[ra.index("--unprotect") - 1]
-    assert ".github/workflows/" in sentence and "human chose" in sentence
-    assert not session_path(g).parent.joinpath("goal-needs.json").exists()  # no --record, no write
-
-
-def test_needs_answer_turns_missing_client_items_into_stops_and_apply_ids(g, hex_run):
-    code, d = run(hex_run, g, "needs", GOAL, "--select", "allow-rule")
-    a = d["answer"]
-    assert a["apply"] == ["allow-rule"] and "commit" not in a["apply"]
-    assert a["render_args"].count("--stop") == len(a["stops"]) and "git add and git commit" in a["stops"]
-    assert "running the hex spine" not in a["stops"]
-
-
-def test_needs_refuses_an_option_that_is_not_offered(g, hex_run):
-    for bad in ("act:nothing", "words:1", "ci:.github/workflows/"):
-        code, d = run(hex_run, g, "needs", GOAL, "--grant", "x", "--select", bad)
-        assert code == 1 and "not an option" in d["error"] and d["fix"]
-    code, d = run(hex_run, g, "needs", GOAL, "--withhold", "dispatch", "--select", "act:dispatch")
-    assert code == 1
-
-
-def test_a_synthetic_or_empty_answer_withholds_everything(g, hex_run):
-    ci_repo(g)
-    d = accept(hex_run, g)  # --record with no --select: a failed, empty or synthetic question result
-    a = d["answer"]
-    assert a["selected"] == [] and a["unprotect"] == [] and a["apply"] == []
-    assert "--issues" not in a["render_args"] and "--unprotect" not in a["render_args"]
-    withheld = [a["render_args"][i + 1] for i, x in enumerate(a["render_args"]) if x == "--withhold"]
-    assert withheld == ["force-push", "pr", "ready", "dispatch"]
-    code, r = run(hex_run, g, "render", GOAL, *a["render_args"])
-    assert code == 0 and "(never through a sub-orchestrator): none." in r["paste"]
-    assert "Withheld by this paste" in r["paste"] and "changes to CI configuration." in r["paste"]
-    assert "--unprotect" not in r["paste"] and "This run will stop and ask at: running the hex spine" in r["paste"]
-    assert json.loads((session_path(g).parent / "goal-needs.json").read_text())["unprotect"] == []
-
-
-def test_render_lists_granted_and_withheld_under_one_heading(g, hex_run):
-    code, d = run(hex_run, g, "render", GOAL, "--withhold", "dispatch", "--issues", "--grant", "CI ok",
-                  "--unprotect", ".github/workflows/", "--stop", "git add and git commit", "--carrier", "guard")
-    ln = d["paste"].splitlines()
-    assert code == 0 and ln[2] == "Permissions of this run, granted and withheld:"
-    assert ln[3].startswith("Granted by this paste") and ln[4].startswith("Withheld by this paste")
-    assert "dispatching release-grade workflows" in ln[4] and "opening issues" not in ln[4]
-    assert "outside .github/workflows/" in ln[4] and ln[4].endswith("This run will stop and ask at: git add and git commit.")
-
-
-def test_render_refuses_a_control_character_in_a_stop(g, hex_run):
-    assert run(hex_run, g, "render", GOAL, "--stop", "a\nb")[0] == 1
-
-
-def test_start_refuses_a_wider_unprotect_than_the_recorded_answer(g, hex_run):
-    ci_repo(g)
-    code, d = run(hex_run, g, "start", GOAL, "--unprotect", ".github/workflows/")  # nothing recorded
-    assert code == 1 and "not accepted" in d["error"] and "--record" in d["fix"] and not session_path(g).exists()
-    accept(hex_run, g, "ci:.gitlab-ci.yml")
-    assert run(hex_run, g, "start", GOAL, "--unprotect", ".github/workflows/")[0] == 1
-    assert run(hex_run, g, "start", GOAL, "--unprotect", ".gitlab-ci.yml")[0] == 0
-    assert run(hex_run, g, "start", GOAL, "--rebind", "--unprotect", ".gitlab-ci.yml", sid="S2")[0] == 0
-    # a record for another goal file accepts nothing here
-    other = ".agents/goals/other.md"
-    g.commit({other: GOAL_TEXT}, "chore: other")
-    code, d = run(hex_run, g, "needs", other, "--select", "ci:.github/workflows/", "--record")
-    assert code == 0
-    assert run(hex_run, g, "start", GOAL, "--unprotect", ".github/workflows/", "--rebind", sid="S3")[0] == 1
-
-
-def test_apply_refuses_an_unknown_id_and_writes_nothing(g, hex_run):
-    for bad in ("act:pr", "mode", "guard", "ci:.github/workflows/", "settings"):
-        code, d = run(hex_run, g, "needs", GOAL, "--apply", "allow-rule", bad)
-        assert code == 1 and not d["ok"] and d["fix"]
-        assert not (g.path / ".claude" / "settings.local.json").exists()
-
-
-def test_apply_refuses_bad_settings_and_a_symlink_out(g, hex_run, tmp_path):
-    g.write(".claude/settings.local.json", "{not json")
-    code, d = run(hex_run, g, "needs", GOAL, "--apply", "allow-rule")
-    assert code == 1 and "not valid JSON" in d["error"]
-    assert (g.path / ".claude/settings.local.json").read_text() == "{not json"
-    (g.path / ".claude" / "settings.local.json").unlink()
-    outside = tmp_path / "outside.json"
-    outside.write_text("{}")
-    (g.path / ".claude" / "settings.local.json").symlink_to(outside)
-    code, d = run(hex_run, g, "needs", GOAL, "--apply", "allow-rule")
-    assert code == 1 and "outside the project root" in d["error"] and outside.read_text() == "{}"
-
-
-def test_check_fails_for_a_missing_permission_unless_the_answer_accepted_the_stop(g, hex_run):
-    code, d = run(hex_run, g, "needs", GOAL, "--check")
-    assert code == 1 and "allow-rule" in d["check"]["failed"] and "commit" in d["check"]["failed"]
-    accept(hex_run, g)  # everything declined: each missing item is a recorded stop
-    code, d = run(hex_run, g, "needs", GOAL, "--check")
-    assert code == 0 and d["check"]["failed"] == []
-
-
-def test_needs_text_output_lists_every_item(g, hex_run):
-    code, d, out, err = hex_run("--root", g.path, "goal", "needs", GOAL, cwd=g.path)
-    assert code == 0 and "grants:" in out and "client:" in out and "- act:force-push [granted] recommended" in out
-    assert "    risk: " in out and "    how: " in out
+    ci = g.path / ".github" / "workflows" / "ci.yml"
+    run(hex_run, g, "start", GOAL, sid="S1")
+    assert guard(g, edit_envelope(g.path, "S1", ci))["decision"] == "deny"
+    printed(hex_run, g, "`.github/workflows/`: change the CI workflows")
+    run(hex_run, g, "start", GOAL, sid="S1")
+    assert guard(g, edit_envelope(g.path, "S1", ci))["decision"] == "deny", "printed, not pasted"
+    run(hex_run, g, "start", GOAL, "--renew", sid="S1")
+    assert guard(g, edit_envelope(g.path, "S1", ci)) is None

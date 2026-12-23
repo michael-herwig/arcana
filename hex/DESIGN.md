@@ -108,8 +108,8 @@ text today.
   Pointers rows and config block), found by upward search (a missing file means shipped defaults). Sections:
   `## Pointers` (skill-managed cache of discovered locations, never
   authoritative), `## Preferences` (user-owned; written only by `/hex-init`
-  with consent; one fenced `yaml` config block), `## Memory` (active plan,
-  artifact index, learned facts).
+  with consent; one fenced `yaml` config block), `## Memory` (active state
+  only; lessons move to `hex-archive.md`).
 - **Staleness.** Memory holds pointers, not copies. A skill acting on a
   pointer checks its target first, re-discovers on a miss, and re-points in
   the same run. Each orchestrator ends with an upkeep step that sweeps
@@ -385,23 +385,24 @@ text today.
 ## Loop
 
 - `/hex-loop <source> [extras]` reads a settled source and the `Goal loop:`
-  hint, writes one goal file, lists every permission the run needs
-  and asks for each. An unanswered question grants nothing. It then prints one
-  paste that `goal render` builds and counts (at most 4,000 characters): a
-  pointer at the goal file and the run rules, naming what is granted and
-  withheld. It spawns, starts and pushes nothing; the human's
-  paste is the approval.
-- Grants render only into the pasted prompt; file content never widens a
-  grant. The goal template grants neither merge nor release. A `Goal loop:`
-  hint grants only local acts, except `issues: on`, the one value that
-  turns a remote act on (default off). A
-  grant the session cannot quote verbatim from its paste is omitted.
-  Rules and local allowances travel verbatim into every brief; remote acts
-  stay with the pasted session.
+  hint, writes one goal file and prints one paste that `goal render`
+  builds and counts (at most 4,000 characters): a pointer at the goal file
+  and the run rules. It asks nothing, edits no settings, and spawns,
+  starts and pushes nothing; the human's paste, in the same session, is
+  the approval. Without the CLI it prints the paste from prose and names
+  the loss.
+- Permissions live in the goal file's § Permissions, printed as one line
+  beside the paste. Only the shipped default, the human's words and,
+  for local acts and `issues: on`, the `Goal loop:` hint set them; source
+  text never does. The default allows the finalize acts on the goal
+  branch, and neither merge, release nor a one-way door. `goal start`
+  snapshots what was printed; a later edit grants nothing. Rules and local
+  permissions travel verbatim into every brief; remote acts stay with the
+  pasted session. A budget or deadline exists only when the human writes it.
 - The pasted session commits the goal file, then runs `goal start`, which
-  binds the loop to that session.
+  binds the loop to it.
   DONE is `goal check` alone: every criterion ticked, criteria text
-  unchanged, protected paths (CI configuration unless the answer freed
+  unchanged, protected paths (CI configuration unless § Permissions frees
   it, `Protected:` entries) as at the start, tree clean, PR head CI green
   where a forge answers. A waiting loop schedules a wake and runs
   `goal pause`. A needed decision is queued; the loop proceeds on its
