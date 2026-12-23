@@ -1,4 +1,5 @@
-//! `import`: model-written seed entries from an entries file, all or nothing.
+//! `import`: model-written seed entries from an entries file, all or nothing, or a sibling checkout's
+//! harness entries.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -9,6 +10,7 @@ use sha2::{Digest, Sha256};
 use super::Die;
 use super::entry::{self, MAX_ENTRY};
 use super::inputs::load_json;
+use super::mine::{load_lock, stamp_version};
 use super::paths::{self, Paths};
 use super::store::{self, dump, emit, publish};
 use crate::py::endswith;
@@ -132,6 +134,62 @@ pub(super) fn import(cwd: &Path, file: &str) -> Result<String, Die> {
     }
     Ok(emit(
         &json!({"written": written, "skipped": pubs.len() - written}),
+    ))
+}
+
+/// `import --from`: copies the harness entries of the sibling `checkout` under their own names, those
+/// its own retro consumed included. The name is the memory: one this repository holds is not copied again.
+///
+/// Each copy names its `origin` and carries the version the sibling pins, so `fold` never stamps
+/// this repository's. The sibling is only read.
+pub(super) fn import_from(cwd: &Path, checkout: &str) -> Result<String, Die> {
+    let paths = paths::resolve(cwd)?;
+    let sibling = paths::resolve(&cwd.join(checkout)).map_err(|die| Die {
+        msg: format!("--from {checkout}: {}", die.msg),
+        ..die
+    })?;
+    let origin = sibling
+        .main
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy();
+    let lock = load_lock(&sibling.main);
+    let mut found = store::read_inbox(&sibling)?;
+    let consumed = store::read_dir(&sibling, &sibling.inbox.join("consumed"))?;
+    found.entries.extend(consumed.entries);
+    found.skipped.extend(consumed.skipped);
+    let mut unreadable: Vec<Value> = found
+        .skipped
+        .iter()
+        .map(|s| json!({"file": s.file, "reason": s.reason}))
+        .collect();
+    store::ensure_inbox(&paths)?;
+    let known: BTreeSet<String> = known_names(&paths).into_iter().collect();
+    let (mut written, mut skipped) = (0, 0);
+    for (name, mut entry) in found.entries {
+        if entry.get("scope").and_then(Value::as_str) != Some("harness") {
+            continue;
+        }
+        if let Some(version) = stamp_version(&entry, &lock) {
+            entry["version"] = json!(version);
+        }
+        // An entry the sibling copied from elsewhere keeps its first origin.
+        if entry.get("origin").is_none() {
+            entry["origin"] = json!(origin);
+        }
+        let data = dump(&entry);
+        if data.len() > MAX_ENTRY {
+            unreadable.push(json!({"file": name, "reason": "over 16 KiB"}));
+        } else if !known.contains(&name)
+            && publish(&paths.inbox, &name, &data).map_err(|e| store::io_die(&e))?
+        {
+            written += 1;
+        } else {
+            skipped += 1;
+        }
+    }
+    Ok(emit(
+        &json!({"written": written, "skipped": skipped, "unreadable": unreadable}),
     ))
 }
 

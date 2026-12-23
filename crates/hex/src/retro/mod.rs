@@ -98,10 +98,15 @@ enum Cmd {
         #[arg(long)]
         wall_min: Option<f64>,
     },
-    /// Import seed entries from an entries file.
+    /// Import seed entries from an entries file, or the harness entries of a sibling checkout.
+    #[command(infer_long_args = true)]
     Import {
         /// The entries file.
-        entries: String,
+        #[arg(required_unless_present = "from")]
+        entries: Option<String>,
+        /// A checkout whose harness entries are copied into this inbox; it is only read.
+        #[arg(long, value_name = "CHECKOUT", conflicts_with = "entries")]
+        from: Option<String>,
     },
     /// Route retro proposals mechanically; reads only.
     Route {
@@ -154,7 +159,10 @@ fn serve(cmd: &Cmd, cwd: &Path) -> Result<String, Die> {
             decisions,
             wall_min,
         } => fold::fold(cwd, decisions, *wall_min, &th),
-        Cmd::Import { entries } => seed::import(cwd, entries),
+        Cmd::Import { entries, from } => match from {
+            Some(checkout) => seed::import_from(cwd, checkout),
+            None => seed::import(cwd, entries.as_deref().unwrap_or_default()),
+        },
         Cmd::Route { proposals } => route::route(proposals),
     }
 }
