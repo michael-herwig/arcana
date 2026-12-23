@@ -497,8 +497,8 @@ its gate — see [`finalize.md`](finalize.md#scope). Therefore:
 The plan is **not moved and not renamed**. The terminal review state
 (`State: done`, or `landing` for a plan carrying a `Repo` column) is the
 archive marker. A terminal plan's Status block may still be **appended to** —
-`/hex-finalize` mirrors its quality status there, the writer role the plan
-template already names — and that post-archive append is **not a second
+`/hex-finalize` adds one line there before its release gate, the writer role
+the plan template already names — and that post-archive append is **not a second
 archive event**: no second upkeep, and the plan is still neither moved nor
 renamed. In its final [Upkeep step](protocol.md#upkeep-step) the run
 **deletes the plan's lines from `hex.md › Memory`**, the active-plan pointer

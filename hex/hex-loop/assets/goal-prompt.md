@@ -32,8 +32,8 @@ path the paste gives.
    a resumed session whose id changed passes `--rebind`. Pass `--renew`
    only where the paste carries it, and only once: a repeat could take a print
    the human never pasted. A paste without a `goal start`
-   command means the `hex` CLI is missing: the goal file's first commit is
-   the snapshot, you start no track orchestrator and skip each `hex` call
+   command means the `hex` CLI is missing: the goal file as this paste has you
+   commit it is the snapshot, you start no track orchestrator and skip each `hex` call
    below, and rule 11 judges § Definition of done on its evidence.
 3. **Scope.** No feature cutting: diverge from the source only with a
    recorded strong reason. Solutions are state of the art; security effort is

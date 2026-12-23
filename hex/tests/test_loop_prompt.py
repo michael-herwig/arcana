@@ -102,6 +102,6 @@ def test_no_banned_verbs(text):
 def test_rule2_and_10_bind_the_snapshot(text):
     r = rule(text, 2)
     assert has(r, r"snapshot of § Permissions") and has(r, r"change no client setting")
-    assert has(r, r"never ask for a restart") and has(r, r"first commit is\s+the snapshot")
+    assert has(r, r"never ask for a restart") and has(r, r"as this paste has you\s+commit it is the snapshot")
     assert has(rule(text, 10), r"An edit of\s+§ Permissions after the start grants nothing")
     assert "goal needs" not in text
