@@ -158,12 +158,13 @@ acts 2 to 4 in one of two ways:
 - **By goal file.** It approves the permissions of a goal file, as the paste
   `/hex-loop` prints does. The acts are then the `permissions.allowed` lines
   of the `goal start` snapshot, which `hex goal status <goal file>` prints.
-  The snapshot counts only when its `goal_file` is the one the paste names.
+  The snapshot counts only when its `goal_file` is the one the paste names and
+  the paste's own `goal start` succeeded in this session. After a refused start
+  the stored snapshot is another run's, and every remote act is withheld.
   `force-push` is act 2, `dispatch` act 3, `pr` act 4 and `ready` its
   draft-to-ready flip. The words behind a key narrow that act, and a
-  `permissions.stops` line that names an act withholds it. Without the hex CLI
-  the lines are those of § Permissions in the commit of the goal file that the
-  paste asks for.
+  `permissions.stops` line that names one of the four withholds it. The shipped
+  stops name none of them.
 
 The test is pasted, not authored: a prompt a human writes to the same effect
 qualifies too. The draft-to-ready flip is granted or withheld on its own;

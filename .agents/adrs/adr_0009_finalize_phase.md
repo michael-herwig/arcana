@@ -1116,7 +1116,7 @@ Dated owner override of 2026-12-23: the CLI has to work in linked worktrees. Ids
 - **C-807 step 1.** The rebase is skipped when the branch already contains the fetched target tip. It would only flatten merge commits and stop on conflicts they had solved.
 - **C-818.** `published_rewrite` also holds without an armed ref when the remote tip equals the local tip and one of two proofs exists: `--gate-passed` names that commit, or an inert backup ref holds the same work and was released after the tip was committed. A branch that gained commits after the release still routes to pre-flight, as before.
 - **Plan status.** Finalize adds one line to the plan's Status block before the release gate and commits it. Results go to the pull request and the handoff, because a commit after the push would void the checks of the pushed SHA. `hex.md` gets no write.
-- **C-805a** is amended in `adr_0018` § Amendment 2026-12-23. Finalize accepts the snapshot only when its goal file is the one the paste names. A stop line that names an act withholds it, and a permission line for a merge grants finalize nothing.
+- **C-805a** is amended in `adr_0018` § Amendment 2026-12-23. Finalize accepts the snapshot only when its goal file is the one the paste names and that paste's `goal start` succeeded in this session. A stop line that names an act withholds it, and a permission line for a merge grants finalize nothing.
 - **Validation.** The checklist items for halt 2 and for `published_rewrite` read with these changes.
 
 Known limits: a squash-merged reused branch name and an armed rewrite with a conflict solved by hand still halt. Without a reflog a released series routes to pre-flight.

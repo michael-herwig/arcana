@@ -238,10 +238,11 @@ reserved.
 - **Index lock.** On an index-lock error the track retries the commit once,
   immediately. A second failure ends the step `blocked` with
   `Next action: meta: commit <paths>`. No wait, no retry loop.
-- **Upkeep.** Inside a loop a track skips upkeep of `.agents/memory/hex.md`
-  and `.agents/research/INDEX.md`, and returns the rows in its report body.
-  A row is one line: a single table row with the target table's column
-  count, no newline, at most 300 characters, never a Preferences hunk. The
+- **Upkeep.** Inside a loop a track skips upkeep of `.agents/memory/hex.md`,
+  `hex-archive.md` beside it and `.agents/research/INDEX.md`, and returns the
+  rows in its report body. A row is one line: a single table row with the
+  target table's column count, or one bullet for `hex.md › Memory` or the
+  archive, no newline, at most 300 characters, never a Preferences hunk. The
   meta drops a rejected row and lists it in its final report. It applies the
   rest once per wave, append-only, in one commit.
 

@@ -468,8 +468,8 @@ text today.
   commit exactly the artifacts they wrote, by name, only on an explicit ask
   (a `/hex-loop` brief line, the human's words, the yes at the restate
   gate). A plan git already tracks carries that ask: at its hand-off
-  `/hex-execute` commits the plan's Status writes and a tracked `hex.md`
-  by name (`hex plan commit`, never on the trunk); a fold write still
+  `/hex-execute` commits the plan's Status writes, a tracked `hex.md` and
+  `hex-archive.md` by name (`hex plan commit`, never on the trunk); a fold write still
   needs the ask. A drain to `/hex-loop` commits only on the trunk. Without an
   ask no artifact is committed and a fold lands unstaged, so `git add` is
   the approval. `/hex-review`, `/hex-retro` and `/hex-loop` never commit.

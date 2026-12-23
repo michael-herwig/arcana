@@ -102,7 +102,7 @@ A run as a track orchestrator follows
 - A step that cannot run because a contract is wrong ends the track
   `blocked` with `Next action: meta: re-plan <step>`
   ([§ Track report](../hex-core/references/tracks.md#track-report)).
-- Skip upkeep of `hex.md` and `INDEX.md`. Return the rows in the track report
+- Skip upkeep of `hex.md`, its archive and `INDEX.md`. Return the rows in the track report
   ([§ Shared files](../hex-core/references/tracks.md#shared-files)).
 - Write the track report with `hex track report --generation <n>` before
   ending a turn, including `State: waiting` while workers are live
