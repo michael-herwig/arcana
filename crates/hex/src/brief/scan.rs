@@ -61,6 +61,8 @@ pub(crate) struct Scan<'a> {
     /// Steps not done on open chains.
     pub(crate) remaining: usize,
     pub(crate) done: HashSet<String>,
+    /// The newest commit of each committed step.
+    pub(crate) commits: HashMap<String, String>,
     /// `(step, sha)` of the open steps a commit names without saying whose step it is.
     pub(crate) unscoped: Vec<(String, String)>,
     pub(crate) states: HashMap<String, ChainState>,
@@ -68,7 +70,11 @@ pub(crate) struct Scan<'a> {
 
 /// Classifies every chain of `g` (`brief._scan`).
 pub(crate) fn scan<'a>(root: &Path, g: &'a Graph) -> Scan<'a> {
-    let Progress { done, unscoped, .. } = progress(root, g);
+    let Progress {
+        done,
+        commits,
+        unscoped,
+    } = progress(root, g);
     let states = chain_state(root, g, Some(&done));
     let mut s = Scan {
         complete: Vec::new(),
@@ -79,6 +85,7 @@ pub(crate) fn scan<'a>(root: &Path, g: &'a Graph) -> Scan<'a> {
         open: Vec::new(),
         remaining: 0,
         done: HashSet::new(),
+        commits,
         unscoped,
         states: HashMap::new(),
     };

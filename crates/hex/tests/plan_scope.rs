@@ -80,6 +80,14 @@ impl Env {
         body(&run).clone()
     }
 
+    fn refused(&self, args: &[&str]) -> String {
+        let run = self.0.run_json(args);
+        assert_eq!(run.code, Some(1), "{args:?}: {}{}", run.stdout, run.stderr);
+        let res = body(&run);
+        let why = res.get("error").or(res.get("reason"));
+        why.and_then(Value::as_str).unwrap_or_default().to_owned()
+    }
+
     fn add(&self, plan: &str, pipeline: &str) -> PathBuf {
         let res = self.ok(&["worktree", "add", plan, pipeline]);
         let path = res.get("path").and_then(Value::as_str);
@@ -211,6 +219,21 @@ fn two_plans_with_one_pipeline_id_run_side_by_side() {
     assert_eq!(env.ok(&["next", ALPHA])["state"], "merge");
 }
 
+#[test]
+fn a_step_id_is_not_a_prefix_match() {
+    let steps =
+        "- [ ] **Step P1.1:** one\n  - Files: `a/`\n- [ ] **Step P1.10:** ten\n  - Files: `a/`\n";
+    let env = Env::new(&[(ALPHA, plan("executing", "a", steps))]);
+    let wt = env.add(ALPHA, "P1");
+    for (step, file) in [("P1.1", "a/1"), ("P1.10", "a/10")] {
+        write(&wt, file, "x\n");
+        env.commit_ok(&wt, &["--step", step, "-m", "feat: x", "--", file]);
+    }
+    let run = env.0.run_json(&["brief", ALPHA, "P1.1"]);
+    let first = env.git_in(&wt, &["rev-parse", "HEAD^"]);
+    assert_eq!(body(&run)["done_sha"], json!(first), "{}", run.stdout);
+}
+
 // Commits of the older form, without a plan.
 
 #[test]
@@ -256,6 +279,10 @@ fn an_old_commit_no_branch_explains_is_reported_and_not_done() {
         text.contains(&format!("not counted: P1.1 ({short})")),
         "{text}"
     );
+
+    let brief = env.ok(&["brief", ALPHA, "P1.1"]);
+    let start = format!("Check first: commit {sha} names step P1.1 but no plan.");
+    assert!(text_of(&brief).starts_with(&start), "{brief}");
 
     // The remedy the line names.
     let text = read(&env.0.root().join(ALPHA));
@@ -541,4 +568,103 @@ fn a_nested_file_list_is_no_step_without_files() {
         let why = env.commit_refused(&wt, &["--step", step, "-m", "feat: nothing"]);
         assert!(why.contains("no path given"), "{why}");
     }
+}
+
+// The brief.
+
+fn text_of(res: &Value) -> &str {
+    res.get("text").and_then(Value::as_str).unwrap_or_default()
+}
+
+#[test]
+fn a_committed_step_can_be_briefed_again_with_retry() {
+    let env = two_plans();
+    let wt = env.add(ALPHA, "P1");
+    write(&wt, "a/one.txt", "half\n");
+    env.commit_ok(&wt, &["--step", "P1.1", "-m", "feat: x", "--", "a/one.txt"]);
+    let sha = env.git_in(&wt, &["rev-parse", "HEAD"]);
+    assert_eq!(env.refused(&["brief", ALPHA, "P1.1"]), "already committed");
+    let res = env.ok(&["brief", ALPHA, "P1.1", "--retry"]);
+    let text = text_of(&res);
+    assert!(text.contains(&sha), "{text}");
+    assert!(text.contains("Retry:"), "{text}");
+    write(&wt, "a/one.txt", "whole\n");
+    env.commit_ok(&wt, &["--step", "P1.1", "-m", "fix: x", "--", "a/one.txt"]);
+    let newest = env.git_in(&wt, &["rev-parse", "HEAD"]);
+    let run = env.0.run_json(&["brief", ALPHA, "P1.1"]);
+    assert_eq!(body(&run)["done_sha"], json!(newest));
+    // A step nobody committed takes the flag too.
+    let res = env.ok(&["brief", BETA, "P1.1", "--retry"]);
+    assert!(!text_of(&res).contains("Retry:"), "{res}");
+}
+
+#[test]
+fn a_plan_in_planning_gets_a_preview_and_no_worktree() {
+    let text = one_step("a").replace("State: executing", "State: planning");
+    let env = Env::new(&[(ALPHA, text)]);
+    let before = env.0.git(&["for-each-ref"]);
+    let res = env.ok(&["brief", ALPHA, "P1.1"]);
+    assert_eq!(res["prepared"], NULL, "{res}");
+    assert!(text_of(&res).starts_with("Preview only:"), "{res}");
+    assert_eq!(before, env.0.git(&["for-each-ref"]));
+    assert!(!env.0.root().join(".agents/worktrees").exists());
+    let plan = read(&env.0.root().join(ALPHA));
+    assert!(!plan.contains("Feature-branch"), "{plan}");
+}
+
+#[test]
+fn the_scratch_directory_is_outside_git_and_leaves_the_worktree_clean() {
+    let env = two_plans();
+    let res = env.ok(&["brief", ALPHA, "P1.1"]);
+    let scratch = Path::new(res["scratch"].as_str().unwrap_or_default());
+    assert!(scratch.is_dir(), "{}", scratch.display());
+    assert!(
+        !scratch.components().any(|c| c.as_os_str() == ".git"),
+        "{}",
+        scratch.display()
+    );
+    let wt = Path::new(res["worktree"].as_str().unwrap_or_default());
+    assert!(!scratch.starts_with(wt));
+    assert_eq!(env.git_in(wt, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn a_pipeline_without_step_lines_is_briefed_from_its_section_or_its_scope() {
+    let section =
+        "### P1 — the parser\n\n1. Read the header.\n2. Test it.\n\n### P2 — other\n\nNot this.\n";
+    let env = Env::new(&[
+        (ALPHA, plan("executing", "a", section)),
+        (BETA, plan("executing", "b", "")),
+    ]);
+    let res = env.ok(&["brief", ALPHA, "P1"]);
+    let text = text_of(&res);
+    assert!(text.contains("  1. Read the header."), "{text}");
+    assert!(
+        !text.contains("| P1 |") && !text.contains("Not this"),
+        "{text}"
+    );
+    let res = env.ok(&["brief", BETA, "P1"]);
+    let text = text_of(&res);
+    assert!(
+        text.contains("Task (from the plan):\n  the scope text"),
+        "{text}"
+    );
+    assert!(!text.contains("| P1 |"), "{text}");
+}
+
+#[test]
+fn the_wave_brief_leaves_the_kind_of_work_to_the_plan() {
+    let steps = "### Contract wave\n\n- [ ] **Parser:** real code\n  - Files: `w.rs`\n\nCheck: `cargo test` passes\n";
+    let env = Env::new(&[(ALPHA, plan("executing", "a", steps))]);
+    let res = env.ok(&["brief", ALPHA, "wave"]);
+    let text = text_of(&res);
+    assert!(
+        text.contains("When the task asks for working code"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("The tests are expected to fail against the stubs; check only"),
+        "{text}"
+    );
+    assert!(text.contains("Conventional Commit"), "{text}");
 }
