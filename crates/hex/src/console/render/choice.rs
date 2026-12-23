@@ -485,9 +485,8 @@ impl Walk<'_> {
                 put!(
                     bar,
                     "<button type=\"button\" class=\"btn\" data-act=\"accept\" \
-                     data-value=\"{}\" data-proj=\"skip\">Accept {} (a)</button> ",
-                    esc(&rec.value),
-                    esc(&rec.title)
+                     data-value=\"{}\" data-proj=\"skip\">Accept (a)</button> ",
+                    esc(&rec.value)
                 );
             }
         } else {

@@ -212,7 +212,7 @@ fn explorer_markup() {
     for want in [
         "<fieldset><legend>Which idle wake rung does the console use in v1?</legend>",
         "Your pick: none",
-        "Accept I2 wait call (a)",
+        "data-act=\"accept\" data-value=\"i2\" data-proj=\"skip\">Accept (a)</button>",
         "data-act=\"compare\" aria-pressed=\"false\" data-proj=\"skip\" hidden>Compare",
         "Showing the recommended option. Not picked.",
         "Other, explain",

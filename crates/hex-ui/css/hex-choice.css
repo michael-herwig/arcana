@@ -103,10 +103,14 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    margin-inline-start: auto;
     font: 600 var(--fs-1) / 1.4 var(--font-sans);
     color: var(--brass);
     white-space: nowrap;
+  }
+
+  /* The mark follows the title; the markup order stays, comment anchors count its text. */
+  hex-option :is(.sum, .chip) {
+    order: 1;
   }
 
   .rec::before {
@@ -185,6 +189,11 @@
 
   hex-choice .ttl {
     font-weight: 600;
+  }
+
+  /* Capped to the room beside the digit and the input, so a long title wraps there, not below them. */
+  hex-option .ttl {
+    max-width: calc(100% - var(--hit) - 40px);
   }
 
   hex-option:has(input:checked) .ttl {

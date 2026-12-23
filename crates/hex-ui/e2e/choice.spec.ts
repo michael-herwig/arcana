@@ -145,7 +145,7 @@ test.describe("hex-choice explorer", () => {
     await page.keyboard.press("a");
     const frame = await socket.waitForFrame(isAction("choose"));
     expect(frame).toMatchObject({ type: "choose", data: { values: ["i2"] } });
-    await expect(group.getByRole("button", { name: /Accept I2 wait call/ })).toBeVisible();
+    await expect(group.getByRole("button", { name: "Accept (a)", exact: true })).toBeVisible();
   });
 
   test("with single-key shortcuts off, a digit does nothing", async ({ page }) => {
