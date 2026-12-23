@@ -15,6 +15,7 @@ use crate::report::Level;
 static STEP_RE: LazyLock<Regex> =
     LazyLock::new(|| re(r"^(\s*)- \[([ xX])\] \*\*Step ([^*:\s]+):?\*\*:?\s*(.*)$"));
 static SUB_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s+[-*]\s+(Files|Covers):\s*(.*)$"));
+static PATH_RE: LazyLock<Regex> = LazyLock::new(|| re(r"`[^`\s]*[/.][^`\s]*`"));
 static ITEM_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(\s*)- \[[ xX]\] "));
 static BULLET_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*[-*]\s"));
 static HEAD_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(#{1,6})\s+(.*)$"));
@@ -156,7 +157,8 @@ fn step_pipeline(sid: &str, ids: &[&str]) -> Option<String> {
 }
 
 /// The `Files:` and `Covers:` texts of the checklist item on line index `at`. A bullet may wrap:
-/// its deeper-indented lines up to a blank line or the next bullet belong to it.
+/// its deeper-indented lines up to a blank line or the next bullet belong to it. A line after one that
+/// does not end in a comma may be prose, so only its backticked paths count.
 fn sub_bullets(lines: &[String], at: usize, indent: usize) -> (Vec<String>, Vec<String>) {
     let (mut files, mut covers) = (Vec::new(), Vec::new());
     let mut open: Option<(bool, usize)> = None;
@@ -168,19 +170,28 @@ fn sub_bullets(lines: &[String], at: usize, indent: usize) -> (Vec<String>, Vec<
         let text = if let Some(sub) = SUB_RE.captures(ln) {
             let is_files = sub.get(1).is_some_and(|g| g.as_str() == "Files");
             open = Some((is_files, indent_of(ln)));
-            sub.get(2).map_or("", |g| g.as_str())
+            sub.get(2).map_or("", |g| g.as_str()).to_owned()
         } else if !blank
             && !BULLET_RE.is_match(ln)
             && open.is_some_and(|(_, own)| indent_of(ln) > own)
         {
-            py_strip(ln)
+            let listed = |list: &[String]| list.last().is_none_or(|l| py_strip(l).ends_with(','));
+            let more = py_strip(ln);
+            match open {
+                Some((true, _)) if !listed(&files) => PATH_RE
+                    .find_iter(more)
+                    .map(|path| path.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                _ => more.to_owned(),
+            }
         } else {
             open = None;
             continue;
         };
         match open {
-            Some((true, _)) => files.push(text.to_owned()),
-            _ => covers.push(text.to_owned()),
+            Some((true, _)) => files.push(text),
+            _ => covers.push(text),
         }
     }
     (files, covers)
@@ -228,7 +239,7 @@ pub(super) fn check_steps(root: &Path, plan: &Parsed) -> Vec<(Level, &'static st
         for name in file_tokens(&sub_bullets(&plan.lines, i, indent).0.join(", ")) {
             if !name.contains('/') && !root.join(&name).exists() {
                 let message = format!(
-                    "`{name}` in a Files list is no file at the repository root: write its path from the root"
+                    "`{name}` in a Files list is no file at the repository root: write its path from the root, unless the step creates it there"
                 );
                 found.push((Level::Warning, "plan-files", i + 1, message));
             }
@@ -478,13 +489,13 @@ mod tests {
 
     #[test]
     fn a_wrapped_files_or_covers_bullet_is_read_whole() {
-        let text = "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on |\n|---|---|---|---|\n| P1 | C-1 | `a/` | |\n\n- [ ] **Step P1.1:** One\n  - Files: `a/b.rs`,\n    `a/c.rs`\n  - Details: not `a/x.rs`\n    nor `a/y.rs`\n  - Covers: C-001,\n    C-002\n\n    `a/z.rs` is prose after a blank line.\n- [ ] **Step P1.2:** Two\n  - Files: `a/d.rs`\n";
+        let text = "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on |\n|---|---|---|---|\n| P1 | C-1 | `a/` | |\n\n- [ ] **Step P1.1:** One\n  - Files: `a/b.rs`,\n    `a/c.rs`\n  - Details: not `a/x.rs`\n    nor `a/y.rs`\n  - Covers: C-001,\n    C-002\n\n    `a/z.rs` is prose after a blank line.\n- [ ] **Step P1.2:** Two\n  - Files: `a/d.rs` and\n    `a/e.rs`, to hold\n    the `Widget` type\n";
         let (dir, file) = plan_at(text);
         let steps = args(dir.path(), &file).expect("graph").steps.0;
         let one = &steps.first().expect("a step").1;
         assert_eq!(one.files, ["a/b.rs", "a/c.rs"]);
         assert_eq!(one.covers, ["C-001", "C-002"]);
-        assert_eq!(steps.get(1).expect("two").1.files, ["a/d.rs"]);
+        assert_eq!(steps.get(1).expect("two").1.files, ["a/d.rs", "a/e.rs"]);
     }
 
     #[test]

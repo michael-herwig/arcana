@@ -230,9 +230,9 @@ Fix every error in the plan and re-run: the table columns, file-disjointness on
 `(Repo, path)` between pipelines that no `Depends on` chain orders, dependency
 ids, cycles, the critical-path line and waves are the script's. Then run `hex plan transition <plan> plan-approved --json`.
 [`decompose.md`](../hex-core/references/decompose.md#parallel-by-default-decomposition)
-holds the cutting judgement. A plan whose spike can end later pipelines says:
-set the first of them to `failed`, which strands its dependents. `Status` has no
-`blocked`.
+holds the cutting judgement. If a spike may cancel later pipelines, the plan says
+to set the first of them to `failed`, which strands the ones that depend on it.
+`Status` has no `blocked`.
 
 **Required content** (every tier; tiers scale depth, not presence):
 

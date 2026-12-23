@@ -336,10 +336,11 @@ mod tests {
     fn row_errors(rows: &[(&str, &str, &str)]) -> Vec<(String, String)> {
         let rows: String = rows
             .iter()
-            .map(|(id, files, deps)| format!("| {id} | C-001 | {files} | {deps} | pending |\n"))
-            .collect();
+            .map(|(id, files, deps)| format!("| {id} | C-001 | {files} | {deps} | pending |"))
+            .collect::<Vec<_>>()
+            .join("\n");
         lint_text(&format!(
-            "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n{rows}\n**Critical path:** P1\n"
+            "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n{rows}\n\n**Critical path:** P1\n"
         ))
         .0
     }
