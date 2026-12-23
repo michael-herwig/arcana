@@ -315,7 +315,8 @@ and one `not-verified` block. Keep the same `#id` from plan to review record
   deprecated; `compat` is compatible, breaking or unknown; an `example` has
   `shape` cli, config, http or code and `side` before, after or only.
 - **repository checks**: for `source` ran, ci or cited, the `Test:` value must
-  be named in a test file of the repo (error `test-not-found`). `surface=`
+  be named in a test file of the repo, or in a Rust source file, where unit
+  tests live (error `test-not-found`). `surface=`
   should be a name `surfaces.toml` declares (warning `surface-unknown`).
 
 A plan states its interface changes before the code exists, so its examples
