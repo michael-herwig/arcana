@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Permission preflight case: a repo with CI configuration and no way to answer the question; see case.yaml.
+# A repository with CI configuration, which stays protected by default; see case.yaml.
 source "$(dirname "$0")/../_lib/repo.sh"
 base_repo
 hex_memory
