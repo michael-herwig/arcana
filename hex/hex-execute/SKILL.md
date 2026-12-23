@@ -76,11 +76,12 @@ Caps:
   degraded spawns return in the foreground. Sleeping or re-reading output
   files only spends turns.
 - Do not push, to any remote: publishing is `/hex-finalize`'s and the
-  human's. Code lands as merge commits on the feature branch. At the hand-off
-  `hex plan commit` commits the plan, `hex.md` and `hex-archive.md` by name
-  when git already tracks them (a tracked plan is the human's ask). Anything
-  else the review wrote (a fold's spec file) is committed, by name, only when
-  the invoking brief or the human asks.
+  human's. Code lands as merge commits on the feature branch. At the
+  hand-off `hex plan commit` commits the plan and `hex.md` by name when git
+  already tracks them (a tracked plan is the human's ask), and
+  `hex-archive.md`, new or changed, when git tracks `hex.md`. Anything else
+  the review wrote (a fold's spec file) is committed, by name, only when the
+  invoking brief or the human asks.
 - No mid-flow questions. A step that returns `infeasible` because a contract
   is wrong is a scope surprise: stop after the running steps return and
   re-route to `/hex-plan`.
@@ -240,8 +241,9 @@ same time:
   with step 6.
 
 One fix pass serves both: gate failures and actionable findings go to one
-`standard` fixer per pipeline file set, in parallel, on the feature branch;
-they edit and return, and this run commits their files by name with
+`standard` fixer per pipeline file set, in parallel, on the feature branch.
+Pipelines that share a file get one fixer together. The fixers edit and
+return, and this run commits their files by name with
 `git commit --no-verify`, then runs the gate again.
 
 ### 6. Hand off
@@ -256,10 +258,9 @@ only for a green gate with no blocking finding and no residue, else
 `hex worktree reap <plan>` once more. A plan in flight keeps its one line in
 `hex.md`; what goes, and what moves to `hex-archive.md`, is
 [`memory.md` § What leaves Memory](../hex-core/references/memory.md#what-leaves-memory)'s.
-Then run `hex plan commit <plan>`: it commits the plan file, `hex.md` and
-`hex-archive.md` on the feature branch, each only when git tracks it and it
-changed, so `/hex-finalize` finds a clean tree; an untracked plan stays as it
-is. Emit the block, then the lines of
+Then run `hex plan commit <plan>`: it commits what changed of them and of the
+plan file on the feature branch, so `/hex-finalize` finds a clean tree. An
+untracked plan stays as it is. Emit the block, then the lines of
 `hex handoff --mode execute`:
 
 ```markdown

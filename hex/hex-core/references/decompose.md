@@ -19,12 +19,13 @@ between steps. Across pipelines: parallel, sharing only contracts.
   holds comfortably in a small brief. Split a pipeline into more steps to keep
   contexts small, never to add a check.
 - **Every pipeline declares its expected file set at planning time.** Two
-  pipelines may run together only if their file sets are disjoint; two tasks
-  that need the same file are steps of **one** pipeline. **When the plan
-  carries a `Repo` column** the comparison is over `(Repo, path)` pairs
-  — satellites routinely declare textually identical repo-relative
-  paths that are disjoint across repos; with no `Repo` column every pair is
-  `(., p)` (same key, worktree side:
+  pipelines may run together only if their file sets are disjoint. Two tasks
+  that need the same file are steps of **one** pipeline, or of pipelines
+  ordered by `Depends on`: the later one branches from the earlier one's tip.
+  **When the plan carries a `Repo` column** the comparison is over
+  `(Repo, path)` pairs — satellites routinely declare textually identical
+  repo-relative paths that are disjoint across repos; with no `Repo` column
+  every pair is `(., p)` (same key, worktree side:
   [Pipeline worktree mechanics](worktree.md#pipeline-worktree-mechanics)).
 - **Hub and generated files belong to no pipeline** — lockfiles, baselines,
   goldens (`/hex-init` lists them). They are regenerated once, minimally, at
