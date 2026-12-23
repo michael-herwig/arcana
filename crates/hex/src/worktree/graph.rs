@@ -14,6 +14,7 @@ use super::names::{
     FeatureSource, WAVE, abspath, pipeline_branch, pipeline_slug, plan_slug, resolve_feature,
     worktree_path, worktrees_home,
 };
+use super::order::match_files;
 use super::steps::{self, StepCommit};
 use crate::plan::graph::{Step, args};
 use crate::plan::parse::{ID_RE, file_tokens, read, resolve};
@@ -185,7 +186,7 @@ fn sub_bullets(body: &[&str], ind: usize) -> (Subs, usize) {
     let mut span = 0;
     for ln in body {
         if py_strip(ln).is_empty() {
-            open = false;
+            open &= nested;
         } else if indent_of(ln) <= ind {
             break;
         } else if let Some(m) = SUB_RE.captures(ln) {
@@ -525,19 +526,6 @@ fn step_commits(root: &Path, g: &Graph, chains: bool) -> Vec<StepCommit> {
 /// branch that exists, plus the steps the plan itself records.
 pub(crate) fn progress(root: &Path, g: &Graph) -> Progress {
     let mut p = Progress::default();
-    // Step ids repeat, so the trunk is full of other plans' old commits: only one younger than
-    // the plan file can be this plan's.
-    let added = OnceCell::new();
-    let younger = |sha: &str| {
-        let added: &Option<String> = added.get_or_init(|| {
-            let plan = g.path.to_string_lossy();
-            let log = ["log", "-1", "--diff-filter=A", "--format=%H", "--", &plan];
-            let out = git(root, &log);
-            let sha = py_strip(&out.stdout);
-            (out.success() && !sha.is_empty()).then(|| sha.to_owned())
-        });
-        added.as_ref().is_some_and(|a| is_anc(root, a, sha))
-    };
     let ticked = g.steps.iter().filter(|(_, s)| s.done);
     p.done.extend(ticked.map(|(k, _)| k.clone()));
     let merged = g.chains.iter().filter(|c| c.status == "merged");
@@ -549,16 +537,49 @@ pub(crate) fn progress(root: &Path, g: &Graph) -> Progress {
         p.done.insert(c.step.clone());
         p.commits.entry(c.step).or_insert(c.sha);
     }
-    for c in others {
-        if c.plan.is_none()
-            && !p.done.contains(&c.step)
-            && !p.unscoped.iter().any(|(step, _)| *step == c.step)
-            && (!c.landed || younger(&c.sha))
-        {
-            p.unscoped.push((c.step, c.sha));
+    let open: Vec<&StepCommit> = others
+        .iter()
+        .filter(|c| c.plan.is_none() && !p.done.contains(&c.step))
+        .collect();
+    // Step ids repeat, so the trunk is full of other plans' old commits: only one that keeps to
+    // the files of the step's chain can be this plan's.
+    let landed: Vec<&str> = open
+        .iter()
+        .filter(|c| c.landed)
+        .map(|c| c.sha.as_str())
+        .collect();
+    let touched = files_of(root, &landed);
+    let fits = |c: &StepCommit| {
+        let chain = g.chains.iter().find(|chain| chain.steps.contains(&c.step));
+        let files = touched.get(&c.sha).filter(|files| !files.is_empty());
+        files
+            .zip(chain)
+            .is_some_and(|(files, chain)| files.iter().all(|file| match_files(file, &chain.files)))
+    };
+    for c in open {
+        if !p.unscoped.iter().any(|(step, _)| *step == c.step) && (!c.landed || fits(c)) {
+            p.unscoped.push((c.step.clone(), c.sha.clone()));
         }
     }
     p
+}
+
+/// The files each commit of `shas` changed.
+fn files_of(root: &Path, shas: &[&str]) -> HashMap<String, Vec<String>> {
+    let mut out = HashMap::new();
+    // In parts: a command line on Windows holds about 700 commit ids.
+    for part in shas.chunks(200) {
+        let mut log = vec!["-c", "core.quotepath=off", "log", "--no-walk"];
+        log.extend(["--name-only", "--format=%x00%H"]);
+        log.extend_from_slice(part);
+        for entry in git(root, &log).stdout.split('\0') {
+            let mut lines = entry.lines().filter(|l| !l.is_empty()).map(str::to_owned);
+            if let Some(sha) = lines.next() {
+                out.insert(sha, lines.collect());
+            }
+        }
+    }
+    out
 }
 
 /// Per chain: complete (every step done or the row merged), merged, failed, whether the

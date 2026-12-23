@@ -294,7 +294,7 @@ fn an_old_commit_no_branch_explains_is_reported_and_not_done() {
 }
 
 #[test]
-fn an_old_commit_on_the_trunk_is_reported_only_when_it_is_younger_than_the_plan() {
+fn an_old_commit_on_the_trunk_is_reported_only_when_it_keeps_to_the_steps_files() {
     let env = two_plans();
     env.0.git(&["checkout", "-q", "main"]);
     env.old_commit(env.0.root(), "P1.1", "z.txt");
@@ -304,7 +304,7 @@ fn an_old_commit_on_the_trunk_is_reported_only_when_it_is_younger_than_the_plan(
     assert_eq!(batch(&res), ["P1.1"], "{res}");
     assert!(res.get("unscoped").is_none(), "another plan's: {res}");
 
-    // The plan and one of its steps land on the trunk, in a merge that names no branch.
+    // One of the plan's steps lands on the trunk, in a merge that names no branch.
     env.old_commit(env.0.root(), "P1.1", "a/one.txt");
     let sha = env.0.git(&["rev-parse", "HEAD"]);
     env.0.git(&["checkout", "-q", "main"]);
@@ -313,6 +313,13 @@ fn an_old_commit_on_the_trunk_is_reported_only_when_it_is_younger_than_the_plan(
     env.0.git(&["checkout", "-q", "feat"]);
     let res = env.ok(&["next", ALPHA]);
     assert_eq!(batch(&res), ["P1.1"], "{res}");
+    assert_eq!(res["unscoped"], json!([{"step": "P1.1", "sha": sha}]));
+
+    // Git need not track the plan.
+    env.0.git(&["rm", "-q", "--cached", ALPHA]);
+    env.0
+        .git(&["commit", "-q", "-m", "chore: untrack the plan"]);
+    let res = env.ok(&["next", ALPHA]);
     assert_eq!(res["unscoped"], json!([{"step": "P1.1", "sha": sha}]));
 }
 
@@ -557,8 +564,44 @@ fn a_directory_declared_without_a_slash_holds_its_files() {
 }
 
 #[test]
+fn a_dependent_pipeline_edits_a_file_of_its_producer() {
+    let row = "| P1 | the scope text | `a/` | 1 | — | | pending |\n";
+    let text = one_step("a").replace(
+        row,
+        &format!("{row}| P2 | more | `a/one.txt` | 2 | P1 | | pending |\n"),
+    ) + "- [ ] **Step P2.1:** more\n  - Files: `a/one.txt`\n";
+    for merged in [true, false] {
+        let env = Env::new(&[(ALPHA, text.clone())]);
+        if merged {
+            env.land(ALPHA, "a/one.txt");
+        } else {
+            let wt = env.add(ALPHA, "P1");
+            write(&wt, "a/one.txt", "x\n");
+            env.commit_ok(&wt, &["--step", "P1.1", "-m", "feat: x", "--", "a/one.txt"]);
+        }
+        assert_eq!(batch(&env.ok(&["next", ALPHA])), ["P2.1"], "{merged}");
+        let wt = env.add(ALPHA, "P2");
+        assert_eq!(read(&wt.join("a/one.txt")), "x\n", "the producer's work");
+        write(&wt, "a/one.txt", "x\ny\n");
+        env.commit_ok(&wt, &["--step", "P2.1", "-m", "feat: y", "--", "a/one.txt"]);
+        let order = env.ok(&["worktree", "merge-order", ALPHA]);
+        for chain in order["chains"].as_array().into_iter().flatten() {
+            assert_eq!(chain["out_of_set"], json!([]), "{merged}: {order}");
+            let branch = chain["branch"].as_str().unwrap_or_default();
+            if chain["merged"] == json!(false) {
+                env.0
+                    .git(&["merge", "-q", "--no-ff", "--no-verify", branch]);
+            }
+        }
+        assert_eq!(read(&env.0.root().join("a/one.txt")), "x\ny\n");
+        let res = env.ok(&["next", ALPHA]);
+        assert_eq!(batch(&res), [""; 0], "{merged}: {res}");
+    }
+}
+
+#[test]
 fn a_nested_file_list_is_no_step_without_files() {
-    let steps = "- [ ] **Step P1.1:** work\n  - Files:\n    - `lib/x.rs`\n    - `lib/y.rs`\n- [ ] **Step P1.2:** more\n  - Files:\n";
+    let steps = "- [ ] **Step P1.1:** work\n  - Files:\n    - `lib/x.rs`\n\n    - `lib/y.rs`\n- [ ] **Step P1.2:** more\n  - Files:\n";
     let env = Env::new(&[(ALPHA, plan("executing", "a", steps))]);
     let brief = env.ok(&["brief", ALPHA, "P1.1"]);
     let command = brief["commit"].as_str().unwrap_or_default();

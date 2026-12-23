@@ -86,11 +86,13 @@ code; the federated hand path below still runs them by hand.
   `Hex-Plan:`. It counts for a plan only when that plan's pipeline branch
   brought it: a merge names or merged the branch, or only the branch holds
   the commit. `hex next` lists any other such commit as `not counted`; tick
-  the step's box if it is this plan's work. A chain is merged when its
-  branch tip is an ancestor of the feature branch. The plan table's Status
-  column records what git cannot: `failed`, written by the orchestrator for
-  a chain that ended in residue, and `merged`, written by `reap`. A `failed`
-  pipeline strands its dependents and does not stop the run.
+  the step's box if it is this plan's work. One that is on the trunk already
+  is listed only when it keeps to the chain's files. A chain is merged when
+  its branch tip is an ancestor of the feature branch. The plan table's
+  Status column records what git cannot: `failed`, written by the
+  orchestrator for a chain that ended in residue, and `merged`, written by
+  `reap`. A `failed` pipeline strands its dependents and does not stop the
+  run.
 
 **Presence checks, not a version field.** Optional plan fields — the
 `Reviewed:` Status line and the `Repo` column — are read by presence: absent
