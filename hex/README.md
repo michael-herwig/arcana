@@ -120,7 +120,8 @@ include the skills, so install `hex` as well. It ships three things:
 
 - The [`hex-guard`](hex-guard/README.md) hook. It denies raw git mutations of a
   branch under `/hex-finalize`, edits to the project while a local discussion is
-  `State: active`, and edits to the protected paths of a running goal loop. It
+  `State: active`, edits to the protected paths of a running goal loop, and
+  container commands that would hit the whole machine. It
   asks before a forge merge or a push of the default branch on Claude Code and
   Copilot CLI, and denies on every other client, since Codex ignores `ask`. It holds a running goal
   loop's session at Stop until `hex goal check` prints DONE or the loop is

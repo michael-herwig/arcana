@@ -79,7 +79,8 @@ otherwise work out by hand; the mode keeps the judgement. In hex text,
   usage error with nothing on stdout. 101 is a defect in hex: report it.
 - Any other result came from ocx, with nothing on stdout. Stop and report
   the matching two lines, with the exit code filled in. A mechanism the
-  spine owns has no prose fallback.
+  spine owns has no prose fallback; `/hex-loop` alone goes on without the
+  CLI, and writes its goal file and paste itself.
   - 127, 9009 in `cmd`, or `CommandNotFoundException` in PowerShell:
     `Error: the hex spine needs ocx, and ocx is not on PATH (exit 127)`
     `Fix: install it with curl -fsSL https://setup.ocx.sh/sh | sh (PowerShell: irm https://setup.ocx.sh/pwsh | iex), then open a new shell`
@@ -168,10 +169,9 @@ which spawns nothing; `hex-discuss`, which keeps exactly one
 approval gate, positioned at the drain, with workers that are read-only,
 capped by its own contract, and never on the critical path, so
 there is no swarm to strand; `/hex-loop`, which spawns and starts
-nothing, writes one goal file inside its own home, asks one question
-listing every permission the run needs, where an unanswered question
-grants nothing, and whose approval remains the user's paste of the prompt
-it prints; `/hex-retro`, which spawns
+nothing, writes one goal file inside its own home, asks nothing, prints
+the run's permissions in one line, and whose approval is the user's paste
+of the prompt it prints; `/hex-retro`, which spawns
 nothing, whose one gate is a single structured question at the point
 it would apply a local edit, and whose loop-mode edits land before
 the loop branch's closing `/hex-review` and pass it and the human's

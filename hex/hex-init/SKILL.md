@@ -82,7 +82,7 @@ project-context file(s) and the docs they point to:
 - `hex doctor --json`: show every check. For `ignore-local`, `ignore-versioned` and `pointers`, offer
   the fix named under the same heading in `audit.md`. For `allow-rule`, offer `doctor --fix`: it writes
   `would_write.allow_rule` into `would_write.files` and copies the workflow driver, and nothing else. For
-  `unattended`, tell the user the `missing_permissions` rules to add by hand; `/hex-loop` offers them per run.
+  `unattended`, tell the user the `missing_permissions` rules to add by hand.
 
 Each audit item carries a de facto discovery hint: scan where a practiced but undocumented scheme
 lives (CI workflows, task runners, `docs/adr*`) and propose adopting what exists by pointer before
