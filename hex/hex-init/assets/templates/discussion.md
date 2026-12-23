@@ -117,7 +117,7 @@ JSON needs no parser beyond the one already linked.
 
 ## Assumptions
 
-<!-- What is taken as true without being checked, each tentative until settled. -->
+<!-- What is taken as true without being checked, and a hunch or conditional lean with its doubt in the human's words; each tentative until settled. -->
 
 ## Success criteria
 

@@ -1060,3 +1060,12 @@ Ids, Status and every contract number are unchanged. Owner decision, typed 2026-
 - `hex-gate` as the relaying daemon (C-3220, C-3221, C-3223) is `hex gate`, still its own process; no queue contract changes.
 
 Text above is not edited. Where it names an old id, binary or path, read the new one.
+
+## Amendment 2026-12-23: pre-authorisation in the goal file (owner override)
+
+Dated owner override of 2026-12-23, recorded in full in `adr_0018` § Amendment 2026-12-23. Ids and Status are unchanged, and text above is not edited. In this record:
+
+- **C-3204 Pre-authorisation.** `goal needs` is gone. A rule id in the goal file's § Permissions, such as `dep.lock`, is the pre-authorisation. `goal start` writes `preauthorised` from the lines `goal render` printed for the human, and from no other. The default is still none, and an edit after the print still widens nothing. The session file gains the key `permissions` (`allowed`, `stops`) beside `preauthorised` and `protected`, which the guard and the queue read as before.
+- **C-3207 Acts that stay human.** "Apart from a grant quoted in the paste" reads "unless § Permissions, as snapshotted, allows the act".
+- **C-3250 Three levels.** The two Claude Code settings are optional tuning. No skill lists or asks for them. The spawn prompts bound the depth on every client.
+- **C-3292 Cap.** The template proposes no `Spend cap:` line. The human writes one or there is none. Both forms still parse.

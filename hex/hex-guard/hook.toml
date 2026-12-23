@@ -1,6 +1,6 @@
 schema = 1
 name = "hex-guard"
-description = "hex guards at the tool call: the finalize lock, never merge or push the default branch, the discussion edit lock, goal-loop gate files, the gate daemon's files, host and ports, and the goal-loop Stop gate. Fails open outside hex projects; hardening above the hex spine checks, never the only enforcement."
+description = "hex guards at the tool call: the finalize lock, never merge or push the default branch, the discussion edit lock, goal-loop gate files, the gate daemon's files, host and ports, container commands that hit the whole machine, and the goal-loop Stop gate. Fails open outside hex projects; hardening above the hex spine checks, never the only enforcement."
 
 # One handler for every entry: `hex guard` reads the envelope's `event` and
 # `tool.name`. It runs from the ocx package `ocx.sh/arcana/hex` at the pinned

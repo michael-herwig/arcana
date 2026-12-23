@@ -2618,3 +2618,12 @@ Status: Accepted, unchanged. Superseded in part by `adr_0027` (header set on 202
 - C-1031: three git keys added (`core.sshCommand`, `core.pager`, empty `credential.helper`); the global config stays loaded.
 - C-1041: unchanged.
 - A new public failure reason, `INCOMPATIBLE`.
+
+## Status note (2026-12-23, reviews that were shown nothing)
+
+Status unchanged. Three contracts read differently since the retro fixes of this date:
+
+- C-1027: an artifact under an agent-config directory (`.claude/` and the like) is materialized as `review-target.<ext>` at the tree's root, not at its repo-relative path. C-1005 stripped it there, so the reviewer saw an empty tree and the run reported `ok`. Findings name the real path. A credential or tool configuration file there is refused.
+- C-1027: an empty artifact, an empty change and a change that holds only symlinks are `error/invalid_config` before any spawn.
+- C-1043(4): a verdict with neither a finding nor a summary is `indeterminate/malformed_output`, not `ok`.
+- New: `--exclude-path` leaves paths out of a code diff. The prompt and the result name them.

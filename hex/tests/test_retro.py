@@ -506,6 +506,71 @@ def test_import_invalid_exits_2_and_writes_nothing(sandbox, items):
     assert not (sandbox.root / ".agents").exists()
 
 
+# --- import --from (a sibling checkout) ----------------------------------------------------------
+
+@pytest.fixture
+def sibling(tmp_path):
+    """Another repository: harness entries in its inbox and its consumed/, a project entry, a bad file."""
+    root = tmp_path / "acme"
+    inbox = root / ".agents" / "retro" / "inbox"
+    (inbox / "consumed").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    for name, obj in [(fname(1), entry()), (fname(2), entry(scope="project")), (fname(3), entry(version="v9")),
+                      ("consumed/" + fname(4), entry()), (fname(5), entry(artifact="Not A Name"))]:
+        (inbox / name).write_text(json.dumps(obj), encoding="utf-8")
+    (root / "grimoire.lock").write_text('[[skill]]\nname = "hex-plan"\npinned = "acme-pin"\n', encoding="utf-8")
+    return root
+
+
+def under(root):
+    return {p: p.read_bytes() for p in root.rglob("*") if p.is_file() and ".git" not in p.parts}
+
+
+def test_import_from_a_sibling_copies_its_harness_entries_and_leaves_it_alone(sandbox, sibling):
+    before = under(sibling)
+    out = sandbox.ok("import", "--from", sibling)
+    assert (out["written"], out["skipped"]) == (3, 0)
+    assert [u["file"] for u in out["unreadable"]] == [fname(5)]
+    got = {e["file"]: e["entry"] for e in sandbox.ok("read")["entries"]}
+    assert sorted(got) == [fname(1), fname(3), fname(4)]
+    assert {e["origin"] for e in got.values()} == {"acme"}
+    # The sibling's pin, not this repository's: a fix here is judged against what ran there.
+    assert [got[fname(i)]["version"] for i in (1, 3, 4)] == ["acme-pin", "v9", "acme-pin"]
+    assert under(sibling) == before
+
+
+def test_import_from_a_sibling_never_counts_an_entry_twice(sandbox, sibling):
+    sandbox.ok("import", "--from", sibling)
+    assert sandbox.ok("import", "--from", sibling)["written"] == 0
+    out = sandbox.fold({"v": 1, "create": [new_row("acme-row")], "assign": [{"file": fname(1), "id": "acme-row"}],
+                        "ignore": [{"file": fname(3), "reason": "r"}, {"file": fname(4), "reason": "r"}]})
+    assert out["consumed"] == 3 and sandbox.row("acme-row")["occurrences"] == 1
+    again = sandbox.ok("import", "--from", sibling)
+    assert (again["written"], again["skipped"]) == (0, 3)
+    # A fresh clone has the ledger but no consumed/: the row still knows the entry.
+    (sandbox.inbox / "consumed" / fname(1)).unlink()
+    assert sandbox.ok("import", "--from", sibling)["written"] == 0
+
+
+def test_import_from_takes_neither_a_name_nor_an_origin_that_would_stick(sandbox, sibling):
+    """`fold` refuses such a file name, so the copy could never leave this inbox."""
+    inbox = sibling / ".agents" / "retro" / "inbox"
+    (inbox / "x..y.json").write_text(json.dumps(entry()), encoding="utf-8")
+    (inbox / ("a" * 210 + ".json")).write_text(json.dumps(entry()), encoding="utf-8")
+    (inbox / fname(6)).write_text(json.dumps(entry(origin={"z": 1})), encoding="utf-8")
+    out = sandbox.ok("import", "--from", sibling)
+    assert {u["file"] for u in out["unreadable"]} == {fname(5), "x..y.json", "a" * 210 + ".json"}
+    got = {e["file"]: e["entry"] for e in sandbox.ok("read")["entries"]}
+    assert got[fname(6)]["origin"] == "acme" and len(got) == 4
+
+
+def test_import_from_refuses_what_is_no_checkout(sandbox):
+    p = sandbox.refused(3, "import", "--from", sandbox.tmp / "nowhere")
+    assert "nowhere" in p.stderr and "not a git work tree" in p.stderr
+    sandbox.refused(2, "import", "x.json", "--from", ".")
+    sandbox.refused(2, "import")
+
+
 # --- mine --------------------------------------------------------------------------------------
 
 def test_mine_without_transcripts_is_degraded_not_fatal(sandbox):

@@ -1,6 +1,0 @@
-{
-  "ok": false,
-  "command": "goal needs",
-  "error": "<FIXTURE>/repo/.claude/settings.local.json is not a JSON object",
-  "fix": "fix that file, then re-run"
-}

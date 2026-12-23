@@ -201,6 +201,30 @@ def test_code_diff_without_a_base_makes_a_working_tree_target():
     assert module.to_target("code-diff", None, None).kind == "working-tree"
 
 
+def test_every_excluded_path_reaches_a_code_diff_target(monkeypatch):
+    module = _cli()
+    calls = _capture(monkeypatch, module)
+    argv = ["review", "--scope", "code-diff", "--exclude-path", "vendor", "--exclude-path", "**/*.svg"]
+    _status(module, argv)
+    _status(module, [*argv, "--base", "main"])
+    assert [(request.target.kind, request.target.exclude_paths) for request, _ in calls] == [
+        ("working-tree", ("vendor", "**/*.svg")),
+        ("ref", ("vendor", "**/*.svg")),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("scope", "path", "exclude"),
+    [
+        ("plan-artifact", "plan.md", "vendor"),
+        *(("code-diff", None, entry) for entry in ("/abs", "a/../../b", "./docs", ".", "docs//a.md", "/")),
+    ],
+)
+def test_an_excluded_path_nox_cannot_honour_is_refused(scope, path, exclude):
+    with pytest.raises(ValueError, match="--exclude-path"):
+        _cli().to_target(scope, None, path, (exclude,))
+
+
 def test_a_path_makes_a_plan_artifact_target():
     """C-1042(4): reviewed as a one-file addition against the empty tree (C-1027)."""
     module = _cli()

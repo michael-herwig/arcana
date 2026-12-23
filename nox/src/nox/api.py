@@ -86,7 +86,7 @@ import tempfile
 import threading
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 from pathlib import Path
 from types import MappingProxyType
@@ -124,6 +124,7 @@ from nox.workspace import (
     check_git_version,
     discover_repo,
     resolve_pair,
+    sanitize_path,
     workspace,
 )
 
@@ -398,7 +399,8 @@ def review(
        `runner.py` is written against the guard living here.
     1. Refuse a `repo` that names no directory — the one operator error step 6a
        cannot reach, because `discover_repo` runs before it and reports a
-       mistyped `--repo` as `ISOLATION_FAILED`. Then reserve the worktree path
+       mistyped `--repo` as `ISOLATION_FAILED`. Read a relative `target.path`
+       from that directory. Then reserve the worktree path
        and build the provisional minimal environment against the caller's path —
        purely so `discover_repo` has one.
     2. `discover_repo`, which is what turns the caller's `--repo`/cwd into the
@@ -427,7 +429,8 @@ def review(
        one place.
     8. Enter `workspace`, and stay inside it for everything below: the four
        evidence tuples outlive teardown, but `prepare` needs the live tree and
-       every post-spawn refusal needs `ws` to stamp from.
+       every post-spawn refusal needs `ws` to stamp from. `_require_visible`
+       runs first: a target that did not reach the workspace is refused here.
     9. `containment_plan` → `prepare` → `authorize` → spawn → supervise → stamp
        → `parse` → resolve. The stamp is in the `finally` that owns `raw`, which
        is what keeps a spawn failure at `NOT_RUN` and every later refusal at the
@@ -449,7 +452,8 @@ def review(
     Args:
         req: What to review, under which harness.
         repo: Any path inside the repository under review; the top level is
-            discovered from it. Defaults to the current working directory.
+            discovered from it, and a relative `target.path` is read from it.
+            Defaults to the current working directory.
         runner: The process seam. Defaults to `SubprocessRunner`.
         config: Already-resolved configuration, for a caller that loaded its own.
             `None` loads it from `repo`.
@@ -493,6 +497,11 @@ def review(
             # directory, and a `--repo` naming a file is the same typo.
             if not start.is_dir():
                 raise ConfigError(f"--repo {str(start)!r} does not name a directory")
+            target = req.target
+            if target.path is not None:
+                # `/` keeps an absolute path as it is. `start` is the cwd without
+                # a `repo`, so only a caller who named one gets a new answer.
+                target = replace(target, path=start / target.path)
             proc_runner = SubprocessRunner() if runner is None else runner
             # Reserved before the environment, because it is what `minimal_env`
             # tests the inbound path variables against, and `workspace()` must be
@@ -524,7 +533,7 @@ def review(
             env: Mapping[str, str] = MappingProxyType(built)
             # Before the probe, never after it (H13): an absent harness must not
             # be the answer to a target the operator got wrong.
-            _check_target(toplevel, req.target, env)
+            _check_target(toplevel, target, env)
             info = probe_harness(adapter, proc_runner, harness_cfg, env)
             run.harness_version = info.version
             run.harness_path = info.executable
@@ -537,12 +546,18 @@ def review(
             # 30 s of it, and `run.started` is where that clock began.
             with workspace(
                 toplevel,
-                req.target,
+                target,
                 path=reserved,
                 env=env,
                 max_prompt_bytes=cfg.max_prompt_bytes,
                 deadline=run.started + policy.wall_clock_s,
             ) as ws:
+                _require_visible(ws)
+                if ws.artifact is not None and ws.artifact[0] != ws.artifact[1]:
+                    run.warnings.append(
+                        f"{sanitize_path(ws.artifact[1])} sits where a harness loads instructions from, so the "
+                        f"reviewer read it as {ws.artifact[0]}"
+                    )
                 plan = adapter.containment_plan(harness_cfg, info)
                 launch = adapter.prepare(ws, info, harness_cfg, req.instructions)
                 inv, derived = authorize(adapter, launch, ws, info, plan, _PROBE_CACHE, proc_runner)
@@ -752,7 +767,7 @@ def _check_target(repo: Path, target: ReviewTarget, env: Mapping[str, str]) -> N
             outside `repo` (C-1027), or a commit-ish the caller supplied names
             no commit. `INVALID_CONFIG` on every one of them.
         IsolationError: The artifact path could not be resolved at all — a
-            relative `path` is resolved against nox's cwd and `os.getcwd()`
+            relative `repo` is resolved against nox's cwd and `os.getcwd()`
             raises once that directory is gone — or git is absent, unrunnable or
             below the C-1041 floor. Each is a real isolation failure and keeps
             its own word.
@@ -899,6 +914,36 @@ def _scan_for_credentials(raw: str) -> bool:
     return any(shape in raw for shape in CREDENTIAL_SHAPES)
 
 
+def _require_visible(ws: Workspace) -> None:
+    """Refuse a review whose target never reached the reviewer, before any harness runs.
+
+    Handed an empty checkout or an empty diff, a reviewer still answers, and
+    that answer came back as `ok` with no finding. This is where C-1043(4)'s
+    change made only of symlink entries ends too: the refusal names them.
+
+    Args:
+        ws: The live workspace.
+
+    Raises:
+        ConfigError: The diff is empty, or a plan artifact holds no text (an
+            empty or a binary file has no hunk).
+    """
+    if ws.artifact is not None:
+        if "\n@@ " not in ws.diff:
+            raise ConfigError(f"plan artifact holds no text to review: {sanitize_path(ws.artifact[1])}")
+        return
+    if ws.diff:
+        return
+    changed = f" Changed symlink or submodule entries: {', '.join(ws.filtered_changed)}." if ws.filtered_changed else ""
+    raise ConfigError(
+        "the diff is empty, so there is nothing to show a reviewer: the two ends do not differ, or every changed "
+        "path is one nox removes (instruction, agent-config and credential files, symlinks, submodules) or "
+        "--exclude-path leaves out. Fix: name the --base the change starts from, `git add` a new file (commit it "
+        "when you pass --base), or narrow --exclude-path. A changed document can be reviewed on its own with "
+        f"--scope plan-artifact --path <file>; a configuration or credential file cannot.{changed}"
+    )
+
+
 def _completeness_finding(ws: Workspace) -> Finding | None:
     """The `origin="nox"` finding for a review that was shown less than the change.
 
@@ -924,6 +969,8 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
       majority and every repository with a `.gitignore` would become
       permanently un-approvable — which is the "disabled within a week" failure
       C-1026 names about itself. Making it visible is the whole remedy.
+    - `excluded` — changed paths nox's caller left out. **`suggest`**: the
+      caller narrowed the target, so the verdict is about what is left.
 
     Counts are stated as **"N of M"** wherever the list was capped: all four
     `Workspace` lists stop at `ENUMERATION_BUDGET` and each ships its untruncated
@@ -935,7 +982,7 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
     review would exercise.
 
     Args:
-        ws: The live workspace, which owns all three lists and their totals.
+        ws: The live workspace, which owns the lists and their totals.
 
     Returns:
         One `Finding`, or `None` when nothing was withheld and nothing was
@@ -952,6 +999,11 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
             f"entries dropped by mode that differ between the two ends "
             f"({len(ws.filtered_changed)} of {ws.filtered_changed_total}): {', '.join(ws.filtered_changed)}"
         )
+    if ws.excluded:
+        parts.append(
+            f"changed paths the caller left out with --exclude-path ({len(ws.excluded)} of {ws.excluded_total}): "
+            f"{', '.join(ws.excluded)}"
+        )
     if ws.omitted_ignored:
         parts.append(f"untracked paths the checked-out ignore rules hid: {ws.omitted_ignored}")
     if not parts:
@@ -962,6 +1014,8 @@ def _completeness_finding(ws: Workspace) -> Finding | None:
         title=(
             "the reviewer was shown less than the change"
             if withheld
+            else "the caller left changed paths out of the review"
+            if ws.excluded
             else "untracked paths were hidden by the checked-out ignore rules"
         ),
         body="\n".join(parts),
@@ -1176,7 +1230,10 @@ def _resolve(run: _Run, parsed: ParsedOutput | None, sup: Supervision, ws: Works
        § 7.1 lists the 8 MiB cap as a *modifier* (`truncated=True`) rather than a
        status of its own, and the later text wins.
     2. **Otherwise the adapter's `ParsedOutput` is the answer**, tri-state
-       invariants already enforced by its own `__post_init__`.
+       invariants already enforced by its own `__post_init__` — except that an
+       `ok` carrying no finding and a blank summary resolves `indeterminate`.
+       A finding on the name a plan artifact had in the checkout is moved back
+       to its repository path.
     3. **Then C-1026 and C-1043(4).** `_completeness_finding` is appended
        whenever it fires, and a **`high`** one — non-empty `omitted` or
        `filtered_changed` — overrides a `verdict` of `approve` to
@@ -1224,6 +1281,13 @@ def _resolve(run: _Run, parsed: ParsedOutput | None, sup: Supervision, ws: Works
         # terminal (C-1042(7) makes prose the only channel), which is what makes
         # an ESC here a repaint rather than a cosmetic issue.
         summary, detail, reason = parsed.summary, _safe(parsed.detail), parsed.reason
+        if status == "ok" and not findings and not summary.strip():
+            # A bare verdict is no evidence that anything was read.
+            status, verdict, reason = "indeterminate", None, FailureReason.MALFORMED_OUTPUT
+            detail = f"{run.harness} returned a verdict with no findings and no summary, which is not a review (C-1011)"
+    if ws.artifact is not None:
+        shown, real = ws.artifact
+        findings = tuple(replace(item, file=sanitize_path(real)) if item.file == shown else item for item in findings)
     finding = _completeness_finding(ws)
     if finding is not None:
         findings = (*findings, finding)

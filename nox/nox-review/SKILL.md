@@ -50,7 +50,11 @@ harness output.
 the working tree when you pass no `--base`.
 
 `--scope plan-artifact` reviews a single file — a plan, an ADR, a spec — named
-by `--path <file>`.
+by `--path <file>`. The reviewer sees that one file and nothing it links to. A
+document under `.claude/` or at another path a harness loads instructions from
+is reviewed too: the reviewer reads it as `review-target.<ext>`, and its
+findings name the real path. A credential or tool configuration file there is
+refused.
 
 ## Running it
 
@@ -58,6 +62,7 @@ by `--path <file>`.
 python3 <skill-dir>/scripts/nox.pyz review \
   --scope <code-diff|plan-artifact> \
   [--base <ref> | --path <file>] \
+  [--exclude-path <path>] \
   [--harness <name>] \
   [--exclude <the harness you are running as>] \
   [--authored-by <model>] \
@@ -67,7 +72,14 @@ python3 <skill-dir>/scripts/nox.pyz review \
 Bracketed arguments are optional; drop the brackets when you pass one.
 
 `--repo <path>` is the repository under review. Without it, nox reviews the
-current working directory — so pass it whenever you are not already there.
+current working directory — so pass it whenever you are not already there. A
+relative `--path` is read from `--repo` when you pass one.
+
+`--exclude-path <path>` leaves changed files out of a `code-diff` review:
+generated files, vendored code, plan records. It takes a path, a directory or a
+glob such as `**/*.svg`, relative to the repository root, and may be repeated.
+nox names the paths it left out in a finding of its own, so a narrowed review
+never reads as a whole one.
 
 `--authored-by <model>` names the model that wrote the change. Supply it when
 you know it: some writer/reviewer model pairings are measurably weak, and nox
@@ -90,7 +102,7 @@ entries. (Probed on grim 0.14.0; before install the same shape appears under
 ## Before the first run
 
 nox forwards no credential, so every harness must already be signed in through
-its own flow. Three prerequisites are easy to miss:
+its own flow. Four prerequisites are easy to miss:
 
 - **The binary has to be on `PATH`.** nox runs the harness that `PATH`
   resolves and records its path (`harness_path` in the `--json` report). Install
@@ -105,6 +117,27 @@ its own flow. Three prerequisites are easy to miss:
   harness. Copilot is passed `--no-auto-update`. OpenCode is supported on 1.x
   and 2.x; the profile is chosen by probe, and 2.x runs `--standalone`, because
   the shared background service ignores the environment deny map.
+
+- **Codex on Ubuntu 24.04 needs one AppArmor profile.** Codex runs each command
+  through `bwrap`, and `kernel.apparmor_restrict_unprivileged_userns=1` blocks
+  that. nox then refuses every review as `unsupported` and names the switch.
+  `doctor` does not start the sandbox, so test it with
+  `codex sandbox -c sandbox_mode=read-only -- ls`. The narrowest fix is one
+  profile for that one binary, and the system-wide switch stays on. As root,
+  write `/etc/apparmor.d/codex-bwrap`, then load it with
+  `apparmor_parser -r /etc/apparmor.d/codex-bwrap`:
+
+  ```
+  abi <abi/4.0>,
+  include <tunables/global>
+  profile codex-bwrap /home/<you>/.codex/packages/standalone/releases/*/codex-resources/bwrap flags=(unconfined) {
+    userns,
+  }
+  ```
+
+  That path is the standalone install's. Codex prefers a `bwrap` on `PATH`; with
+  one installed, name that file instead. The profile covers the file, not Codex:
+  every program that can start or replace it gets user namespaces too.
 
 - **POSIX only.** On Windows the run refuses `unsupported` before anything is
   spawned.
@@ -175,8 +208,12 @@ runs about 8.4x the diff, and 96 MiB keeps a worst case under 1 GiB.
 Past it the run refuses `invalid_config` and names the size it measured. **It
 never trims the diff.** A reviewer shown part of a change reports on a change
 nobody made, and the framing that tells it to treat repository text as data sits
-at the end of the prompt, which is exactly what a truncation would cut. Review a
-narrower target, or raise the key.
+at the end of the prompt, which is exactly what a truncation would cut. Leave
+paths out with `--exclude-path`, or raise the key.
+
+**Codex has a lower ceiling of its own:** 1,048,576 characters in one turn, and
+no key moves it. nox refuses a larger prompt before it spends a model call. Split
+the change with `--exclude-path`, one run per part, or pick another harness.
 
 The key is trust-gated: only the *user-level* `nox.toml`
 (`~/.config/nox/nox.toml`) may set it. A repository's own file is ignored with a
@@ -241,12 +278,12 @@ pass with nothing triaged.
 | `unauthenticated` | it ran, and refused for want of credentials |
 | `incompatible` | the harness is installed and runs, but lacks a containment flag nox needs, failed a check that the flag is honoured, is below a known-containment-fix version floor, or matched no supported profile; nox refused before any review. Update the harness, never skip it silently |
 | `rate_limited` | the provider refused for quota or rate reasons |
-| `malformed_output` | the output could not be parsed, or exceeded the byte cap |
+| `malformed_output` | the output could not be parsed, exceeded the byte cap, or held a bare verdict with no finding and no summary |
 | `timed_out` | a wall-clock or silence bound elapsed |
 | `killed` | nox killed the process |
 | `isolation_failed` | the ephemeral worktree could not be built or torn down — including a git phase that ran past the run's wall clock |
-| `unsupported` | a required capability, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
-| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, or a diff past `[review] max_prompt_bytes` |
+| `unsupported` | a required capability, the harness's own sandbox, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
+| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, a target with nothing left to show the reviewer, or a diff past `[review] max_prompt_bytes` or the harness's own input limit |
 
 The exit code carries the same three states: `0` when the status is `ok`, `1`
 when it is `error` (`incompatible` is one), `3` when it is `indeterminate`. `2` is a usage error from
