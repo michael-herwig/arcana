@@ -370,6 +370,27 @@ mod tests {
     }
 
     #[test]
+    fn a_pipeline_step_under_the_contract_wave_is_an_error_and_a_bare_file_name_a_warning() {
+        let plan = |wave_step: &str, files: &str| {
+            format!(
+                "- State: planning\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n| P1 | C-001 | `a/` | — | pending |\n\n### Contract wave\n\n- [ ] **{wave_step}:** stubs\n  - Files: {files}\n\n### Pipeline steps\n\n- [ ] **Step P1.1:** x\n  - Files: `a/x.rs`\n"
+            )
+        };
+        let (errors, warnings) = lint_text(&plan("Step P1.0", "`a/b.rs`,\n    `c.rs`"));
+        assert_eq!(
+            errors,
+            [(
+                "plan-wave".to_owned(),
+                "step P1.0 is under the contract wave and in pipeline P1, so it would run twice: move it to the pipeline steps, or drop the row".to_owned()
+            )]
+        );
+        assert_eq!(warnings.iter().filter(|w| *w == "plan-files").count(), 1);
+        let (errors, warnings) = lint_text(&plan("Stubs", "`a/b.rs`"));
+        assert_eq!(errors, []);
+        assert!(!warnings.contains(&"plan-files".to_owned()), "{warnings:?}");
+    }
+
+    #[test]
     fn lint_flags_state_columns_and_status() {
         let text = "- State: nope\n\n| Pipeline | Depends on |\n|---|---|\n| P1 | — |\n";
         let (errors, warnings) = lint_text(text);

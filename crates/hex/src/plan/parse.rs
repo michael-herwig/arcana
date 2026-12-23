@@ -287,6 +287,9 @@ impl Parsed {
         }
         self.check_rows();
         self.check_graph();
+        for (level, check, line, message) in super::graph::check_steps(root, self) {
+            self.add(level, check, Some(line), message);
+        }
         if self.rows.len() >= 2 && !self.lines.iter().any(|ln| CRIT_RE.is_match(ln)) {
             let message = format!(
                 "no `**Critical path:**` line for {} pipelines",
