@@ -171,7 +171,7 @@ Asked only when a goal file exists or the user asks.
 - **Look for:** a `- Goal loop:` prose hint in `hex.md › Preferences`, following the grammar of
   [`hex-loop/SKILL.md`](../../hex-loop/SKILL.md#preferences-hint), or an explicit note that the shipped
   defaults are accepted.
-- **De facto discovery:** a `hex.md › Memory` note of a hand-written goal prompt with a value it repeated
+- **De facto discovery:** a note in `hex.md › Memory` or its archive of a hand-written goal prompt with a value it repeated
   run after run proposes the matching sub-item as Preferences prose, with consent. Prose, not a config
   key. Propose `issues:` only when the user asks for runs to open issues on this repo.
 - No candidate and no hint: the item stays silent.
