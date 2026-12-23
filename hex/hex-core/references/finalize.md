@@ -203,8 +203,8 @@ The recovery anchor and, under its armed name, the branch's lock.
   run's only anchor holds the name: print its Error and Fix and stop, since
   re-arming would destroy that anchor.
 - **The armed name is the one predicate** the `hex-state` rule reads.
-- **Inert:** `backup/<branch>-<short sha>`, read by no predicate, kept as the
-  recovery anchor and as the left side of
+- **Inert:** `backup/<branch>-<short sha>`, read only by `finalize route`,
+  kept as the recovery anchor and as the left side of
   `git range-diff backup/<branch>-<short sha>...<branch>`, the review
   artifact for the rewrite.
 - **Every terminal outcome runs `finalize inert`**: success, gate decline and
@@ -277,10 +277,17 @@ reported.
 
 Position is reconstructed from git and the PR, with no journal or state file.
 **No resume performs a remote act without passing the gate.** Run
-`hex finalize route --json` first. Its `start` is `RESUME_PUBLISHED` when
-an armed ref exists and the remote tip equals the local tip, `PREFLIGHT`
-otherwise. An inert ref means a prior finalize ended, so a branch with new
-pushed commits is rebuilt, not resumed.
+`hex finalize route --json` first. Its `start` is `RESUME_PUBLISHED` when the
+remote tip equals the local tip and one of these shows a finished rewrite:
+
+- an armed ref;
+- an inert ref that holds the same work in other commits, all made before it
+  got its inert name;
+- `--gate-passed` naming the pushed SHA.
+
+Otherwise it is `PREFLIGHT`. A branch with new commits after a finalize is
+rebuilt, not resumed. Commit new work on top of the published tip and never
+rebase it by hand. Pre-flight halts on that, and the recompose rebases anyway.
 
 **An armed series that was not pushed** starts at `PREFLIGHT`, and pre-flight
 answers `armed: true`. Run the release gate as usual, then skip

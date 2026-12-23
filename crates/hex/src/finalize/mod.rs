@@ -89,7 +89,7 @@ enum Cmd {
         /// The full-suite result.
         #[arg(long)]
         full_suite: Option<String>,
-        /// Whether the gate passed.
+        /// The pushed commit whose gate this session passed.
         #[arg(long)]
         gate_passed: Option<String>,
         /// Print one JSON object instead of text lines.

@@ -221,12 +221,15 @@ mod support {
 }
 
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use serde_json::Value;
 
 #[cfg(unix)]
 use support::follow_fix;
-use support::{Repo, commit, done, finalize, git, halt_id, hex_command, publish, recompose, text};
+use support::{
+    ENV, Repo, commit, done, finalize, git, halt_id, hex_command, publish, recompose, text,
+};
 
 #[test]
 fn the_whole_local_flow_runs_in_the_linked_worktree_that_has_the_branch() {
@@ -589,4 +592,65 @@ fn a_reused_branch_name_still_halts_on_work_inside_a_remote_merge_commit() {
     git(&repo.primary(), &["cherry-pick", &z]);
     git(&repo.primary(), &["push", "-q", "origin", "main"]);
     assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "pin-not-ancestor");
+}
+
+#[test]
+fn route_resumes_a_published_series_whose_backup_ref_is_released() {
+    let repo = Repo::new();
+    let wt = repo.linked("sessions/one", "feat/x");
+    let start = |args: &[&str]| done(&wt, args)["start"].clone();
+    commit(&wt, "a.txt", "1\n", "wip: a");
+    git(&wt, &["push", "-q", "origin", "feat/x"]);
+    assert_eq!(
+        start(&["route"]),
+        "PREFLIGHT",
+        "a draft push is no finalize"
+    );
+
+    repo.remote_commit("main", "m.txt", "m\n");
+    let pre = done(&wt, &["preflight"]);
+    recompose(&wt);
+    let tip = publish(&wt, "feat/x", text(&pre["pin"]));
+    let released = text(&done(&wt, &["inert"])["to"]).to_owned();
+    let route = done(&wt, &["route"]);
+    assert_eq!(
+        (&route["start"], &route["armed"], &route["gate_required"]),
+        (&"RESUME_PUBLISHED".into(), &false.into(), &true.into())
+    );
+
+    // The gate this session passed for the pushed sha is proof without any backup ref.
+    git(&wt, &["branch", "-m", &released, "kept-elsewhere"]);
+    assert_eq!(start(&["route"]), "PREFLIGHT");
+    assert_eq!(start(&["route", "--gate-passed", &tip]), "RESUME_PUBLISHED");
+    git(&wt, &["branch", "-m", "kept-elsewhere", &released]);
+
+    // New work is rebuilt, pushed or not.
+    let more = commit(&wt, "b.txt", "1\n", "feat: more");
+    assert_eq!(start(&["route", "--gate-passed", &tip]), "PREFLIGHT");
+    git(&wt, &["push", "-q", "origin", "feat/x"]);
+    assert_eq!(start(&["route"]), "PREFLIGHT");
+    assert_eq!(git(&wt, &["rev-parse", "HEAD"]), more);
+
+    // So is a later commit that changes nothing, or a reworded one.
+    for change in [["--allow-empty", "ci: again"], ["--amend", "feat: two"]] {
+        git(&wt, &["reset", "-q", "--hard", &tip]);
+        let mut later = Command::new("git");
+        later.args(["commit", "-q", change[0], "-m", change[1]]);
+        later.current_dir(&wt).envs(ENV);
+        // One second is git's resolution, so the clock of this commit runs ahead.
+        later.env("GIT_COMMITTER_DATE", "2099-01-01T00:00:00Z");
+        assert!(later.status().is_ok_and(|status| status.success()));
+        git(&wt, &["push", "-q", "--force", "origin", "feat/x"]);
+        assert_eq!(start(&["route"]), "PREFLIGHT", "{change:?}");
+    }
+
+    // A branch put back on its backup was never recomposed, also after a rebase by hand.
+    for by_hand in [false, true] {
+        git(&wt, &["reset", "-q", "--hard", &released]);
+        if by_hand {
+            git(&wt, &["rebase", "-q", "origin/main"]);
+        }
+        git(&wt, &["push", "-q", "--force", "origin", "feat/x"]);
+        assert_eq!(start(&["route"]), "PREFLIGHT");
+    }
 }
