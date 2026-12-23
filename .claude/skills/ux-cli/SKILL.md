@@ -156,3 +156,4 @@ Ranked by how many measured defects each mechanism produced.
 - `shell-integration` owns completion registration per shell (SH-EMIT-33 to 39). `installer-script` owns how an installer verifies, extracts and edits PATH; its last line is UX-CLI-14.
 - `ux-agent-interfaces` owns JSON output, MCP tools and agent approval. `ux-quality-reference` owns the tier scale, the action inventory and the shared error-wording rows. `ux-review` runs this skill's matrix when it reviews a CLI.
 - `code-docs` (SRF) owns what text that renders into help must not contain. UX-CLI-05 and 06 own what it must contain.
+- `cli-arguments` owns adding or renaming a flag, subcommand, environment variable or config key: value grammar, command shape, one vocabulary across a tool family, and the deprecation window a rename runs through. `json-documents` owns designing or changing the JSON a command emits or reads, and its schema.

@@ -35,7 +35,7 @@ Run the first group with `CHECKS` set to the `checks/` directory next to `SKILL.
 python3 -I "$CHECKS"/json_output_check.py --success 'about' --not-found 'describe nope/x' --usage 'about --bogus' -- mytool
 ```
 
-Exit 0 is the pass. Add `--classes` with the documented vocabulary, and `--sentinel tok-SENTINEL` once the failing call carries that fake token in a credential channel: an environment variable, a header or a `--password` value, as in `MYTOOL_TOKEN=tok-SENTINEL python3 -I "$CHECKS"/json_output_check.py --sentinel tok-SENTINEL --not-found 'describe nope/x' -- mytool`. Never put it in the argument the message must name (UX-AGENT-09 clause e): that echo is correct, and the check would report it.
+Exit 0 is the pass. Add `--classes` with the documented vocabulary, and `--sentinel tok-SENTINEL` once the failing call carries that fake token in a credential channel: an environment variable, a header or a `--password` value, as in `MYTOOL_TOKEN=tok-SENTINEL python3 -I "$CHECKS"/json_output_check.py --sentinel tok-SENTINEL --not-found 'describe nope/x' -- mytool`. Never put it in the argument the message must name (UX-AGENT-09 clause e): that echo is correct, and the check would report it. The check reads `error.kind` and the top-level `exit_code`, and requires a `command` string (`""` when no subcommand resolved), an `error.context` object and no `null` (JDOC-SHAPE-25). `--legacy-code` accepts `error.code` and `error.exit` for the one dual-emit release a tool takes to migrate (D1), and is removed in the next release of the check.
 
 | ID | Rule | Rationale | Verification | Severity |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ CLI=mytool
 
 | ID | Rule | Rationale | Verification | Severity |
 |---|---|---|---|---|
-| UX-AGENT-09 | Every machine-mode error carries six fields. (a) A class slug from a closed, documented vocabulary that covers at least `invalid_input`, `not_found`, `unauthorized`, `conflict`, `rate_limited`, `timeout`, `unavailable`, `policy` and `internal`. (b) The exit code, equal to the process exit. (c) `retryable`, a boolean, sent as `false` too. (d) `retry_after_seconds` when the upstream stated one. (e) `message`, naming the offending input. (f) `hint`, when a safe next step exists. Spelling (`code` or `kind`, `exit` or `exit_code`) follows the language set's pinned envelope. | An agent branches on class and retry verdict, and a field that appears only when true cannot be told from "not computed". Two measured CLIs sent no `retryable` outside one reason, and one lost the missing argument's name in `context: {}`. Rust CLI-04 requires `retryable`. | `json_output_check.py` on the not-found and usage cases: a slug, an `exit` equal to the process exit, a boolean `retryable`, a non-empty `message`. One fixture per class from the stub matrix below, and the missing-argument check in block UX-AGENT-09. | MUST |
+| UX-AGENT-09 | Every machine-mode error carries six fields. (a) A class slug from a closed, documented vocabulary that covers at least `invalid_input`, `not_found`, `unauthorized`, `conflict`, `rate_limited`, `timeout`, `unavailable`, `policy` and `internal`. (b) The exit code, equal to the process exit. (c) `retryable`, a boolean, sent as `false` too. (d) `retry_after_seconds` when the upstream stated one. (e) `message`, naming the offending input. (f) `hint`, when a safe next step exists. Spelling follows the family envelope that the language sets pin (CLI-04, SW-CLI-29): `kind`, and `exit_code` beside `error`. (g) a `command` string and an `error.context` object, with no `null` anywhere (the JDOC-SHAPE-25 envelope). | An agent branches on class and retry verdict, and a field that appears only when true cannot be told from "not computed". Two measured CLIs sent no `retryable` outside one reason, and one lost the missing argument's name in `context: {}`. Rust CLI-04 requires `retryable`. | `json_output_check.py` on the not-found and usage cases: a `kind` slug, an `exit_code` equal to the process exit, a boolean `retryable`, a non-empty `message`. One fixture per class from the stub matrix below, and the missing-argument check in block UX-AGENT-09. | MUST |
 
 ```sh
 # UX-AGENT-09: a missing required argument must be named in the message. ARG is that argument.
@@ -100,7 +100,7 @@ Class vocabulary, the minimum the rule names. Retryable means an unchanged rerun
 An error document that passes UX-AGENT-04 and 09, and the shapes that fail:
 
 ```json
-{"schema_version": 1, "error": {"code": "rate_limited", "exit": 75, "retryable": true, "retry_after_seconds": 30,
+{"schema_version": 1, "command": "describe", "exit_code": 75, "error": {"kind": "rate_limited", "retryable": true, "retry_after_seconds": 30, "context": {},
   "message": "registry example.com answered 429 for describe nope/x:1", "hint": "Wait 30 seconds, then rerun the same command.",
   "upstream_code": "TOOMANYREQUESTS"}}
 ```
@@ -187,8 +187,8 @@ jq -r '.error.message' out.txt | grep -n -F -e '{"errors"' --
 
 ## Documented Gaps
 
-- **The error envelope has two shipped spellings** and no third is proposed: Rust CLI-04 pins `{"schema_version","error":{"code","exit","retryable",…}}` and Swift SW-CLI-29 pins `{"schema_version","command","exit_code","error":{"kind",…}}`. UX-AGENT-09 fixes the fields, never the spelling (D1).
-- **`retryable` is authoritative, and the exit code is only a fallback** for a build that never sends the field. One measured consumer retried on exit 75 even over an explicit `false`, and a producer that omits the field unless true makes the two readings differ. Rust CLI-04 requires the field, and every binary sends it, `false` too.
+- **The error envelope has one family spelling** (D1 decided 2026-12-11): CLI-04 and SW-CLI-29 both pin `{"schema_version","command","exit_code","error":{"kind","message","retryable","context",…}}`. A tool that still emits `error.code` and `error.exit` adds `kind`, `exit_code`, `command` and `context` beside them for one minor release, recorded as one JDOC-SHAPE-25 `[[pin]]` naming the removal release, then removes `code` and `exit` with a `schema_version` bump (JDOC-EVO-05).
+- **`retryable` is authoritative, and the exit code is only a fallback** for a build that never sends the field. One measured consumer retried on exit 75 even over an explicit `false`, and a producer that omits the field unless true makes the two readings differ. Rust CLI-04 requires the field. Measured 2026-12-11: of two measured CLIs, one never sends it and one sends it only as `true`, so both fail UX-AGENT-09(c) until they migrate.
 - **No caller-side corpus has been measured**, so the failure ranking below is judged from measurements of several CLIs, not counted from transcripts.
 - **A tool that retries internally and an agent that retries too** multiply attempts. How large the tool's own retry budget should be, and whether it should report `attempts`, is unmeasured.
 - **A `conflict` exit code of its own** is undecided (D2). Until then a conflict keeps the class slug `conflict` on the existing code.

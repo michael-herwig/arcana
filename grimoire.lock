@@ -4,14 +4,40 @@ agent = []
 lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:7cf9d645ea8f0b76af45a9631b6ff23873c13b7d53e26531c138152a5ae34127"
-generated_by = "grim 0.17.1"
-generated_at = "2026-12-08T17:58:49Z"
+generated_by = "grim 0.17.2"
+generated_at = "2026-12-23T17:28:33Z"
 
 [[skill]]
 name = "ai-config-authoring"
-pinned = "ghcr.io/grimoire-rs/skills/ai-config-authoring:0@sha256:636871c6530500662db141abad8b7b472934bcd06c7999c49929ab0e9b11561d"
+pinned = "ghcr.io/grimoire-rs/skills/ai-config-authoring:0@sha256:cdbc1b9772444021a2e52507167a84fb85d6ada83fd9fdf5d2fb4399dfb01954"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
+
+[[skill]]
+name = "cli-arguments"
+pinned = "ghcr.io/ocx-sh/lore/cli-arguments:latest@sha256:4d23befee0e41c011579f9edaad83cc4269ce75b8c39f6b4f244118841a7bfb4"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
+
+[[skill]]
+name = "cli-json-reference"
+pinned = "ghcr.io/ocx-sh/lore/cli-json-reference:0@sha256:d81704fce27a696ddc95f2ee974d4ae2a42b7be83927cfb5c695ac891fa441df"
+
+[[skill]]
+name = "cli-json-review"
+pinned = "ghcr.io/ocx-sh/lore/cli-json-review:latest@sha256:dace7d10e8fb9ad5b0477216ba98404dad95e33e457aeca1dc72c6ba21623258"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
 
 [[skill]]
 name = "code-docs-cleanup"
@@ -65,13 +91,13 @@ bundle_tag = "latest"
 
 [[skill]]
 name = "grim-authoring"
-pinned = "ghcr.io/grimoire-rs/skills/grim-authoring:0@sha256:083bcc3b3f3c9938806ebebbec47859b8e99ee496a466411ba396959e0421c1b"
+pinned = "ghcr.io/grimoire-rs/skills/grim-authoring:0@sha256:53514e7bd4b84c14e879df5391a1e701049540ee53bc711f47b58226f6183b5a"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
 
 [[skill]]
 name = "grim-usage"
-pinned = "ghcr.io/grimoire-rs/skills/grim-usage:0@sha256:6da8139efc74b4820cc1ac01acea17dc0a4ae4cf26bcbe9d087e583bed11f3fa"
+pinned = "ghcr.io/grimoire-rs/skills/grim-usage:0@sha256:e943987dfcce15498f7e237abd7ac258970d846dfd960b285306d06439269e21"
 bundle = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 bundle_tag = "latest"
 
@@ -83,7 +109,7 @@ hash = "sha256:f69f882fb4e73933026a6e09c2785b5347bd1e17da35242d7ef887db81eb5988"
 [[skill]]
 name = "hex-core"
 path = "./hex/hex-core"
-hash = "sha256:25eb422265f729a718c76d38d9e67e8c7c32f26fce12fe3486b6de668b1fe958"
+hash = "sha256:17fe02815bfa26297f497d2a151c352c8603fd6cda506a14963c93cebd81e1a4"
 
 [[skill]]
 name = "hex-diagram"
@@ -93,7 +119,7 @@ hash = "sha256:b7f2fe1e4df03010f1df61784c7411c853f14b1a8adfa98ffd6efa5065918b19"
 [[skill]]
 name = "hex-discuss"
 path = "./hex/hex-discuss"
-hash = "sha256:47e25d8cada08ae41e9c5d0bdc27695ef7fba0291af2acd7cc3f0cb237437e68"
+hash = "sha256:1579b287cabbf7eff74ca8314920742d3cf876e41f4a20df6dca04a9015ca16e"
 
 [[skill]]
 name = "hex-execute"
@@ -137,8 +163,19 @@ bundle = "ghcr.io/ocx-sh/lore/shell-essentials"
 bundle_tag = "latest"
 
 [[skill]]
+name = "json-documents"
+pinned = "ghcr.io/ocx-sh/lore/json-documents:latest@sha256:2c65dc37bafd294b4bfcfee4437b8afb091c703bc2ee72a181bd7be68986aefb"
+bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
+bundle_tag = "latest"
+
+[[skill.requires]]
+kind = "skill"
+name = "cli-json-reference"
+id = "./cli-json-reference:0"
+
+[[skill]]
 name = "nox-review"
-pinned = "ghcr.io/michael-herwig/arcana/nox-review:latest@sha256:35a39b0d8d0b5bcdd485ae9b475fb4892f73d1a5f3ce44993995eb70779bed70"
+pinned = "ghcr.io/michael-herwig/arcana/nox-review:latest@sha256:72af92d96c5fde7138ab08b5d4327b23f85eaed582a9dba87116b54e7ed0fbab"
 bundle = "ghcr.io/michael-herwig/arcana/nox"
 bundle_tag = "latest"
 
@@ -152,7 +189,7 @@ pinned = "ghcr.io/ocx-sh/lore/rust-cargo-reference:0@sha256:bfb998874d2c8b10cd6d
 
 [[skill]]
 name = "rust-quality-reference"
-pinned = "ghcr.io/ocx-sh/lore/rust-quality-reference:0@sha256:b6b33154b6821eb7d577d16d19166bb0d22f7427b4af26a7470cb2d1ac519b7a"
+pinned = "ghcr.io/ocx-sh/lore/rust-quality-reference:0@sha256:67286b402c21cc73568359e23e004270bb7a572a3ed6b6a3e66682e129a4bd7f"
 
 [[skill]]
 name = "shell-diagnose"
@@ -182,7 +219,7 @@ pinned = "ghcr.io/ocx-sh/lore/typescript-quality-reference:0@sha256:79f801785b89
 
 [[skill]]
 name = "ux-agent-interfaces"
-pinned = "ghcr.io/ocx-sh/lore/ux-agent-interfaces:latest@sha256:940f36f3817618815e191062532b7a6bb6ff813f740f79d7d048576e1c061125"
+pinned = "ghcr.io/ocx-sh/lore/ux-agent-interfaces:latest@sha256:50678b0eab044aef1da52de87d257625f1cf51cc0fb5eb6d79834947198b773c"
 bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
 bundle_tag = "latest"
 
@@ -193,7 +230,7 @@ id = "./ux-quality-reference:0"
 
 [[skill]]
 name = "ux-cli"
-pinned = "ghcr.io/ocx-sh/lore/ux-cli:latest@sha256:cf797767053fbcbf1d37e24b7be36c302e4fdc39e245addcfef569134c3dc2af"
+pinned = "ghcr.io/ocx-sh/lore/ux-cli:latest@sha256:9875dcb7638c4c3fc3c98f3af1cf36db46948ef9ad70f9ce3a9d49b0a215296e"
 bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
 bundle_tag = "latest"
 
@@ -275,7 +312,7 @@ id = "./docs-quality-reference:0"
 [[rule]]
 name = "hex-state"
 path = "./hex/hex-state.md"
-hash = "sha256:e75841a2f41d4fc60581f4c31c2fe7cc06c478cfabbc5e982c9098446f2cfd1f"
+hash = "sha256:9c5620a5fb959df6b66c13907528630f1c483c8bd70af9ef14b98542392ef5dc"
 
 [[rule]]
 name = "powershell-quality"
@@ -301,7 +338,7 @@ id = "./rust-cargo-reference:0"
 
 [[rule]]
 name = "rust-quality"
-pinned = "ghcr.io/ocx-sh/lore/rust-quality:latest@sha256:42dc57dac19dadbe90b2567ab78a91cc9f58fa4622296c0888067eb84cde6c74"
+pinned = "ghcr.io/ocx-sh/lore/rust-quality:latest@sha256:dbbfce32562e5f4a6e40918f3c0a37be1b6632ecf6664ce25e32010f3dd93303"
 bundle = "ghcr.io/ocx-sh/lore/rust-essentials"
 bundle_tag = "latest"
 
@@ -329,7 +366,7 @@ bundle_tag = "latest"
 
 [[rule]]
 name = "typescript-quality"
-pinned = "ghcr.io/ocx-sh/lore/typescript-quality:latest@sha256:a610f17d64ddf8d097223916b3e8c0ad13bfd4accc4d2780cfd1b93cf1e2955d"
+pinned = "ghcr.io/ocx-sh/lore/typescript-quality:latest@sha256:a39b200310c2f5b51c74c4677f5bede9ac69f9275cf8dc407c6d5e27304c73fe"
 bundle = "ghcr.io/ocx-sh/lore/typescript-essentials"
 bundle_tag = "latest"
 
@@ -340,7 +377,7 @@ id = "./typescript-quality-reference:0"
 
 [[rule]]
 name = "ux-quality"
-pinned = "ghcr.io/ocx-sh/lore/ux-quality:latest@sha256:c4e2132474dba22021ec0e9ea25ed7bd2cd3370f93d09e50d7ad7ad6e3f50a4c"
+pinned = "ghcr.io/ocx-sh/lore/ux-quality:latest@sha256:d3c00fd07a793605d84ee3470c0f74a243bf9b756b87d43ceb1ab8e490b67635"
 bundle = "ghcr.io/ocx-sh/lore/ux-essentials"
 bundle_tag = "latest"
 
@@ -351,13 +388,13 @@ id = "./ux-quality-reference:0"
 
 [[mcp]]
 name = "hex-mcp"
-pinned = "ghcr.io/michael-herwig/arcana/hex-mcp:latest@sha256:4197444299c1e1d5b14a452a089c9038e07e74390fc3ff0fbf124b9293177e64"
+pinned = "ghcr.io/michael-herwig/arcana/hex-mcp:latest@sha256:e18588c85aef16406f6df5e5bd01a7ec939fd8e56c69ae5dd4e6a3507389ee20"
 bundle = "ghcr.io/michael-herwig/arcana/hex-console"
 bundle_tag = "latest"
 
 [[hook]]
 name = "hex-console-hooks"
-pinned = "ghcr.io/michael-herwig/arcana/hex-console-hooks:latest@sha256:d015498521614169ca6d3a3615acac5f2784a13044aa2fd743525db73b445ea4"
+pinned = "ghcr.io/michael-herwig/arcana/hex-console-hooks:latest@sha256:4c16e804a5e5c33e3038c0757997655d45395a07cd60a8189008af90e04266b3"
 bundle = "ghcr.io/michael-herwig/arcana/hex-console"
 bundle_tag = "latest"
 
@@ -407,7 +444,7 @@ id = "ghcr.io/ocx-sh/lore/docs-quality:latest"
 name = "grim-essentials"
 repo = "ghcr.io/grimoire-rs/bundles/grim-essentials"
 tag = "latest"
-pinned = "ghcr.io/grimoire-rs/bundles/grim-essentials@sha256:a1b8b5d048efd8df80775d021d8205cce0cd20111c27fc51a767df90ceb3b258"
+pinned = "ghcr.io/grimoire-rs/bundles/grim-essentials@sha256:931206fbd541538dbc1736e58ad17db0b6fea13aefecb7fb2a9b302769fe4b4e"
 
 [[bundle.member]]
 kind = "skill"
@@ -428,7 +465,7 @@ id = "ghcr.io/grimoire-rs/skills/grim-usage:0"
 name = "hex-console"
 repo = "ghcr.io/michael-herwig/arcana/hex-console"
 tag = "latest"
-pinned = "ghcr.io/michael-herwig/arcana/hex-console@sha256:c7fe91be9591e422484ad8337235bf668cf606357b48e0510c56c9dea546dd88"
+pinned = "ghcr.io/michael-herwig/arcana/hex-console@sha256:72ca99b6933154ba45deb2266accaec5765e25015ee62122bd9cfa096c76a6eb"
 
 [[bundle.member]]
 kind = "mcp"
@@ -444,7 +481,7 @@ id = "ghcr.io/michael-herwig/arcana/hex-console-hooks:latest"
 name = "nox"
 repo = "ghcr.io/michael-herwig/arcana/nox"
 tag = "latest"
-pinned = "ghcr.io/michael-herwig/arcana/nox@sha256:e0b6be5ff5248154169ba01b0930446fd5984ec9fbc68d51f51fb2bb55a83fd7"
+pinned = "ghcr.io/michael-herwig/arcana/nox@sha256:6d5a259068dcf523527c90a3988134a61303c4467f43eefbab4fee076c7be2b0"
 
 [[bundle.member]]
 kind = "skill"
@@ -553,7 +590,22 @@ id = "ghcr.io/ocx-sh/lore/typescript-quality:latest"
 name = "ux-essentials"
 repo = "ghcr.io/ocx-sh/lore/ux-essentials"
 tag = "latest"
-pinned = "ghcr.io/ocx-sh/lore/ux-essentials@sha256:9340424865a52c03874bbcae5e3327de94bc8dc6ad620e70e6d0eb8a363b2c7b"
+pinned = "ghcr.io/ocx-sh/lore/ux-essentials@sha256:21b71d074f6563e1e8ed62a5b4a1ff6973f4aa30c856135d0105e23f75ea186a"
+
+[[bundle.member]]
+kind = "skill"
+name = "cli-arguments"
+id = "ghcr.io/ocx-sh/lore/cli-arguments:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "cli-json-review"
+id = "ghcr.io/ocx-sh/lore/cli-json-review:latest"
+
+[[bundle.member]]
+kind = "skill"
+name = "json-documents"
+id = "ghcr.io/ocx-sh/lore/json-documents:latest"
 
 [[bundle.member]]
 kind = "skill"

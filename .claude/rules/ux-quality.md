@@ -120,6 +120,7 @@ scripts ship in the `ux-quality-reference` skill this rule requires; load it, or
 | Finishing an interface change, configuring axe or the matrix, wiring the gate into CI, or writing a report or PR sentence about accessibility, performance or users (UX-VERIFY-01 to 17, 24 to 32) | [ux-quality-reference/verification.md](../skills/ux-quality-reference/verification.md) |
 | Writing CLI help, `--version`, error lines or terminal colour and animation | `ux-cli` (skill) |
 | Writing JSON output for scripts, an MCP server's tools, or an agent's approval prompt | `ux-agent-interfaces` (skill) |
+| Adding or renaming a flag, subcommand, environment variable or config key, or designing or changing a JSON document or schema | `cli-arguments` (skill) for the argument surface; `json-documents` (skill) for the document or schema |
 | Editing a page's `<head>`: title, description, canonical, Open Graph tags | `marketing-quality` (sibling rule) |
 | Defining tokens, theming, dark mode or forced-colours styles | `css-theming` (sibling rule: CSS-A11Y-01) |
 | Writing Markdown docs pages | `docs-quality` (sibling rule) |

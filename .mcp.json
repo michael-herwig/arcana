@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hex-mcp": {
+      "args": [
+        "package",
+        "exec",
+        "ocx.sh/arcana/hex:0.7.3",
+        "--",
+        "hex",
+        "mcp"
+      ],
+      "command": "ocx",
+      "timeout": 86460000
+    }
+  }
+}

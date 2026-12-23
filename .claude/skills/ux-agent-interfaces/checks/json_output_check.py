@@ -11,7 +11,8 @@ NO_COLOR=1, and checks what an agent would parse.
 Usage:
   json_output_check.py [--success ARGS] [--not-found ARGS] [--usage ARGS]
       [--format-flag "--format json"] [--alias-flag --json] [--timeout SECONDS]
-      [--classes a,b,c] [--rust-cli04] [--sentinel TEXT] [--must-only] -- CLI...
+      [--classes a,b,c] [--rust-cli04] [--legacy-code] [--sentinel TEXT]
+      [--must-only] -- CLI...
   json_output_check.py --self-test
 
   ARGS         the subcommand and its arguments as one quoted string, without the
@@ -20,6 +21,9 @@ Usage:
   --classes    comma list; when given, the error class must be one of them.
   --rust-cli04 accepted and ignored. Rust CLI-04 requires `retryable` and
                `schema_version` in an error document, so the flag softens nothing.
+  --legacy-code accept `error.code` and `error.exit` where `error.kind` and the
+               top-level `exit_code` are missing, for the one dual-emit release
+               a tool takes to migrate. Removed in the next release of this check.
   --sentinel   a fake token the caller puts in a credential channel of a failing
                call (an environment variable, a header, a --password value); it
                must not appear in stdout or stderr. Never put it in the argument
@@ -85,23 +89,43 @@ def one_document(text: str):
     return doc if not body[end:].strip() else None
 
 
-def check_error_doc(doc: dict, code: int | None, classes: set[str], cli04: bool, add) -> None:
+def has_null(value) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, dict):
+        return any(has_null(v) for v in value.values())
+    if isinstance(value, list):
+        return any(has_null(v) for v in value)
+    return False
+
+
+def check_error_doc(doc: dict, code: int | None, classes: set[str], legacy: bool, add) -> None:
     err = doc.get("error")
     if not isinstance(err, dict):
         add("UX-AGENT-09", "MUST", "error document has no `error` object")
         return
-    slug = err.get("code", err.get("kind"))
+    slug = err.get("kind")
+    if slug is None and legacy:
+        slug = err.get("code")
     if not isinstance(slug, str) or not re.fullmatch(r"[a-z][a-z0-9_]*", slug):
-        add("UX-AGENT-09", "MUST", "error class (`code` or `kind`) is not a lower-case slug")
+        add("UX-AGENT-09", "MUST", "`error.kind` is missing or not a lower-case slug")
     elif classes and slug not in classes:
         add("UX-AGENT-09", "MUST", f"error class {slug!r} is not in the documented vocabulary")
-    exit_field = err.get("exit", err.get("exit_code", doc.get("exit_code", doc.get("exit"))))
+    exit_field = doc.get("exit_code")
+    if exit_field is None and legacy:
+        exit_field = err.get("exit")
     if exit_field != code or isinstance(exit_field, bool):
         add(
             "UX-AGENT-09",
             "MUST",
-            f"error exit field {exit_field!r} differs from process exit {code}",
+            f"`exit_code` {exit_field!r} differs from process exit {code}",
         )
+    if not isinstance(doc.get("command"), str):
+        add("UX-AGENT-09", "MUST", "`command` is missing or not a string")
+    if not isinstance(err.get("context"), dict):
+        add("UX-AGENT-09", "MUST", "`error.context` is missing or not an object")
+    if has_null(doc):
+        add("UX-AGENT-09", "MUST", "the error document holds a `null`")
     if "retryable" not in err:
         add(
             "UX-AGENT-09",
@@ -127,11 +151,12 @@ class Options:
     classes: frozenset[str] = frozenset()
     cli04: bool = False
     sentinel: str = ""
+    legacy: bool = False
 
 
 def check(cli: list[str], cases: dict[str, str], opts: Options) -> list[tuple[str, str, str]]:
     fmt, alias, timeout = opts.fmt, opts.alias, opts.timeout
-    classes, cli04, sentinel = opts.classes, opts.cli04, opts.sentinel
+    classes, sentinel = opts.classes, opts.sentinel
     findings: list[tuple[str, str, str]] = []
     for name, spec in cases.items():
         args = shlex.split(spec)
@@ -178,7 +203,7 @@ def check(cli: list[str], cases: dict[str, str], opts: Options) -> list[tuple[st
             if isinstance(sv, bool) or not isinstance(sv, int):
                 add("UX-AGENT-04", "MUST", f"no integer `schema_version` (flag {label})")
             if not want_ok and runs[label] is ref:
-                check_error_doc(doc, code, classes, cli04, add)
+                check_error_doc(doc, code, classes, opts.legacy, add)
             blob = out + err
             if sentinel and sentinel in blob:
                 add("UX-AGENT-14", "MUST", "the sentinel text reaches stdout or stderr")
@@ -209,6 +234,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--timeout", type=float, default=30.0)
     p.add_argument("--classes", default="")
     p.add_argument("--rust-cli04", action="store_true")
+    p.add_argument("--legacy-code", dest="legacy_code", action="store_true")
     p.add_argument("--sentinel", default="")
     p.add_argument("--must-only", action="store_true")
     p.add_argument("cli", nargs="*", help="the binary, after --")
@@ -231,6 +257,7 @@ def main(argv: list[str]) -> int:
                 frozenset(c for c in a.classes.split(",") if c),
                 a.rust_cli04,
                 a.sentinel,
+                a.legacy_code,
             ),
         )
     except Usage as e:
@@ -252,6 +279,12 @@ def self_test() -> int:
     fmt = ["--format", "json"]
     good = check([py, str(HERE / "fixtures/json/pass_cli.py")], cases, Options(fmt, "--json", 20))
     expect(not good, f"clean fixture reported {good}")
+    unresolved = check(
+        [py, str(HERE / "fixtures/json/pass_cli.py")],
+        {"usage": "--bogus"},
+        Options(fmt, "--json", 20),
+    )
+    expect(not unresolved, f'usage error with "command": "" reported {unresolved}')
     bad = check(
         [py, str(HERE / "fixtures/json/fail_cli.py")],
         cases,
@@ -292,6 +325,30 @@ def self_test() -> int:
         any(f[0] == "UX-AGENT-04" and f[1] == "MUST" for f in soft)
         and not any(f[1] == "SHOULD" and f[0] in ("UX-AGENT-04", "UX-AGENT-09") for f in soft),
         "rust-cli04 must not soften 04 or 09",
+    )
+    os.environ["FIXTURE_LEGACY"] = "1"
+    old = check(
+        [py, str(HERE / "fixtures/json/pass_cli.py")],
+        {"not_found": "describe nope/x"},
+        Options(fmt, "", 20),
+    )
+    kept = check(
+        [py, str(HERE / "fixtures/json/pass_cli.py")],
+        {"not_found": "describe nope/x"},
+        Options(fmt, "", 20, legacy=True),
+    )
+    del os.environ["FIXTURE_LEGACY"]
+    expect(
+        any("`error.kind`" in f[2] for f in old) and any("`exit_code`" in f[2] for f in old),
+        f"legacy spelling must fail without --legacy-code: {old}",
+    )
+    expect(
+        not any("`error.kind`" in f[2] or "`exit_code`" in f[2] for f in kept),
+        f"--legacy-code must accept code and exit: {kept}",
+    )
+    expect(
+        has_null({"a": [1, {"b": None}]}) and not has_null({"a": [1, {"b": 0}]}),
+        "has_null",
     )
     expect(
         one_document('{"a":1}\n') == {"a": 1} and one_document('{"a":1}\n{"b":2}') is None,

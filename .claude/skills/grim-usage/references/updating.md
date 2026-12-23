@@ -34,13 +34,13 @@ need to refresh it against a newer grim release.
    `[possible values: …]`, which is generated from the CLI enum.
 6. **Re-check the hook gates.** This package documents hooks as experimental
    and gated: the feature flag plus per-workspace consent. The arming gates,
-   the consent record and `grim hook allow` / `revoke` live in
+   the consent record and `grim consent allow` / `revoke` live in
    [consume.md](consume.md#hooks) and
    [troubleshooting.md](troubleshooting.md#a-hook-that-never-fires). Before
    widening any of it: `grim config get options.experimental.hooks`,
-   `grim hook --help`, `grim hook allow --help`, `grim hook list`.
-   `grim hook` has three user-facing subcommands (`list`, `allow`,
-   `revoke`); dispatch runs through the `grim-hook` launcher, never a command
+   `grim hook --help`, `grim consent --help`, `grim hook list`.
+   `grim hook` has one user-facing subcommand (`list`) and `grim consent`
+   has two (`allow`, `revoke`); dispatch runs through the `grim-hook` launcher, never a command
    a person types. The settings kind shares the consent record and the
    `--trust-workspace` pair (alias `--trust-hooks`) behind its own flag; check
    `grim config get options.experimental.settings` and the
@@ -65,6 +65,10 @@ flags — reference syntax, exit-code classes, cascade-tag semantics) are
 design commitments and rarely move, but "rarely" is not "never": this line
 said *four* while the skill body said *five*, so re-derive the count from
 `grim add --help` rather than trusting either.
+Native vendor keys (`native.<client>.<path>`), their consent classes and the
+derived OpenCode and Kilo `permission` block are Unstable until 1.0 and may
+change in a minor release: re-verify those pages and `native_fields` /
+`clients_skipped` in the JSON reference on each new minor.
 Tier-2 content (flag names, command lifecycles, precedence details)
 drifts with **every minor release** — re-verify it on each new grim
 minor. Anything resembling a flag list belongs in `--help`, not here; if

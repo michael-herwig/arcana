@@ -9,7 +9,7 @@ opens it in a phase that writes one of these, never otherwise. The checker is
 with the repository checks named under Interface changes.
 A diagram in a record follows [`hex-diagram`](../../hex-diagram/SKILL.md).
 
-Contents: [Console links](#console-links) · [Rules](#rules) ·
+Contents: [Console links](#console-links) · [Asking the owner](#asking-the-owner) · [Rules](#rules) ·
 [Directives](#directives) · [Fences](#fences) · [Interface
 changes](#interface-changes) · [The review record](#the-review-record)
 
@@ -21,6 +21,25 @@ form in the server's instructions: `<base>/r/<repo-relative path>#<anchor>`
 (anchors look like `step-p1-2`, `pipe-p1`, `c-3022`, `option-2`). The rule
 holds for chat text and for the cross-references a record carries alike. With
 no console, write the plain path and anchor.
+
+## Asking the owner
+
+Every owner question in a mode that talks to the owner takes the first route
+that exists:
+
+1. **Console attached** (the `hex-mcp` tools are present): write the question
+   as a `choice` block in the record, give the owner its console link, and
+   take the answer from the console with `hex_console_wait` or `hex_inbox`;
+   also check `hex_inbox` at each turn boundary, because a wait can miss input.
+   Do not use the client's terminal question prompt while a console is
+   attached.
+2. No console, a client with a structured-choice prompt: use that prompt.
+3. Otherwise: a numbered list answered in words.
+
+A console answer the human gave is typed input for every consent rule. A
+timed-out wait, an empty frame or a failed call is no answer and settles
+nothing. A wait that times out is not a reason to fall back to the terminal
+prompt for the same question; wait again or park.
 
 ## Rules
 

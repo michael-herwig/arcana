@@ -91,6 +91,7 @@ otherwise. A block that calls an awk script sets `CHECKS` to
 | Adding a type, trait, or module; moving code between them; touching crate boundaries | [rust-quality-reference/architecture.md](../skills/rust-quality-reference/architecture.md) |
 | Defining or changing an error type; deciding what a failure returns or prints | [rust-quality-reference/errors.md](../skills/rust-quality-reference/errors.md) |
 | Anything that ends a process, picks an exit status, parses argv, or writes to stdout | [rust-quality-reference/cli-contract.md](../skills/rust-quality-reference/cli-contract.md) |
+| Adding or renaming a flag, subcommand, environment variable or config key, or designing or changing a JSON document or schema | `cli-arguments` (skill) for the argument surface; `json-documents` (skill) for the document or schema |
 | Anything `async`, spawned, locked, timed out, retried, or cancelled | [rust-quality-reference/async.md](../skills/rust-quality-reference/async.md) |
 | Handling registry content, archives, paths from outside, subprocesses, credentials, TLS | [rust-quality-reference/security.md](../skills/rust-quality-reference/security.md) |
 | Writing or changing a test, a fixture, a snapshot, or a test seam | [rust-quality-reference/testing.md](../skills/rust-quality-reference/testing.md) |

@@ -80,7 +80,7 @@ The catalog's language CLI contracts have not settled these. Each affected row s
 
 | # | Decision | Recommendation | Rows it holds at a lower severity |
 |---|---|---|---|
-| D1 | One error-envelope spelling for the family, or keep Rust CLI-04's `{"schema_version","error":{"code","exit","retryable",…}}` and Swift SW-CLI-29's `{"schema_version","command","exit_code","error":{"kind",…}}`? | Keep both spellings and add the missing fields. The fields are the contract, never the spelling | none |
+| D1 | One error-envelope spelling for the family, or keep Rust CLI-04's `{"schema_version","error":{"code","exit","retryable",…}}` and Swift SW-CLI-29's `{"schema_version","command","exit_code","error":{"kind",…}}`? | Decided 2026-12-11: one spelling, the SW-CLI-29 shape, which CLI-04 now pins too | none |
 | D2 | Does `conflict` get its own exit code (the next free number under the append-only EXIT-06), or stay on 65 with its own class slug? | Slug on the existing code until decided | none |
 
 ## Ask the Person First
@@ -122,6 +122,8 @@ Pinned defaults, each overridable once by an adopter: the class vocabulary (`inv
 - **The language CLI contracts** (`rust-quality`, `go-quality`, `swift-quality` and `typescript-quality` CLI files): exit-code tables, stdout and stderr discipline, signals, and the error envelope (CLI-04, SW-CLI-29). This skill states what the envelope must carry. They own its spelling.
 - **`code-docs`**: SRF-03 limits what the text that renders into tool lists and schemas may contain. UX-AGENT-19 and 20 say what it must contain.
 - **`docs-quality`**: DOC-AGENT rows for `llms.txt` and other machine-readable files on a documentation site.
+- **`json-documents`**: designing or changing a JSON document or schema: key and enum spelling, `null` against absent, root shape, `schema_version` bumps, reader strictness and the schema an LLM API consumes. It narrows UX-AGENT-01 to 14 and never restates them.
+- **`cli-arguments`**: adding or renaming a flag, subcommand, environment variable or config key, including the `--format` selector's grammar and the vocabulary shared across a tool family.
 
 ## checks/
 

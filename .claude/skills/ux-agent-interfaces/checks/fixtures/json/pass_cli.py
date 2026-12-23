@@ -2,6 +2,7 @@
 """Fixture CLI that meets UX-AGENT-01 to 04 and 09: the format flag works in any position."""
 
 import json
+import os
 import sys
 
 args = sys.argv[1:]
@@ -21,16 +22,25 @@ while i < len(args):
 
 
 def fail(code, slug, message, retryable=False):
-    doc = {
-        "schema_version": 1,
-        "error": {
-            "code": slug,
-            "exit": code,
-            "retryable": retryable,
-            "message": message,
-            "hint": "Run mytool --help.",
-        },
-    }
+    command = (
+        rest[0] if rest[:1] in (["about"], ["describe"]) else ""
+    )  # "" when no subcommand resolved
+    if os.environ.get("FIXTURE_LEGACY"):
+        err = {"code": slug, "exit": code, "retryable": retryable, "message": message}
+        doc = {"schema_version": 1, "command": command, "error": err}
+    else:
+        doc = {
+            "schema_version": 1,
+            "command": command,
+            "exit_code": code,
+            "error": {
+                "kind": slug,
+                "message": message,
+                "retryable": retryable,
+                "context": {},
+                "hint": "Run mytool --help.",
+            },
+        }
     print(json.dumps(doc))
     sys.exit(code)
 
