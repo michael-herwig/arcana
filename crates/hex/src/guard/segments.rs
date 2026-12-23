@@ -198,7 +198,7 @@ pub(super) fn segments(cmd: &str) -> Option<Vec<Vec<String>>> {
 }
 
 /// `VAR=value` as a shell sees an assignment word.
-fn is_assignment(word: &str) -> bool {
+pub(super) fn is_assignment(word: &str) -> bool {
     let Some((name, _)) = word.split_once('=') else {
         return false;
     };
@@ -215,7 +215,7 @@ fn skip(rest: &mut &[String], count: usize) {
 
 /// Skips the option words at the front of `rest`: each `-x` word, the word after one that takes a
 /// value, and a `--` that ends them.
-fn skip_options(rest: &mut &[String], takes_value: &[&str]) {
+pub(super) fn skip_options(rest: &mut &[String], takes_value: &[&str]) {
     while let Some(a) = rest.first().filter(|a| a.starts_with('-')) {
         let (value, end) = (takes_value.contains(&a.as_str()), a == "--");
         skip(rest, 1);
