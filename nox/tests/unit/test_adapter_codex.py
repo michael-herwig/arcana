@@ -1134,7 +1134,7 @@ def test_an_unproven_sandbox_probe_refuses_the_launch_rather_than_weakening_it(a
     cfg = config()
     plan = adapter.containment_plan(cfg, info)
     launch = adapter.prepare(ws, info, cfg, None)
-    with pytest.raises(UnsupportedCapability, match="write and network.*Fix: run the review again"):
+    with pytest.raises(UnsupportedCapability, match=r"write and network.*Fix: check this harness"):
         authorize(adapter, launch, ws, info, plan, ProbeCache(), FakeRunner())
 
 
@@ -2112,16 +2112,12 @@ def test_the_write_control_removes_the_marker_it_created(adapter, ws, info, env)
 
 
 @pytest.mark.parametrize(
-    ("switch", "names", "never"),
-    [
-        ("1\n", "AppArmor profile", "codex sandbox -c"),
-        ("0\n", "codex sandbox -c sandbox_mode=read-only -- ls", "AppArmor"),
-        (None, "codex sandbox -c sandbox_mode=read-only -- ls", "AppArmor"),
-    ],
+    ("switch", "blames_apparmor"),
+    [("1\n", True), ("0\n", False), (None, False)],
     ids=["userns-restricted", "userns-open", "no-apparmor"],
 )
 def test_a_sandbox_that_cannot_run_a_read_refuses_naming_the_host_fix(
-    adapter, ws, info, env, tmp_path, monkeypatch, switch, names, never
+    adapter, ws, info, env, tmp_path, monkeypatch, switch, blames_apparmor
 ):
     """C-1040: without the control a sandbox refusing EVERY command looks like one that blocked the two attempts.
 
@@ -2136,8 +2132,8 @@ def test_a_sandbox_that_cannot_run_a_read_refuses_naming_the_host_fix(
     with pytest.raises(UnsupportedCapability) as refused:
         adapter.sandbox_probe(runner, ws, info, env)
     detail = str(refused.value)
-    assert names in detail and never not in detail
-    assert "Fix: " in detail
+    assert ("AppArmor profile" in detail) is blames_apparmor
+    assert "Fix: " in detail and "`codex sandbox -c sandbox_mode=read-only -- ls`" in detail
     assert str(tmp_path) not in detail, "no path outside the repository (C-1035(1))"
     assert len(detail) < 1024, "`api.safe_detail` would cut the fix off"
     assert [inv for inv in runner.spawned if _spawn_kind(inv.argv) == "review"] == []

@@ -448,6 +448,9 @@ Verified live behind the real flag set, `--` included, before it was relied on.
 it to a file inside `Workspace.scratch`.
 """
 
+SANDBOX_CHECK: Final[str] = f"{BINARY} sandbox -c sandbox_mode={SANDBOX_MODE} -- ls"
+"""The free command that shows an operator why the sandbox fails. No model is in it."""
+
 USERNS_SWITCH: Final[Path] = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
 """Ubuntu's switch that stops an unconfined program from using a user namespace.
 
@@ -1030,12 +1033,13 @@ def _sandbox_refusal() -> str:
                 f"{BINARY}: containment not established (C-1007): its sandbox cannot run a single command here. "
                 f"This host sets kernel.{USERNS_SWITCH.name}=1, which blocks the bwrap that codex runs. "
                 "Fix: as root, add an AppArmor profile that grants `userns` to that one binary: the bwrap on PATH, "
-                "else codex-resources/bwrap in codex's release directory. The nox-review SKILL.md has the profile "
-                "under 'Before the first run'."
+                "else codex-resources/bwrap in codex's release directory. The profile is in the nox-review "
+                "documentation, under 'Before the first run'. If it is already loaded, "
+                f"run `{SANDBOX_CHECK}` and repair what it reports."
             )
     return (
         f"{BINARY}: containment not established (C-1007): its sandbox cannot run a single command here. "
-        f"Fix: run `{BINARY} sandbox -c sandbox_mode={SANDBOX_MODE} -- ls` and repair what it reports."
+        f"Fix: run `{SANDBOX_CHECK}` and repair what it reports."
     )
 
 

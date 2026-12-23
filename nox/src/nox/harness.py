@@ -2515,8 +2515,9 @@ def authorize(
             axes = (("write", plan.write_enforcement), ("network", plan.network_enforcement))
             raise UnsupportedCapability(
                 f"{info.name}: containment not established on {' and '.join(a for a, level in axes if level == 'os')} "
-                "enforcement (C-1007): the sandbox probe was inconclusive. Fix: run the review again, because one "
-                "step of that probe is a model turn that can decline. A second refusal is not chance."
+                "enforcement (C-1007): the sandbox probe did not pass. Fix: check this harness's sign-in and quota, "
+                "then run the review once more, because one step of the probe is a model turn that can decline. "
+                "After a second refusal, use another harness."
             )
         cache.record(digest)
     derived = derive_containment(inv, plan, digest, cache)
