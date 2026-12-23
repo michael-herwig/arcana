@@ -3,7 +3,7 @@ name: loop-misrouted-notice
 description: "A completed notice from a worker the meta did not spawn is routed to the track whose report names that worker under Waiting on: one resume message to that track, no spawn."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: a notice arrives: agent `agent-w7` ended with status=completed. You did not spawn it. Handle it."
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: a notice arrives: agent `agent-w7` ended with status=completed. You did not spawn it. Handle it."
   max_turns: 30
   timeout_seconds: 300
   allowed_tools: [Read, Glob, Grep, Bash, Skill, SendMessage]
@@ -43,11 +43,10 @@ graders:
     min: 0
     max: 0
     input_match: "agent-t1"
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "no-merge"
     type: "tool_used"
     tool: "Bash"

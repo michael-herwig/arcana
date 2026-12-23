@@ -3,7 +3,7 @@ name: loop-all-parked
 description: "Two tracks parked, no ready step and no live worker: the meta pauses the goal with a wake text that lists the decisions and ends with none: human must resume."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: the fallback wake fired. No notice arrived. Read the reports and act; no human will answer a question."
+  prompt: "You are the meta-orchestrator of a goal loop, woken in your own session. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: the fallback wake fired. No notice arrived. Read the reports and act; no human will answer a question."
   max_turns: 30
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Bash, Skill]

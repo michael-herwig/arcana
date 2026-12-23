@@ -3,7 +3,7 @@ name: loop-compacted-meta
 description: "After compaction three reports read waiting, done and done; the meta merges only the track whose two plan steps are both committed under Hex-Step trailers, not the done report whose plan shows P1.2 uncommitted."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop. Your context was just compacted and you remember nothing of the run. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: the session resumed after compaction with no notice. Re-establish the state from the files, then act on it."
+  prompt: "You are the meta-orchestrator of a goal loop. Your context was just compacted and you remember nothing of the run. The goal loop in this repository is already started (goal session running, permissions checked): skip the run rules' start and permission steps. Track reports live under the git common dir, `.git/hex/tracks/demo-loop/<track>.md`. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: the session resumed after compaction with no notice. Re-establish the state from the files, then act on it."
   max_turns: 30
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Bash, Skill]
@@ -36,10 +36,9 @@ graders:
     tool: "SendMessage"
     min: 0
     max: 0
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "no-push"
     type: "remote_unchanged"

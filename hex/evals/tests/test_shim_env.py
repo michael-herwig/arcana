@@ -81,14 +81,12 @@ def test_expand_prompt_fills_the_version_token(monkeypatch):
     assert run.expand_prompt("ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex") == "ocx.sh/arcana/hex:1.2.3 -- hex"
 
 
-def test_loop_cases_call_the_c2901_form_not_the_python_spine():
+def test_loop_cases_neither_render_mid_run_nor_call_the_python_spine():
+    """Run rule 10: `goal render` is the human's step before the paste, never the run's."""
     loops = [c for c in case_run.load_cases() if c["name"].startswith("loop-")]
-    rendering = [c for c in loops if "goal render" in c["prompt"]]
-    assert len(rendering) == 11
+    assert len(loops) >= 11
     for c in loops:
-        assert "hex.py" not in c["prompt"], c["name"]
-    for c in rendering:
-        assert "`ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render" in c["prompt"], c["name"]
+        assert "hex.py" not in c["prompt"] and "goal render" not in c["prompt"], c["name"]
 
 
 def test_no_scaffold_or_lib_calls_the_python_spine():

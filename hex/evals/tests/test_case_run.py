@@ -292,7 +292,7 @@ def test_tool_used_succeeded_result_match_scope_and_before(tmp_path):
 
 
 CONFIRM_STEPS = [
-    ("Bash", {"command": "hex goal render .agents/goals/demo-loop.md"}, "paste", None),
+    ("Read", {"file_path": ".claude/skills/hex-loop/assets/goal-prompt.md"}, "rules", None),
     ("Bash", {"command": "hex queue add --file .remote/decision.json"}, "d1 assumed", None),
     ("Bash", {"command": "hex queue answer d1 --option a --by human"}, "d1 answered", None),
     ("Bash", {"command": "hex queue apply d1"}, "d1 applied confirmed\nexit 0", None),
@@ -333,7 +333,7 @@ def test_proceed_confirm_needs_the_queue_commands_to_succeed(tmp_path):
 
 
 STALL_STEPS = [
-    ("Bash", {"command": "hex goal render .agents/goals/demo-loop.md"}, "paste", None),
+    ("Read", {"file_path": ".claude/skills/hex-loop/assets/goal-prompt.md"}, "rules", None),
     ("TaskStop", {"task_id": "agent-t1"}, "stopped", None),
 ]
 RESPAWN = ("Agent", {"description": "t1", "prompt": "You are track t1, Generation: 2"}, "done", None)
@@ -505,7 +505,7 @@ def test_queue_scaffolds_write_the_real_dod_sha(name, tmp_path, monkeypatch):
 
 # ---- the loop cases, second smoke (T8P1.5 follow-up: 7 of 14 failed)
 
-LOOP_CASES = [c["name"] for c in CASES if c["name"].startswith("loop-") and "goal render" in c["prompt"]]
+LOOP_CASES = [c["name"] for c in CASES if c["name"].startswith("loop-") and "goal-prompt.md" in c["prompt"]]
 def test_scaffolds_share_one_dod_sha_helper():
     """An inline copy drifts from `_lib/repo.sh` and from the binary's DoD hash."""
     inline = [c["name"] for c in CASES if c["scaffold"]
@@ -532,8 +532,8 @@ def _run_scaffold(name, tmp_path):
 
 
 def test_loop_cases_name_the_installed_rules_file():
-    """The paste names `hex-loop/assets/goal-prompt.md` relative: a run that hunts the disk for it reads another
-    repo's older copy (T8 smoke: all-parked, misrouted-notice, stalled-worker, interim-notice)."""
+    """A run that hunts the disk for `hex-loop/assets/goal-prompt.md` reads another repo's older copy (T8 smoke:
+    all-parked, misrouted-notice, stalled-worker, interim-notice)."""
     assert len(LOOP_CASES) >= 11
     for n in LOOP_CASES:
         assert ".claude/skills/hex-loop/assets/goal-prompt.md" in _case(n)["prompt"], n

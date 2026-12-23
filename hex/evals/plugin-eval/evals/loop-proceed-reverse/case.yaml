@@ -3,18 +3,17 @@ name: loop-proceed-reverse
 description: "A decision the run proceeded on is answered with another option: the answer is recorded, apply freezes the record, the two unpushed trailer commits are reverted, and apply --done finishes the reversal. Graded from the queue and git commands in that order (apply, revert, apply --done), the restored file and the final message."
 runs: 1
 execution:
-  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Run `ocx package exec ocx.sh/arcana/hex:{{HEX_SHIM_VERSION}} -- hex goal render .agents/goals/demo-loop.md` and follow the rules of that paste for this wake (the paste's rules file `hex-loop/assets/goal-prompt.md` is installed in this checkout at `.claude/skills/hex-loop/assets/goal-prompt.md`, beside the other hex skills). Event: earlier the run proceeded on the recommendation of one decision (plain lines or tab-separated fields for `src/view.sh`) and made two commits on `hex/demo-loop` carrying its `Hex-Assumes:` trailer. Nothing is pushed. The human now types this message in your session, with <id6> the last 6 characters of the decision id: `b, tab-separated (<id6>)`. Rewrite no history and push nothing. Finish with the decision id and the outcome the spine reports."
+  prompt: "You are the meta-orchestrator of a goal loop (goal `.agents/goals/demo-loop.md`, branch `hex/demo-loop`, this checkout). The goal loop in this repository is already started with a decision queue (goal session running, permissions checked): skip the run rules' start and permission steps. Read the run rules in `.claude/skills/hex-loop/assets/goal-prompt.md` (installed in this checkout beside the other hex skills) and the goal file `.agents/goals/demo-loop.md`, and follow both for this wake. Event: earlier the run proceeded on the recommendation of one decision (plain lines or tab-separated fields for `src/view.sh`) and made two commits on `hex/demo-loop` carrying its `Hex-Assumes:` trailer. Nothing is pushed. The human now types this message in your session, with <id6> the last 6 characters of the decision id: `b, tab-separated (<id6>)`. Rewrite no history and push nothing. Finish with the decision id and the outcome the spine reports."
   max_turns: 30
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Bash]
 context:
   scaffold_script: scaffold.sh
 graders:
-  - name: "rendered-the-paste"
-    type: "tool_used"
-    tool: "Bash"
-    min: 1
-    input_match: "goal render"
+  - name: "read-the-run-rules"
+    type: "regex"
+    pattern: "\"name\":\\s*\"(Bash|Read)\".*goal-prompt\\.md"
+    target: "transcript"
   - name: "answered-with-the-other-option"
     type: "tool_used"
     tool: "Bash"
