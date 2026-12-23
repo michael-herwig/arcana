@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.3] - 2026-12-23
+
+### Breaking
+
+- `hex goal needs` is gone, and so are the `goal render` flags `--grant`, `--local-grant`, `--withhold`, `--issues`, `--unprotect` and `--stop`, and `goal start --unprotect`. The § Permissions section of the goal file replaces them. A goal file without that section allows local work only; copy the section from the goal template to allow more.
+
+### Added
+
+- `/hex-loop` ends in one short paste for the same session: no question, no settings change, no restart. A budget is opt-in.
+- `hex retro import --from <checkout>` copies hex feedback from another checkout, and `/hex-retro` does it for each `Retro siblings` row.
+- The guard denies container commands that hit the whole machine, and every worker brief carries the same rule.
+- `/hex-architect` amends an accepted ADR without a full design run.
+- In a goal loop, `/hex-finalize` takes its permitted acts from the approved goal file.
+- `nox review --exclude-path` leaves paths out of a review.
+
+### Changed
+
+- `hex.md` holds active state only. Lessons move to `hex-archive.md`, and `/hex-init` shortens an oversized file once.
+- A step commit names its plan in a `Hex-Plan:` trailer beside `Hex-Step:`. Pipeline worktrees are named after plan and pipeline; existing ones keep working.
+
+### Fixed
+
+- Finalize: works in any worktree that has the branch checked out, does not rebase when the target has not moved, accepts a recomposed series that waits for its push and a branch name reused after a rebase merge, resumes a published series after its backup ref is released, and reads forge rules for branch names with a slash.
+- Plans: two plans on one branch no longer mix up their steps, pipelines ordered by `Depends on` may share files, and the lint reports steps that would run twice.
+- Step commits: deletions, steps without files, several messages and plans outside the plans folder are accepted. `hex brief --retry` briefs a step again, and a plan in `planning` gets a preview and no worktree.
+- Review: findings keep their identity across rounds, one cap counts all rounds, a gate finding cannot be dropped, and skipped tests are recognised per language.
+- nox: a review that was shown nothing is never `ok`, files under `.claude/` are reviewed, `--path` is read from `--repo`, and a codex sandbox refusal names its cause and fix.
+- `/hex-discuss` keeps a tentative remark tentative and settles open points before it restates.
+- Console: owner questions go through the console when one is attached, and a wait that outlives its server ends cleanly.
+
 ## [0.7.2] - 2026-12-09
 
 ### Added

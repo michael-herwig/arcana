@@ -10,6 +10,20 @@ tracks the train, never a cadence of nox's own, and it is bumped in
 `pyproject.toml`, `src/nox/__init__.py` and `nox-review/SKILL.md` together or
 the release gate refuses to sign.
 
+## [0.7.3] - 2026-12-23
+
+### Added
+
+- `nox review --exclude-path` leaves paths out of a review.
+
+### Fixed
+
+- A review that was shown nothing is never `ok`: an empty target or an empty verdict is reported as such.
+- A target under `.claude/` is reviewed. Before, the file was removed from the review worktree.
+- A relative `--path` is read from `--repo`.
+- A prompt over the codex limit of 1,048,576 characters is refused before a paid call.
+- A codex sandbox refusal names its cause and a fix.
+
 ## [0.7.2] - 2026-12-09
 
 ### Chores
