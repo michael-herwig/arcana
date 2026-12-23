@@ -118,19 +118,22 @@ impl Failure {
     }
 
     pub(super) fn partial(mut self, object: Value) -> Self {
-        self.0.partial = Some(object);
+        self.0.partial = Some(without_nulls(object));
         self
     }
 
     fn json(&self, command: &str) -> Value {
         let mut error = Map::new();
+        // `kind` and `exit_code` are the family names; `class` and `exit` shipped first and stay.
         error.insert("class".to_owned(), json!(self.class));
+        error.insert("kind".to_owned(), json!(self.class));
         error.insert("retryable".to_owned(), json!(self.retryable));
         error.insert("message".to_owned(), json!(self.message));
         if let Some(hint) = &self.hint {
             error.insert("hint".to_owned(), json!(hint.flat()));
         }
         error.insert("exit".to_owned(), json!(self.exit));
+        error.insert("context".to_owned(), json!({}));
         if let Some(partial) = &self.partial {
             error.insert("partial".to_owned(), partial.clone());
         }
@@ -138,6 +141,7 @@ impl Failure {
             "schema_version": SCHEMA_VERSION,
             "ok": false,
             "command": command,
+            "exit_code": self.exit,
             "error": error,
         })
     }
@@ -232,6 +236,19 @@ pub(super) fn push_line(text: &mut String, args: std::fmt::Arguments<'_>) {
 }
 
 /// `value` as one line of JSON.
+/// An error document holds no `null`: an unknown member is left out.
+fn without_nulls(value: Value) -> Value {
+    match value {
+        Value::Object(map) => map
+            .into_iter()
+            .filter(|(_, member)| !member.is_null())
+            .map(|(key, member)| (key, without_nulls(member)))
+            .collect(),
+        Value::Array(items) => items.into_iter().map(without_nulls).collect(),
+        other => other,
+    }
+}
+
 fn line(value: &Value) -> String {
     let mut text = value.to_string();
     text.push('\n');
@@ -267,6 +284,16 @@ mod tests {
         );
         assert_eq!(doc["error"]["exit"], json!(1));
         assert_eq!(doc["error"]["retryable"], json!(false));
+    }
+
+    #[test]
+    fn a_partial_result_leaves_out_what_is_unknown_at_every_depth() {
+        let failure = Failure::unavailable("x")
+            .partial(json!({"pid": null, "up": false, "rows": [{"id": 1, "seen": null}]}));
+        assert_eq!(
+            failure.json("status")["error"]["partial"],
+            json!({"up": false, "rows": [{"id": 1}]})
+        );
     }
 
     #[test]

@@ -178,7 +178,9 @@ mod support {
             );
             let error = &doc["error"];
             assert_eq!(error["class"], json!(class), "{doc}");
+            assert_eq!(error["kind"], json!(class), "{doc}");
             assert_eq!(error["exit"], json!(code), "{doc}");
+            assert_eq!(doc["exit_code"], json!(code), "{doc}");
             assert!(error["retryable"].is_boolean(), "{doc}");
             assert!(
                 error["message"]
@@ -919,13 +921,23 @@ fn status_without_a_daemon_exits_3_and_reads_the_state_files_itself() {
         .expect("a partial status");
     let mut keys: Vec<&str> = partial.keys().map(String::as_str).collect();
     keys.sort_unstable();
+    // Unknown without a daemon, and an error document leaves the unknown out.
+    let unknown = [
+        "version",
+        "protocol",
+        "pid",
+        "origin",
+        "hosts",
+        "control_port",
+        "state",
+        "key",
+    ];
     let mut want = STATUS_KEYS.to_vec();
+    want.retain(|key| !unknown.contains(key));
     want.sort_unstable();
     assert_eq!(keys, want, "{doc}");
     assert_eq!(partial["running"], json!(false));
     assert_eq!(partial["reachable"], json!(false));
-    assert_eq!(partial["pid"], Value::Null);
-    assert_eq!(partial["control_port"], Value::Null);
     assert_eq!(partial["kid"], json!(seed.kid));
     assert_eq!(partial["pin_kid"], json!(seed.kid));
     assert_eq!(partial["trust_seq"], json!(1));
@@ -1832,10 +1844,6 @@ mod checks {
         assert_eq!(out.code, 0, "{out:?}");
     }
 
-    /// The finding the record's own spelling of an error's class causes: the
-    /// checker reads `code` or `kind`, the record names `class`.
-    const CLASS_SPELLING: &str = "error class (`code` or `kind`) is not a lower-case slug";
-
     fn check_json(rig: &Rig, cases: &[(&str, &str)]) {
         let mut args = vec!["--format-flag=--json".to_owned()];
         for (flag, spec) in cases {
@@ -1849,16 +1857,7 @@ mod checks {
             &args,
             rig,
         );
-        assert!(
-            out.code == 0 || out.code == 1,
-            "the checker could not run: {out:?}"
-        );
-        let other: Vec<&str> = out
-            .stdout
-            .lines()
-            .filter(|line| !line.trim().is_empty() && !line.contains(CLASS_SPELLING))
-            .collect();
-        assert!(other.is_empty(), "{cases:?}: {other:#?}");
+        assert_eq!(out.code, 0, "{cases:?}: {out:?}");
     }
 
     #[test]

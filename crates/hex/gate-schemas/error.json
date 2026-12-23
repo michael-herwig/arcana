@@ -22,6 +22,14 @@
       "minLength": 1,
       "description": "The command that failed, as it is named in its result."
     },
+    "exit_code": {
+      "enum": [
+        1,
+        2,
+        3
+      ],
+      "description": "The process exit code: 1 refused or a finding, 2 usage, 3 environment."
+    },
     "error": {
       "type": "object",
       "required": [
@@ -51,6 +59,10 @@
           ],
           "description": "The stable name of the failure."
         },
+        "kind": {
+          "type": "string",
+          "description": "The same value as `class`, under the name the tool family shares."
+        },
         "retryable": {
           "type": "boolean",
           "description": "True when the same command may succeed later without a change."
@@ -72,11 +84,15 @@
             2,
             3
           ],
-          "description": "The process exit code: 1 refused or a finding, 2 usage, 3 environment."
+          "description": "The same value as `exit_code`."
+        },
+        "context": {
+          "type": "object",
+          "description": "Reserved for structured detail; empty today."
         },
         "partial": {
           "type": "object",
-          "description": "What the command could still read, as its result would have held it."
+          "description": "What the command could still read, as its result would have held it, without the members it does not know."
         }
       },
       "additionalProperties": false

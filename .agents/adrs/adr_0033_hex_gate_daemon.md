@@ -825,10 +825,10 @@ environment (`unavailable`, `incompatible`, `port_in_use`,
 `port_excluded`, `state_unusable`, `state_too_new`, `config_invalid`,
 `timeout`); 101 panic; 141 closed stdout; signals re-raised. Never 64-82.
 
-**C-3334 JSON.** (Amended 2026-12-08, § Amendment 2026-12-08: one CLI.) With `--json`, exits 0 to 3 print exactly one object on
+**C-3334 JSON.** (Amended 2026-12-08, § Amendment 2026-12-08: one CLI; 2026-12-23, § Amendment 2026-12-23.) With `--json`, exits 0 to 3 print exactly one object on
 stdout: `{schema_version: 1, ok, command, ...}`, or `{schema_version: 1,
-ok: false, command, error {class, retryable, retry_after_seconds?,
-message, hint?, exit, partial?}}`. Exits 101, 141 and signals print
+ok: false, command, exit_code, error {class, kind, retryable, retry_after_seconds?,
+message, hint?, exit, context, partial?}}`. Exits 101, 141 and signals print
 nothing on stdout, as 0029 C-2906 allows. Schemas live in
 `crates/hex-gate/schemas/` under 0030 C-3037's schema-diff test.
 
@@ -1230,3 +1230,10 @@ Ids and Status are unchanged. Marked clauses are edited in place, line-neutrally
 **What stands in adr_0029.** The runtime floor: an ocx package, exact-tag pin, one call form, signature verification, goldens and the differential oracle, the MCP descriptor shape, the allow rule's narrowness (by package, version and the ` -- hex ` boundary), platforms (C-2915) and release order (C-2917). The daemon stays opt-in (decision 22).
 
 **What stands.** The daemon design: lifecycle (C-3301 to C-3306, other than the executable name), paths, registration, origins, pairing, trust, the envelope, the audit log, fleet seam, and the state directory name `<user state dir>/hex-gate`, the host `hex-gate.localhost` and port 7741, the IndexedDB name and every other wire or storage identifier containing `hex-gate`. The daemon stays opt-in and its start stays on demand (0029 decision 22). Process isolation of the key is unchanged.
+
+## Amendment 2026-12-23: family names in the error document
+
+Ids and Status are unchanged. Edited in place, line-neutrally: C-3334. Reason: the UX-AGENT-09 check (`json_output_check.py`) now requires the error envelope the tool family shares.
+
+1. **Added fields.** An error document also carries top-level `exit_code` (the value of `error.exit`), `error.kind` (the value of `error.class`) and `error.context` (an object, empty today). `class` and `exit` stay, so `schema_version` stays 1 (0030 C-3037: an added optional field keeps the version).
+2. **No `null` in an error document.** `error.partial` (C-3332) leaves out a member it does not know instead of sending it as `null`. The `status` result on exit 0 is unchanged.
