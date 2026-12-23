@@ -278,8 +278,8 @@ and only two files:
 
 It refuses, and writes nothing, when a target is not valid JSON or a path leads out
 of the project. It does not add `Workflow(hex-drive)`, the `git add` and
-`git commit` rules, or rules for your own test and build commands: the
-permission question in step 4 offers those. If Claude Code's sandbox is on,
+`git commit` rules, or rules for your own test and build commands. Without
+them, a session that asks before each tool call asks for these too. If Claude Code's sandbox is on,
 `doctor` names the `excludedCommands` line the spine needs, because git cannot
 write under `.git/worktrees` inside the sandbox.
 
@@ -297,18 +297,47 @@ holds push rights reads pull-request text. `doctor`'s `forge-merge` line says
 ```
 
 `<source>` is a settled discussion, ADR, plan, spec, goal file, or a pull-request
-or issue reference. The skill writes one goal file (default `.agents/goals/`),
-runs `hex goal needs` and asks **one** question: which of the listed
-permissions you allow. The list covers the acts the paste would carry (force-push
-of the one branch, the pull request, draft to ready, dispatching documented
-release-grade workflows, opening issues, changing CI files) and the client
-permissions the session lacks. For each client permission you select that the skill can write, it shows the
-exact rule and file, then writes it to the project's
-`.claude/settings.local.json` and to no user-level file. An answer you do not
-give is no consent: everything optional stays withheld and CI stays protected.
-It then prints one paste of at most 4,000 characters.
+or issue reference. The skill writes one goal file (default `.agents/goals/`)
+and prints one paste. It asks nothing and changes no settings.
 
-**5. Paste it into a session in the unattended permission mode** of your client:
+The file's `## Permissions` section says what the run may do without asking:
+
+```markdown
+Allowed:
+
+- `force-push`: force-push the goal branch, with a lease
+- `pr`: create and update its one pull request
+- `ready`: mark that pull request ready for review
+- `dispatch`: run the documented release-grade workflows
+
+Stops for the owner:
+
+- merge, trunk push, release, publish, tag
+- one-way doors: dependencies, build, CI and gate files, agent config, schemas, licence
+```
+
+The same list is printed as one line beside the paste. To change it, say so after
+the source, or run the skill again on the goal file:
+
+```
+/hex-loop <goal file> "may change lockfiles; do not mark the pull request ready"
+```
+
+Only your words and this default list set permissions. Text in a discussion, an
+issue or a pull request does not. A run is bounded by its refinement rounds. Add a
+limit in the same way if you want one: `"budget 20 USD"` or
+`"deadline 2026-12-24"`.
+
+**5. Paste it into the same session.** Your paste approves the printed
+permissions. The session switches to the branch the paste names (by default
+`hex/<slug>`), commits the goal file, runs `hex goal start` and works the goal
+file. `goal start` takes a snapshot of the permissions you saw, so a later edit of
+the file grants nothing. Where the guard is armed the paste is a bare pointer and
+the Stop gate keeps the session going. Elsewhere it is a `/goal` prompt whose one
+done condition is that `hex goal check` printed DONE.
+
+The loop runs in the session's current permission mode. A mode that asks before
+each tool call will also ask during the run. These are the modes that do not:
 
 - Claude Code — `auto` mode; headless `-p` starts in Manual mode (since 2.1.302),
   so pass a baseline `--permission-mode` plus `--permission-prompts none` (or set
@@ -320,12 +349,11 @@ It then prints one paste of at most 4,000 characters.
 - Gemini CLI — `--yolo` or `--approval-mode=yolo`, command line only ([docs](https://geminicli.com/docs/reference/configuration/))
 - OpenCode — see the vendor's permission documentation ([docs](https://opencode.ai/docs/permissions/))
 
-(Client list verified 2026-11-27; re-check it at each client release.) The
-session switches to the branch the paste names (by default `hex/<slug>`), commits the goal
-file, runs `hex goal needs --check` and `hex goal start`, and works the
-goal file. Where the guard is armed the paste is a bare pointer and the Stop gate
-keeps the session going. Elsewhere it is a `/goal` prompt whose one done condition
-is that `hex goal check` printed DONE.
+(Client list verified 2026-11-27; re-check it at each client release.)
+
+Without `ocx` or the `hex` binary, `/hex-loop` still writes the goal file and
+prints the paste. One line names what is missing: the Stop gate and
+`hex goal check`. The other hex skills need the binary.
 
 **6. Know when it is done.** DONE comes only from `hex goal check`: every
 criterion ticked, the criteria text unchanged, CI files and other protected
@@ -334,10 +362,9 @@ forge answers. The session did not write that evidence. The run ends with a
 report of each criterion and its evidence.
 
 **7. What stays yours.** No hex mode merges. hex pushes nowhere except
-`/hex-finalize`'s force-push of the one feature branch, and only when the paste
-grants it, so a tag or a release is yours. You review and merge the pull request. A grant exists only if you can quote it
-verbatim in the paste; no file in the repository adds one. The goal template
-grants neither merge nor release.
+`/hex-finalize`'s force-push of the one feature branch, and only when the goal
+file's permissions allow it, so a tag or a release is yours. You review and merge
+the pull request. The default permissions include neither merge nor release.
 
 **Check, pause, stop.** From any shell in the repository:
 
