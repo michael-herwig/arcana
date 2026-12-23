@@ -30,7 +30,7 @@
       "persistent": false,
       "reopened": 0,
       "seen": 2,
-      "graded": true
+      "graded": false
     },
     "6b72aa3a0984468c": {
       "file": "src/a.py",
@@ -60,7 +60,7 @@
       "persistent": false,
       "reopened": 0,
       "seen": 1,
-      "graded": true
+      "graded": false
     }
   },
   "rounds": [],

@@ -31,7 +31,7 @@
       "persistent": false,
       "reopened": 0,
       "seen": 1,
-      "graded": true
+      "graded": false
     },
     {
       "file": "src/a.py",
@@ -61,7 +61,7 @@
       "persistent": false,
       "reopened": 0,
       "seen": 1,
-      "graded": true
+      "graded": false
     }
   ],
   "rounds": []

@@ -111,6 +111,7 @@ pub(super) fn add_lines(res: &Map<String, Value>) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::review::testutil::{commit, g, init, put};
+    use crate::review::{gates, ledger};
 
     fn opts<'a>(findings: &'a str, call: i64, round: i64, base: Option<&'a str>) -> Opts<'a> {
         Opts {
@@ -193,6 +194,130 @@ mod tests {
         run(dir.path(), &opts("-", 1, 1, None), &plain).expect("plain");
         let (_, led) = read_ledger(dir.path(), "k").expect("ledger");
         assert_eq!(led["gate_rounds"], json!([[2, 1]]));
+    }
+
+    /// The fingerprint and status of every ledger finding.
+    fn states(dir: &Path) -> Vec<(String, String)> {
+        let (_, led) = read_ledger(dir, "k").expect("ledger");
+        led["findings"]
+            .as_object()
+            .expect("findings")
+            .iter()
+            .map(|(fp, f)| (fp.clone(), f["status"].as_str().unwrap_or("").to_owned()))
+            .collect()
+    }
+
+    /// Adds what the gates find over `base..HEAD` as round `round`.
+    fn gate_round(dir: &Path, base: &str, round: i64) -> Map<String, Value> {
+        let range = gates::Opts {
+            head: Some("HEAD"),
+            worktree: false,
+            base,
+        };
+        let found = Value::Object(gates::gates(dir, &range).expect("gates")).to_string();
+        run(dir, &opts("-", 1, round, Some(base)), &feed(&found)).expect("add")
+    }
+
+    #[test]
+    fn an_unchanged_gate_finding_stays_deferred_and_a_new_one_opens() {
+        let dir = init();
+        let dir = dir.path();
+        let test = "fn helper() {\n    x();\n}\n#[test]\nfn a() {\n    assert!(one);\n    assert!(two);\n}\n#[test]\nfn b() {}\n";
+        put(dir, "tests/t.rs", test);
+        put(dir, "CLAUDE.md", "# x\n");
+        let base = commit(dir, "base");
+        let weaker = test
+            .replace("    assert!(two);\n", "")
+            .replace("#[test]\nfn b", "#[test]\n#[ignore]\nfn b");
+        put(dir, "tests/t.rs", &weaker);
+        put(dir, "CLAUDE.md", "# x\nclass act\n");
+        commit(dir, "round 1");
+        let first = gate_round(dir, &base, 1);
+        assert_eq!(first["added"].as_array().map(Vec::len), Some(3));
+        let all: Vec<String> = states(dir).into_iter().map(|(fp, _)| fp).collect();
+        let defer = ledger::Opts {
+            ledger: Some("k"),
+            grade: &[],
+            defer: &all,
+            drop: &[],
+            fixed: &[],
+            reset: false,
+        };
+        ledger::run(dir, &defer).expect("defer");
+        // The fix round adds functions above every hit, so each hit's nearest declaration changes.
+        let moved = format!("fn new_one() {{}}\n{weaker}")
+            .replace("#[test]\nfn a", "fn new_two() {}\n#[test]\nfn a")
+            .replace(
+                "#[test]\n#[ignore]",
+                "fn new_three() {}\n#[test]\n#[ignore]",
+            );
+        put(dir, "tests/t.rs", &moved);
+        put(dir, "CLAUDE.md", "type two\n# x\nclass act\n");
+        commit(dir, "round 2");
+        let second = gate_round(dir, &base, 2);
+        assert_eq!(second["added"], json!([]), "{second:?}");
+        assert!(states(dir).iter().all(|(_, status)| status == "deferred"));
+        // One more ignored test is a finding of its own.
+        put(
+            dir,
+            "tests/t.rs",
+            &moved.replace("#[test]\nfn a", "#[test]\n#[ignore]\nfn a"),
+        );
+        commit(dir, "round 3");
+        let third = gate_round(dir, &base, 3);
+        assert_eq!(third["added"].as_array().map(Vec::len), Some(1));
+    }
+
+    #[test]
+    fn a_ledger_record_reported_again_is_the_same_finding_at_a_new_head() {
+        let dir = init();
+        let dir = dir.path();
+        put(dir, "a.rs", "let x = 1;\n");
+        commit(dir, "one");
+        let seen = r#"[{"file": "a.rs", "line": 1, "summary": "bad", "severity": "warn"}]"#;
+        run(dir, &opts("-", 1, 1, None), &feed(seen)).expect("add");
+        put(dir, "a.rs", "fn above() {}\nlet x = 1;\n");
+        commit(dir, "two");
+        let (_, led) = read_ledger(dir, "k").expect("ledger");
+        let copied: Vec<&Value> = led["findings"].as_object().expect("map").values().collect();
+        let res = run(
+            dir,
+            &opts("-", 1, 2, None),
+            &feed(&json!(copied).to_string()),
+        )
+        .expect("re-report");
+        assert_eq!(
+            (
+                res["added"].clone(),
+                res["persistent"].as_array().map(Vec::len)
+            ),
+            (json!([]), Some(1))
+        );
+    }
+
+    #[test]
+    fn gate_hits_on_neighbouring_lines_keep_their_own_fingerprints() {
+        let (dir, _) = repo_with_two_commits();
+        let hit = |line: u64, anchor: &str, source: &str| {
+            json!({"file": "a.test.js", "line": line, "summary": "s", "source": source,
+                "class": "test", "anchor": anchor, "symbol": "x"})
+        };
+        let (a, b) = (hit(1, "it.skip('a'", "gate"), hit(2, "it.skip('b'", "gate"));
+        let add = |round: i64, batch: Value| {
+            run(
+                dir.path(),
+                &opts("-", 1, round, None),
+                &feed(&batch.to_string()),
+            )
+            .expect("add")
+        };
+        // A seat's finding in the same place stays its own, whichever round reports it with them.
+        let seat = hit(1, "seat's words", "finder");
+        let first = add(1, json!([seat, a, b]));
+        assert_eq!(first["added"].as_array().map(Vec::len), Some(3));
+        let again = add(2, json!([a, b, seat]));
+        assert_eq!(again["added"], json!([]));
+        assert_eq!(again["persistent"].as_array().map(Vec::len), Some(3));
     }
 
     #[test]

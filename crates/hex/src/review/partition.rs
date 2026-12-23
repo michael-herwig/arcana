@@ -149,7 +149,7 @@ fn parse_seats(specs: &[String]) -> Result<Vec<(String, Vec<String>)>, Refusal> 
         if seats.iter().any(|(seen, _)| seen == name) {
             return Err(Refusal::new(
                 format!("seat {name} is given twice"),
-                "name each seat once",
+                "name each seat once and give all its globs there: --seat NAME=GLOB,GLOB",
             ));
         }
         let globs = globs

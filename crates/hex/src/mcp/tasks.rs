@@ -2,7 +2,8 @@
 //!
 //! A client that declares the tasks extension gets a task handle at once and polls `tasks/get`,
 //! so the host can background the wait and wake the session when it ends. Tasks live only in this
-//! process: a restart drops them, which is as long as the wait itself lives.
+//! process: a restart drops them and ends their waits. A client may still poll such a task, so an
+//! unknown id is answered by [`super::call::ended_wait`], not by an error.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, PoisonError};
