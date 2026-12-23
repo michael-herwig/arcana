@@ -32,9 +32,6 @@ Entry runs `hex status --json` once and reads `homes.discussions`,
 [`models.md`](../hex-core/references/models.md) ·
 [`memory.md`](../hex-core/references/memory.md). If `hex-core` is missing:
 `grim add ghcr.io/michael-herwig/arcana/hex-core:latest`.
-A design question to the owner is a `choice` with option previews, and a
-console shows each reference as its link:
-[`record-blocks.md`](../hex-core/references/record-blocks.md).
 Draw a diagram in the thread when a process flow or lifecycle is under discussion; name its forks `fork1`, `fork2` and joins `join1`: [`hex-diagram`](../hex-diagram/SKILL.md).
 
 `/hex-discuss <topic | path | slug>`. Free text is intake slot 1. A path into
@@ -107,10 +104,12 @@ rulings, and name a conflict in the question. With more than 3 pending, the 3 of
 highest priority ship and the rest carry to the next batch. Spend no question on
 what the artifact or the repo already answers.
 
-A design question ships as chips: selectable options plus a free-text escape,
-routed per [`record-blocks.md` § Asking the owner](../hex-core/references/record-blocks.md#asking-the-owner)
-(console first, then the client prompt, then a numbered list). Open prose is for
-the case where options would prejudge the answer.
+A design question ships as chips: a `choice` with option previews plus a
+free-text escape, written and routed per
+[`record-blocks.md`](../hex-core/references/record-blocks.md#asking-the-owner)
+(console first, then the client prompt, then a numbered list). A console shows
+each reference as its link. Open prose is for the case where options would
+prejudge the answer.
 
 ```
 Where should the session cache live?
@@ -228,7 +227,7 @@ not). In the same message:
 - name what is already written: the artifact, each research artifact by path,
   and any `hex.md › Pointers` re-point made this run;
 - name what the drain will touch: the proposed artifacts, the header update,
-  the two `hex.md` rows from [Constraints](#constraints), the stub deletion for
+  the `hex.md` writes from [Constraints](#constraints), the stub deletion for
   an inline drain, and for a drain that [commits](#handoff) the files it stages
   and the checked-out branch it lands on;
 - say that the question budget was lifted, when it was;
