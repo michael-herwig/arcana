@@ -220,8 +220,8 @@ text today.
 - **The plan table** is canonical: `Pipeline | Repo | Scope | Expected Files
   | Wave | Depends on | Marks | Status`, `Repo` only when federated. Legacy
   columns are read and ignored.
-  Run state is derived from git (`hex next`; a `Hex-Step:` trailer marks
-  a committed step); the Status column records `merged` and `failed`, and
+  Run state is derived from git (`hex next`; `Hex-Step:` and `Hex-Plan:`
+  mark a committed step); the Status column records `merged` and `failed`, and
   is the record only for a federated plan.
 - **Plan State:** `planning → plan-approved → executing → review → done`;
   federated plans add `landing` before `done`. `kb lint` checks it.
