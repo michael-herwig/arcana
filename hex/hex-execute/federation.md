@@ -121,7 +121,7 @@ section owns only what hex-execute *does*.
   worktree in the owning repo:
   `git -C <path> branch hex/<plan-slug> <base>` — where `<base>` is that repo's
   **frozen base SHA read from the `Repos:` ledger**, never a trunk ref — then
-  `git -C <path> worktree add .agents/worktrees/<pipeline-slug> hex/<plan-slug>--<pipeline-slug>`.
+  `git -C <path> worktree add .agents/worktrees/<plan-slug>--<pipeline-slug> hex/<plan-slug>--<pipeline-slug>`.
   The worktree lives under the **satellite's** own `.agents/worktrees/`.
 - **Lazy back-pointer write.** At the **first** satellite worktree
   creation for this plan, append the plan slug to that satellite's

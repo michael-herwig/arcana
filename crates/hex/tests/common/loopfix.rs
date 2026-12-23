@@ -222,9 +222,14 @@ impl LoopFix {
 
     /// Runs `hex <args>` in the repository.
     pub(crate) fn run(&self, args: &[&str]) -> Run {
+        self.run_in(self.root(), args)
+    }
+
+    /// Runs `hex <args>` in `dir`.
+    pub(crate) fn run_in(&self, dir: &Path, args: &[&str]) -> Run {
         let output = Command::new(env!("CARGO_BIN_EXE_hex"))
             .args(args)
-            .current_dir(self.root())
+            .current_dir(dir)
             .env_clear()
             .envs(self.fixture.env())
             .output()

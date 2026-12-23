@@ -3,7 +3,6 @@
 ## Status
 
 - State: executing
-- Feature-branch: hex/p
 - Tier: high
 - Next: /hex-execute plan.md
 - Updated: 2026-12-01

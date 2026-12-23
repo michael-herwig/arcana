@@ -1,6 +1,7 @@
 //! The worktree graph of a plan: the contract-wave chain, the pipeline chains,
-//! derived progress (`done_steps`, `chain_state`) (`hexlib/worktree.py`).
+//! derived progress (`progress`, `chain_state`) (`hexlib/worktree.py`).
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
@@ -8,20 +9,24 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::{Value, json};
 
-use super::cmd::{head, is_anc, real, registered, rev, step_trailers};
+use super::cmd::{git, head, is_anc, real, registered, rev};
 use super::names::{
     FeatureSource, WAVE, abspath, pipeline_branch, pipeline_slug, plan_slug, resolve_feature,
-    worktree_path,
+    worktree_path, worktrees_home,
 };
-use crate::plan::graph::args;
+use super::order::match_files;
+use super::steps::{self, StepCommit};
+use crate::plan::graph::{Step, args};
 use crate::plan::parse::{ID_RE, file_tokens, read, resolve};
 use crate::py::{is_py_space, py_strip, re, rel, repr, splitlines};
+use crate::refs::trunk;
 
 static WAVE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^(#{2,6})\s+Contract wave\b"));
 static HEAD_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(#{1,6})\s"));
 static ITEM_RE: LazyLock<Regex> =
     LazyLock::new(|| re(r"^(\s*)- \[([ xX])\] \*\*(.+?)\*\*\s*(.*)$"));
-static SUB_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(\s+)[-*]\s+(Files|Covers):\s*(.*)$"));
+static SUB_RE: LazyLock<Regex> =
+    LazyLock::new(|| re(r"^(\s+)[-*]\s+(Files|Covers|Stubs)(?:\s*\([^)]*\))?:\s*(.*)$"));
 static BULLET_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*[-*]\s"));
 static CHECK_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^\s*Check:\s*(.*)$"));
 static FENCE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*(```|~~~)"));
@@ -32,7 +37,10 @@ static TICK_RE: LazyLock<Regex> = LazyLock::new(|| re(r"`([^`]+)`"));
 pub(crate) struct WStep {
     pub(crate) pipeline: Option<String>,
     pub(crate) title: String,
+    /// The paths of its `Files` and `Stubs` bullets, wrapped lines included.
     pub(crate) files: Vec<String>,
+    /// Its `Files` say `none`, and it names no path.
+    pub(crate) no_files: bool,
     pub(crate) covers: Vec<String>,
     pub(crate) done: bool,
     pub(crate) line: usize,
@@ -134,12 +142,90 @@ struct WaveItem {
     label: String,
     done: bool,
     line: usize,
+    subs: Subs,
+}
+
+/// What the sub-bullets of a step or wave item declare.
+#[derive(Default)]
+struct Subs {
     files: Vec<String>,
     covers: Vec<String>,
+    /// A `Files` bullet says `none`.
+    none: bool,
 }
 
 fn indent_of(line: &str) -> usize {
     line.chars().count() - line.trim_start_matches(is_py_space).chars().count()
+}
+
+/// The entries of a file list without `none` and its variants (`none merged`), and whether one
+/// was there.
+fn real_files(tokens: Vec<String>) -> (Vec<String>, bool) {
+    let all = tokens.len();
+    let files: Vec<String> = tokens
+        .into_iter()
+        .filter(|t| t.split(is_py_space).next().unwrap_or(t).to_lowercase() != "none")
+        .collect();
+    let none = files.len() < all;
+    (files, none)
+}
+
+/// A `Stubs` bullet also names types and functions; only its paths count.
+fn is_path(token: &str) -> bool {
+    token.contains(['/', '.'])
+        && !token.contains(|c: char| is_py_space(c) || "()<>{}:;=".contains(c))
+}
+
+/// The sub-bullets below an item indented by `ind`, and the number of lines the item spans.
+/// Wrapped lines are joined to their bullet, and so is the nested list of an empty bullet.
+fn sub_bullets(body: &[&str], ind: usize) -> (Subs, usize) {
+    // Each bullet: its key, its indent, its text.
+    let mut bullets: Vec<(&str, usize, String)> = Vec::new();
+    let mut nested = false;
+    let mut open = false;
+    let mut span = 0;
+    for ln in body {
+        if py_strip(ln).is_empty() {
+            open &= nested;
+        } else if indent_of(ln) <= ind {
+            break;
+        } else if let Some(m) = SUB_RE.captures(ln) {
+            let text = |i: usize| m.get(i).map_or("", |g| g.as_str());
+            bullets.push((text(2), text(1).chars().count(), text(3).to_owned()));
+            open = true;
+            nested = text(3).is_empty();
+        } else if BULLET_RE.is_match(ln) && !nested {
+            open = false;
+        } else if let Some((_, _, text)) = bullets
+            .last_mut()
+            .filter(|(_, sub, _)| open && indent_of(ln) > *sub)
+        {
+            text.push_str(", ");
+            text.push_str(py_strip(&BULLET_RE.replace(ln, "")));
+        } else {
+            open = false;
+            nested = false;
+        }
+        span += 1;
+    }
+    let mut subs = Subs::default();
+    for (key, _, text) in &bullets {
+        match *key {
+            "Covers" => subs
+                .covers
+                .extend(ID_RE.find_iter(text).map(|f| f.as_str().to_owned())),
+            "Files" => {
+                let (files, none) = real_files(file_tokens(text));
+                subs.files.extend(files);
+                subs.none |= none;
+            }
+            _ => {
+                let paths = file_tokens(text).into_iter().filter(|t| is_path(t));
+                subs.files.extend(paths);
+            }
+        }
+    }
+    (subs, span)
 }
 
 fn wave_items(body: &[&str], first_line: usize) -> Vec<WaveItem> {
@@ -154,60 +240,14 @@ fn wave_items(body: &[&str], first_line: usize) -> Vec<WaveItem> {
         let label = py_strip(m.get(3).map_or("", |g| g.as_str()))
             .trim_end_matches(':')
             .to_owned();
-        let label = py_strip(&label).to_owned();
-        let done = m.get(2).is_some_and(|g| g.as_str() != " ");
-        let (mut files, mut covers): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
-        // Which sub-bullet a continuation line belongs to: (is Files, its indent).
-        let mut cur: Option<(bool, usize)> = None;
-        let mut j = i + 1;
-        for ln in body.iter().skip(i + 1) {
-            if py_strip(ln).is_empty() {
-                cur = None;
-            } else {
-                let indent = indent_of(ln);
-                if indent <= ind {
-                    break;
-                }
-                if let Some(sm) = SUB_RE.captures(ln) {
-                    let is_files = sm.get(2).is_some_and(|g| g.as_str() == "Files");
-                    cur = Some((
-                        is_files,
-                        sm.get(1).map_or(0, |g| g.as_str().chars().count()),
-                    ));
-                    let text = sm.get(3).map_or("", |g| g.as_str()).to_owned();
-                    if is_files {
-                        files.push(text);
-                    } else {
-                        covers.push(text);
-                    }
-                } else if BULLET_RE.is_match(ln) {
-                    cur = None;
-                } else if let Some((is_files, subind)) = cur
-                    && indent > subind
-                {
-                    let text = py_strip(ln).to_owned();
-                    if is_files {
-                        files.push(text);
-                    } else {
-                        covers.push(text);
-                    }
-                } else {
-                    cur = None;
-                }
-            }
-            j += 1;
-        }
+        let (subs, span) = sub_bullets(body.get(i + 1..).unwrap_or_default(), ind);
         items.push(WaveItem {
-            label,
-            done,
+            label: py_strip(&label).to_owned(),
+            done: m.get(2).is_some_and(|g| g.as_str() != " "),
             line: first_line + i,
-            files: file_tokens(&files.join(", ")),
-            covers: ID_RE
-                .find_iter(&covers.join(" "))
-                .map(|f| f.as_str().to_owned())
-                .collect(),
+            subs,
         });
-        i = j;
+        i += 1 + span;
     }
     items
 }
@@ -279,15 +319,15 @@ fn slug_errors(chains: &[Chain], shown: &str) -> Vec<Value> {
     errors
 }
 
-/// The contract-wave chain and its step, which is added to `steps`; `None` without items.
+/// The contract-wave chain at `path` and its step, which is added to `steps`; `None` without items.
 fn wave_chain(
-    root: &Path,
+    path: PathBuf,
     slug: &str,
     items: &[WaveItem],
     steps: &mut Vec<(String, WStep)>,
 ) -> Option<Chain> {
     let first = items.first()?;
-    let files = uniq(items.iter().flat_map(|it| it.files.clone()));
+    let files = uniq(items.iter().flat_map(|it| it.subs.files.clone()));
     let wave_step = WStep {
         pipeline: Some(WAVE.to_owned()),
         title: items
@@ -295,8 +335,9 @@ fn wave_chain(
             .map(|it| it.label.as_str())
             .collect::<Vec<_>>()
             .join("; "),
+        no_files: files.is_empty() && items.iter().all(|it| it.subs.none),
         files: files.clone(),
-        covers: uniq(items.iter().flat_map(|it| it.covers.clone())),
+        covers: uniq(items.iter().flat_map(|it| it.subs.covers.clone())),
         done: items.iter().all(|it| it.done),
         line: first.line,
     };
@@ -308,7 +349,7 @@ fn wave_chain(
         id: WAVE.to_owned(),
         slug: WAVE.to_owned(),
         branch: pipeline_branch(slug, WAVE),
-        path: worktree_path(root, WAVE),
+        path,
         steps: vec![WAVE.to_owned()],
         depends_on: Vec::new(),
         files,
@@ -316,6 +357,28 @@ fn wave_chain(
         status: "pending".to_owned(),
         scope: "contract wave".to_owned(),
     })
+}
+
+/// The step `s` of the plan `lines`; a pipeline without step lines has its table row's files.
+fn wstep(s: &Step, lines: &[&str]) -> WStep {
+    let first = lines.get(s.line.wrapping_sub(1)).copied().unwrap_or("");
+    let (files, none) = if py_strip(first).starts_with('|') {
+        real_files(s.files.clone())
+    } else {
+        let body = lines.get(s.line..).unwrap_or_default();
+        let (subs, _) = sub_bullets(body, indent_of(first));
+        (uniq(subs.files), subs.none)
+    };
+    let no_files = none && files.is_empty();
+    WStep {
+        pipeline: s.pipeline.clone(),
+        title: s.title.clone(),
+        files,
+        no_files,
+        covers: s.covers.clone(),
+        done: s.done,
+        line: s.line,
+    }
 }
 
 /// What a plan graph refused with.
@@ -346,7 +409,8 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
             errors: vec![finding("feature-branch", &shown, fb.line, error)],
         });
     }
-    let sec = wave_section(&splitlines(&text));
+    let lines = splitlines(&text);
+    let sec = wave_section(&lines);
     let (items, check) = match sec {
         Some((items, check)) if !items.is_empty() => (items, check),
         _ => (Vec::new(), None),
@@ -355,25 +419,15 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
         .steps
         .0
         .iter()
-        .map(|(sid, s)| {
-            (
-                sid.clone(),
-                WStep {
-                    pipeline: s.pipeline.clone(),
-                    title: s.title.clone(),
-                    files: s.files.clone(),
-                    covers: s.covers.clone(),
-                    done: s.done,
-                    line: s.line,
-                },
-            )
-        })
+        .map(|(sid, s)| (sid.clone(), wstep(s, &lines)))
         .collect();
-    let mut chains: Vec<Chain> = wave_chain(&root, &slug, &items, &mut steps)
+    let (home, regs) = (worktrees_home(&root), registered(&root));
+    let path_of = |pid: &str| worktree_path(&home, &regs, &slug, pid);
+    let mut chains: Vec<Chain> = wave_chain(path_of(WAVE), &slug, &items, &mut steps)
         .into_iter()
         .collect();
     for p in &a.pipelines {
-        let mut files = p.files.clone();
+        let (mut files, _) = real_files(p.files.clone());
         for sid in &p.steps {
             if let Some((_, s)) = steps.iter().find(|(k, _)| k == sid) {
                 files.extend(s.files.iter().cloned());
@@ -384,7 +438,7 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
             id: p.id.clone(),
             slug: pipeline_slug(&p.id),
             branch: pipeline_branch(&slug, &p.id),
-            path: worktree_path(&root, &p.id),
+            path: path_of(&p.id),
             steps: p.steps.clone(),
             depends_on: wave_dep
                 .into_iter()
@@ -415,23 +469,116 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
     })
 }
 
-/// The step ids done: the `Hex-Step:` trailers reachable from the feature branch and
-/// every chain branch that exists, plus the steps whose plan checkbox is checked.
-pub(crate) fn done_steps(root: &Path, g: &Graph) -> HashSet<String> {
-    let refs: Vec<String> = std::iter::once(head(&g.feature))
-        .chain(g.chains.iter().map(|c| head(&c.branch)))
-        .filter(|r| rev(root, r).is_some())
+/// The progress of a plan, from git and the plan's boxes.
+#[derive(Debug, Default)]
+pub(crate) struct Progress {
+    /// The step ids done: committed for this plan, ticked in it, or in a pipeline its table
+    /// calls merged.
+    pub(crate) done: HashSet<String>,
+    /// The newest commit of each committed step.
+    pub(crate) commits: HashMap<String, String>,
+    /// `(step, sha)` of the open steps a commit names without saying whose step it is.
+    pub(crate) unscoped: Vec<(String, String)>,
+}
+
+/// The commits that name a step id of `g`, whatever their plan: those the feature branch
+/// reaches and, with `chains`, those every chain branch reaches.
+fn step_commits(root: &Path, g: &Graph, chains: bool) -> Vec<StepCommit> {
+    let log = |args: &[&str]| {
+        let mut full = vec!["log"];
+        full.extend_from_slice(args);
+        let out = git(root, &full);
+        out.success().then_some(out.stdout)
+    };
+    let feature = rev(root, &head(&g.feature));
+    let own: Vec<String> = g
+        .chains
+        .iter()
+        .filter(|_| chains)
+        .filter_map(|c| rev(root, &head(&c.branch)))
         .collect();
-    let mut out: HashSet<String> = HashSet::new();
-    if !refs.is_empty() {
-        out.extend(step_trailers(root, &refs).unwrap_or_default());
+    let revs: Vec<&str> = feature.iter().chain(&own).map(String::as_str).collect();
+    if revs.is_empty() {
+        return Vec::new();
     }
-    out.extend(
-        g.steps
-            .iter()
-            .filter(|(_, s)| s.done)
-            .map(|(k, _)| k.clone()),
-    );
+    let mut commits = steps::read(&log, &revs).unwrap_or_default();
+    commits.retain(|c| g.step(&c.step).is_some());
+    if commits.iter().any(|c| c.plan.is_none()) {
+        let trunks: Vec<String> = trunk(root, "origin").map_or_default(|name| {
+            [head(&name), format!("refs/remotes/origin/{name}")]
+                .iter()
+                .filter_map(|r| rev(root, r))
+                .collect()
+        });
+        // With nothing to compare with, a chain branch may hold any older plan's commits.
+        let plan = (feature.is_some() || !trunks.is_empty()).then_some(g.slug.as_str());
+        let tips: Vec<(String, Option<&str>)> = feature
+            .into_iter()
+            .map(|sha| (sha, None))
+            .chain(own.into_iter().map(|sha| (sha, plan)))
+            .collect();
+        steps::settle(&log, &mut commits, &trunks, &tips);
+    }
+    commits
+}
+
+/// The progress of `g`: the step commits of this plan on the feature branch and every chain
+/// branch that exists, plus the steps the plan itself records.
+pub(crate) fn progress(root: &Path, g: &Graph) -> Progress {
+    let mut p = Progress::default();
+    let ticked = g.steps.iter().filter(|(_, s)| s.done);
+    p.done.extend(ticked.map(|(k, _)| k.clone()));
+    let merged = g.chains.iter().filter(|c| c.status == "merged");
+    p.done.extend(merged.flat_map(|c| c.steps.iter().cloned()));
+    let (mine, others): (Vec<StepCommit>, Vec<StepCommit>) = step_commits(root, g, true)
+        .into_iter()
+        .partition(|c| c.plan.as_deref() == Some(g.slug.as_str()));
+    for c in mine {
+        p.done.insert(c.step.clone());
+        p.commits.entry(c.step).or_insert(c.sha);
+    }
+    let open: Vec<&StepCommit> = others
+        .iter()
+        .filter(|c| c.plan.is_none() && !p.done.contains(&c.step))
+        .collect();
+    // Step ids repeat, so the trunk is full of other plans' old commits: only one that keeps to
+    // the files of the step's chain can be this plan's.
+    let landed: Vec<&str> = open
+        .iter()
+        .filter(|c| c.landed)
+        .map(|c| c.sha.as_str())
+        .collect();
+    let touched = files_of(root, &landed);
+    let fits = |c: &StepCommit| {
+        let chain = g.chains.iter().find(|chain| chain.steps.contains(&c.step));
+        let files = touched.get(&c.sha).filter(|files| !files.is_empty());
+        files
+            .zip(chain)
+            .is_some_and(|(files, chain)| files.iter().all(|file| match_files(file, &chain.files)))
+    };
+    for c in open {
+        if !p.unscoped.iter().any(|(step, _)| *step == c.step) && (!c.landed || fits(c)) {
+            p.unscoped.push((c.step.clone(), c.sha.clone()));
+        }
+    }
+    p
+}
+
+/// The files each commit of `shas` changed.
+fn files_of(root: &Path, shas: &[&str]) -> HashMap<String, Vec<String>> {
+    let mut out = HashMap::new();
+    // In parts: a command line on Windows holds about 700 commit ids.
+    for part in shas.chunks(200) {
+        let mut log = vec!["-c", "core.quotepath=off", "log", "--no-walk"];
+        log.extend(["--name-only", "--format=%x00%H"]);
+        log.extend_from_slice(part);
+        for entry in git(root, &log).stdout.split('\0') {
+            let mut lines = entry.lines().filter(|l| !l.is_empty()).map(str::to_owned);
+            if let Some(sha) = lines.next() {
+                out.insert(sha, lines.collect());
+            }
+        }
+    }
     out
 }
 
@@ -446,17 +593,22 @@ pub(crate) fn chain_state(
     let done = if let Some(d) = done {
         d
     } else {
-        computed = done_steps(root, g);
+        computed = progress(root, g).done;
         &computed
     };
     let feature_tip = rev(root, &head(&g.feature));
     let regs = registered(root);
-    let in_feature: HashSet<String> = feature_tip
-        .as_ref()
-        .and_then(|tip| step_trailers(root, std::slice::from_ref(tip)))
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
+    let landed: OnceCell<HashSet<String>> = OnceCell::new();
+    let in_feature = |step: &String| {
+        let steps = landed.get_or_init(|| {
+            step_commits(root, g, false)
+                .into_iter()
+                .filter(|c| c.plan.as_deref() == Some(g.slug.as_str()))
+                .map(|c| c.step)
+                .collect()
+        });
+        steps.contains(step)
+    };
     let mut out = HashMap::new();
     for c in &g.chains {
         let tip = rev(root, &head(&c.branch));
@@ -469,7 +621,7 @@ pub(crate) fn chain_state(
             || (complete
                 && feature_tip.as_ref().is_some_and(|ft| match &tip {
                     Some(t) => is_anc(root, t, ft),
-                    None => c.steps.iter().all(|s| in_feature.contains(s)),
+                    None => c.steps.iter().all(in_feature),
                 }));
         out.insert(
             c.id.clone(),
@@ -597,11 +749,11 @@ Check: `true`\n\n\
                 "-m",
                 "stubs",
                 "-m",
-                "Hex-Step: wave",
+                "Hex-Step: wave\nHex-Plan: .agents/plans/p.md",
             ],
         );
         gitc(root, &["switch", "-q", "main"]);
-        let done = done_steps(root, &g);
+        let done = progress(root, &g).done;
         assert!(done.contains(WAVE) && !done.contains("P1.1"));
         let st = chain_state(root, &g, None);
         assert!(st["wave"].complete && st["wave"].exists && !st["wave"].merged);

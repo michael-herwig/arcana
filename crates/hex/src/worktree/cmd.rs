@@ -105,19 +105,3 @@ pub(crate) fn registered(root: &Path) -> HashMap<PathBuf, Worktree> {
         .map(|w| (real(Path::new(&w.path)), w))
         .collect()
 }
-
-/// The `Hex-Step:` trailer values of the commits `refs` reach.
-pub(crate) fn step_trailers(root: &Path, refs: &[String]) -> Option<Vec<String>> {
-    let format = format!("--format=%(trailers:key={},valueonly)", super::STEP_TRAILER);
-    let mut args = vec!["log", format.as_str()];
-    args.extend(refs.iter().map(String::as_str));
-    let out = git(root, &args);
-    out.success().then(|| {
-        splitlines(&out.stdout)
-            .into_iter()
-            .map(py_strip)
-            .filter(|ln| !ln.is_empty())
-            .map(str::to_owned)
-            .collect()
-    })
-}

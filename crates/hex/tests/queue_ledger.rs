@@ -1141,8 +1141,9 @@ fn text_output_prints_each_skipped_feedback() {
     );
 }
 
-#[test]
-fn a_bare_step_in_two_blocked_plans_is_skipped_naming_both() {
+/// A frozen decision that blocks the plans `p` (green feedback) and `q` (red feedback), whose
+/// reverted commit finished the step both hold and carries the trailers `plan` adds.
+fn two_blocked_plans(plan: &[String]) -> Case {
     let case = Case::two_way(blocks(&["p/P2.1", "q/P2.1"]));
     must(
         fs::write(
@@ -1155,11 +1156,22 @@ fn a_bare_step_in_two_blocked_plans_is_skipped_naming_both() {
     case.fix.git(&["commit", "-q", "-m", "chore: second plan"]);
     case.fix.push("main");
     case.proceed(&case.head());
-    let sha = case.trailer_commit("hex/x", "notes/a.txt");
+    let mut trailers = vec![
+        format!("Hex-Assumes: {}", case.id),
+        "Hex-Step: wave".to_owned(),
+    ];
+    trailers.extend_from_slice(plan);
+    let sha = commit_on(&case.fix, "hex/x", "notes/a.txt", "work\n", &trailers);
     case.answer("b");
     let late = case.verb("apply", &[]);
     assert_eq!(late.code, Some(0), "{}", late.stdout);
     revert_on(&case.fix, "hex/x", &sha);
+    case
+}
+
+#[test]
+fn a_bare_step_in_two_blocked_plans_is_skipped_naming_both() {
+    let case = two_blocked_plans(&[]);
     let run = case.verb("apply", &["--done"]);
     assert_eq!(run.code, Some(0), "no feedback ran: {}", run.stdout);
     let why = body(&run)["feedback_skipped"][0]["why"]
@@ -1167,6 +1179,20 @@ fn a_bare_step_in_two_blocked_plans_is_skipped_naming_both() {
         .unwrap_or_default();
     assert!(why.contains('p') && why.contains('q'), "{why}");
     assert_eq!(body(&run)["feedback_skipped"][0]["step"], json!("wave"));
+}
+
+#[test]
+fn a_step_whose_commit_names_its_plan_runs_that_plans_feedback() {
+    for (plan, code) in [("p", 0), ("q", 1)] {
+        let case = two_blocked_plans(&[format!("Hex-Plan: .agents/plans/{plan}.md")]);
+        let run = case.verb("apply", &["--done"]);
+        assert_eq!(run.code, Some(code), "{plan}: {}", run.stdout);
+        assert!(
+            !run.stdout.contains("more than one"),
+            "{plan}: {}",
+            run.stdout
+        );
+    }
 }
 
 #[test]

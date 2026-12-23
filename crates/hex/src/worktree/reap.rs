@@ -6,33 +6,50 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use super::cmd::{err, git, head, is_anc, real, rev};
-use super::commit::plan_files;
-use super::graph::{chain_state, graph, messages};
+use super::graph::{Graph, chain_state, graph, messages};
 use super::names::{
-    PIPE_BRANCH_RE, WAVE, abspath, feature_branch, feature_name_error, plan_slug, recorded_feature,
+    PIPE_BRANCH_RE, WAVE, abspath, feature_branch, feature_name_error, recorded_feature,
+    worktrees_home,
 };
-use super::planfile::mark_merged;
+use super::planfile::{mark_merged, plan_of};
 use crate::plan::parse::read;
 use crate::py::{py_strip, splitlines};
-use crate::state::homes::homes;
-use crate::state::memory::find_memory;
 use crate::state::worktrees::{Worktree, worktrees};
 
-/// Without a plan: the recorded feature branch of the plan with this slug, else `hex/<slug>`.
-fn feature_for_slug(root: &Path, slug: &str) -> String {
-    let home = homes(find_memory(root).as_deref())
-        .path(root, "plans")
-        .unwrap_or_else(|| root.to_path_buf());
-    let files = plan_files(&home);
-    for p in files {
-        if plan_slug(&p) == slug
-            && let Some((name, _)) = recorded_feature(&read(&p))
-            && feature_name_error(root, &name).is_none()
-        {
-            return name;
+/// What a plan says about its pipeline worktrees.
+struct Known {
+    feature: String,
+    /// Per pipeline branch, whether every step is done; empty for a plan that does not read.
+    complete: HashMap<String, bool>,
+}
+
+impl Known {
+    fn of_graph(root: &Path, g: &Graph) -> Self {
+        let states = chain_state(root, g, None);
+        Self {
+            feature: g.feature.clone(),
+            complete: g
+                .chains
+                .iter()
+                .filter_map(|c| Some((c.branch.clone(), states.get(&c.id)?.complete)))
+                .collect(),
         }
     }
-    feature_branch(slug)
+
+    /// Without a plan argument: the plan `file`, else the default feature branch of `slug`.
+    fn of_file(root: &Path, slug: &str, file: Option<&Path>) -> Self {
+        if let Some(Ok(g)) = file.map(|p| graph(root, p)) {
+            return Self::of_graph(root, &g);
+        }
+        let recorded = file
+            .and_then(|p| recorded_feature(&read(p)))
+            .map(|(name, _)| name)
+            .filter(|name| feature_name_error(root, name).is_none());
+        Self {
+            feature: recorded.unwrap_or_else(|| feature_branch(slug)),
+            complete: HashMap::new(),
+        }
+    }
 }
 
 /// Why a pipeline worktree stays, `None` when it is merged, complete and clean.
@@ -92,24 +109,11 @@ pub(crate) fn reap(root: &Path, plan: Option<&Path>) -> Map<String, Value> {
         Some(Ok(g)) => Some(g),
         None => None,
     };
-    let home = real(
-        &homes(find_memory(&root).as_deref())
-            .path(&root, "worktrees")
-            .unwrap_or_else(|| root.clone()),
-    );
+    let home = real(&worktrees_home(&root));
     let mut removed_branches: Vec<String> = Vec::new();
-    let mut chain_of: HashMap<String, String> = HashMap::new();
-    let mut complete: HashMap<String, bool> = HashMap::new();
+    let mut plans: HashMap<String, Known> = HashMap::new();
     if let Some(g) = &g {
-        chain_of = g
-            .chains
-            .iter()
-            .map(|c| (c.branch.clone(), c.id.clone()))
-            .collect();
-        complete = chain_state(&root, g, None)
-            .into_iter()
-            .map(|(k, v)| (k, v.complete))
-            .collect();
+        plans.insert(g.slug.clone(), Known::of_graph(&root, g));
     }
     for w in worktrees(&root) {
         let Some(branch) = w.branch.as_deref().filter(|_| !w.primary) else {
@@ -128,18 +132,18 @@ pub(crate) fn reap(root: &Path, plan: Option<&Path>) -> Map<String, Value> {
         let mut item = Map::new();
         item.insert("path".to_owned(), Value::from(w.path.as_str()));
         item.insert("branch".to_owned(), Value::from(branch));
-        let feature = g
-            .as_ref()
-            .map_or_else(|| feature_for_slug(&root, &m[1]), |g| g.feature.clone());
+        let known = plans.entry(m[1].to_owned()).or_insert_with(|| {
+            let file = plan_of(&root, wt_path, &m[1]);
+            Known::of_file(&root, &m[1], file.as_deref())
+        });
+        let feature = &known.feature;
         let tip = rev(&root, &head(branch));
-        let Some(feature_tip) = rev(&root, &head(&feature)) else {
+        let Some(feature_tip) = rev(&root, &head(feature)) else {
             kept_list.push(kept(&item, format!("feature branch {feature} missing")));
             continue;
         };
         // A fresh worktree based on merged work has a tip that is already an ancestor.
-        let incomplete = chain_of
-            .get(branch)
-            .is_some_and(|id| complete.get(id) == Some(&false));
+        let incomplete = known.complete.get(branch) == Some(&false);
         if let Some(reason) = keep_reason(&root, &w, tip.as_deref(), &feature_tip, incomplete) {
             kept_list.push(kept(&item, reason));
             continue;

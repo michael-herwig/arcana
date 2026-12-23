@@ -114,7 +114,7 @@ def test_waiting(text):
         r"honoured only for paths the track's brief named",
         r"misrouted notice", r"redispatches nothing", r"changes no file[^.]*is no action",
         r"Tracks hold no timers", r"every\s+20 to 30 minutes", r"older than 20 minutes: one nudge",
-        r"goal pause <goal file> --wake", r"outside the (?:paste's\s+grants|permissions)", r"not detectable")
+        r"goal pause <goal file> --wake", r"outside the run's\s+permissions", r"not detectable")
     # T8 smoke: the table row alone read as "no action" for a worker notice the meta did not spawn.
     has(body, r"`running`, `waiting`, `parked`\s*\|[^|]*unless it is a misrouted one \(below\)")
     # T8 smoke: a compacted meta met a `done` report whose plan shows an uncommitted step and finished it itself.

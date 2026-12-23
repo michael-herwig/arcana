@@ -20,6 +20,7 @@ use crate::state::homes::homes;
 use crate::state::md_files;
 use crate::state::memory::find_memory;
 use crate::worktree::names::{plan_slug, slug};
+use crate::worktree::steps;
 
 /// A ledger question the queue, the plan or git could not answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -658,31 +659,17 @@ pub(crate) fn reversal(root: &Path, sha: &str) -> Reversal {
     Reversal::Open
 }
 
-/// The `Hex-Step:` value of commit `sha`, when it carries one.
-pub(crate) fn step_of(root: &Path, sha: &str) -> Option<String> {
+/// The step commit `sha` finished and the slug of the plan it names, when it carries `Hex-Step:`.
+pub(crate) fn step_of(root: &Path, sha: &str) -> Option<(String, Option<String>)> {
     if !is_object_name(sha) {
         return None;
     }
-    let out = git::run(
-        root,
-        &[
-            "log",
-            "-1",
-            "--format=%(trailers:key=Hex-Step,valueonly)",
-            sha,
-            "--",
-        ],
-    );
-    out.success()
-        .then(|| {
-            out.stdout
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .trim()
-                .to_owned()
-        })
-        .filter(|step| !step.is_empty())
+    let log = |args: &[&str]| {
+        let out = git::run(root, &[&["log", "-1"], args, &["--"]].concat());
+        out.success().then_some(out.stdout)
+    };
+    let commit = steps::read(&log, &[sha])?.into_iter().next()?;
+    Some((commit.step, commit.plan))
 }
 
 /// The workers still live on a decision's tracks: a report with `Workers live`

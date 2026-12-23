@@ -23,6 +23,7 @@ use crate::queue::{fold, session};
 use crate::report::Refusal;
 use crate::ulid;
 use crate::worktree::graph::{self, Graph};
+use crate::worktree::names::slug;
 
 const COMMAND: &str = "queue apply";
 
@@ -479,8 +480,9 @@ impl Apply<'_> {
 
     /// The feedback command of `step` in the one blocked plan that holds it. A
     /// committed step still has one: a reversal re-runs the feedback of committed
-    /// work. `Err` names the plans when the bare step id is in more than one.
-    fn feedback_command(&self, step: &str) -> Result<Option<String>, String> {
+    /// work. `named` is the plan its commit names. `Err` names the plans when the
+    /// commit names none and the step id is in more than one.
+    fn feedback_command(&self, step: &str, named: Option<&str>) -> Result<Option<String>, String> {
         let root = self.ctx.root();
         let slugs: BTreeSet<&str> = self
             .view
@@ -489,6 +491,8 @@ impl Apply<'_> {
             .steps
             .iter()
             .filter_map(|blocked| blocked.split_once('/').map(|(slug, _)| slug))
+            // A record may name the plan by its file stem; the slug is the key.
+            .filter(|blocked| named.is_none_or(|plan| slug(blocked) == plan))
             .collect();
         let mut graphs = self.graphs.borrow_mut();
         let mut holders = Vec::new();
@@ -519,7 +523,7 @@ impl Apply<'_> {
     /// at the first one that fails.
     fn run_feedback(&self, shas: &[String]) -> Feedback {
         let root = self.ctx.root();
-        let steps: BTreeSet<String> = shas
+        let steps: BTreeSet<(String, Option<String>)> = shas
             .iter()
             .filter_map(|sha| ledger::step_of(root, sha))
             .collect();
@@ -527,8 +531,8 @@ impl Apply<'_> {
             failed: None,
             skipped: Vec::new(),
         };
-        for step in steps {
-            let command = match self.feedback_command(&step) {
+        for (step, plan) in steps {
+            let command = match self.feedback_command(&step, plan.as_deref()) {
                 Ok(Some(command)) => command,
                 Ok(None) => {
                     done.skipped.push((step, "no feedback command".to_owned()));

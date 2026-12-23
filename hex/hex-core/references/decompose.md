@@ -19,12 +19,13 @@ between steps. Across pipelines: parallel, sharing only contracts.
   holds comfortably in a small brief. Split a pipeline into more steps to keep
   contexts small, never to add a check.
 - **Every pipeline declares its expected file set at planning time.** Two
-  pipelines may run together only if their file sets are disjoint; two tasks
-  that need the same file are steps of **one** pipeline. **When the plan
-  carries a `Repo` column** the comparison is over `(Repo, path)` pairs
-  — satellites routinely declare textually identical repo-relative
-  paths that are disjoint across repos; with no `Repo` column every pair is
-  `(., p)` (same key, worktree side:
+  pipelines may run together only if their file sets are disjoint. Two tasks
+  that need the same file are steps of **one** pipeline, or of pipelines
+  ordered by `Depends on`: the later one branches from the earlier one's tip.
+  **When the plan carries a `Repo` column** the comparison is over
+  `(Repo, path)` pairs — satellites routinely declare textually identical
+  repo-relative paths that are disjoint across repos; with no `Repo` column
+  every pair is `(., p)` (same key, worktree side:
   [Pipeline worktree mechanics](worktree.md#pipeline-worktree-mechanics)).
 - **Hub and generated files belong to no pipeline** — lockfiles, baselines,
   goldens (`/hex-init` lists them). They are regenerated once, minimally, at
@@ -63,10 +64,11 @@ between steps. Across pipelines: parallel, sharing only contracts.
 - **Progress surface.** Live state comes from `hex next`: steps left,
   the ready batch, complete, merged, failed and stranded chains. Surface only,
   never speculative re-execution.
-- **Run history is git's.** Each step is a commit with a `Hex-Step:` trailer
-  and each merge a `--no-ff` merge commit on the feature branch, so
-  bisection needs no log. A `## Schedule log` an earlier run wrote stays as
-  it is; no run appends to it.
+- **Run history is git's.** Each step is a commit with the step trailers
+  ([State of record](worktree.md#pipeline-worktree-mechanics)) and each merge
+  a `--no-ff` merge commit on the feature branch, so bisection needs no log.
+  A `## Schedule log` an earlier run wrote stays as it is; no run appends to
+  it.
 - **Failure cascade — a `failed` pipeline blocks its dependents without
   stopping the run.** The ready-set rule already makes a dependent of a
   `failed` pipeline ineligible, and independent siblings keep flowing.
