@@ -508,7 +508,8 @@ single-gate rule governs *pre-work* approval and is not violated by a
 post-completion offer. Never more than one question, and never a question
 in place of the block. `hex handoff` counts a program plan and the open plans
 naming it in `Program:` as one unit, and `Active plan:` names the program;
-`PLANS-AMBIGUOUS` needs more than one unit. A `PLANS-AMBIGUOUS` token inside a
+`PLANS-AMBIGUOUS` needs more than one unit, and never comes from a mode that
+resolves no plan, such as a discussion drain. A `PLANS-AMBIGUOUS` token inside a
 goal loop whose brief named the plan is a report only, never a reason to stop.
 
 **Retro nudge.** When the retro inbox ([`hex-retro` §
