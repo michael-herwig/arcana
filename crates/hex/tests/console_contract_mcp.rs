@@ -1223,6 +1223,32 @@ fn hex_console_wait_is_a_task_for_a_client_that_declares_tasks() {
     // Without the extension the call blocks and answers in the old shape.
     let blocked = rpc(&mut server, "tools/call", wait(false));
     assert_eq!(ok_content(&blocked)["timed_out"], json!(true));
+
+    // A resumed session polls the task of the server it had before: that wait is over, not unknown.
+    drop(server);
+    let mut server = Raw::start(&repo, &["--no-console"]);
+    let resumed = rpc(&mut server, "tasks/get", get);
+    assert_eq!(
+        result_of(&resumed)["status"],
+        json!("completed"),
+        "{resumed}"
+    );
+    assert_eq!(
+        result_of(&resumed)["result"]["structuredContent"]["timed_out"],
+        json!(true)
+    );
+    let cancel = rpc(
+        &mut server,
+        "tasks/cancel",
+        json!({"taskId": id, "_meta": meta(true)}),
+    );
+    assert!(cancel.get("error").is_none(), "{cancel}");
+    let foreign = rpc(
+        &mut server,
+        "tasks/get",
+        json!({"taskId": "nope", "_meta": meta(true)}),
+    );
+    assert_eq!(foreign["error"]["code"], json!(-32602), "{foreign}");
 }
 
 /// C-3059: an embedded probe newer than the client's version yields `none`, and
