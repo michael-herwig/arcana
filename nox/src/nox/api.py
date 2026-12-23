@@ -399,7 +399,8 @@ def review(
        `runner.py` is written against the guard living here.
     1. Refuse a `repo` that names no directory — the one operator error step 6a
        cannot reach, because `discover_repo` runs before it and reports a
-       mistyped `--repo` as `ISOLATION_FAILED`. Then reserve the worktree path
+       mistyped `--repo` as `ISOLATION_FAILED`. Read a relative `target.path`
+       from that directory. Then reserve the worktree path
        and build the provisional minimal environment against the caller's path —
        purely so `discover_repo` has one.
     2. `discover_repo`, which is what turns the caller's `--repo`/cwd into the
@@ -451,7 +452,8 @@ def review(
     Args:
         req: What to review, under which harness.
         repo: Any path inside the repository under review; the top level is
-            discovered from it. Defaults to the current working directory.
+            discovered from it, and a relative `target.path` is read from it.
+            Defaults to the current working directory.
         runner: The process seam. Defaults to `SubprocessRunner`.
         config: Already-resolved configuration, for a caller that loaded its own.
             `None` loads it from `repo`.
@@ -495,6 +497,11 @@ def review(
             # directory, and a `--repo` naming a file is the same typo.
             if not start.is_dir():
                 raise ConfigError(f"--repo {str(start)!r} does not name a directory")
+            target = req.target
+            if target.path is not None:
+                # `/` keeps an absolute path as it is. `start` is the cwd without
+                # a `repo`, so only a caller who named one gets a new answer.
+                target = replace(target, path=start / target.path)
             proc_runner = SubprocessRunner() if runner is None else runner
             # Reserved before the environment, because it is what `minimal_env`
             # tests the inbound path variables against, and `workspace()` must be
@@ -526,7 +533,7 @@ def review(
             env: Mapping[str, str] = MappingProxyType(built)
             # Before the probe, never after it (H13): an absent harness must not
             # be the answer to a target the operator got wrong.
-            _check_target(toplevel, req.target, env)
+            _check_target(toplevel, target, env)
             info = probe_harness(adapter, proc_runner, harness_cfg, env)
             run.harness_version = info.version
             run.harness_path = info.executable
@@ -539,7 +546,7 @@ def review(
             # 30 s of it, and `run.started` is where that clock began.
             with workspace(
                 toplevel,
-                req.target,
+                target,
                 path=reserved,
                 env=env,
                 max_prompt_bytes=cfg.max_prompt_bytes,
@@ -760,7 +767,7 @@ def _check_target(repo: Path, target: ReviewTarget, env: Mapping[str, str]) -> N
             outside `repo` (C-1027), or a commit-ish the caller supplied names
             no commit. `INVALID_CONFIG` on every one of them.
         IsolationError: The artifact path could not be resolved at all — a
-            relative `path` is resolved against nox's cwd and `os.getcwd()`
+            relative `repo` is resolved against nox's cwd and `os.getcwd()`
             raises once that directory is gone — or git is absent, unrunnable or
             below the C-1041 floor. Each is a real isolation failure and keeps
             its own word.

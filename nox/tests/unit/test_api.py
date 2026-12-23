@@ -1816,30 +1816,48 @@ def test_a_target_error_is_reported_as_a_target_error_and_never_as_an_absent_har
     assert "somebinary" not in result.detail
 
 
-def test_an_unresolvable_plan_artifact_path_keeps_isolation_failed_and_never_degrades_to_indeterminate(
+def test_a_relative_artifact_path_is_read_from_the_repo_argument_and_not_from_the_cwd(
     tmp_path, ambient, install, monkeypatch
 ):
-    """W1: the pre-flight reimplemented `artifact_rel` and dropped its `_isolating` guard.
+    """`--repo X --path plan.md` was refused as missing for a file that exists under X.
 
-    A relative `--path` is resolved against nox's own cwd, and `os.getcwd()`
-    raises once that directory is gone. `workspace.artifact_rel` wraps exactly
-    that in `_isolating`, so the answer is `error`/`isolation_failed`; the
-    pre-flight's copy did not, so the bare `FileNotFoundError` fell through to
-    `review()`'s plugin-boundary backstop and came back
-    `indeterminate`/`malformed_output` — nox saying it did not know what
-    happened about a failure it did know.
+    The cwd is removed on purpose: it is not consulted at all, so a cwd that no
+    longer exists cannot fail the call either.
     """
     del ambient
-    repo = make_repo(tmp_path)
+    repo = make_repo(tmp_path, untracked=True)
     install(_Stub())
     gone = tmp_path / "gone"
     gone.mkdir()
     monkeypatch.chdir(gone)
     gone.rmdir()
+    target = ReviewTarget(kind="plan-artifact", path=Path("notes.txt"))
+    result = api.review(_request(scope="plan-artifact", target=target), repo=repo.path, runner=FakeRunner())
+    assert result.status == "ok", result.detail
+
+
+def test_a_relative_artifact_path_missing_under_the_repo_argument_names_the_place_it_looked(
+    tmp_path, ambient, install, monkeypatch
+):
+    del ambient
+    repo = make_repo(tmp_path)
+    install(_Stub())
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "plan.md").write_text("# in the cwd, not in the repository\n")
     target = ReviewTarget(kind="plan-artifact", path=Path("plan.md"))
     result = api.review(_request(scope="plan-artifact", target=target), repo=repo.path, runner=FakeRunner())
-    assert result.status == "error"
-    assert result.reason is FailureReason.ISOLATION_FAILED
+    assert (result.status, result.reason) == ("error", FailureReason.INVALID_CONFIG)
+    assert result.detail is not None and str(repo.path / "plan.md") in result.detail
+
+
+def test_a_relative_artifact_path_without_a_repo_argument_is_read_from_the_cwd(tmp_path, ambient, install, monkeypatch):
+    del ambient
+    repo = make_repo(tmp_path)
+    install(_Stub())
+    monkeypatch.chdir(repo.path / "src")
+    target = ReviewTarget(kind="plan-artifact", path=Path("app.py"))
+    result = api.review(_request(scope="plan-artifact", target=target), runner=FakeRunner())
+    assert result.status == "ok", result.detail
 
 
 def test_a_removed_cwd_with_no_repo_argument_is_refused_and_never_escapes(tmp_path, ambient, install, monkeypatch):

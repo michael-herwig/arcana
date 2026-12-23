@@ -71,7 +71,8 @@ python3 <skill-dir>/scripts/nox.pyz review \
 Bracketed arguments are optional; drop the brackets when you pass one.
 
 `--repo <path>` is the repository under review. Without it, nox reviews the
-current working directory — so pass it whenever you are not already there.
+current working directory — so pass it whenever you are not already there. A
+relative `--path` is read from `--repo` when you pass one.
 
 `--authored-by <model>` names the model that wrote the change. Supply it when
 you know it: some writer/reviewer model pairings are measurably weak, and nox
