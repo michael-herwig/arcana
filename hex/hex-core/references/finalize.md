@@ -88,6 +88,22 @@ that approval.
   `finalize verify-series --tree` proves the tip tree equals the last green
   run's tree. The documented message lint runs once over the recomposed range.
 
+## Plan status and memory
+
+The results exist only after the push, and a later commit would change the
+pushed SHA and void its checks. So finalize writes neither the plan nor
+`hex.md` once the release gate has started.
+
+- **Before the release gate**, append one line to the plan's terminal Status
+  block: `- Finalize: <YYYY-MM-DD>, result in the pull request`. On the
+  local-only rung it reads `result in the handoff`. Commit it with
+  `hex plan commit <plan>`; the recompose folds that commit into the series.
+  A plan that already has the line keeps it.
+- **Results** go to the pull-request ledger block and the handoff, and to no
+  tracked file.
+- **`hex.md`** gets no write. `/hex-review` cleared the active-plan pointer at
+  the terminal review state.
+
 ## The act set
 
 Four kinds, each scoped to the branch finalize was invoked on:

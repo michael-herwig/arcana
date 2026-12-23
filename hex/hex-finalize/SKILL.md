@@ -123,6 +123,10 @@ Every resolved convention reaches the gate with value, source and class.
 
 ## Release gate
 
+First write and commit the plan's one Status line, because the plan and
+`hex.md` stay unchanged from here on
+([`finalize.md` § Plan status and memory](../hex-core/references/finalize.md#plan-status-and-memory)).
+
 Run the project's own documented release-grade verification
 ([`verify.md` § Verification](../hex-core/references/verify.md#verification)),
 fresh with the recorded no-cache switch or `cache: unknown`, plus its hooks
@@ -310,9 +314,9 @@ local-only and success. It carries:
   resumes and the one rename that releases it;
 - `Next:` naming the merge as the human's step and emitting no hex command.
 
-Append one line to the plan's existing terminal Status block
-([`archive.md` § Plan archive](../hex-core/references/archive.md)). A plan not
-at its terminal review state gets no append; say so in a line of its own:
+Write nothing to the plan or `hex.md` now. A plan that was not at its terminal
+review state ([`archive.md` § Plan archive](../hex-core/references/archive.md))
+got no Status line; say so in a line of its own:
 `Plan: <path> is at State: <state>, not done — no quality status appended`.
 
 End with the three `lines` from `hex handoff --mode hex-finalize --json`,
