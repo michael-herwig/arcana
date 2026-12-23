@@ -55,8 +55,8 @@ hook is hardening on top of them, never the only enforcement.
 
 The container rule reads `sh -c` text and heredocs given to a shell, but it is
 a safety net and not a sandbox. It does not see a script file, a list passed
-through a file, a command run over `ssh`, or another program that calls the
-container engine. Keep the owner's services on a host or an engine the agent
+through a file, the output of a shell function or a `{ ...; }` group, a command
+run over `ssh`, or another program that calls the container engine. Keep the owner's services on a host or an engine the agent
 cannot reach when a stopped container would hurt.
 
 ## goal-session.json (v1)

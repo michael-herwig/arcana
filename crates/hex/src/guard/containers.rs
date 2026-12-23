@@ -50,6 +50,8 @@ const COMPOSE_VALUE: [&str; 11] = [
     "--progress",
     "--podman-args",
 ];
+/// Options of a shell that take their value as the next word.
+const SHELL_VALUE: [&str; 4] = ["-o", "-O", "--rcfile", "--init-file"];
 /// Objects whose own verb follows, as in `docker container stop`.
 const OBJECTS: [&str; 7] = [
     "container",
@@ -150,9 +152,14 @@ impl Flow {
                 self.project |= matches!(variable, "COMPOSE_PROJECT_NAME" | "COMPOSE_FILE");
             }
         }
-        let Some((_, args)) = command.split_first() else {
+        let Some((first, args)) = command.split_first() else {
             return stage.group.is_some() && input;
         };
+        if let Some((variable, _)) = first.split_once("+=")
+            && hot_args.contains(&true)
+        {
+            self.set(variable, true);
+        }
         let xargs = input && before.iter().any(|word| basename(word) == "xargs");
         let mut out = input || hot_args.contains(&true);
         match name {
@@ -236,12 +243,13 @@ impl Flow {
                 if fed || (all(rest) && !named) =>
             {
                 let list = if matches!(object, "" | "container") {
-                    format!("{tool} ps")
+                    // A stopped container shows only with `-a`.
+                    format!("{tool} ps -{}q", if verb == "rm" { "a" } else { "" })
                 } else {
-                    format!("{tool} {object} ls")
+                    format!("{tool} {object} ls -q")
                 };
                 self.deny(format!(
-                    "hex-guard: this `{what}` takes its targets from an unfiltered list, so it hits every one on this machine, the owner's and other runs' too. Name yours: `{what} <name>`, or filter the list: `{list} -q --filter name=<run prefix>`."
+                    "hex-guard: this `{what}` takes its targets from an unfiltered list, so it hits every one on this machine, the owner's and other runs' too. Name yours: `{what} <name>`, or filter the list: `{list} --filter name=<run prefix>`."
                 ));
             }
             ("builder" | "buildx", "prune") => self.deny(format!(
@@ -291,11 +299,13 @@ fn shell_texts(name: &str, args: &[String], bodies: &[String]) -> Vec<String> {
         "eval" => vec![args.join(" ")],
         "trap" => args.first().cloned().into_iter().collect(),
         _ if SHELLS.contains(&name) => {
-            let operand = args.iter().find(|arg| !arg.starts_with('-'));
+            let mut rest = args;
+            skip_options(&mut rest, &SHELL_VALUE);
             let text = args
                 .iter()
+                .take(args.len() - rest.len())
                 .any(|arg| arg.starts_with('-') && !arg.starts_with("--") && arg.contains('c'));
-            match operand {
+            match rest.first() {
                 Some(given) if text => vec![given.clone()],
                 Some(_) => Vec::new(),
                 None => bodies.to_vec(),

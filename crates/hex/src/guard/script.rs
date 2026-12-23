@@ -144,8 +144,11 @@ impl<'a> Reader<'a> {
                 }
                 '(' => {
                     self.next();
-                    // `name()` ends here, so the body's first word is read as a command.
-                    end(&mut stage, &mut pipe, &mut list);
+                    // `name()` ends here, so the body's first word is read as a command. A group
+                    // after `|` keeps its pipeline, or its input would be lost.
+                    if !stage.is_empty() {
+                        end(&mut stage, &mut pipe, &mut list);
+                    }
                     stage.group = Some(self.list());
                 }
                 '&' if self.peek(1) == Some('>') => {
@@ -477,6 +480,7 @@ mod tests {
             ("a < <(b)", "a in:<b>"),
             ("a <(b) <<< c", "a <b> in:c"),
             ("(a; b) | c", "(a ; b) | c"),
+            ("a | (b; c)", "a | (b ; c)"),
             ("f() { a; }", "f ; () { a ; }"),
             ("x=(a $(b))", "x=<b>"),
             ("a $((1 << 2)) b", "a $((1 << 2)) b"),

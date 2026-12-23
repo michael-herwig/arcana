@@ -99,6 +99,11 @@ fn an_act_fed_by_an_unfiltered_listing_is_denied() {
             "docker ps -q | xargs -I{} sh -c 'docker stop {} && docker rm {}'",
             "docker ps -q | tee /tmp/ids | xargs docker stop",
             "(docker ps -q) | xargs docker stop",
+            "docker ps -q | (xargs docker stop)",
+            "docker ps -q | ( while read x; do docker stop $x; done )",
+            // Option groups whose last letter takes the next word.
+            "docker ps -q | xargs -rI {} docker stop {}",
+            "docker ps -aq | xargs -rP 4 docker rm -f",
             // Substitutions, quoted or not.
             "docker stop $(docker ps -q)",
             "docker stop \"$(docker ps -q)\"",
@@ -115,11 +120,14 @@ fn an_act_fed_by_an_unfiltered_listing_is_denied() {
             "ids=$(docker ps -q)\nfor c in $ids; do\n  docker rm -f $c\ndone",
             "ids=$(docker ps -q); echo \"$ids\" | xargs docker stop",
             "ids=($(docker ps -q)); docker stop \"${ids[@]}\"",
+            "ids+=($(docker ps -q)); docker stop \"${ids[@]}\"",
             "mapfile -t ids < <(docker ps -q); docker stop \"${ids[@]}\"",
             "if [ -n \"$(docker ps -q)\" ]; then docker stop $(docker ps -q); fi",
             // Text a shell is given to run.
             "bash -c 'docker ps -q | xargs docker stop'",
             "bash -lc \"docker stop \\$(docker ps -q)\"",
+            "bash -euo pipefail -c 'docker ps -q | xargs -r docker stop'",
+            "bash --norc -eo pipefail <<'EOF'\ndocker ps -q | xargs docker stop\nEOF",
             "eval 'docker stop $(docker ps -q)'",
             "bash <<'EOF'\ndocker ps -q | xargs docker stop\nEOF",
             "trap 'docker rm -f $(docker ps -aq)' EXIT",
@@ -138,6 +146,24 @@ fn an_act_fed_by_an_unfiltered_listing_is_denied() {
         ],
         &["hex-guard: ", "on this machine", "--filter name="],
     );
+}
+
+/// A stopped container is only in the list with `-a`, so a reason for `rm` must offer that.
+#[test]
+fn the_offered_replacement_fits_the_verb_and_passes() {
+    denied(
+        &["docker rm -f $(docker ps -aq)"],
+        &["`docker ps -aq --filter name="],
+    );
+    denied(
+        &["docker stop $(docker ps -q)"],
+        &["`docker ps -q --filter name="],
+    );
+    allowed(&[
+        "docker rm -f $(docker ps -aq --filter name=run7)",
+        "docker compose -p run7 down",
+        "docker system prune -f --filter label=run7",
+    ]);
 }
 
 #[test]
@@ -284,6 +310,7 @@ fn text_that_only_mentions_a_command_gets_no_opinion() {
         "cmd=(docker system prune -f); echo \"${cmd[@]}\"",
         "echo $((1 << 2)) docker",
         "bash scripts/note.sh 'docker system prune -f'",
+        "bash scripts/note.sh -c 'docker system prune -f'",
     ]);
 }
 
