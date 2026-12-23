@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use super::cmd::{err, git, head, is_anc, real, registered, rev};
 use super::graph::{Chain, Graph, chain_state, graph, messages};
 use super::names::{FeatureSource, abspath};
-use super::planfile::record_feature;
+use super::planfile::{record_feature, remember_plan};
 use crate::py::repr;
 
 fn uniq(items: Vec<String>) -> Vec<String> {
@@ -212,8 +212,8 @@ fn add_into(
         }
         set(res, "created", true);
     }
+    remember_plan(path, &g.path)?;
     let updated = reconcile(root, &g, chain, path, &tips, &owners)?;
-    set(res, "ok", true);
     set(res, "updated", updated);
     Ok(())
 }
@@ -230,8 +230,9 @@ pub(crate) fn add(root: &Path, plan: &Path, pid: &str) -> Map<String, Value> {
     }
     set(&mut res, "created", false);
     set(&mut res, "updated", false);
-    if let Err(error) = add_into(&root, plan, pid, &mut res) {
-        set(&mut res, "error", error);
+    match add_into(&root, plan, pid, &mut res) {
+        Ok(()) => set(&mut res, "ok", true),
+        Err(error) => set(&mut res, "error", error),
     }
     res
 }

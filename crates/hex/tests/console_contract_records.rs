@@ -296,13 +296,18 @@ fn c3015_an_agent_makes_a_step_active_and_done_outranks_it() {
     assert_eq!(done.steps["P2.1"].state, WorkState::Done);
 }
 
-/// C-3015: a `Hex-Step:` trailer on the feature branch makes its step
-/// `done`, and only that step.
+/// The message `worktree commit --step` writes for a step of [`PLAN`].
+fn step_commit(step: &str) -> String {
+    format!("feat(render): parse the record\n\nHex-Step: {step}\nHex-Plan: {PLAN}")
+}
+
+/// C-3015: a `Hex-Step:` trailer with this plan's `Hex-Plan:` on the feature
+/// branch makes its step `done`, and only that step.
 #[test]
 fn c3015_a_hex_step_trailer_marks_a_step_done() {
     let repo = fixture_repo();
     git(repo.root(), &["checkout", "-q", "-b", "hex/fixture"]);
-    repo.commit_all("feat(render): parse the record\n\nHex-Step: P1.1");
+    repo.commit_all(&step_commit("P1.1"));
     let data = state(&store(&repo), PLAN, &ActiveAgents::default());
     assert_eq!(data.steps["P1.1"].state, WorkState::Done);
     assert_eq!(data.steps["P1.2"].state, WorkState::Pending);
@@ -615,7 +620,7 @@ fn c3091_a_trailer_commit_publishes_plan_state() {
         let _watch = records
             .watch(token.clone())
             .unwrap_or_else(|e| panic!("{e:?}"));
-        repo.commit_all("feat(render): parse the record\n\nHex-Step: P1.1");
+        repo.commit_all(&step_commit("P1.1"));
         tokio::time::timeout(WAIT, plan.recv()).await
     });
     token.cancel();

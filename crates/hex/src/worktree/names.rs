@@ -1,15 +1,17 @@
 //! Slugs, branch names and the feature branch of a plan (`hexlib/worktree.py`, "names").
 
+use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use regex::Regex;
 
-use super::cmd::git;
+use super::cmd::{git, real};
 use crate::py::{py_strip, re, repr, splitlines};
 use crate::refs::trunk;
 use crate::state::homes::homes;
 use crate::state::memory::find_memory;
+use crate::state::worktrees::Worktree;
 
 /// The id of the contract-wave chain.
 pub(crate) const WAVE: &str = "wave";
@@ -81,13 +83,33 @@ pub(crate) fn pipeline_branch(slug: &str, pid: &str) -> String {
     format!("hex/{slug}--{}", pipeline_slug(pid))
 }
 
-/// `<root>/<worktrees home>/<pipeline slug>`, absolute.
-pub(crate) fn worktree_path(root: &Path, pid: &str) -> PathBuf {
+/// The directory the pipeline worktrees live in, absolute.
+pub(crate) fn worktrees_home(root: &Path) -> PathBuf {
     let root = abspath(root);
-    let home = homes(find_memory(&root).as_deref())
+    homes(find_memory(&root).as_deref())
         .path(&root, "worktrees")
-        .unwrap_or_else(|| root.clone());
-    home.join(pipeline_slug(pid))
+        .unwrap_or_else(|| root.clone())
+}
+
+/// `<home>/<plan slug>--<pipeline slug>`, so two plans with one pipeline id do not share a
+/// directory. A worktree an older version made at `<home>/<pipeline slug>` keeps its place
+/// while it holds this pipeline's branch.
+pub(crate) fn worktree_path(
+    home: &Path,
+    registered: &HashMap<PathBuf, Worktree>,
+    slug: &str,
+    pid: &str,
+) -> PathBuf {
+    let old = home.join(pipeline_slug(pid));
+    let branch = pipeline_branch(slug, pid);
+    let running = registered
+        .get(&real(&old))
+        .is_some_and(|w| w.branch.as_deref() == Some(branch.as_str()));
+    if running {
+        old
+    } else {
+        home.join(format!("{slug}--{}", pipeline_slug(pid)))
+    }
 }
 
 /// The name and 1-based line of the plan's `- Feature-branch:` line (first 40 lines).

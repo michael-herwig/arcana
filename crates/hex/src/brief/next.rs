@@ -15,6 +15,7 @@ use crate::report::Refusal;
 use crate::rundir;
 use crate::width::{Costs, Kind, width};
 use crate::worktree::graph::{Chain, Graph, Invalid, graph};
+use crate::worktree::names::WAVE;
 
 fn strings(items: &[String]) -> Value {
     Value::Array(items.iter().map(|s| Value::from(s.as_str())).collect())
@@ -87,6 +88,14 @@ fn parked(held: &[HeldStep]) -> Value {
             .map(|h| json!({"step": h.step, "decision": h.decision}))
             .collect(),
     )
+}
+
+/// The commits that name an open step but no plan, newest first.
+fn unscoped(sc: &Scan<'_>) -> Value {
+    let items = sc.unscoped.iter();
+    items
+        .map(|(step, sha)| json!({"step": step, "sha": sha}))
+        .collect()
 }
 
 /// `{ok: false, command, error, fix}`: the queue cannot say what it withholds, so no step is released.
@@ -170,6 +179,9 @@ pub(super) fn next_batch(root: &Path, plan: &str, share: Option<u64>) -> Map<Str
     res.insert("remaining".to_owned(), sc.remaining.into());
     if !held.is_empty() {
         res.insert("parked".to_owned(), parked(&held));
+    }
+    if !sc.unscoped.is_empty() {
+        res.insert("unscoped".to_owned(), unscoped(&sc));
     }
     res
 }
@@ -272,6 +284,9 @@ pub(super) fn driver_args(root: &Path, plan: &str, share: Option<u64>) -> Map<St
     if !held.is_empty() {
         res.insert("parked".to_owned(), parked(&held));
     }
+    if !sc.unscoped.is_empty() {
+        res.insert("unscoped".to_owned(), unscoped(&sc));
+    }
     res
 }
 
@@ -345,6 +360,18 @@ pub(super) fn next_lines(res: &Map<String, Value>) -> Vec<String> {
             "parked: {} (decision {})",
             text(p, "step"),
             text(p, "decision")
+        ));
+    }
+    for u in get("unscoped").as_array().into_iter().flatten() {
+        let sha: String = text(u, "sha").chars().take(10).collect();
+        let step = text(u, "step");
+        let boxes = if step == WAVE {
+            "every box of the contract wave".to_owned()
+        } else {
+            format!("the box of {step}")
+        };
+        lines.push(format!(
+            "not counted: {step} ({sha}): the commit names no plan; tick {boxes} in the plan if it is this plan's work"
         ));
     }
     lines

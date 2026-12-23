@@ -229,7 +229,8 @@ fn branch(name: &str) -> Vec<Step> {
     })
 }
 
-/// A commit carrying `Hex-Step: <id>`.
+/// A commit carrying `Hex-Step: <id>` and no plan, as hex 0.7.2 wrote it: it
+/// counts because only `p`'s pipeline branches hold it.
 fn work(id: &str, file: &str) -> Vec<Step> {
     step(Step::Commit {
         message: format!("feat: work\n\nHex-Step: {id}"),

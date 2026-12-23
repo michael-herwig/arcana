@@ -79,7 +79,7 @@ test("running agent and tool show on the current DAG node", async ({ hex, page, 
   ]);
 
   // Both steps of P1 carry a trailer: the step is done and the pipeline, on the feature tip, complete.
-  hex.commit("Render the header\n\nHex-Step: P1.1\nHex-Step: P1.2");
+  hex.commit(`Render the header\n\nHex-Step: P1.1\nHex-Step: P1.2\nHex-Plan: ${PLAN}`);
   await expect(node).toHaveAttribute("data-s", /^(done|merged)$/);
   await expect(card).toHaveAttribute("data-s", "done");
 });

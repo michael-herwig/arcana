@@ -85,14 +85,35 @@ pub(super) fn step_block(lines: &[&str], line: usize) -> Vec<String> {
 
 /// The `Contract wave` section: its heading to the next heading of the same or a higher level.
 pub(super) fn wave_section(lines: &[&str]) -> Vec<String> {
+    section(lines, &WAVE_RE)
+}
+
+/// The section headed by the pipeline `id`, such as `### P1 — the parser`.
+pub(super) fn pipeline_section(lines: &[&str], id: &str) -> Vec<String> {
+    let head = format!(
+        r"^(#{{2,6}})\s+\**(?:Pipeline\s+)?{}(?:[^\w.-]|$)",
+        regex::escape(id)
+    );
+    let mut out = section(lines, &re(&head));
+    while out.last().is_some_and(|l| py_strip(l).is_empty()) {
+        out.pop();
+    }
+    out
+}
+
+/// The first section whose heading matches `head`, whose group 1 is the heading's marks.
+fn section(lines: &[&str], head: &Regex) -> Vec<String> {
     for (i, ln) in lines.iter().enumerate() {
-        let Some(m) = WAVE_RE.captures(ln) else {
+        let Some(m) = head.captures(ln) else {
             continue;
         };
         let depth = m.get(1).map_or(0, |g| g.as_str().len());
         let mut out = vec![(*ln).to_owned()];
+        let mut fence = false;
         for ln2 in lines.iter().skip(i + 1) {
+            fence ^= lstrip(ln2).starts_with("```");
             if let Some(m2) = HEAD_RE.captures(ln2)
+                && !fence
                 && m2.get(1).map_or(0, |g| g.as_str().len()) <= depth
             {
                 break;
