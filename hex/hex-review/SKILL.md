@@ -341,8 +341,8 @@ check and before Upkeep. Otherwise print `not performed - <reason>`.
 ### Upkeep
 
 Last, run [`protocol.md` § Upkeep](../hex-core/references/protocol.md#upkeep-step).
-After a terminal review state, also clear the `hex.md › Memory` active-plan
-pointer and index the plan with its fold target ([`archive.md` § Plan archive](../hex-core/references/archive.md#plan-archive)).
+After a terminal review state, also delete the plan's lines from
+`hex.md › Memory` ([`memory.md` § What leaves Memory](../hex-core/references/memory.md#what-leaves-memory)).
 
 ## Handoff
 
