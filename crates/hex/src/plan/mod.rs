@@ -290,7 +290,7 @@ mod tests {
 | Pipeline | Scope | Expected Files | Wave | Depends on | Marks | Status |\n|---|---|---|---|---|---|---|\n\
 | P1 | C-001 | `a/` | 1 | — | | merged |\n\
 | P1.1 | sub | `x` | 1 | — | | pending |\n\
-| P2 | C-002 | `a/b.rs`, `c` | 3 | P1, Q | boom | pending |\n\n";
+| P2 | C-002 | `a/b.rs`, `c` | 3 | Q | boom | pending |\n\n";
 
     fn lint_text(text: &str) -> (Vec<(String, String)>, Vec<String>) {
         let dir = tempfile::tempdir().expect("tempdir");
@@ -330,6 +330,43 @@ mod tests {
         assert!(errors[1].1.contains("a/ ~ a/b.rs"), "{errors:?}");
         assert!(errors[2].1.contains("unknown 'Q'"));
         assert_eq!(warnings, ["plan-wave"]);
+    }
+
+    /// Lint errors of a plan whose rows are `(id, files, depends on)`.
+    fn row_errors(rows: &[(&str, &str, &str)]) -> Vec<(String, String)> {
+        let rows: String = rows
+            .iter()
+            .map(|(id, files, deps)| format!("| {id} | C-001 | {files} | {deps} | pending |\n"))
+            .collect();
+        lint_text(&format!(
+            "- State: executing\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n{rows}\n**Critical path:** P1\n"
+        ))
+        .0
+    }
+
+    #[test]
+    fn rows_ordered_by_depends_on_may_share_files_and_parallel_ones_may_not() {
+        // A gap row as `loop.md` appends it: it depends on the delivered pipelines.
+        let gap = [
+            ("P1", "`a.rs`", "—"),
+            ("P2", "`b.rs`", "P1"),
+            ("P3", "`a.rs`, `b.rs`", "P2"),
+        ];
+        assert_eq!(row_errors(&gap), [], "P3 waits on P1 through P2");
+        let two_gaps = [
+            ("P1", "`a.rs`", "—"),
+            ("P2", "`a.rs`", "P1"),
+            ("P3", "`a.rs`", "P1"),
+        ];
+        let errors = row_errors(&two_gaps);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(
+            errors[0],
+            (
+                "plan-disjoint".to_owned(),
+                "pipelines P2 and P3 overlap in repo .: a.rs".to_owned()
+            )
+        );
     }
 
     #[test]

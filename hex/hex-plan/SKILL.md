@@ -227,8 +227,8 @@ block ([`tracks.md` § Program plans](../hex-core/references/tracks.md#program-p
 
 **Before the handoff**, after the last fix, run `hex plan lint <plan> --json`.
 Fix every error in the plan and re-run: the table columns, file-disjointness on
-`(Repo, path)`, dependency ids, cycles, the critical-path line and waves are the
-script's. Then run `hex plan transition <plan> plan-approved --json`.
+`(Repo, path)` between pipelines that no `Depends on` chain orders, dependency
+ids, cycles, the critical-path line and waves are the script's. Then run `hex plan transition <plan> plan-approved --json`.
 [`decompose.md`](../hex-core/references/decompose.md#parallel-by-default-decomposition)
 holds the cutting judgement.
 

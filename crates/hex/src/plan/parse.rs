@@ -355,7 +355,10 @@ impl Parsed {
                         }
                     }
                 }
-                if !hits.is_empty() {
+                // Rows ordered by `Depends on` never run together: the later one branches
+                // from the earlier one's tip, so a shared file is no conflict.
+                if !hits.is_empty() && !self.waits_on(&a.id, &b.id) && !self.waits_on(&b.id, &a.id)
+                {
                     let shown = hits.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
                     let message = format!(
                         "pipelines {} and {} overlap in repo {}: {shown}{}",
@@ -424,6 +427,21 @@ impl Parsed {
             .filter(|d| self.by_id.contains_key(*d))
             .map(String::as_str)
             .collect()
+    }
+
+    /// True when pipeline `id` depends on `on`, directly or through others.
+    fn waits_on(&self, id: &str, on: &str) -> bool {
+        let mut seen = HashSet::new();
+        let mut todo = self.deps_of(id);
+        while let Some(d) = todo.pop() {
+            if d == on {
+                return true;
+            }
+            if seen.insert(d) {
+                todo.extend(self.deps_of(d));
+            }
+        }
+        false
     }
 
     /// Each dependency cycle once, as `P1, P2, P1` (each depends on the next).

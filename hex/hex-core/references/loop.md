@@ -82,7 +82,8 @@ attached, then one class up, then defer as residue and keep the loop going.
     loop on it.
 - **Fix rounds** — fix, then re-check the **fix delta**
   ([delta scope](#delta-round-scope), which says when it widens), re-running only the perspectives
-  with actionable findings. `/hex-execute` runs the fixers; `/hex-review`
+  with actionable findings. `/hex-execute` runs the fixers, and findings in one
+  file go to one fixer, also when two pipelines list that file; `/hex-review`
   runs every round, round 1 and each re-check alike, because it alone
   records verdicts. `/hex-execute` starts a re-check as
   `/hex-review --fix-round --base=<the SHA the previous round reviewed>`
@@ -233,8 +234,10 @@ target traces to a plan artifact.
   at the end of the plan's Parallelization table, with matching new
   Implementation Steps entries, `Depends on` the delivered pipelines; their
   **wave derives** as the next topological level (no explicit wave to
-  assert). Existing pipelines, steps, and IDs are never rewritten or
-  renumbered.
+  assert). A gap row may list files of a pipeline it depends on, directly or
+  through others, because it starts from that pipeline's result. Two gap rows
+  that share a file need an order between them too. Existing pipelines, steps,
+  and IDs are never rewritten or renumbered.
 - **Byte-identical when clean**: nothing unmet → the plan file is not
   touched at all and the report states "Converged".
 - **Verdict interplay**: unconverged gaps cap the review verdict at
