@@ -3,7 +3,7 @@ Findings: block 0 · high 0 · warn 0 · suggest 0 · ungraded 0 · deferred 0
 Gate: green · Convergence: none · Sources completed: 1
 Finder: none
 Adversary: 0 of 0 ran
-Open from earlier calls: 8, not counted above; close each with `hex review ledger --fixed FP` after a re-check, or `--defer FP`
+Open from earlier calls: 8, not counted above; close each with `hex review ledger --ledger k --fixed FP` after a re-check, or `--defer FP`
 - 00000000000000a1 [block] src/a.py:4 — "finding 00000000000000a1"
 - 00000000000000a2 [high] src/a.py:9 — "finding 00000000000000a2"
 - 00000000000000a3 [warn] lib/util.js:3 — "finding 00000000000000a3"

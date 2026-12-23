@@ -86,7 +86,7 @@ fn status(rec: &Value) -> &str {
 }
 
 /// The lines that name what earlier calls left open: it does not gate this call, and only a named act closes it.
-fn earlier_open(led: &Value, call: i64) -> Vec<String> {
+fn earlier_open(led: &Value, key: &str, call: i64) -> Vec<String> {
     let left: Vec<&Value> = led
         .get("findings")
         .and_then(Value::as_object)
@@ -104,7 +104,7 @@ fn earlier_open(led: &Value, call: i64) -> Vec<String> {
         return Vec::new();
     }
     let mut out = vec![format!(
-        "Open from earlier calls: {}, not counted above; close each with `hex review ledger --fixed FP` after a re-check, or `--defer FP`",
+        "Open from earlier calls: {}, not counted above; close each with `hex review ledger --ledger {key} --fixed FP` after a re-check, or `--defer FP`",
         left.len()
     )];
     out.extend(left.iter().map(|r| {
@@ -443,7 +443,7 @@ pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Re
         opts,
         (&adversary, &finder),
     );
-    lines.extend(earlier_open(&led, opts.call));
+    lines.extend(earlier_open(&led, &key, opts.call));
     let mut res = Map::new();
     res.insert("ok".to_owned(), json!(true));
     res.insert("command".to_owned(), json!("review verdict"));
@@ -550,9 +550,10 @@ mod tests {
             "c": {"fingerprint": "c", "last_round": [2, 1], "status": "open"},
             "d": {"fingerprint": "d", "last_round": [3, 1], "status": "open"},
         }});
-        let lines = earlier_open(&led, 2);
+        let lines = earlier_open(&led, "k", 2);
         assert!(lines[0].starts_with("Open from earlier calls: 1, not counted"));
         assert_eq!(lines[1..], ["- a [warn] x.rs:4 \u{2014} \"s\""]);
-        assert!(earlier_open(&led, 1).is_empty());
+        assert!(lines[0].contains("`hex review ledger --ledger k --fixed FP`"));
+        assert_eq!(earlier_open(&led, "k", 1), Vec::<String>::new());
     }
 }

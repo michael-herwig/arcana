@@ -35,7 +35,7 @@
     "Finder: none",
     "Adversary: 0 of 0 ran",
     "- src/a.py:8 \u2014 \"finding 00000000000000c1\" (finder)",
-    "Open from earlier calls: 7, not counted above; close each with `hex review ledger --fixed FP` after a re-check, or `--defer FP`",
+    "Open from earlier calls: 7, not counted above; close each with `hex review ledger --ledger k --fixed FP` after a re-check, or `--defer FP`",
     "- 00000000000000a1 [block] src/a.py:4 \u2014 \"finding 00000000000000a1\"",
     "- 00000000000000a2 [high] src/a.py:9 \u2014 \"finding 00000000000000a2\"",
     "- 00000000000000a3 [warn] lib/util.js:3 \u2014 \"finding 00000000000000a3\"",

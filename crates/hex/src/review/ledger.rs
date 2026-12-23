@@ -309,7 +309,7 @@ pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Re
         }
         led = json!({"v": 1, "key": key, "findings": {}, "rounds": []});
     } else {
-        edit(&mut led, opts)?;
+        edit(&top, &mut led, opts)?;
         let edits = [opts.grade, opts.defer, opts.drop, opts.fixed];
         if edits.iter().any(|list| !list.is_empty()) {
             write_json(&path, &led).map_err(|e| write_refusal(&e, &path))?;
@@ -329,21 +329,48 @@ pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Re
     Ok(res)
 }
 
-/// False for a gate finding that no gate run after its last report has missed: only the gate can
-/// tell that it is fixed.
-fn gates_ran_since(led: &mut Value, fp: &str) -> bool {
+/// The base of `call`'s first recorded round: the gates of every round of the call run from there.
+fn call_base(led: &Value, call: i64) -> Option<&str> {
+    let of = |r: &Value, name: &str| r.get(name).and_then(Value::as_i64);
+    led.get("rounds")?
+        .as_array()?
+        .iter()
+        .filter(|r| of(r, "call") == Some(call))
+        .min_by_key(|r| of(r, "round"))?
+        .get("base_sha")?
+        .as_str()
+}
+
+/// False for a gate finding that no later gate run over its range has missed: only the gate can tell
+/// that it is fixed, and a run from a newer base does not see the change it reported.
+fn gates_missed_it(top: &Path, led: &Value, fp: &str) -> bool {
     let place = |at: &Value| Some((at.get(0)?.as_i64()?, at.get(1)?.as_i64()?));
-    let last_run = led
-        .get("gate_rounds")
-        .and_then(Value::as_array)
-        .and_then(|rounds| rounds.iter().filter_map(place).max());
-    record(led, fp)
-        .filter(|rec| from_gate(rec))
-        .is_none_or(|rec| last_run > rec.get("last_round").and_then(place))
+    let Some(rec) = led.get("findings").and_then(|f| f.get(fp)) else {
+        return false;
+    };
+    if !rec.as_object().is_some_and(from_gate) {
+        return true;
+    }
+    let Some(last) = rec.get("last_round").and_then(place) else {
+        return false;
+    };
+    let runs = led.get("gate_rounds").and_then(Value::as_array);
+    runs.into_iter()
+        .flatten()
+        .filter_map(place)
+        .filter(|run| *run > last)
+        .any(|(call, _)| {
+            call == last.0
+                || call_base(led, call)
+                    .zip(call_base(led, last.0))
+                    .is_some_and(|(run, found)| {
+                        git::run(top, &["merge-base", "--is-ancestor", run, found]).success()
+                    })
+        })
 }
 
 /// Applies the grades, deferrals, drops and closes of `opts` to `led`, all or none.
-fn edit(led: &mut Value, opts: &Opts<'_>) -> Result<(), Refusal> {
+fn edit(top: &Path, led: &mut Value, opts: &Opts<'_>) -> Result<(), Refusal> {
     let grades = parse_grades(opts.grade)?;
     let held = |led: &Value, fp: &str| led.get("findings").is_some_and(|f| f.get(fp).is_some());
     let named = grades
@@ -366,10 +393,10 @@ fn edit(led: &mut Value, opts: &Opts<'_>) -> Result<(), Refusal> {
         }
     }
     for fp in opts.fixed {
-        if !gates_ran_since(led, fp) {
+        if !gates_missed_it(top, led, fp) {
             return Err(Refusal::new(
-                format!("{fp} is a gate finding and no later gate run is on record"),
-                "add a new `hex review gates` run over its range with `hex review add`, or defer it with --defer",
+                format!("{fp} is a gate finding and no later gate run over its range is on record"),
+                "run `hex review gates` from the base of the call that found it, add the result as a later round with `hex review add --base`, or defer the finding with --defer",
             ));
         }
     }
@@ -683,7 +710,7 @@ mod tests {
         let refused = closing(&[seat.to_owned(), gate.to_owned()]).expect_err("gate");
         assert_eq!(
             refused.error,
-            format!("{gate} is a gate finding and no later gate run is on record")
+            format!("{gate} is a gate finding and no later gate run over its range is on record")
         );
         let (_, led) = read_ledger(dir.path(), "k").expect("ledger");
         assert_eq!(led["findings"][seat]["status"], "open", "all or none");
@@ -693,11 +720,20 @@ mod tests {
         // It comes back: the ledger says so instead of treating it as new.
         let back = apply(&mut led, &batch(&json!([rec("a", "finder", "warn")])), 2, 1);
         assert_eq!(back.oscillating, [seat.to_owned()]);
-        // The gates ran again in call 2 and did not report theirs.
+        // The gates ran again in call 2 and did not report theirs: from a newer base that proves nothing.
+        let old = g(dir.path(), &["rev-parse", "HEAD"]).trim().to_owned();
+        put(dir.path(), "a", "y");
+        let new = commit(dir.path(), "y");
         led["gate_rounds"] = json!([[1, 1], [2, 1]]);
         let (path, _) = read_ledger(dir.path(), "k").expect("ledger");
-        write_json(&path, &led).expect("write");
-        closing(&[gate.to_owned()]).expect("closes");
+        for (base, closes) in [(&new, false), (&old, true)] {
+            led["rounds"] = json!([
+                {"call": 1, "round": 1, "base_sha": old},
+                {"call": 2, "round": 1, "base_sha": base},
+            ]);
+            write_json(&path, &led).expect("write");
+            assert_eq!(closing(&[gate.to_owned()]).is_ok(), closes, "{base}");
+        }
         let (_, led) = read_ledger(dir.path(), "k").expect("ledger");
         assert_eq!(led["findings"][gate]["status"], "fixed");
     }
