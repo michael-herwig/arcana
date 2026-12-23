@@ -103,15 +103,16 @@ not offer to end it.
 
 Inventory questions, facts the human simply has, batch into one ask. Design
 questions, anything whose answer is a choice, go in batches of at most 3, each
-option with its own recommendation. With more than 3 pending, the 3 of highest
-priority ship and the rest carry to the next batch. Spend no question on what
-the artifact or the repo already answers.
+option with its own recommendation. Before you offer a recommendation, check it
+against accepted ADRs, the project's rules for that surface and recorded
+rulings, and name a conflict in the question. With more than 3 pending, the 3 of
+highest priority ship and the rest carry to the next batch. Spend no question on
+what the artifact or the repo already answers.
 
 A design question ships as chips: selectable options plus a free-text escape,
 routed per [`record-blocks.md` § Asking the owner](../hex-core/references/record-blocks.md#asking-the-owner)
-(console first, then the client prompt, then a numbered list). Open prose is for the case where options would
-prejudge the answer. A failed or empty prompt result is no answer and settles
-nothing.
+(console first, then the client prompt, then a numbered list). Open prose is for
+the case where options would prejudge the answer.
 
 ```
 Where should the session cache live?
@@ -128,8 +129,9 @@ All four rules apply.
 - (a) Rebuttal gate. Sort every pushback before answering it. New evidence (a
   benchmark, a constraint, a fact not yet on the table) updates the position,
   and the update says what changed. A repeated opinion holds, and the answer
-  restates the evidence the position rests on. Only a later message that adds
-  something new moves the position.
+  restates the evidence the position rests on. A hunch or a conditional lean
+  ("not sure", "only if Y") is neither: answer the doubt or the condition from
+  the human's recorded words, not from your own proposal.
 - (b) Anti-theater. Object only to a real flaw. When the human agrees on a
   decision-relevant point, name the strongest remaining counter-argument once
   and move on, without a second invented objection or a later re-raise.
@@ -168,7 +170,9 @@ written against
 ### Stop rule
 
 The interview ends when the [restate](#the-restate-gate) can be filled with no
-gap, not at a question count. A short question may drain inline: the stub is
+gap and the human has no design point left, not at a question count. Before the
+first restate, list the questions that would carry as open and let the human
+pick which to discuss. A short question may drain inline: the stub is
 deleted, the research artifacts persist and are listed in the final report,
 and the drain still passes the gate.
 
@@ -196,8 +200,9 @@ has not run and no template exists, the header alone is enough: `State:` and
 Every captured item carries an origin and a status. Origin is `human` (said by
 the human), `agent` (proposed by the agent) or `recon` (found by research or
 repo reading). Status is `settled`, `tentative` or `open`. Capture everything
-as `tentative`, or `open` for an unresolved question. Only the restate gate
-moves an item to `settled`.
+as `tentative`, or `open` for an unresolved question. A hunch or a conditional
+lean stays under `## Assumptions`, doubt included, until the human confirms it
+as a Decision. Only the restate gate moves an item to `settled`.
 
 Requirements stay provisional prose without `C-` or `S-` ids: ids originate in
 the spec, and a second origin would collide with the fold-back join key
@@ -206,7 +211,8 @@ the spec, and a second origin would collide with the fold-back join key
 Drain-readiness bar, checked at the gate. The artifact is self-contained, so a
 fresh session needs no access to this conversation. It names the files and
 interfaces it touches, states what is out of scope, and ends with a
-`## Verification` section. Every path in it is repo-root-relative. Open
+`## Verification` section. Every path in it is repo-root-relative and exists,
+test fixtures included, or is marked as new; check this on a park too. Open
 questions carry forward as `[NEEDS CLARIFICATION: <question>]` with a
 `Recommended: <answer> — <reason>` line beneath. They become the receiving
 orchestrator's docket. An artifact that fails the bar returns to the
@@ -217,9 +223,10 @@ conversation with the gap named, and is not drained with a warning.
 The gate sits at the exit, before any drain. At entry nothing is committed,
 and the irreversible act is handing a downstream orchestrator a mandate.
 
-Emit a six-part restate: Outcome (what will be built or decided) · User (who it
-is for) · Why now (the trigger) · Success (how it is judged) · Constraint (what
-bounds it) · Out of scope (what it deliberately is not). In the same message:
+In a turn of its own, emit a six-part restate: Outcome (what will be built or
+decided) · User (who it is for) · Why now (the trigger) · Success (how it is
+judged) · Constraint (what bounds it) · Out of scope (what it deliberately is
+not). In the same message:
 
 - list, by number, each item the yes would settle, with its origin;
 - name what is already written: the artifact, each research artifact by path,
@@ -235,10 +242,12 @@ bounds it) · Out of scope (what it deliberately is not). In the same message:
 A short inline drain collapses each part to a clause on one line. Then ask for
 a separate, explicit yes, and word the ask in your own words each time. A typed
 yes settles exactly the listed items. A partial yes ("settle 1 and 3") settles
-only those, and the rest stay tentative. On a soft confirmation, name that you
-are asking for the explicit yes and ask again. A pattern of instant yeses may
-be flagged gently, once. A "no" returns to the conversation with the disputed
-part named, without a re-ask of the whole restate.
+only those, and the rest stay tentative. A yes that carries a new question,
+proposal or condition is not consent to drain: settle that point, restate what
+changed and ask again. On a soft confirmation, name that you are asking for the
+explicit yes. The human typing the drain's `Next:` command after the restate is
+that yes: drain first, then run it. A "no" returns to the conversation with the
+disputed part named, without a re-ask of the whole restate.
 
 Whenever an artifact survives the drain, the drain appends the
 `Ratified: <date> → <target>` line, a `Settled:` line with the item counts
@@ -267,13 +276,13 @@ Five drain targets, each after the yes:
   spec and runs no fold, so the
   [`archive.md`](../hex-core/references/archive.md#safety-envelope) envelope
   stays the only fold path.
-- `→ loop`: `Next: /hex-loop <artifact path>` alone, with no extras and no
-  grants, because every grant must be the human's own words. A separate
-  sentence says the human appends grants when running it. The restate names
-  the branch `/hex-loop` will use, normally `hex/<slug>`, derived as
+- `→ loop`: `Next: /hex-loop <artifact path>` alone, and a sentence that any
+  permission or limit after the path must be the human's own words. Work that
+  needs several loops drains as one artifact per loop. The restate names the
+  branch `/hex-loop` will use, normally `hex/<slug>`, derived as
   [`/hex-loop` § The prompt](../hex-loop/SKILL.md#the-prompt) says, not
-  assumed from the checked-out branch. The drain
-  sets `State: handed-off → loop`. The artifact is kept.
+  assumed from the checked-out branch. The drain sets
+  `State: handed-off → loop`. The artifact is kept.
 - `→ project context`: a durable convention the discussion surfaced is
   recorded as a promotion candidate in `hex.md › Memory`, where the next
   `/hex-init` re-audit proposes it, with consent
@@ -288,8 +297,8 @@ be built reports as a successful outcome with its reasoning preserved, and
 carries no `Next:` line.
 
 The commit. A drain that keeps its artifact (`handed-off`, whichever target)
-commits it with the research artifacts this discussion persisted, staged by
-name on the checked-out branch, and does not push
+commits it with the research artifacts this discussion persisted and their
+index rows, staged by name on the checked-out branch, and does not push
 ([`memory.md` § Version control](../hex-core/references/memory.md#version-control)).
 The yes at the gate is the ask, and a yes that leaves the commit out leaves
 the files uncommitted. For `→ loop` the commit is made only when the
@@ -334,14 +343,14 @@ Print no phase announcements, board recital or config table unless asked.
 
 ## Constraints
 
-Before the gate, write only the discussion artifact, the research artifacts in
-the resolved research home, and a `hex.md › Pointers` row found drifted on
-consumption, re-pointed in the same run per
+Before the gate, write only the discussion artifact, the research artifacts and
+their index rows in the resolved research home, and a `hex.md › Pointers` row
+found drifted on consumption, re-pointed in the same run per
 [`memory.md` § Staleness](../hex-core/references/memory.md#staleness) and named
 at the restate. After the gate, at the drain, write only the artifact's header
-update (`State:`, `Ratified:`, `Settled:`, `Confidence:`), the `hex.md › Memory` hand-off
-record, artifact index and promotion candidates, and the `hex.md › Pointers`
-discussions-home row. This skill writes no code, config, plan, ADR, spec,
+update (`State:`, `Ratified:`, `Settled:`, `Confidence:`), one
+`hex.md › Memory` hand-off line, promotion candidates, and the
+`hex.md › Pointers` discussions-home row. This skill writes no code, config, plan, ADR, spec,
 CLAUDE.md, AGENTS.md or `hex.md › Preferences`, which is user-owned. It commits
 only as [Handoff](#handoff) says and does not push.
 
