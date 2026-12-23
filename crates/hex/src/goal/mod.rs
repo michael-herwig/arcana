@@ -1,9 +1,8 @@
-//! `hex goal`: the goal loop; render the paste, needs, start, check, pause, resume, status.
+//! `hex goal`: the goal loop; render the paste, start, check, pause, resume, status.
 
 mod check;
 mod file;
-mod items;
-mod needs;
+mod permissions;
 mod queue_status;
 mod render;
 mod session;
@@ -14,15 +13,6 @@ pub(crate) use file::deadline_at;
 use crate::cli::Ctx;
 use crate::envelope::Outcome;
 
-/// The flags `render` and `needs` share: what the paste grants and withholds.
-struct Flags<'a> {
-    grants: &'a [String],
-    local_grants: &'a [String],
-    withhold: &'a [String],
-    issues: bool,
-    unprotect: &'a [String],
-}
-
 /// How the paste is carried.
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum Carrier {
@@ -30,9 +20,6 @@ enum Carrier {
     Goal,
     Auto,
 }
-
-/// The finalize actions a grant can withhold.
-const ACTS: [&str; 4] = ["force-push", "pr", "ready", "dispatch"];
 
 /// Arguments of `hex goal`.
 #[derive(Debug, ClapArgs)]
@@ -43,7 +30,7 @@ pub(crate) struct Args {
 
 #[derive(Debug, Subcommand)]
 enum Cmd {
-    /// Print the paste that starts the loop.
+    /// Print the paste that starts the loop, and record the permissions it approves.
     #[command(infer_long_args = true, allow_negative_numbers = true)]
     Render {
         /// The goal file.
@@ -60,27 +47,9 @@ enum Cmd {
         /// The feature branch.
         #[arg(long)]
         branch: Option<String>,
-        /// A grant the loop may use.
-        #[arg(long)]
-        grant: Vec<String>,
-        /// A grant that stays local.
-        #[arg(long)]
-        local_grant: Vec<String>,
-        /// A finalize action the loop may not take.
-        #[arg(long, value_parser = ACTS)]
-        withhold: Vec<String>,
-        /// The loop may open issues.
-        #[arg(long)]
-        issues: bool,
         /// A pull request that already exists.
         #[arg(long)]
         existing_pr: Option<String>,
-        /// A protection the loop may lift.
-        #[arg(long)]
-        unprotect: Vec<String>,
-        /// A condition that stops the loop.
-        #[arg(long)]
-        stop: Vec<String>,
     },
     /// Start the loop and write its session file.
     #[command(infer_long_args = true)]
@@ -96,9 +65,9 @@ enum Cmd {
         /// Take over a session another one started.
         #[arg(long)]
         rebind: bool,
-        /// A protection the loop may lift.
+        /// Take the permissions printed last instead of the running loop's.
         #[arg(long)]
-        unprotect: Vec<String>,
+        renew: bool,
     },
     /// Say whether the goal is done.
     #[command(infer_long_args = true)]
@@ -139,45 +108,6 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// The grants a loop needs, and recording them.
-    #[command(infer_long_args = true)]
-    Needs {
-        /// The goal file.
-        goal: String,
-        /// Print one JSON object instead of text lines.
-        #[arg(long)]
-        json: bool,
-        /// A grant the loop may use.
-        #[arg(long)]
-        grant: Vec<String>,
-        /// A grant that stays local.
-        #[arg(long)]
-        local_grant: Vec<String>,
-        /// A finalize action the loop may not take.
-        #[arg(long, value_parser = ACTS)]
-        withhold: Vec<String>,
-        /// The loop may open issues.
-        #[arg(long)]
-        issues: bool,
-        /// A protection the loop may lift.
-        #[arg(long)]
-        unprotect: Vec<String>,
-        /// The loop may edit CI.
-        #[arg(long)]
-        ci_editable: bool,
-        /// The needs to select.
-        #[arg(long, num_args = 1..)]
-        select: Vec<String>,
-        /// Record the needs.
-        #[arg(long)]
-        record: bool,
-        /// The needs to apply.
-        #[arg(long, num_args = 1..)]
-        apply: Vec<String>,
-        /// Check the recorded needs.
-        #[arg(long)]
-        check: bool,
-    },
 }
 
 impl Args {
@@ -189,8 +119,7 @@ impl Args {
             | Cmd::Check { json, .. }
             | Cmd::Pause { json, .. }
             | Cmd::Resume { json, .. }
-            | Cmd::Status { json, .. }
-            | Cmd::Needs { json, .. } => json,
+            | Cmd::Status { json, .. } => json,
         }
     }
 }
@@ -203,13 +132,7 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
             carrier,
             limit,
             branch,
-            grant,
-            local_grant,
-            withhold,
-            issues,
             existing_pr,
-            unprotect,
-            stop,
             ..
         } => render::run(
             ctx,
@@ -218,53 +141,14 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
                 carrier: *carrier,
                 limit: *limit,
                 branch: branch.as_deref(),
-                flags: Flags {
-                    grants: grant,
-                    local_grants: local_grant,
-                    withhold,
-                    issues: *issues,
-                    unprotect,
-                },
                 existing_pr: existing_pr.as_deref(),
-                stops: stop,
-            },
-        ),
-        Cmd::Needs {
-            goal,
-            grant,
-            local_grant,
-            withhold,
-            issues,
-            unprotect,
-            ci_editable,
-            select,
-            record,
-            apply,
-            check,
-            ..
-        } => needs::run(
-            ctx,
-            &needs::Options {
-                goal,
-                flags: Flags {
-                    grants: grant,
-                    local_grants: local_grant,
-                    withhold,
-                    issues: *issues,
-                    unprotect,
-                },
-                ci_editable: *ci_editable,
-                select,
-                record: *record,
-                apply,
-                check: *check,
             },
         ),
         Cmd::Start {
             goal,
             session,
             rebind,
-            unprotect,
+            renew,
             ..
         } => session::start(
             ctx,
@@ -272,7 +156,7 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
                 goal,
                 session: session.as_deref(),
                 rebind: *rebind,
-                unprotect,
+                renew: *renew,
             },
         ),
         Cmd::Check { goal, .. } => check::run(ctx, goal),
