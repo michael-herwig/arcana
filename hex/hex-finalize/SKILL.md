@@ -212,8 +212,8 @@ produced.
 ## Gate
 
 One approval, at the local/remote boundary, on every rung (local-only
-included), except under C-805a, where the pasted grant answers it and the
-full disclosure still prints. A `no` ends the run with the rewrite standing
+included), except under C-805a, where the pasted loop prompt answers it and
+the full disclosure still prints. A `no` ends the run with the rewrite standing
 ([`finalize.md` § Consent model](../hex-core/references/finalize.md#consent-model)
 owns what the decline performs).
 
@@ -259,8 +259,8 @@ makes that attestation permanent and public. A worked rendering:
 
 ## Remote
 
-Only after a `yes`, or under C-805a only the acts its pasted text names. Argv
-per act comes from `hex finalize forge --json` (`commands`); the act-to-key
+Only after a `yes`, or under C-805a only the acts its pasted text or snapshot
+allows. Argv per act comes from `hex finalize forge --json` (`commands`); the act-to-key
 map is [`forge.md` § Forge writes](../hex-core/references/forge.md#forge-writes).
 
 1. **Force-push the branch**:
