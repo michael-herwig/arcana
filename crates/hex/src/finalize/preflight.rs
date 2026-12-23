@@ -19,7 +19,11 @@ use crate::py::{py_strip, re, read_text, repr, resolve, shlex_quote as q};
 use crate::refs::{armed_for, trunk};
 use crate::state::homes::{Homes, homes};
 use crate::state::memory::find_memory;
-use crate::state::worktrees::worktrees;
+use crate::state::plans::plans;
+use crate::state::worktrees::{Worktree, worktrees};
+use crate::worktree::names::{
+    PIPE_BRANCH_RE, feature_branch, feature_name_error, plan_slug, recorded_feature,
+};
 
 static FOLDED_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?m)^\W*Folded:"));
 static SATELLITE_KEY_RE: LazyLock<Regex> = LazyLock::new(|| re(r"satellite key\s+`([^`]+)`"));
@@ -449,7 +453,71 @@ fn check_agrees(
     .into())
 }
 
-/// Halts 1 to 3: off the target, in the primary checkout, with a clean tree.
+/// The halt of a pipeline's linked worktree, `None` anywhere else. Without a plan of its slug and
+/// without a feature branch, a branch only looks like a pipeline's and may be finalized.
+fn pipeline_halt(run: &Run, wts: &[Worktree]) -> Option<(String, String)> {
+    let (top, first) = (git::toplevel(run.root)?, wts.first()?);
+    if resolve(&top) == resolve(Path::new(&first.path)) {
+        return None;
+    }
+    let slug = &PIPE_BRANCH_RE.captures(run.branch)?[1];
+    // Every worktree is asked: only the plan copy of the one that opened the pipeline names the branch.
+    let copies: Vec<String> = wts
+        .iter()
+        .map(|w| Path::new(&w.path))
+        .flat_map(|at| plans(at, run.homes).into_iter().map(|p| at.join(p.path)))
+        .filter(|plan| plan_slug(plan) == slug)
+        .filter_map(|plan| read_text(&plan).ok())
+        .collect();
+    let feature = copies
+        .iter()
+        .filter_map(|text| recorded_feature(text).map(|(name, _)| name))
+        .chain([feature_branch(slug)])
+        .find(|name| {
+            feature_name_error(run.root, name).is_none()
+                && rev(run.root, &format!("refs/heads/{name}")).is_some()
+        });
+    if feature.is_none() && copies.is_empty() {
+        return None;
+    }
+    let go = feature.as_deref().map_or_else(
+        || {
+            "git worktree list   # cd to the one that has the plan's feature branch, then re-run"
+                .to_owned()
+        },
+        |name| match wts.iter().find(|w| w.branch.as_deref() == Some(name)) {
+            Some(w) if w.prunable => {
+                format!(
+                    "git worktree prune && git switch {}   # then re-run",
+                    q(name)
+                )
+            }
+            Some(w) => format!(
+                "cd {}   # it has the feature branch; re-run there",
+                q(&w.path)
+            ),
+            None => format!("git switch {}   # then re-run", q(name)),
+        },
+    );
+    let own = format!(
+        "# if this is your own branch, not a pipeline: git branch -m {}",
+        q(&run.branch.replacen("--", "-", 1))
+    );
+    let whose = feature.map_or_else(
+        || format!("the feature branch of plan `{slug}`"),
+        |name| format!("its feature branch `{name}`"),
+    );
+    let e = error(&[
+        &format!(
+            "this is the worktree of the pipeline branch `{}`. Finalize",
+            run.branch
+        ),
+        &format!("publishes {whose}, not one pipeline of it."),
+    ]);
+    Some((e, fix(&[&go, &own])))
+}
+
+/// Halts 1 to 3: off the target, outside a pipeline worktree, with a clean tree.
 fn local_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     let (root, branch, target) = (run.root, run.branch, run.target.as_str());
     if branch == target {
@@ -467,28 +535,8 @@ fn local_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     }
     push_check(res, "off-target", true);
     let wts = worktrees(root);
-    if let (Some(top), Some(first)) = (git::toplevel(root), wts.first())
-        && resolve(&top) != resolve(Path::new(&first.path))
-    {
-        return Err(fail(
-            res,
-            "primary-checkout",
-            "not-primary",
-            error(&[
-                &format!(
-                    "this is an agent worktree (`{}`), not the primary",
-                    shown(&top)
-                ),
-                "checkout. Finalizing here would rewrite a branch this session did",
-                "not open.",
-            ]),
-            fix(&[&format!(
-                "cd {} && git switch {}   # then re-run",
-                q(&first.path),
-                q(branch)
-            )]),
-        )
-        .into());
+    if let Some((e, f)) = pipeline_halt(run, &wts) {
+        return Err(fail(res, "primary-checkout", "not-primary", e, f).into());
     }
     push_check(res, "primary-checkout", true);
     let armed = armed_for(root, branch);
@@ -674,7 +722,7 @@ pub(super) fn preflight(root: &Path, target: Option<&str>, remote: &str) -> Resu
                 "`{}` is not inside a git repository.",
                 shown(root)
             )]),
-            fix(&["run /hex-finalize from the primary checkout of the project."]),
+            fix(&["run /hex-finalize from the worktree that has the branch checked out."]),
             &[],
         ));
     }

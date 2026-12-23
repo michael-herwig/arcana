@@ -1,0 +1,354 @@
+//! `hex finalize` through the binary where sessions live: a primary checkout that stays on
+//! `main` and linked worktrees that hold the branches, against a bare local `origin`.
+
+#[cfg(test)]
+mod support {
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    use serde_json::Value;
+
+    /// `HEX_INVOCATION` makes a debug binary print itself in a Fix, so [`follow_fix`] can run it.
+    pub(crate) const ENV: [(&str, &str); 5] = [
+        ("HEX_INVOCATION", env!("CARGO_BIN_EXE_hex")),
+        ("GIT_CONFIG_GLOBAL", "/dev/null"),
+        ("GIT_CONFIG_NOSYSTEM", "1"),
+        ("GIT_EDITOR", "true"),
+        ("GIT_TERMINAL_PROMPT", "0"),
+    ];
+
+    pub(crate) fn git(dir: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .envs(ENV)
+            .output()
+            .expect("git runs");
+        assert!(
+            out.status.success(),
+            "git {args:?} in {}: {}",
+            dir.display(),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    }
+
+    /// Writes `path` and commits it, answering the new tip.
+    pub(crate) fn commit(dir: &Path, path: &str, text: &str, subject: &str) -> String {
+        let file = dir.join(path);
+        std::fs::create_dir_all(file.parent().expect("a parent")).expect("create the directory");
+        std::fs::write(file, text).expect("write the file");
+        git(dir, &["add", "--", path]);
+        git(dir, &["commit", "-q", "-m", subject]);
+        git(dir, &["rev-parse", "HEAD"])
+    }
+
+    pub(crate) fn hex_command(dir: &Path) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_hex"));
+        command.arg("--root").arg(dir).envs(ENV);
+        command
+    }
+
+    /// `hex finalize <args> --json` in `dir`.
+    pub(crate) fn finalize(dir: &Path, args: &[&str]) -> Value {
+        let mut call = vec!["finalize", args[0], "--json"];
+        call.extend_from_slice(&args[1..]);
+        let out = hex_command(dir).args(&call).output().expect("hex runs");
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|error| {
+            panic!(
+                "{call:?}: {error}: {}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            )
+        })
+    }
+
+    /// [`finalize`], which must answer `ok`.
+    pub(crate) fn done(dir: &Path, args: &[&str]) -> Value {
+        let res = finalize(dir, args);
+        assert_eq!(res["ok"], true, "{args:?}: {res:#}");
+        res
+    }
+
+    pub(crate) fn text(value: &Value) -> &str {
+        value
+            .as_str()
+            .unwrap_or_else(|| panic!("not text: {value}"))
+    }
+
+    pub(crate) fn halt_id(res: &Value) -> &str {
+        res["halt"]["id"].as_str().unwrap_or("none")
+    }
+
+    /// A primary checkout on `main` and its bare `origin`, below one temp directory.
+    pub(crate) struct Repo {
+        pub(crate) dir: tempfile::TempDir,
+    }
+
+    impl Repo {
+        pub(crate) fn new() -> Self {
+            let repo = Self {
+                dir: tempfile::tempdir().expect("a temp dir"),
+            };
+            let primary = repo.primary();
+            std::fs::create_dir(&primary).expect("the primary checkout");
+            git(&primary, &["init", "-q", "-b", "main"]);
+            git(&primary, &["config", "user.name", "Dana"]);
+            git(&primary, &["config", "user.email", "dana@example.test"]);
+            commit(&primary, "README.md", "base\n", "chore: base");
+            commit(
+                &primary,
+                ".gitignore",
+                ".agents/worktrees/\n",
+                "chore: ignore",
+            );
+            let origin = repo.dir.path().join("origin.git");
+            git(
+                &primary,
+                &[
+                    "init",
+                    "-q",
+                    "--bare",
+                    "-b",
+                    "main",
+                    &origin.to_string_lossy(),
+                ],
+            );
+            git(
+                &primary,
+                &["remote", "add", "origin", &origin.to_string_lossy()],
+            );
+            git(&primary, &["push", "-q", "origin", "main"]);
+            repo
+        }
+
+        pub(crate) fn primary(&self) -> PathBuf {
+            self.dir.path().join("primary")
+        }
+
+        /// A linked worktree at `path` below the temp directory, with `branch` created from `main`.
+        pub(crate) fn linked(&self, path: &str, branch: &str) -> PathBuf {
+            let at = self.dir.path().join(path);
+            git(
+                &self.primary(),
+                &[
+                    "worktree",
+                    "add",
+                    "-q",
+                    "-b",
+                    branch,
+                    &at.to_string_lossy(),
+                    "main",
+                ],
+            );
+            at
+        }
+
+        /// A commit another clone pushes to `branch` on the remote.
+        pub(crate) fn remote_commit(&self, branch: &str, path: &str, body: &str) -> String {
+            let other = self.dir.path().join("other");
+            if !other.exists() {
+                let origin = self.dir.path().join("origin.git");
+                git(
+                    self.dir.path(),
+                    &["clone", "-q", &origin.to_string_lossy(), "other"],
+                );
+                git(&other, &["config", "user.name", "Sam"]);
+                git(&other, &["config", "user.email", "sam@example.test"]);
+            }
+            git(&other, &["fetch", "-q", "origin"]);
+            git(
+                &other,
+                &["checkout", "-q", "-B", branch, &format!("origin/{branch}")],
+            );
+            let sha = commit(&other, path, body, "feat: from another clone");
+            git(&other, &["push", "-q", "origin", branch]);
+            sha
+        }
+    }
+
+    /// Arms, rebases, resets and commits the branch of `dir` as one commit; answers the arm result.
+    pub(crate) fn recompose(dir: &Path) -> Value {
+        let armed = done(dir, &["arm", "--target", "main"]);
+        let (onto, base) = (text(&armed["onto"]), text(&armed["merge_base"]));
+        done(
+            dir,
+            &["recompose", "rebase", "--onto", onto, "--merge-base", base],
+        );
+        done(dir, &["recompose", "reset", "--onto", onto]);
+        done(
+            dir,
+            &["git", "commit", "-q", "--no-verify", "-m", "feat: one"],
+        );
+        armed
+    }
+
+    /// Pushes the branch of `dir` under the lease of `pin`.
+    pub(crate) fn publish(dir: &Path, branch: &str, pin: &str) -> String {
+        let tip = git(dir, &["rev-parse", "HEAD"]);
+        done(
+            dir,
+            &[
+                "git",
+                "push",
+                &format!("--force-with-lease={branch}:{pin}"),
+                "origin",
+                &format!("{tip}:refs/heads/{branch}"),
+            ],
+        );
+        tip
+    }
+
+    /// Runs the commands a halt prints, then a pre-flight, in one shell that starts in `dir`.
+    #[cfg(unix)]
+    pub(crate) fn follow_fix(dir: &Path, fix: &str) -> Value {
+        let commands = fix.strip_prefix("Fix:").expect("a Fix text");
+        let script = format!(
+            "set -e\n{{ {commands}\n}} >&2\n'{}' finalize preflight --json",
+            env!("CARGO_BIN_EXE_hex")
+        );
+        let out = Command::new("sh")
+            .args(["-c", &script])
+            .current_dir(dir)
+            .envs(ENV)
+            .output()
+            .expect("sh runs");
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|error| {
+            panic!("{error}: {}", String::from_utf8_lossy(&out.stderr));
+        })
+    }
+}
+
+use serde_json::Value;
+
+#[cfg(unix)]
+use support::follow_fix;
+use support::{Repo, commit, done, finalize, git, halt_id, publish, recompose, text};
+
+#[test]
+fn the_whole_local_flow_runs_in_the_linked_worktree_that_has_the_branch() {
+    for home in ["sessions/one", "primary/.agents/worktrees/one"] {
+        let repo = Repo::new();
+        let wt = repo.linked(home, "feat/x");
+        commit(&wt, "a.txt", "1\n", "wip: a");
+        git(&wt, &["push", "-q", "origin", "feat/x"]);
+        commit(&wt, "a.txt", "1\n2\n", "fixup! wip: a");
+        repo.remote_commit("main", "m.txt", "m\n");
+
+        assert_eq!(done(&wt, &["route"])["start"], "PREFLIGHT");
+        let pre = done(&wt, &["preflight"]);
+        assert_eq!(pre["branch"], "feat/x");
+
+        let before = git(&wt, &["rev-parse", "HEAD"]);
+        let armed = recompose(&wt);
+        assert_eq!(armed["onto"], pre["target_sha"]);
+        assert!(
+            wt.join("m.txt").exists(),
+            "the moved target was rebased onto"
+        );
+        let tree = git(&wt, &["rev-parse", "HEAD^{tree}"]);
+        let series = done(
+            &wt,
+            &["verify-series", "--target", "origin/main", "--tree", &tree],
+        );
+        assert_eq!(series["branch"], "feat/x");
+
+        let tip = publish(&wt, "feat/x", text(&pre["pin"]));
+        let route = done(&wt, &["route", "--gate-passed", &tip]);
+        assert_eq!(route["start"], "RESUME_PUBLISHED");
+        assert_eq!(done(&wt, &["inert"])["changed"], true);
+
+        // The audit log lies in the common git directory and holds the real rebase first.
+        let primary = repo.primary();
+        let log = std::fs::read_to_string(primary.join(".git/hex/finalize.log")).expect("the log");
+        let entries: Vec<Value> = log
+            .lines()
+            .map(|line| serde_json::from_str(line).expect("a JSON line"))
+            .collect();
+        let ran: Vec<&str> = entries.iter().map(|e| text(&e["argv"][0])).collect();
+        assert_eq!(ran, ["rebase", "reset", "commit", "push"]);
+        assert!(entries.iter().all(|e| e["exit"] == 0), "{log}");
+        assert_eq!(entries[0]["head_before"], before.as_str());
+        assert_ne!(entries[0]["head_after"], before.as_str());
+
+        assert_eq!(git(&primary, &["branch", "--show-current"]), "main");
+        assert_eq!(git(&primary, &["status", "--porcelain"]), "");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pipeline_worktree_is_refused_and_its_fix_reaches_the_feature_branch() {
+    for (feature, recorded) in [("hex/plan-x", false), ("feat/x", true)] {
+        let repo = Repo::new();
+        let session = repo.linked("sessions/one", feature);
+        let line = if recorded {
+            format!("- Feature-branch: {feature}\n")
+        } else {
+            String::new()
+        };
+        let plan = format!("# Plan\n\n## Status\n\n- State: executing\n{line}");
+        commit(&session, ".agents/plans/plan_x.md", &plan, "docs: plan");
+        let pipe = repo.dir.path().join("primary/.agents/worktrees/plan-x--p1");
+        git(
+            &session,
+            &[
+                "worktree",
+                "add",
+                "-q",
+                "-b",
+                "hex/plan-x--p1",
+                &pipe.to_string_lossy(),
+                feature,
+            ],
+        );
+        commit(&pipe, "a.txt", "1\n", "feat: a step");
+
+        let halted = finalize(&pipe, &["preflight"]);
+        assert_eq!(halt_id(&halted), "not-primary", "{halted:#}");
+        let after = follow_fix(&pipe, text(&halted["halt"]["fix"]));
+        assert_eq!(
+            (&after["ok"], &after["branch"]),
+            (&true.into(), &feature.into())
+        );
+
+        // The plan copy that names the feature branch may exist only where the pipeline was opened.
+        if recorded {
+            let plan = "# Plan\n\n## Status\n\n- State: executing\n";
+            commit(
+                &pipe,
+                ".agents/plans/plan_x.md",
+                plan,
+                "docs: an older copy",
+            );
+            let halted = finalize(&pipe, &["preflight"]);
+            assert_eq!(halt_id(&halted), "not-primary", "{halted:#}");
+            assert!(text(&halted["halt"]["fix"]).contains("sessions/one"));
+            commit(&session, ".agents/plans/plan_x.md", plan, "docs: no name");
+            let halted = finalize(&pipe, &["preflight"]);
+            assert_eq!(halt_id(&halted), "not-primary", "{halted:#}");
+            assert!(text(&halted["halt"]["fix"]).contains("git worktree list"));
+            git(&session, &["reset", "-q", "--hard", "HEAD~1"]);
+        }
+
+        // With the feature branch checked out nowhere, the pipeline worktree itself takes it.
+        git(&session, &["switch", "-q", "--detach"]);
+        let halted = finalize(&pipe, &["preflight"]);
+        let after = follow_fix(&pipe, text(&halted["halt"]["fix"]));
+        assert_eq!(
+            (&after["ok"], &after["branch"]),
+            (&true.into(), &feature.into())
+        );
+    }
+}
+
+#[test]
+fn a_feature_branch_with_a_double_dash_in_its_name_is_not_a_pipeline() {
+    for branch in ["feat/a--b", "hex/own--work"] {
+        let repo = Repo::new();
+        let wt = repo.linked("sessions/one", branch);
+        commit(&wt, "a.txt", "1\n", "feat: a");
+        assert_eq!(done(&wt, &["preflight"])["branch"], branch);
+    }
+}

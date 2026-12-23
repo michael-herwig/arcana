@@ -319,24 +319,8 @@ fn preflight_halts() -> Vec<Scenario> {
         checkout("feat"),
         origin(&["main", "feat"]),
     ];
-    let mut worktree = feat("");
-    worktree.push(Step::Worktree {
-        path: "wt".to_owned(),
-        branch: Some("side".to_owned()),
-        lock: false,
-        prunable: false,
-    });
     let mut detached = feat("");
     detached.push(Step::DetachHead);
-    let mut not_primary = read("finalize-preflight-not-primary", worktree, &[]);
-    let wt_run = |mode: Mode, suffix: &str| {
-        Invocation::new(
-            &format!("preflight{suffix}"),
-            &["--root", "{root}/../wt", "finalize", "preflight"],
-            mode,
-        )
-    };
-    not_primary.invocations = vec![wt_run(Mode::Json, "-json"), wt_run(Mode::Text, "-text")];
     vec![
         {
             let mut sc = read(
@@ -345,6 +329,20 @@ fn preflight_halts() -> Vec<Scenario> {
                 &[("not-git", PRE)],
             );
             sc.spec = plain(Vec::new());
+            let fix = "Fix:   run /hex-finalize from the worktree that has the branch checked out.";
+            let reason = "adr_0029: finalize runs in any worktree that has the branch, so the Fix names no primary checkout";
+            for inv in &mut sc.invocations {
+                inv.divergence = Some(match inv.mode {
+                    Mode::Json => Divergence::pointer("/halt/fix", fix.into(), reason),
+                    Mode::Text => Divergence::exit(
+                        1,
+                        &format!(
+                            "Error: `<FIXTURE>/repo` is not inside a git repository.\n{fix}\n"
+                        ),
+                        reason,
+                    ),
+                });
+            }
             sc
         },
         read(
@@ -362,7 +360,6 @@ fn preflight_halts() -> Vec<Scenario> {
             vec![base_with("", &[])],
             &[("on-target", PRE)],
         ),
-        not_primary,
         read(
             "finalize-preflight-no-commits",
             no_commits,

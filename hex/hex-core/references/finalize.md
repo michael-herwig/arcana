@@ -41,6 +41,15 @@ commands, halt `Fix:` lines, forge CLI calls, `hex finalize git -- …`
 arguments) is substituted as one quoted shell argument, because a refname may
 carry `$` or `;`.
 
+## Pre-flight
+
+`finalize preflight` owns the halts and their order. One of them needs a rule.
+
+- **Where it runs.** Any worktree that has the branch checked out, primary or
+  linked, wherever it lives. Halt `not-primary` refuses only a pipeline
+  worktree (`hex/<slug>--<pipeline>`), because its feature branch is the one
+  to finalize.
+
 ## Release gate
 
 The run's last full test run, once per invocation. It is not the approval

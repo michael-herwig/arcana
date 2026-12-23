@@ -136,12 +136,6 @@ Error: /hex-finalize was invoked on `<branch>`, which is its own target.
        finalize rewrites and force-pushes the branch it runs on.
 Fix:   switch to the branch you meant to finalize, then re-run."""
 
-HALT_NOT_PRIMARY = """\
-Error: this is an agent worktree (`<worktree-path>`), not the primary
-       checkout. Finalizing here would rewrite a branch this session did
-       not open.
-Fix:   cd <primary-checkout> && git switch <branch>   # then re-run"""
-
 HALT_DIRTY_ARMED = """\
 Error: an armed backup ref `backup/<branch>-pre-finalize` exists and the
        working tree is not clean — a recomposition was interrupted between

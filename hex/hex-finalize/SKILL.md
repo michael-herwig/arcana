@@ -87,9 +87,11 @@ remote step.
 Then run `hex finalize preflight [--target <target>] --json`. It resolves
 the forge rung, the branch and target by precedence (argument, the open PR's
 base field, the trunk), fetches both refs, pins the lease and runs the six
-halts in order. On `ok: false` print `halt.error` and `halt.fix` and go to the
+halts in order. It runs in any worktree that has the branch checked out
+([`finalize.md` § Pre-flight](../hex-core/references/finalize.md#pre-flight)).
+On `ok: false` print `halt.error` and `halt.fix` and go to the
 handoff: nothing was written. The `dirty-hex` halt prints the `plan commit`
-command that clears it; finalize does not run it, because committing a Status
+command that clears it. Finalize does not run that one, because the pending
 write is `/hex-execute`'s hand-off and the human's. Since the `dirty-fold`
 halt's `git add` is `/hex-review`'s fold consent point, finalize never takes it. On `ok: true` use
 `branch`, `target`, `target_source`, `rung` (`full` or `local-only`), `forge`,
