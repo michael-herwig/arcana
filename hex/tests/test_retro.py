@@ -552,6 +552,18 @@ def test_import_from_a_sibling_never_counts_an_entry_twice(sandbox, sibling):
     assert sandbox.ok("import", "--from", sibling)["written"] == 0
 
 
+def test_import_from_takes_neither_a_name_nor_an_origin_that_would_stick(sandbox, sibling):
+    """`fold` refuses such a file name, so the copy could never leave this inbox."""
+    inbox = sibling / ".agents" / "retro" / "inbox"
+    (inbox / "x..y.json").write_text(json.dumps(entry()), encoding="utf-8")
+    (inbox / ("a" * 210 + ".json")).write_text(json.dumps(entry()), encoding="utf-8")
+    (inbox / fname(6)).write_text(json.dumps(entry(origin={"z": 1})), encoding="utf-8")
+    out = sandbox.ok("import", "--from", sibling)
+    assert {u["file"] for u in out["unreadable"]} == {fname(5), "x..y.json", "a" * 210 + ".json"}
+    got = {e["file"]: e["entry"] for e in sandbox.ok("read")["entries"]}
+    assert got[fname(6)]["origin"] == "acme" and len(got) == 4
+
+
 def test_import_from_refuses_what_is_no_checkout(sandbox):
     p = sandbox.refused(3, "import", "--from", sandbox.tmp / "nowhere")
     assert "nowhere" in p.stderr and "not a git work tree" in p.stderr

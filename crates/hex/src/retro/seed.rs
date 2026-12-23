@@ -170,15 +170,22 @@ pub(super) fn import_from(cwd: &Path, checkout: &str) -> Result<String, Die> {
         if entry.get("scope").and_then(Value::as_str) != Some("harness") {
             continue;
         }
-        if let Some(version) = stamp_version(&entry, &lock) {
-            entry["version"] = json!(version);
+        let version = stamp_version(&entry, &lock);
+        let Some(fields) = entry.as_object_mut() else {
+            continue;
+        };
+        if let Some(version) = version {
+            fields.insert("version".to_owned(), json!(version));
         }
         // An entry the sibling copied from elsewhere keeps its first origin.
-        if entry.get("origin").is_none() {
-            entry["origin"] = json!(origin);
+        if !fields.get("origin").is_some_and(Value::is_string) {
+            fields.insert("origin".to_owned(), json!(origin));
         }
         let data = dump(&entry);
-        if data.len() > MAX_ENTRY {
+        // The name is foreign too: one `fold` refuses could be neither assigned nor ignored here.
+        if name.len() > 200 || name.contains("..") || name.contains('\\') {
+            unreadable.push(json!({"file": name, "reason": "not an entry file name"}));
+        } else if data.len() > MAX_ENTRY {
             unreadable.push(json!({"file": name, "reason": "over 16 KiB"}));
         } else if !known.contains(&name)
             && publish(&paths.inbox, &name, &data).map_err(|e| store::io_die(&e))?
