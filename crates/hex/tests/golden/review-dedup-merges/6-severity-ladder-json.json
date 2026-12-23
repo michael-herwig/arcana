@@ -7,7 +7,7 @@
       "line": 1,
       "class": "quality",
       "severity": "block",
-      "source": "gate",
+      "source": "finder",
       "summary": "pinned",
       "remediation": "",
       "anchor": "x = 1",
@@ -16,10 +16,10 @@
       "actionable": true,
       "fingerprint": "025b32bd0dafcf22",
       "sources": [
-        "gate",
         "finder",
         "seat:docs",
-        "adversary"
+        "adversary",
+        "gate"
       ]
     }
   ],

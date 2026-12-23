@@ -311,15 +311,13 @@ mod tests {
             )
             .expect("add")
         };
-        // A seat's finding in the same place joins one of them and must not join both together.
-        let first = add(1, json!([hit(1, "seat's words", "finder"), a, b]));
-        assert_eq!(first["added"].as_array().map(Vec::len), Some(2));
-        let again = add(2, json!([a, b]));
-        assert_eq!(
-            again["added"],
-            json!([]),
-            "the gate's fingerprints are the stored ones"
-        );
+        // A seat's finding in the same place stays its own, whichever round reports it with them.
+        let seat = hit(1, "seat's words", "finder");
+        let first = add(1, json!([seat, a, b]));
+        assert_eq!(first["added"].as_array().map(Vec::len), Some(3));
+        let again = add(2, json!([a, b, seat]));
+        assert_eq!(again["added"], json!([]));
+        assert_eq!(again["persistent"].as_array().map(Vec::len), Some(3));
     }
 
     #[test]

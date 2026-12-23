@@ -122,8 +122,10 @@ impl Finding {
     }
 
     /// True when `other` sits in the same file, symbol and class, both lines known (> 0), at most 3 apart.
+    /// Never for a gate hit: the gate reports by fingerprint each round, so a merge would lose one of the two.
     fn same_place(&self, other: &Self) -> bool {
-        (&self.file, &self.symbol, &self.class) == (&other.file, &other.symbol, &other.class)
+        !(self.is_from_gate() || other.is_from_gate())
+            && (&self.file, &self.symbol, &self.class) == (&other.file, &other.symbol, &other.class)
             && self.line > 0
             && other.line > 0
             && self.line.abs_diff(other.line) <= 3
@@ -258,9 +260,7 @@ pub(super) fn dedup(recs: Vec<Finding>) -> Vec<Finding> {
     for rec in recs {
         let hit = groups.iter_mut().find(|g| {
             g.iter().any(|m| m.fingerprint == rec.fingerprint)
-                // Two gate hits are never one place: a merge would hide the second behind the first.
-                || (g.first().is_some_and(|first| rec.same_place(first))
-                    && !(rec.is_from_gate() && g.iter().any(Finding::is_from_gate)))
+                || g.first().is_some_and(|first| rec.same_place(first))
         });
         if let Some(group) = hit {
             group.push(rec);
@@ -271,10 +271,8 @@ pub(super) fn dedup(recs: Vec<Finding>) -> Vec<Finding> {
     groups.into_iter().filter_map(merge).collect()
 }
 
-/// One group folded into its gate hit, else its first member: highest severity, lowest known line, every
-/// source. The gate reports the same hit again next round, so its fingerprint must be the one kept.
-fn merge(mut group: Vec<Finding>) -> Option<Finding> {
-    group.sort_by_key(|member| !member.is_from_gate());
+/// One group folded into its first member: highest severity, lowest known line, every source.
+fn merge(group: Vec<Finding>) -> Option<Finding> {
     let mut members = group.into_iter();
     let mut merged = members.next()?;
     for other in members {
