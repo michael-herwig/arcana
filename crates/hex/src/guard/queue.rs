@@ -28,7 +28,7 @@ const MAX_ENTRIES: usize = 1024;
 /// The words that name the queue directory under the git common directory.
 const TREE: &str = "hex/queue";
 /// Shells whose `-c` text can carry a command the segment parser sees as one word.
-const SHELLS: [&str; 6] = ["sh", "bash", "zsh", "dash", "eval", "ksh"];
+pub(super) const SHELLS: [&str; 6] = ["sh", "bash", "zsh", "dash", "eval", "ksh"];
 
 const FILES: &str = "hex-guard: the decision queue's files are written only by the `queue` verbs; the agent may not touch them.";
 const ANSWER: &str =

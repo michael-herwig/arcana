@@ -20,6 +20,18 @@ and files, writes nothing and runs no project command.
 - **Discussion lock (Edit, Write, MultiEdit, NotebookEdit).** While a
   discussion is `State: active` and uncommitted, deny edits inside the project
   outside the discussions, research and retro-inbox homes.
+- **Container commands (Bash).** Deny a `docker` or `podman` command that acts
+  on containers the run did not name:
+  - `stop`, `kill`, `rm`, `restart` or `pause` fed by an unfiltered `docker ps`,
+    through `xargs`, `$(...)`, backticks, a loop or a variable, and
+    `podman stop --all`. The same holds for `rm` of volumes and networks.
+  - any `prune` without a `label=` filter, and any build cache prune.
+  - `compose down` without `-p`, `-f`, `--project-directory` or a
+    `COMPOSE_PROJECT_NAME`.
+
+  A target given by name or id passes, and so does a list filtered by `name=`,
+  `label=` or `id=`. Other filters, `grep` included, do not narrow a list to
+  the run. The reason gives a command that passes.
 - **Goal loop.** With a `goal-session.json` for the same session, deny edits to
   its protected paths, and deny a Stop while the goal is `running` (unless the
   client reports `stop_hook_active`).
@@ -40,6 +52,12 @@ and files, writes nothing and runs no project command.
 Matching command text is evadable: `sh -c '...'`, wrappers, aliases, scripts
 and `git --git-dir` are not seen. The spine's own checks are the floor; this
 hook is hardening on top of them, never the only enforcement.
+
+The container rule reads `sh -c` text and heredocs given to a shell, but it is
+a safety net and not a sandbox. It does not see a script file, a list passed
+through a file, the output of a shell function or a `{ ...; }` group, a command
+run over `ssh`, or another program that calls the container engine. Keep the owner's services on a host or an engine the agent
+cannot reach when a stopped container would hurt.
 
 ## goal-session.json (v1)
 

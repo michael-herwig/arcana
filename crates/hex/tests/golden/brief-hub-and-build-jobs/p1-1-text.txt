@@ -43,6 +43,11 @@ Role (hex-core references/workers):
   pass. No placeholders or TODOs. Do not remove or skip a test: the gate
   would no longer see what it checked.
   
+  Protect the machine: name each container you start with a run prefix and
+  stop only those; no unfiltered stop, rm or prune; no pkill or killall. Wait
+  on your own command through its completion notice or `tail --pid`, never a
+  `pgrep -f` loop. If a tool call is refused, take another route or return.
+  
   Self-check before you return, with one fix pass and no iteration:
   - the diff stays inside the owned files;
   - the new behaviour has a test that failed before the change;
