@@ -539,7 +539,7 @@ impl Parsed {
 }
 
 /// Characters of leading white space, as `len(ln) - len(ln.lstrip())`.
-pub(super) fn indent_of(line: &str) -> usize {
+pub(crate) fn indent_of(line: &str) -> usize {
     line.chars().count() - line.trim_start_matches(is_py_space).chars().count()
 }
 

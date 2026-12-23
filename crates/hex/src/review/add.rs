@@ -296,13 +296,30 @@ mod tests {
     }
 
     #[test]
-    fn two_gate_hits_on_neighbouring_lines_stay_two_findings() {
+    fn gate_hits_on_neighbouring_lines_keep_their_own_fingerprints() {
         let (dir, _) = repo_with_two_commits();
-        let hits = r#"{"findings": [
-            {"file": "a.test.js", "line": 1, "summary": "s", "source": "gate", "class": "test", "anchor": "it.skip('a'"},
-            {"file": "a.test.js", "line": 2, "summary": "s", "source": "gate", "class": "test", "anchor": "it.skip('b'"}]}"#;
-        let res = run(dir.path(), &opts("-", 1, 1, None), &feed(hits)).expect("add");
-        assert_eq!(res["added"].as_array().map(Vec::len), Some(2));
+        let hit = |line: u64, anchor: &str, source: &str| {
+            json!({"file": "a.test.js", "line": line, "summary": "s", "source": source,
+                "class": "test", "anchor": anchor, "symbol": "x"})
+        };
+        let (a, b) = (hit(1, "it.skip('a'", "gate"), hit(2, "it.skip('b'", "gate"));
+        let add = |round: i64, batch: Value| {
+            run(
+                dir.path(),
+                &opts("-", 1, round, None),
+                &feed(&batch.to_string()),
+            )
+            .expect("add")
+        };
+        // A seat's finding in the same place joins one of them and must not join both together.
+        let first = add(1, json!([hit(1, "seat's words", "finder"), a, b]));
+        assert_eq!(first["added"].as_array().map(Vec::len), Some(2));
+        let again = add(2, json!([a, b]));
+        assert_eq!(
+            again["added"],
+            json!([]),
+            "the gate's fingerprints are the stored ones"
+        );
     }
 
     #[test]

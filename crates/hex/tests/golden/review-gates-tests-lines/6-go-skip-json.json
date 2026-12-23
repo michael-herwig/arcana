@@ -12,9 +12,9 @@
       "summary": "A skip marker was added to a test.",
       "evidence": "@@ -3,6 +3,7 @@ package pkg\n import \"testing\"\n \n func TestAdd(t *testing.T) {\n+\tt.Skip(\"later\")\n \tif Add(1, 2) != 3 {\n \t\tt.Error(\"bad add\")\n \t}",
       "source": "gate",
-      "symbol": "TestAdd",
+      "symbol": "func TestAdd(t *testing.T)",
       "anchor": "t.Skip(\"later\")",
-      "fingerprint": "63ea8afe6892295a"
+      "fingerprint": "7e15895c356c45c5"
     }
   ],
   "counts": {

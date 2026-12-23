@@ -12,7 +12,7 @@ use super::ident::sha_prefix;
 use super::pyast::{self, Def, Lines};
 use super::range::{DiffFile, Range};
 use super::secrets::{PY_B_AFTER, PY_B_BEFORE, redact, redact_block};
-use super::symbol::symbol;
+use crate::plan::parse::indent_of;
 use crate::py;
 
 /// One gate hit, before the gate stamps its class, severity and fingerprint.
@@ -58,34 +58,28 @@ static ASSERT_LINE: LazyLock<Regex> = LazyLock::new(|| {
         r"{b}assert{e}|{b}expect\(|{b}XCTAssert|{b}t\.(?:Error|Fatal)|{b}require\.|{b}should{e}"
     ))
 });
-const JS: &[&str] = &[
-    "js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts", "vue", "svelte",
-];
 /// The skip markers of each language by file extension; the last row is for every other extension.
-/// `.skip(` counts only where it skips a test: Rust, Java, Kotlin and Dart iterators have that method too.
-static SKIP_LINES: LazyLock<[(&[&str], Regex); 6]> = LazyLock::new(|| {
+/// `.skip(` is no marker where iterators have that method.
+static SKIP_LINES: LazyLock<[(&[&str], Regex); 4]> = LazyLock::new(|| {
     let b = &*PY_B_BEFORE;
+    let annotation = "@Disabled|@Ignore";
     [
-        (JS, format!(r"\.skip\(|{b}xit\(|{b}xdescribe\(")),
-        (&["py"], r"\.skip\(".to_owned()),
+        (&["rs"] as &[&str], r"#\[ignore\s*[\]=]".to_owned()),
+        (
+            &["java", "kt", "groovy", "scala", "dart"],
+            annotation.to_owned(),
+        ),
         (&["go"], format!(r"{b}t\.Skip(?:f|Now)?\(")),
         (
-            &["java", "kt", "groovy", "scala"],
-            "@Disabled|@Ignore".to_owned(),
-        ),
-        (&["rs"], r"#\[ignore\s*[\]=]".to_owned()),
-        (
             &[],
-            format!(r"{b}xit\(|{b}xdescribe\(|@Disabled|@Ignore|{b}t\.Skip\("),
+            format!(r"\.skip\(|{b}xit\(|{b}xdescribe\(|{annotation}|{b}t\.Skip\("),
         ),
     ]
     .map(|(extensions, pattern)| (extensions, py::re(&pattern)))
 });
 /// A line that holds only an attribute or an annotation, so the test it marks is named below it.
-static BARE_MARKER: LazyLock<Regex> = LazyLock::new(|| py::re(r"^(?:#\[.*\]|@[\w.]+(?:\(.*\))?)$"));
-/// A JavaScript marker whose first argument is the name of the test.
-static NAMED_MARKER: LazyLock<Regex> =
-    LazyLock::new(|| py::re(r#"(?:skip|xit|xdescribe)\(\s*["'`]"#));
+static BARE_MARKER: LazyLock<Regex> =
+    LazyLock::new(|| py::re(r"^(#\[.*\]|@[\w.]+(?:\(.*\))?)(?:\s*//.*)?$"));
 
 fn extension(path: &str) -> &str {
     path.rsplit_once('.').map_or("", |(_, ext)| ext)
@@ -100,28 +94,60 @@ fn is_skip_line(path: &str, line: &str) -> bool {
         .is_some_and(|(_, marker)| marker.is_match(line))
 }
 
-/// The anchor and symbol of the skip marker `text` on line `line` of `head`. They name the skipped test,
-/// so the finding keeps its fingerprint when a later commit moves the line or adds a function above it.
-fn skip_identity(path: &str, head: &str, line: usize, text: &str) -> (String, String) {
-    let text = py::py_strip(text);
-    if BARE_MARKER.is_match(text) {
-        let marked = py::splitlines(head)
-            .into_iter()
-            .skip(line)
-            .map(py::py_strip)
-            .find(|l| !l.is_empty() && !BARE_MARKER.is_match(l) && !l.starts_with("//"));
-        return (
-            redact(&format!("{text} {}", marked.unwrap_or_default())),
-            String::new(),
-        );
+/// The first line of `below` that is no attribute, annotation, comment or blank: the declaration
+/// a marker above it belongs to. An attribute may run over several lines.
+fn marked_declaration<'a>(below: &[&'a str]) -> &'a str {
+    let mut open = 0_i32;
+    for line in below.iter().map(|l| py::py_strip(l)) {
+        let starts = line.starts_with("#[") || line.starts_with('@');
+        if open == 0 && (line.is_empty() || line.starts_with("//") || BARE_MARKER.is_match(line)) {
+            continue;
+        }
+        if open > 0 || starts {
+            open += line.chars().fold(0, |n, c| match c {
+                '(' | '[' => n + 1,
+                ')' | ']' => n - 1,
+                _ => n,
+            });
+            // `@Test void a() {` is balanced and holds the declaration itself.
+            if open > 0 || !starts {
+                continue;
+            }
+        }
+        return line;
     }
-    let named = JS.contains(&extension(path)) && NAMED_MARKER.is_match(text);
-    let within = if named {
-        String::new()
-    } else {
-        symbol(path, head, to_line(line))
+    ""
+}
+
+/// The headers of the blocks around the last line of `above`, outermost first, by indentation.
+fn scope(above: &[&str], indent: usize) -> String {
+    let mut within = indent;
+    let mut headers = Vec::new();
+    for line in above.iter().rev() {
+        let text = py::py_strip(line);
+        let at = indent_of(line);
+        if at < within && text.starts_with(|c: char| c.is_alphabetic() || c == '_') {
+            headers.push(text.trim_end_matches([' ', '{', '(', ':']));
+            within = at;
+        }
+    }
+    headers.reverse();
+    headers.join(" > ")
+}
+
+/// The anchor and symbol of the skip marker `text` on line `line` of `head`: the marked test and the blocks
+/// around it. They tell two tests of one name apart, and stay when a later commit moves the line or adds
+/// a function above it.
+fn skip_identity(head: &str, line: usize, text: &str) -> (String, String) {
+    let lines = py::splitlines(head);
+    let (above, below) = lines.split_at(line.min(lines.len()));
+    let within = redact(&scope(above, indent_of(text)));
+    let text = py::py_strip(text);
+    let anchor = match BARE_MARKER.captures(text).and_then(|m| m.get(1)) {
+        Some(marker) => format!("{} {}", marker.as_str(), marked_declaration(below)),
+        None => text.to_owned(),
     };
-    (redact(text), within)
+    (redact(&anchor), within)
 }
 
 fn is_test_path(path: &str) -> bool {
@@ -557,7 +583,7 @@ fn line_findings(rng: &Range, f: &DiffFile) -> Vec<Hit> {
                 added += 1;
             }
             if ln.kind == '+' && is_skip_line(&f.path, &ln.text) {
-                let (anchor, symbol) = skip_identity(&f.path, &head, ln.new_no, &ln.text);
+                let (anchor, symbol) = skip_identity(&head, ln.new_no, &ln.text);
                 out.push(Hit {
                     line: to_line(ln.new_no),
                     anchor,
@@ -899,7 +925,7 @@ mod tests {
                 Some("func TestA(t *testing.T) {\n\tt.Error(\"x\")\n}\n"),
                 "func TestA(t *testing.T) {\n\tt.Skip(\"later\")\n\tt.Error(\"x\")\n}\n"
             ),
-            skip("t.Skip(\"later\")", 2, "TestA")
+            skip("t.Skip(\"later\")", 2, "func TestA(t *testing.T)")
         );
         assert_eq!(
             hits(
@@ -997,7 +1023,40 @@ mod tests {
             };
             assert_eq!(place(path, base, head), place(path, base, &grown), "{path}");
         }
-        // Another test skipped with the same bare marker is another finding.
+        // A comment behind the marker is not part of it.
+        let commented = "fn first() {}\n#[ignore] // slow\nfn b() {}\n";
+        let grown = commented.replace("#[ignore]", "fn added() {}\n#[ignore]");
+        let base = commented.replace("#[ignore] // slow\n", "");
+        assert_eq!(
+            place("tests/a.rs", &base, commented),
+            place("tests/a.rs", &base, &grown)
+        );
+        // Two tests are two findings: the same name in another block, or the same attributes.
+        for (path, both) in [
+            (
+                "tests/a.rs",
+                "mod a {\n    #[ignore]\n    fn works() {}\n}\nmod b {\n    #[ignore]\n    fn works() {}\n}\n",
+            ),
+            (
+                "tests/a.rs",
+                "#[ignore]\n#[should_panic(\n    expected = \"x\"\n)]\nfn a() {}\n#[ignore]\n#[should_panic(\n    expected = \"x\"\n)]\nfn b() {}\n",
+            ),
+            (
+                "web/a.test.js",
+                "describe('a', () => {\n  it.skip('works', () => {});\n});\ndescribe('b', () => {\n  it.skip('works', () => {});\n});\n",
+            ),
+            (
+                "ATest.java",
+                "class A {\n  @Disabled\n  @Test void a() {}\n  @Disabled\n  @Test void b() {}\n}\n",
+            ),
+        ] {
+            let found = run(path, Some("x\n"), both);
+            assert_eq!(found.len(), 2, "{found:?}");
+            assert_ne!(
+                (&found[0].anchor, &found[0].symbol),
+                (&found[1].anchor, &found[1].symbol)
+            );
+        }
         let base = "#[test]\nfn a() {}\n#[test]\nfn b() {}\n";
         let a = base.replacen("#[test]", "#[test]\n#[ignore]", 1);
         let b = base.replace("#[test]\nfn b", "#[test]\n#[ignore]\nfn b");
