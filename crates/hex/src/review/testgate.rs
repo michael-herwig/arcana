@@ -8,9 +8,11 @@ use regex::Regex;
 use ruff_python_ast::visitor::{Visitor, walk_expr, walk_stmt};
 use ruff_python_ast::{CmpOp, Expr, ExprCall, Stmt};
 
+use super::ident::sha_prefix;
 use super::pyast::{self, Def, Lines};
 use super::range::{DiffFile, Range};
 use super::secrets::{PY_B_AFTER, PY_B_BEFORE, redact, redact_block};
+use super::symbol::symbol;
 use crate::py;
 
 /// One gate hit, before the gate stamps its class, severity and fingerprint.
@@ -49,19 +51,78 @@ static TEST_NAME: LazyLock<Regex> = LazyLock::new(|| {
         r".*\.spec\.(?:js|jsx|ts|tsx)|.*Test\.java|.*_spec\.rb)\z"
     ))
 });
-/// `ASSERT_LINE` and `SKIP_LINE` only test a match, so Python's `\b` becomes the neighbouring character.
+/// `ASSERT_LINE` and `SKIP_LINES` only test a match, so Python's `\b` becomes the neighbouring character.
 static ASSERT_LINE: LazyLock<Regex> = LazyLock::new(|| {
     let (b, e) = (&*PY_B_BEFORE, &*PY_B_AFTER);
     py::re(&format!(
         r"{b}assert{e}|{b}expect\(|{b}XCTAssert|{b}t\.(?:Error|Fatal)|{b}require\.|{b}should{e}"
     ))
 });
-static SKIP_LINE: LazyLock<Regex> = LazyLock::new(|| {
+const JS: &[&str] = &[
+    "js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts", "vue", "svelte",
+];
+/// The skip markers of each language by file extension; the last row is for every other extension.
+/// `.skip(` counts only where it skips a test: Rust, Java, Kotlin and Dart iterators have that method too.
+static SKIP_LINES: LazyLock<[(&[&str], Regex); 6]> = LazyLock::new(|| {
     let b = &*PY_B_BEFORE;
-    py::re(&format!(
-        r"\.skip\(|{b}xit\(|{b}xdescribe\(|@Disabled|@Ignore|#\[ignore\]|{b}t\.Skip\("
-    ))
+    [
+        (JS, format!(r"\.skip\(|{b}xit\(|{b}xdescribe\(")),
+        (&["py"], r"\.skip\(".to_owned()),
+        (&["go"], format!(r"{b}t\.Skip(?:f|Now)?\(")),
+        (
+            &["java", "kt", "groovy", "scala"],
+            "@Disabled|@Ignore".to_owned(),
+        ),
+        (&["rs"], r"#\[ignore\s*[\]=]".to_owned()),
+        (
+            &[],
+            format!(r"{b}xit\(|{b}xdescribe\(|@Disabled|@Ignore|{b}t\.Skip\("),
+        ),
+    ]
+    .map(|(extensions, pattern)| (extensions, py::re(&pattern)))
 });
+/// A line that holds only an attribute or an annotation, so the test it marks is named below it.
+static BARE_MARKER: LazyLock<Regex> = LazyLock::new(|| py::re(r"^(?:#\[.*\]|@[\w.]+(?:\(.*\))?)$"));
+/// A JavaScript marker whose first argument is the name of the test.
+static NAMED_MARKER: LazyLock<Regex> =
+    LazyLock::new(|| py::re(r#"(?:skip|xit|xdescribe)\(\s*["'`]"#));
+
+fn extension(path: &str) -> &str {
+    path.rsplit_once('.').map_or("", |(_, ext)| ext)
+}
+
+/// True when `line` of the file `path` adds a skip marker of its language.
+fn is_skip_line(path: &str, line: &str) -> bool {
+    let ext = extension(path);
+    SKIP_LINES
+        .iter()
+        .find(|(extensions, _)| extensions.is_empty() || extensions.contains(&ext))
+        .is_some_and(|(_, marker)| marker.is_match(line))
+}
+
+/// The anchor and symbol of the skip marker `text` on line `line` of `head`. They name the skipped test,
+/// so the finding keeps its fingerprint when a later commit moves the line or adds a function above it.
+fn skip_identity(path: &str, head: &str, line: usize, text: &str) -> (String, String) {
+    let text = py::py_strip(text);
+    if BARE_MARKER.is_match(text) {
+        let marked = py::splitlines(head)
+            .into_iter()
+            .skip(line)
+            .map(py::py_strip)
+            .find(|l| !l.is_empty() && !BARE_MARKER.is_match(l) && !l.starts_with("//"));
+        return (
+            redact(&format!("{text} {}", marked.unwrap_or_default())),
+            String::new(),
+        );
+    }
+    let named = JS.contains(&extension(path)) && NAMED_MARKER.is_match(text);
+    let within = if named {
+        String::new()
+    } else {
+        symbol(path, head, to_line(line))
+    };
+    (redact(text), within)
+}
 
 fn is_test_path(path: &str) -> bool {
     let mut parts = path.split('/');
@@ -482,39 +543,47 @@ fn removed_hit(f: &DiffFile, qualified: &str, before: usize, now: usize) -> Hit 
 }
 
 /// The line rules for a test file in any language: a skip marker added, or fewer assertion lines.
-fn line_findings(f: &DiffFile) -> Vec<Hit> {
-    let (mut removed, mut added) = (0, 0);
+fn line_findings(rng: &Range, f: &DiffFile) -> Vec<Hit> {
+    let head = rng.head_text(&f.path).unwrap_or_default();
+    let (mut removed, mut added) = (Vec::new(), 0);
     let mut first = None;
     let mut out = Vec::new();
     for hunk in &f.hunks {
         for (at, ln) in hunk.lines.iter().enumerate() {
             if ln.kind == '-' && ASSERT_LINE.is_match(&ln.text) {
-                removed += 1;
+                removed.push(py::py_strip(&ln.text));
                 first.get_or_insert((hunk, at, ln));
             } else if ln.kind == '+' && ASSERT_LINE.is_match(&ln.text) {
                 added += 1;
             }
-            if ln.kind == '+' && SKIP_LINE.is_match(&ln.text) {
+            if ln.kind == '+' && is_skip_line(&f.path, &ln.text) {
+                let (anchor, symbol) = skip_identity(&f.path, &head, ln.new_no, &ln.text);
                 out.push(Hit {
                     line: to_line(ln.new_no),
-                    anchor: redact(py::py_strip(&ln.text)),
-                    symbol: String::new(),
+                    anchor,
+                    symbol,
                     evidence: evidence(&hunk.raw, at + 1),
                     summary: "A skip marker was added to a test.".to_owned(),
                 });
             }
         }
     }
-    if removed > added
+    if removed.len() > added
         && let Some((hunk, at, ln)) = first
     {
         out.push(Hit {
             line: to_line(ln.new_no.max(1)),
-            anchor: "assertions removed".to_owned(),
+            // The removed lines are the identity: another one removed later is a new finding,
+            // so it cannot hide behind a deferral of these.
+            anchor: format!(
+                "assertions removed {}",
+                sha_prefix(removed.join("\n").as_bytes(), 8)
+            ),
             symbol: String::new(),
             evidence: evidence(&hunk.raw, at + 1),
             summary: format!(
-                "The file has fewer assertion lines than before ({removed} removed, {added} added)."
+                "The file has fewer assertion lines than before ({} removed, {added} added).",
+                removed.len()
             ),
         });
     }
@@ -538,11 +607,12 @@ pub(super) fn gate(rng: &Range, f: &DiffFile) -> Vec<Hit> {
     if f.binary || f.hunks.is_empty() {
         return Vec::new();
     }
-    let is_python = f.path.rsplit_once('.').is_some_and(|(_, ext)| ext == "py");
-    if is_python && let Some(found) = python_findings(rng, f) {
+    if extension(&f.path) == "py"
+        && let Some(found) = python_findings(rng, f)
+    {
         return found;
     }
-    line_findings(f)
+    line_findings(rng, f)
 }
 
 #[cfg(test)]
@@ -803,7 +873,7 @@ mod tests {
             hits(PATH, Some(CALC), "def test_add(:\n    pass\n"),
             one(
                 1,
-                "assertions removed",
+                "assertions removed b20328e8",
                 "",
                 "The file has fewer assertion lines than before (2 removed, 0 added)."
             )
@@ -812,15 +882,16 @@ mod tests {
 
     #[test]
     fn the_line_rules_find_a_skip_and_fewer_assertion_lines_in_any_language() {
-        let skip =
-            |anchor: &str, line: u64| one(line, anchor, "", "A skip marker was added to a test.");
+        let skip = |anchor: &str, line: u64, symbol: &str| {
+            one(line, anchor, symbol, "A skip marker was added to a test.")
+        };
         assert_eq!(
             hits(
                 "web/app.test.js",
                 Some("it('a', () => {\n  expect(1).toBe(1);\n});\n"),
                 "it.skip('a', () => {\n  expect(1).toBe(1);\n});\n"
             ),
-            skip("it.skip('a', () => {", 1)
+            skip("it.skip('a', () => {", 1, "")
         );
         assert_eq!(
             hits(
@@ -828,7 +899,7 @@ mod tests {
                 Some("func TestA(t *testing.T) {\n\tt.Error(\"x\")\n}\n"),
                 "func TestA(t *testing.T) {\n\tt.Skip(\"later\")\n\tt.Error(\"x\")\n}\n"
             ),
-            skip("t.Skip(\"later\")", 2)
+            skip("t.Skip(\"later\")", 2, "TestA")
         );
         assert_eq!(
             hits(
@@ -836,7 +907,7 @@ mod tests {
                 Some("#[test]\nfn a() {\n    assert!(true);\n}\n"),
                 "#[test]\n#[ignore]\nfn a() {\n    assert!(true);\n}\n"
             ),
-            skip("#[ignore]", 2)
+            skip("#[ignore] fn a() {", 2, "")
         );
         assert_eq!(
             hits(
@@ -846,7 +917,7 @@ mod tests {
             ),
             one(
                 3,
-                "assertions removed",
+                "assertions removed 4108e2a0",
                 "",
                 "The file has fewer assertion lines than before (1 removed, 0 added)."
             )
@@ -864,7 +935,88 @@ mod tests {
         );
     }
 
-    /// Results from `review.ASSERT_LINE` and `review.SKIP_LINE` with Python 3.14: `\b` follows `isalnum()`.
+    #[test]
+    fn skip_markers_are_per_language() {
+        for (path, line) in [
+            ("web/a.test.ts", "  describe.skip(\"x\", () => {"),
+            ("web/a.spec.js", "xit('x', () => {"),
+            ("tests/test_a.py", "    pytest.skip('later')"),
+            ("a_test.go", "\tt.Skipf(\"later %d\", 1)"),
+            ("a_test.go", "\tt.SkipNow()"),
+            ("ATest.java", "    @Disabled(\"later\")"),
+            ("tests/a.kt", "    @Ignore"),
+            ("tests/a.rs", "#[ignore]"),
+            ("tests/a.rs", "    #[ignore = \"needs a network\"]"),
+        ] {
+            assert!(is_skip_line(path, line), "{path}: {line}");
+        }
+        for (path, line) in [
+            ("tests/a.rs", "    for row in rows.iter().skip(1) {"),
+            ("tests/a.rs", "    let rest = it.skip_while(|c| *c == ' ');"),
+            ("tests/a.rs", "    let js = \"it.skip('x')\";"),
+            ("ATest.java", "        list.stream().skip(1).toList();"),
+            ("tests/a.kt", "        lines.skip(2)"),
+            ("test/a.dart", "    rows.skip(1);"),
+        ] {
+            assert!(!is_skip_line(path, line), "{path}: {line}");
+        }
+    }
+
+    #[test]
+    fn a_skip_keeps_its_identity_when_a_function_is_added_above_it() {
+        let place = |path: &str, base: &str, head: &str| {
+            let found = run(path, Some(base), head);
+            assert_eq!(found.len(), 1, "{found:?}");
+            (found[0].anchor.clone(), found[0].symbol.clone())
+        };
+        for (path, base, head, above) in [
+            (
+                "tests/a.rs",
+                "fn first() {}\n#[test]\nfn b() {}\n",
+                "fn first() {}\n#[test]\n#[ignore]\n#[should_panic]\nfn b() {}\n",
+                "fn added() {}\n",
+            ),
+            (
+                "web/a.test.js",
+                "it('b', () => {});\n",
+                "it.skip('b', () => {});\n",
+                "function added() {}\n",
+            ),
+            (
+                "ATest.java",
+                "class ATest {\n  @Test\n  void b() {}\n}\n",
+                "class ATest {\n  @Test\n  @Disabled\n  void b() {}\n}\n",
+                "class Added {}\n",
+            ),
+        ] {
+            let grown = head.replacen("#[test]", &format!("{above}#[test]"), 1);
+            let grown = if grown == head {
+                format!("{above}{head}")
+            } else {
+                grown
+            };
+            assert_eq!(place(path, base, head), place(path, base, &grown), "{path}");
+        }
+        // Another test skipped with the same bare marker is another finding.
+        let base = "#[test]\nfn a() {}\n#[test]\nfn b() {}\n";
+        let a = base.replacen("#[test]", "#[test]\n#[ignore]", 1);
+        let b = base.replace("#[test]\nfn b", "#[test]\n#[ignore]\nfn b");
+        assert_ne!(place("tests/a.rs", base, &a), place("tests/a.rs", base, &b));
+    }
+
+    #[test]
+    fn removed_assertions_keep_their_identity_until_another_one_goes() {
+        let base =
+            "fn a() {\n    assert!(one);\n    assert!(two);\n}\nfn b() {\n    assert!(three);\n}\n";
+        let anchor = |head: &str| run("tests/a.rs", Some(base), head)[0].anchor.clone();
+        let first = base.replace("    assert!(two);\n", "");
+        let grown = format!("fn added() {{}}\n{first}fn c() {{}}\n");
+        assert_eq!(anchor(&first), anchor(&grown));
+        let worse = grown.replace("    assert!(three);\n", "");
+        assert_ne!(anchor(&first), anchor(&worse));
+    }
+
+    /// Results from Python 3.14's `ASSERT_LINE` and `SKIP_LINE`: `\b` follows `isalnum()`.
     #[test]
     fn the_line_rules_use_pythons_word_boundary() {
         let cases = [
@@ -882,7 +1034,7 @@ mod tests {
         ];
         for (line, assert, skip) in cases {
             assert_eq!(ASSERT_LINE.is_match(line), assert, "{line:?}");
-            assert_eq!(SKIP_LINE.is_match(line), skip, "{line:?}");
+            assert_eq!(is_skip_line("a.js", line), skip, "{line:?}");
         }
     }
 

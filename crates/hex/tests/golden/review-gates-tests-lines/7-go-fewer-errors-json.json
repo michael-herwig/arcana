@@ -13,8 +13,8 @@
       "evidence": "@@ -6,7 +6,4 @@ func TestAdd(t *testing.T) {\n \tif Add(1, 2) != 3 {\n \t\tt.Error(\"bad add\")\n \t}\n-\tif Add(2, 2) != 4 {\n-\t\tt.Error(\"bad add\")\n-\t}\n }",
       "source": "gate",
       "symbol": "",
-      "anchor": "assertions removed",
-      "fingerprint": "6ad95a8136e1cef5"
+      "anchor": "assertions removed b0e7166b",
+      "fingerprint": "eac786c6b20577bd"
     }
   ],
   "counts": {

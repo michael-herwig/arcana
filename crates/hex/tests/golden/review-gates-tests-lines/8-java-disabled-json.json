@@ -13,8 +13,8 @@
       "evidence": "@@ -1,5 +1,6 @@\n class CalcTest {\n   @Test\n+  @Disabled\n   void adds() {\n     assertEquals(3, add(1, 2));\n   }",
       "source": "gate",
       "symbol": "",
-      "anchor": "@Disabled",
-      "fingerprint": "0188858dbf2d7803"
+      "anchor": "@Disabled void adds() {",
+      "fingerprint": "dde328f23b19aef1"
     }
   ],
   "counts": {
