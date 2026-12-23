@@ -62,6 +62,14 @@ fn handoff(fix: &LoopFix) -> Value {
         .unwrap_or_else(|| panic!("stdout is JSON: {:?}", run.stdout))
 }
 
+fn handoff_as(fix: &LoopFix, mode: &str) -> (String, String) {
+    let run = fix.run_json(&["handoff", "--mode", mode]);
+    let value = run
+        .json
+        .unwrap_or_else(|| panic!("stdout is JSON: {:?}", run.stdout));
+    (token(&value).to_owned(), decision(&value).to_owned())
+}
+
 fn token(value: &Value) -> &str {
     value["token"].as_str().unwrap_or_default()
 }
@@ -169,6 +177,70 @@ fn two_plans_without_a_program_stay_ambiguous() {
         decision(&value),
         "Name the active plan: .agents/plans/p.md, .agents/plans/q.md."
     );
+}
+
+const TOPIC: &str = ".agents/discussions/topic.md";
+
+fn discussion(state: &str) -> String {
+    format!("# Discussion: Better \"names\"\n\nState: {state} \u{b7} Updated: 2026-12-23\n")
+}
+
+#[test]
+fn a_discussion_drain_names_its_own_next_step_beside_open_plans() {
+    let fix = LoopFix::new();
+    put(&fix, ".agents/plans/q.md", &plain("planning"));
+    fs::create_dir_all(fix.root().join(".agents/discussions")).expect("a discussions home");
+    for (state, next) in [
+        (
+            "handed-off \u{2192} plan",
+            "Run /hex-plan \"Better 'names', per .agents/discussions/topic.md\".",
+        ),
+        (
+            "handed-off \u{2192} architect",
+            "Run /hex-architect .agents/discussions/topic.md.",
+        ),
+        (
+            "handed-off \u{2192} loop",
+            "Run /hex-loop .agents/discussions/topic.md.",
+        ),
+        ("handed-off \u{2192} context", "Run /hex-init."),
+        (
+            "handed-off \u{2192} dropped",
+            "None: .agents/discussions/topic.md is handed-off \u{2192} dropped.",
+        ),
+        ("parked", "None: .agents/discussions/topic.md is parked."),
+    ] {
+        put(&fix, TOPIC, &discussion(state));
+        assert_eq!(
+            handoff_as(&fix, "hex-discuss"),
+            ("DISCUSSION-DRAINED".to_owned(), next.to_owned()),
+            "{state}"
+        );
+    }
+    // The drain commits its artifact, so it is clean and in the last commit.
+    fix.git(&["add", "-A"]);
+    fix.git(&["commit", "-q", "-m", "docs: drain"]);
+    assert_eq!(handoff_as(&fix, "hex-discuss").0, "DISCUSSION-DRAINED");
+    // A later commit makes it an earlier run's drain: this one was inline and left no artifact.
+    fix.git(&["commit", "-q", "--allow-empty", "-m", "docs: later"]);
+    let (token, decision) = handoff_as(&fix, "hex-discuss");
+    assert_eq!(token, "IDLE");
+    assert!(!decision.contains("topic"), "{decision}");
+    // An active discussion still locks.
+    put(&fix, TOPIC, &discussion("active"));
+    assert_eq!(handoff_as(&fix, "hex-discuss").0, "DISCUSSION-LOCKED");
+}
+
+#[test]
+fn a_mode_that_resolves_no_plan_is_never_ambiguous() {
+    let fix = LoopFix::new();
+    put(&fix, ".agents/plans/q.md", &plain("planning"));
+    for mode in ["hex-architect", "hex-diagram", "hex-init", "hex-retro"] {
+        assert_eq!(handoff_as(&fix, mode).0, "IDLE", "{mode}");
+    }
+    for mode in ["execute", "hex-plan", "hex-loop", "hex-finalize"] {
+        assert_eq!(handoff_as(&fix, mode).0, "PLANS-AMBIGUOUS", "{mode}");
+    }
 }
 
 fn lint(fix: &LoopFix) -> Value {

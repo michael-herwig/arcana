@@ -2,8 +2,9 @@
 //!
 //! Rendered only from the `status` answer; it narrates nothing. The token is the
 //! first that holds of `FINALIZE-ARMED`, `DISCUSSION-LOCKED`, `PLANS-AMBIGUOUS`,
-//! the open plan's lifecycle token, `IDLE`; `--mode` is echoed and never changes it.
-//! A program plan and the open plans naming it count as one unit for ambiguity.
+//! the open plan's lifecycle token, `IDLE`. `--mode hex-discuss` reports the drained
+//! discussion in place of the plans, and a mode that resolves no plan is never
+//! `PLANS-AMBIGUOUS`; every other mode is only echoed. A program plan and the open plans naming it count as one unit for ambiguity.
 
 use std::path::Path;
 
@@ -16,7 +17,12 @@ use crate::git;
 use crate::py::shlex_quote;
 use crate::status::status;
 
+mod drain;
 mod program;
+
+/// The modes of the skills that resolve no plan, so several open plans are no question to them.
+/// `hex-discuss` is one too, and closes on its own token.
+const PLANLESS: [&str; 4] = ["hex-architect", "hex-diagram", "hex-init", "hex-retro"];
 
 /// Arguments of `hex handoff`.
 #[derive(Debug, ClapArgs)]
@@ -142,8 +148,13 @@ fn evidence(st: &Map<String, Value>) -> (Map<String, Value>, u64) {
     (map, pipe[0])
 }
 
-/// The token and decision of the state `st`.
-fn token_and_decision(root: &Path, st: &Map<String, Value>, failed: u64) -> (String, String) {
+/// The token and decision of the state `st` for a run in `mode`.
+fn token_and_decision(
+    root: &Path,
+    st: &Map<String, Value>,
+    failed: u64,
+    mode: Option<&str>,
+) -> (String, String) {
     let open = strings(items(st, "open_plans"));
     let pointers: Vec<&str> = items(st, "active_plan_pointers")
         .iter()
@@ -177,10 +188,19 @@ fn token_and_decision(root: &Path, st: &Map<String, Value>, failed: u64) -> (Str
             format!("Settle or park the discussion {by} before any edit."),
         );
     }
+    if mode == Some("hex-discuss") {
+        return drain::token_and_decision(root, st);
+    }
     let roles = program::roles(root, items(st, "plans"));
     let open_units = program::units(&roles, &open);
     let pointer_units = program::units(&roles, &pointers);
     if open_units.len() > 1 || pointer_units.len() > 1 {
+        if mode.is_some_and(|m| PLANLESS.contains(&m)) {
+            return (
+                "IDLE".to_owned(),
+                "None: this run needs no active plan.".to_owned(),
+            );
+        }
         let names = if open_units.len() > 1 {
             &open_units
         } else {
@@ -217,8 +237,8 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
         refused => return refused,
     };
     let (ev, failed) = evidence(&st);
-    let (token, decision) = token_and_decision(root, &st, failed);
     let mode = args.mode.as_deref();
+    let (token, decision) = token_and_decision(root, &st, failed, mode);
     let first = match mode {
         Some(m) if !m.is_empty() => format!("State: {token} ({m})"),
         _ => format!("State: {token}"),
@@ -257,7 +277,7 @@ mod tests {
             ev.keys().map(String::as_str).collect::<Vec<_>>(),
             EVIDENCE_KEYS
         );
-        let (token, decision) = token_and_decision(Path::new("."), &st, 0);
+        let (token, decision) = token_and_decision(Path::new("."), &st, 0, None);
         assert_eq!((token.as_str(), decision.as_str()), ("IDLE", "None."));
     }
 
