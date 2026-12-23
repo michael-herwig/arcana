@@ -47,7 +47,7 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
-    /// Commit the tracked plan file and hex.md on the feature branch.
+    /// Commit the tracked plan file, hex.md and its lesson archive on the feature branch.
     #[command(infer_long_args = true)]
     Commit {
         /// The plan file; the plan the project names when omitted.

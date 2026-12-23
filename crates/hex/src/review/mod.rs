@@ -15,7 +15,7 @@ mod secrets;
 mod symbol;
 mod testgate;
 #[cfg(test)]
-mod testutil;
+pub(crate) mod testutil;
 mod verdict;
 
 use clap::{Args as ClapArgs, Subcommand, ValueEnum};
