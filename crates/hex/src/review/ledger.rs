@@ -329,20 +329,21 @@ pub(super) fn run(root: &Path, opts: &Opts<'_>) -> Result<Map<String, Value>, Re
     Ok(res)
 }
 
-/// The base of `call`'s first recorded round: the gates of every round of the call run from there.
-fn call_base(led: &Value, call: i64) -> Option<&str> {
+/// The recorded base of round `round` of `call`, or of the call's first round without one.
+fn base_of(led: &Value, call: i64, round: Option<i64>) -> Option<&str> {
     let of = |r: &Value, name: &str| r.get(name).and_then(Value::as_i64);
     led.get("rounds")?
         .as_array()?
         .iter()
-        .filter(|r| of(r, "call") == Some(call))
+        .filter(|r| of(r, "call") == Some(call) && (round.is_none() || of(r, "round") == round))
         .min_by_key(|r| of(r, "round"))?
         .get("base_sha")?
         .as_str()
 }
 
-/// False for a gate finding that no later gate run over its range has missed: only the gate can tell
-/// that it is fixed, and a run from a newer base does not see the change it reported.
+/// False for a gate finding that no gate run of a later call over its range has missed: only the gate can
+/// tell that it is fixed, and a run from a newer base does not see the change it reported. In the finding's
+/// own call the verdict closes it.
 fn gates_missed_it(top: &Path, led: &Value, fp: &str) -> bool {
     let place = |at: &Value| Some((at.get(0)?.as_i64()?, at.get(1)?.as_i64()?));
     let Some(rec) = led.get("findings").and_then(|f| f.get(fp)) else {
@@ -358,15 +359,9 @@ fn gates_missed_it(top: &Path, led: &Value, fp: &str) -> bool {
     runs.into_iter()
         .flatten()
         .filter_map(place)
-        .filter(|run| *run > last)
-        .any(|(call, _)| {
-            call == last.0
-                || call_base(led, call)
-                    .zip(call_base(led, last.0))
-                    .is_some_and(|(run, found)| {
-                        git::run(top, &["merge-base", "--is-ancestor", run, found]).success()
-                    })
-        })
+        .filter(|(call, _)| *call > last.0)
+        .filter_map(|(call, round)| base_of(led, call, Some(round)).zip(base_of(led, last.0, None)))
+        .any(|(run, found)| git::run(top, &["merge-base", "--is-ancestor", run, found]).success())
 }
 
 /// Applies the grades, deferrals, drops and closes of `opts` to `led`, all or none.
@@ -395,8 +390,10 @@ fn edit(top: &Path, led: &mut Value, opts: &Opts<'_>) -> Result<(), Refusal> {
     for fp in opts.fixed {
         if !gates_missed_it(top, led, fp) {
             return Err(Refusal::new(
-                format!("{fp} is a gate finding and no later gate run over its range is on record"),
-                "run `hex review gates` from the base of the call that found it, add the result as a later round with `hex review add --base`, or defer the finding with --defer",
+                format!(
+                    "{fp} is a gate finding and no later call's gate run over its range is on record"
+                ),
+                "run `hex review gates` from the base of the call that found it, add the result in a later call with `hex review add --base`, or defer the finding with --defer",
             ));
         }
     }
@@ -710,7 +707,9 @@ mod tests {
         let refused = closing(&[seat.to_owned(), gate.to_owned()]).expect_err("gate");
         assert_eq!(
             refused.error,
-            format!("{gate} is a gate finding and no later gate run over its range is on record")
+            format!(
+                "{gate} is a gate finding and no later call's gate run over its range is on record"
+            )
         );
         let (_, led) = read_ledger(dir.path(), "k").expect("ledger");
         assert_eq!(led["findings"][seat]["status"], "open", "all or none");
@@ -724,15 +723,23 @@ mod tests {
         let old = g(dir.path(), &["rev-parse", "HEAD"]).trim().to_owned();
         put(dir.path(), "a", "y");
         let new = commit(dir.path(), "y");
-        led["gate_rounds"] = json!([[1, 1], [2, 1]]);
         let (path, _) = read_ledger(dir.path(), "k").expect("ledger");
-        for (base, closes) in [(&new, false), (&old, true)] {
+        for (gate_run, base, closes) in [
+            ([1, 2], &old, false),
+            ([2, 1], &new, false),
+            ([2, 1], &old, true),
+        ] {
+            led["gate_rounds"] = json!([[1, 1], gate_run]);
             led["rounds"] = json!([
                 {"call": 1, "round": 1, "base_sha": old},
-                {"call": 2, "round": 1, "base_sha": base},
+                {"call": gate_run[0], "round": gate_run[1], "base_sha": base},
             ]);
             write_json(&path, &led).expect("write");
-            assert_eq!(closing(&[gate.to_owned()]).is_ok(), closes, "{base}");
+            assert_eq!(
+                closing(&[gate.to_owned()]).is_ok(),
+                closes,
+                "{gate_run:?} {base}"
+            );
         }
         let (_, led) = read_ledger(dir.path(), "k").expect("ledger");
         assert_eq!(led["findings"][gate]["status"], "fixed");

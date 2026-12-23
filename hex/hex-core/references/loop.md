@@ -98,8 +98,8 @@ attached, then one class up, then defer as residue and keep the loop going.
   round re-ran the gates over the call's full range and they did not report it.
   Silence never closes a finding of an earlier call. The verdict lists what
   earlier calls left open, and `hex review ledger --fixed <fingerprint>` closes
-  one that a re-check found fixed. For a gate finding it needs a later gate run
-  over the same range that did not report it.
+  one that a re-check found fixed. For a gate finding it needs a gate run of a
+  later call, from the same base or an older one, that did not report it.
   "The same finding again" is a fingerprint match in the
   carry-forward ledger ([`hex review add`](protocol.md#calling-the-spine)).
   The fingerprint covers file, symbol, class and anchor, or the summary when
