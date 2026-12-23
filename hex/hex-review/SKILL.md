@@ -255,8 +255,8 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
      `Finder skipped: <reason>`, then the panel runs. An empty list is no
      clean pass: the verdict needs a completed source.
 3. **Without a finder** the tier file's staged panel runs, its seats in one
-   batch with the adversary last. Each seat returns records, grades its own
-   findings, and the orchestrator adds them (`source: seat:<name>`) with the
+   batch with the adversary last. Each seat returns graded records, and the
+   orchestrator adds them (`source: seat:<name>`) with the
    gates' findings and triages 4-way as above.
 4. **Grading.** Every finding carries a severity by
    [`severity.md`](../hex-core/references/severity.md#finding-severity); the
