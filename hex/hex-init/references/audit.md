@@ -38,7 +38,7 @@ config resolve` decide are stubs: the call is the check, the stub keeps the fix.
 
 - **Look for:** an instruction or script that makes a worker wait: a build lock, a semaphore, a
   "take the heavy slot" step, a serialized wrapper around build or test.
-- **Where:** project lessons (`hex.md › Memory`, `.agents/` lessons, shared worker briefs), project
+- **Where:** project lessons (`.agents/memory/hex-archive.md`, `.agents/` lessons, shared worker briefs), project
   scripts and task wrappers (`flock`, lock-directory loops, `*lock*` tasks).
 - **Clean looks like:** none, or the exclusive tool runs at the orchestrator's gates only. A step that
   needs one hands it to the orchestrator and returns.
@@ -274,6 +274,18 @@ uncommitted plan instead of leaving it uncommitted; a wholesale `.agents/` line 
 to a section (`CLAUDE.md › "Verification"`) still says what it claims, and each one-line index entry
 hex seeded in the context file still resolves. A pointer to a moved or rewritten section is drift:
 report it and re-point with consent, do not trust it silently.
+
+### hex.md holds active state only?
+
+- **Look for:** `## Memory` entries that are over by [`memory.md` § What leaves
+  Memory](../../hex-core/references/memory.md#what-leaves-memory). `hex status --json` has each plan's
+  `State`.
+- **Fix:** one move, with a diff and consent. Append those entries word for word to
+  `.agents/memory/hex-archive.md` under a dated heading, then delete them from `hex.md`. What stays:
+  open plans, open hand-offs, candidates the user has not answered, and any entry you cannot place.
+- **Merge:** branches append lessons at the same spot, so propose the `.gitattributes` line
+  `.agents/memory/hex-archive.md merge=union`. Never set it for `hex.md`: it would merge
+  `Preferences` conflicts silently.
 
 ### Federation pointers still resolve? (lead repos)
 

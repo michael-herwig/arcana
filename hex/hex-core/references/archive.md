@@ -499,16 +499,16 @@ The plan is **not moved and not renamed**. The terminal review state
 archive marker. A terminal plan's Status block may still be **appended to** —
 `/hex-finalize` mirrors its quality status there, the writer role the plan
 template already names — and that post-archive append is **not a second
-archive event**: no second pointer clear, no second index row, and the plan is
-still neither moved nor renamed. In its final
-[Upkeep step](protocol.md#upkeep-step) the run
-**clears the `hex.md › Memory` active-plan pointer** — the first place in the
-bundle that ever clears it — and records the plan plus its fold target in the
-artifact index (see [`memory.md`](memory.md)). Pointer clear and index write
-key on the **same terminal-review-state condition** the Fold-Back gate uses,
-so the phase and its Upkeep stay together; the satellite `Federation lead:`
-locks are a separate mechanism that persists past `landing` to `done` and are
-**not** this pointer.
+archive event**: no second upkeep, and the plan is still neither moved nor
+renamed. In its final [Upkeep step](protocol.md#upkeep-step) the run
+**deletes the plan's lines from `hex.md › Memory`**, the active-plan pointer
+included, and moves a lesson out
+([`memory.md` § What leaves Memory](memory.md#what-leaves-memory)). The plan is
+its own index entry: its Status block and `Folded:` receipt name the fold
+target. The deletion keys on the **same terminal-review-state condition** the
+Fold-Back gate uses, so the phase and its Upkeep stay together; the satellite
+`Federation lead:` locks are a separate mechanism that persists past `landing`
+to `done` and are **not** these lines.
 
 **One precondition on the terminal state:** a run that ends with a non-empty
 stranded-pipeline set never reaches its terminal review state — `done`, or
