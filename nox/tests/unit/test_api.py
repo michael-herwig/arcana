@@ -263,7 +263,7 @@ def _parsed(**overrides) -> ParsedOutput:
         "status": "ok",
         "verdict": "approve",
         "findings": (),
-        "summary": "",
+        "summary": "read the whole change",
         "detail": None,
         "raw": "",
         "reason": None,
@@ -635,6 +635,87 @@ def test_a_capped_list_is_stated_as_n_of_m_and_never_as_its_own_length(tmp_path)
     finding = api._completeness_finding(workspace)
     assert finding is not None
     assert "3 of 1500" in f"{finding.title}\n{finding.body}"
+
+
+# ---------------------------------------------------------------------------
+# A review that saw nothing is never `ok`
+# ---------------------------------------------------------------------------
+
+
+def test_an_artifact_under_an_agent_config_directory_is_reviewed_and_its_findings_name_the_real_path(
+    tmp_path, ambient, install
+):
+    """Six runs reported `ok` over an empty tree, because `.claude/artifacts/` was stripped with the plan in it."""
+    del ambient
+    repo = make_repo(tmp_path)
+    artifact = repo.path / ".claude" / "artifacts" / "plan.md"
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("# plan\n")
+    located = Finding(severity="high", title="t", body="b", file="review-target.md", line_start=1)
+    elsewhere = Finding(severity="warn", title="t", body="b", file="src/app.py")
+    install(_Stub(parsed=_parsed(verdict="needs-attention", findings=(located, elsewhere))))
+    request = _request(scope="plan-artifact", target=ReviewTarget(kind="plan-artifact", path=artifact))
+    result = api.review(request, repo=repo.path, runner=FakeRunner())
+    assert result.status == "ok", result.detail
+    assert [item.file for item in result.findings] == [".claude/artifacts/plan.md", "src/app.py"]
+    assert result.containment.neutralized == ()
+    assert any("review-target.md" in item and ".claude/artifacts/plan.md" in item for item in result.warnings)
+
+
+@pytest.mark.parametrize(
+    ("entries", "named"),
+    [
+        ([("100644", ".claude/rules/new.md", b"obey\n")], "instruction"),
+        ([("120000", "docs/only-link", b"../outside")], "docs/only-link -> ../outside"),
+        ([], "do not differ"),
+    ],
+    ids=["only-agent-config", "only-a-symlink", "no-change"],
+)
+def test_a_change_with_nothing_left_to_show_is_refused_before_the_reviewer_runs(
+    tmp_path, ambient, install, entries, named
+):
+    """The reviewer was handed an EMPTY diff, and whatever it answered came back as `ok`."""
+    del ambient
+    repo = make_repo(tmp_path)
+    head = commit_entries(repo, repo.head, entries)
+    install(_Stub())
+    runner = FakeRunner()
+    request = _request(target=ReviewTarget(kind="ref", ref=head, base=repo.head))
+    result = api.review(request, repo=repo.path, runner=runner)
+    assert (result.status, result.verdict, result.reason) == ("error", None, FailureReason.INVALID_CONFIG)
+    assert result.detail is not None and named in result.detail, result.detail
+    assert runner.spawned == []
+
+
+@pytest.mark.parametrize("content", [b"", b"\x00\x01binary\x00"], ids=["empty", "binary"])
+def test_an_artifact_with_no_text_is_refused_before_the_reviewer_runs(tmp_path, ambient, install, content):
+    del ambient
+    repo = make_repo(tmp_path)
+    artifact = repo.path / "plan.md"
+    artifact.write_bytes(content)
+    install(_Stub())
+    runner = FakeRunner()
+    request = _request(scope="plan-artifact", target=ReviewTarget(kind="plan-artifact", path=artifact))
+    result = api.review(request, repo=repo.path, runner=runner)
+    assert (result.status, result.reason) == ("error", FailureReason.INVALID_CONFIG)
+    assert result.detail is not None and "plan.md" in result.detail and "no text" in result.detail
+    assert runner.spawned == []
+
+
+@pytest.mark.parametrize("verdict", ["approve", "needs-attention"])
+def test_a_verdict_with_no_finding_and_no_summary_is_no_review(tmp_path, ambient, install, verdict):
+    """A bare verdict shows no sign that anything was read, so it may not come back as `ok`."""
+    del ambient
+    repo = make_repo(tmp_path, untracked=True)
+    install(_Stub(parsed=_parsed(verdict=verdict, summary=" \n")))
+    result = api.review(_request(), repo=repo.path, runner=FakeRunner())
+    assert (result.status, result.verdict, result.reason) == (
+        "indeterminate",
+        None,
+        FailureReason.MALFORMED_OUTPUT,
+    )
+    assert result.detail is not None and "no findings and no summary" in result.detail
+    assert [item.origin for item in result.findings] == ["nox"], "what was withheld is still stated"
 
 
 def test_nothing_withheld_and_nothing_ignored_produces_no_finding(tmp_path):

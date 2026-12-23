@@ -86,7 +86,7 @@ import tempfile
 import threading
 import time
 from contextlib import suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 from pathlib import Path
 from types import MappingProxyType
@@ -124,6 +124,7 @@ from nox.workspace import (
     check_git_version,
     discover_repo,
     resolve_pair,
+    sanitize_path,
     workspace,
 )
 
@@ -427,7 +428,8 @@ def review(
        one place.
     8. Enter `workspace`, and stay inside it for everything below: the four
        evidence tuples outlive teardown, but `prepare` needs the live tree and
-       every post-spawn refusal needs `ws` to stamp from.
+       every post-spawn refusal needs `ws` to stamp from. `_require_visible`
+       runs first: a target that did not reach the workspace is refused here.
     9. `containment_plan` → `prepare` → `authorize` → spawn → supervise → stamp
        → `parse` → resolve. The stamp is in the `finally` that owns `raw`, which
        is what keeps a spawn failure at `NOT_RUN` and every later refusal at the
@@ -543,6 +545,12 @@ def review(
                 max_prompt_bytes=cfg.max_prompt_bytes,
                 deadline=run.started + policy.wall_clock_s,
             ) as ws:
+                _require_visible(ws)
+                if ws.artifact is not None and ws.artifact[0] != ws.artifact[1]:
+                    run.warnings.append(
+                        f"{sanitize_path(ws.artifact[1])} sits where a harness loads instructions from, so the "
+                        f"reviewer read it as {ws.artifact[0]}"
+                    )
                 plan = adapter.containment_plan(harness_cfg, info)
                 launch = adapter.prepare(ws, info, harness_cfg, req.instructions)
                 inv, derived = authorize(adapter, launch, ws, info, plan, _PROBE_CACHE, proc_runner)
@@ -899,6 +907,35 @@ def _scan_for_credentials(raw: str) -> bool:
     return any(shape in raw for shape in CREDENTIAL_SHAPES)
 
 
+def _require_visible(ws: Workspace) -> None:
+    """Refuse a review whose target never reached the reviewer, before any harness runs.
+
+    Handed an empty checkout or an empty diff, a reviewer still answers, and
+    that answer came back as `ok` with no finding. This is where C-1043(4)'s
+    change made only of symlink entries ends too: the refusal names them.
+
+    Args:
+        ws: The live workspace.
+
+    Raises:
+        ConfigError: The diff is empty, or a plan artifact holds no text (an
+            empty or a binary file has no hunk).
+    """
+    if ws.artifact is not None:
+        if "\n@@ " not in ws.diff:
+            raise ConfigError(f"plan artifact holds no text to review: {sanitize_path(ws.artifact[1])}")
+        return
+    if ws.diff:
+        return
+    changed = f" Changed symlink or submodule entries: {', '.join(ws.filtered_changed)}." if ws.filtered_changed else ""
+    raise ConfigError(
+        "the diff is empty, so there is nothing to show a reviewer: the two ends do not differ, or every changed "
+        "path is one nox removes (instruction, agent-config and credential files, symlinks, submodules)."
+        f"{changed} Fix: name the --base the change starts from, or review a changed document on its own with "
+        "--scope plan-artifact --path <file>."
+    )
+
+
 def _completeness_finding(ws: Workspace) -> Finding | None:
     """The `origin="nox"` finding for a review that was shown less than the change.
 
@@ -1176,7 +1213,10 @@ def _resolve(run: _Run, parsed: ParsedOutput | None, sup: Supervision, ws: Works
        § 7.1 lists the 8 MiB cap as a *modifier* (`truncated=True`) rather than a
        status of its own, and the later text wins.
     2. **Otherwise the adapter's `ParsedOutput` is the answer**, tri-state
-       invariants already enforced by its own `__post_init__`.
+       invariants already enforced by its own `__post_init__` — except that an
+       `ok` carrying no finding and a blank summary resolves `indeterminate`.
+       A finding on the name a plan artifact had in the checkout is moved back
+       to its repository path.
     3. **Then C-1026 and C-1043(4).** `_completeness_finding` is appended
        whenever it fires, and a **`high`** one — non-empty `omitted` or
        `filtered_changed` — overrides a `verdict` of `approve` to
@@ -1224,6 +1264,13 @@ def _resolve(run: _Run, parsed: ParsedOutput | None, sup: Supervision, ws: Works
         # terminal (C-1042(7) makes prose the only channel), which is what makes
         # an ESC here a repaint rather than a cosmetic issue.
         summary, detail, reason = parsed.summary, _safe(parsed.detail), parsed.reason
+        if status == "ok" and not findings and not summary.strip():
+            # A bare verdict is no evidence that anything was read.
+            status, verdict, reason = "indeterminate", None, FailureReason.MALFORMED_OUTPUT
+            detail = f"{run.harness} returned a verdict with no findings and no summary, which is not a review (C-1011)"
+    if ws.artifact is not None:
+        shown, real = ws.artifact
+        findings = tuple(replace(item, file=sanitize_path(real)) if item.file == shown else item for item in findings)
     finding = _completeness_finding(ws)
     if finding is not None:
         findings = (*findings, finding)

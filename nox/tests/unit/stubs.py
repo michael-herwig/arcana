@@ -162,7 +162,7 @@ class OsStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class HarnessStub:
@@ -215,7 +215,7 @@ class HarnessStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class AttestedStub:
@@ -263,7 +263,7 @@ class AttestedStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class DisagreeingStub:
@@ -311,7 +311,7 @@ class DisagreeingStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class HostileEnvStub:
@@ -364,7 +364,7 @@ class HostileEnvStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class OmittingStub:
@@ -421,7 +421,7 @@ class OmittingStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 class FifthStub:
@@ -487,7 +487,7 @@ class FifthStub:
 
     def parse(self, lines: Iterable[str], exit_code: int, hb: Heartbeat) -> ParsedOutput:
         del lines, exit_code, hb
-        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="", detail=None, raw="", reason=None)
+        return ParsedOutput(status="ok", verdict="approve", findings=(), summary="stub review", detail=None, raw="", reason=None)
 
 
 # One assertion per stub that it still satisfies the protocol. The stubs'

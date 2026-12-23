@@ -50,7 +50,11 @@ harness output.
 the working tree when you pass no `--base`.
 
 `--scope plan-artifact` reviews a single file — a plan, an ADR, a spec — named
-by `--path <file>`.
+by `--path <file>`. The reviewer sees that one file and nothing it links to. A
+document under `.claude/` or at another path a harness loads instructions from
+is reviewed too: the reviewer reads it as `review-target.<ext>`, and its
+findings name the real path. A credential or tool configuration file there is
+refused.
 
 ## Running it
 
@@ -241,12 +245,12 @@ pass with nothing triaged.
 | `unauthenticated` | it ran, and refused for want of credentials |
 | `incompatible` | the harness is installed and runs, but lacks a containment flag nox needs, failed a check that the flag is honoured, is below a known-containment-fix version floor, or matched no supported profile; nox refused before any review. Update the harness, never skip it silently |
 | `rate_limited` | the provider refused for quota or rate reasons |
-| `malformed_output` | the output could not be parsed, or exceeded the byte cap |
+| `malformed_output` | the output could not be parsed, exceeded the byte cap, or held a bare verdict with no finding and no summary |
 | `timed_out` | a wall-clock or silence bound elapsed |
 | `killed` | nox killed the process |
 | `isolation_failed` | the ephemeral worktree could not be built or torn down — including a git phase that ran past the run's wall clock |
 | `unsupported` | a required capability, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
-| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, or a diff past `[review] max_prompt_bytes` |
+| `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, a target with nothing left to show the reviewer, or a diff past `[review] max_prompt_bytes` |
 
 The exit code carries the same three states: `0` when the status is `ok`, `1`
 when it is `error` (`incompatible` is one), `3` when it is `indeterminate`. `2` is a usage error from

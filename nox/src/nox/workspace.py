@@ -169,6 +169,24 @@ it is a prefix over a filename and also drops `.github/mcp.jsonc` and
 direction: a neutralized entry is listed as evidence, never silently gone.
 """
 
+ARTIFACT_STEM: Final[str] = "review-target"
+"""What a plan artifact at a C-1005 path is called in the checkout, before its own suffix.
+
+A harness auto-loads `.claude/rules/x.md` and `AGENTS.md` by PATH, so the path is
+what has to go and the document is what has to arrive: dropping the entry left
+the reviewer an empty tree, and nox reported the resulting shrug as `ok`. No
+member of any `NEUTRALIZE_*` set can match this stem with a `DOCUMENT_SUFFIXES`
+suffix, and `neutralize` still runs over the pair and still re-lists the result.
+"""
+
+DOCUMENT_SUFFIXES: Final[frozenset[str]] = frozenset({".md", ".mdx", ".markdown", ".rst", ".adoc", ".txt", ".html"})
+"""The only files at a C-1005 path that `--path` may name (C-1027).
+
+The set also holds credential and tool configuration files (`.env`, `.mcp.json`,
+`.claude/settings.json`), and none of those is a plan. They were dropped before the
+checkout and are refused now: naming one never sends it to another provider.
+"""
+
 WORKTREE_PREFIX: Final[str] = "nox-ws-"
 """Prefix of the ephemeral worktree directory (C-1006).
 
@@ -394,6 +412,10 @@ class Workspace:
             differencing the renderings let such a pair cancel out.
         omitted: Untracked paths not carried into the review (C-1026). Non-empty
             only for `working-tree`; a commit has no untracked files.
+        artifact: `(name in the checkout, repository path)` for a
+            `plan-artifact` target, else `None`. The two differ where the
+            artifact sits at a C-1005 path and is presented as `ARTIFACT_STEM`;
+            `api` maps a finding's `file` back through it.
         omitted_ignored: How many untracked paths git's ignore rules hid from
             `omitted`. The checked-out `.gitignore` governs `--exclude-standard`,
             so a `*` in it would otherwise empty `omitted` and make the
@@ -432,6 +454,7 @@ class Workspace:
     omitted: tuple[str, ...]
     omitted_total: int
     omitted_ignored: int
+    artifact: tuple[str, str] | None = None
 
 
 _DROP_MODES: Final[frozenset[str]] = frozenset({SYMLINK_MODE, GITLINK_MODE})
@@ -965,8 +988,9 @@ def artifact_rel(repo: Path, path: Path | None) -> str:
         The repository-relative path, POSIX-separated.
 
     Raises:
-        ConfigError: `path` is absent, is not a regular file, or resolves outside
-            `repo`.
+        ConfigError: `path` is absent, is not a regular file, resolves outside
+            `repo`, or is a C-1005 member that is no document
+            (`DOCUMENT_SUFFIXES`).
         IsolationError: The resolution itself failed — a relative `path` is
             resolved against nox's cwd, and `os.getcwd()` raises once that
             directory is gone (C-1029).
@@ -977,9 +1001,28 @@ def artifact_rel(repo: Path, path: Path | None) -> str:
     if not resolved.is_file():
         raise ConfigError(f"plan artifact is missing or not a regular file: {path}")
     try:
-        return resolved.relative_to(root).as_posix()
+        rel = resolved.relative_to(root)
     except ValueError as exc:
         raise ConfigError(f"plan artifact resolves outside the repository: {path}") from exc
+    name = rel.name.casefold()
+    if matches(rel.as_posix()) and (name.startswith(".env") or rel.suffix.casefold() not in DOCUMENT_SUFFIXES):
+        raise ConfigError(
+            f"plan artifact is a credential or tool configuration file, which nox never shows a reviewer: {path}"
+        )
+    return rel.as_posix()
+
+
+def checkout_name(relpath: str) -> str:
+    """What the artifact at `relpath` is called in the checkout (C-1005, C-1027).
+
+    Args:
+        relpath: The artifact's repository-relative path, from `artifact_rel`.
+
+    Returns:
+        `relpath`, or `ARTIFACT_STEM` with the same suffix when a harness could
+        auto-load the file from where it lives.
+    """
+    return f"{ARTIFACT_STEM}{Path(relpath).suffix}" if matches(relpath) else relpath
 
 
 def check_git_version(repo: Path, env: Mapping[str, str]) -> tuple[int, int, int]:
@@ -1119,9 +1162,9 @@ def materialize_artifact(repo: Path, path: Path, env: Mapping[str, str]) -> tupl
     """Build the `plan-artifact` pair: the empty tree, plus a one-file addition.
 
     The artifact *is* the diff, so every adapter takes the ordinary code-diff
-    route with no branch (C-1027). Neutralization still runs over the pair — the
-    artifact may itself be a set member by name, and dropping it is then the
-    correct answer.
+    route with no branch (C-1027). An artifact that is itself a set member by
+    name goes in under `checkout_name` instead: neutralization still runs over
+    the pair, and dropping the one file under review reviewed nothing.
 
     Args:
         repo: The repository top level.
@@ -1135,9 +1178,9 @@ def materialize_artifact(repo: Path, path: Path, env: Mapping[str, str]) -> tupl
         is not duplicated against an unresolved input.
 
     Raises:
-        ConfigError: `path` is missing, is not a regular file, or resolves
-            outside `repo` — raised before any git object is written (C-1027).
-            `api` maps it onto `FailureReason.INVALID_CONFIG`.
+        ConfigError: `artifact_rel` refused `path` — raised before any git
+            object is written (C-1027). `api` maps it onto
+            `FailureReason.INVALID_CONFIG`.
     """
     relpath = artifact_rel(repo, path)
     empty = _text(repo, "hash-object", "-w", "-t", "tree", "--stdin", env=env, stdin=b"")
@@ -1147,7 +1190,7 @@ def materialize_artifact(repo: Path, path: Path, env: Mapping[str, str]) -> tupl
     blob = _text(repo, "hash-object", "-w", "--stdin", env=env, stdin=content)
     with _isolating("cannot create a temporary index"), tempfile.TemporaryDirectory(prefix="nox-index-") as index_dir:
         scoped = {**env, "GIT_INDEX_FILE": str(Path(index_dir) / "index")}
-        _git(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{relpath}", env=scoped)
+        _git(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{checkout_name(relpath)}", env=scoped)
         tree = _text(repo, "write-tree", env=scoped)
     head = _text(repo, "commit-tree", tree, "-p", base, "-m", "nox: plan artifact", env=env)
     return base, head, relpath
@@ -1673,8 +1716,10 @@ def workspace(
         if artifact is not None:
             artifact_rel(toplevel, artifact)  # refuse before `sweep` touches anything
         sweep(toplevel, resolved)
+        named: tuple[str, str] | None = None
         if artifact is not None:
-            raw_base, raw_head, _ = materialize_artifact(toplevel, artifact, resolved)
+            raw_base, raw_head, relpath = materialize_artifact(toplevel, artifact, resolved)
+            named = (checkout_name(relpath), relpath)
         else:
             raw_base, raw_head = resolve_pair(toplevel, target, resolved)
         synthetic_base, base_named, base_filtered = neutralize(toplevel, raw_base, resolved)
@@ -1771,6 +1816,7 @@ def workspace(
                 omitted=all_omitted[:ENUMERATION_BUDGET],
                 omitted_total=len(all_omitted),
                 omitted_ignored=ignored,
+                artifact=named,
             )
         finally:
             # Every step runs independently and none of them may raise: a failing
