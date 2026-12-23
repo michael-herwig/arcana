@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::invocation;
 use crate::py::shlex_quote;
-use crate::worktree::graph::{Chain, ChainState, Graph, chain_state, done_steps};
+use crate::worktree::graph::{Chain, ChainState, Graph, Progress, chain_state, progress};
 
 /// `standard-high` for a chain marked `hard`, else `standard`.
 pub(super) fn chain_class(chain: &Chain) -> &'static str {
@@ -61,12 +61,14 @@ pub(crate) struct Scan<'a> {
     /// Steps not done on open chains.
     pub(crate) remaining: usize,
     pub(crate) done: HashSet<String>,
+    /// `(step, sha)` of the open steps a commit names without saying whose step it is.
+    pub(crate) unscoped: Vec<(String, String)>,
     pub(crate) states: HashMap<String, ChainState>,
 }
 
 /// Classifies every chain of `g` (`brief._scan`).
 pub(crate) fn scan<'a>(root: &Path, g: &'a Graph) -> Scan<'a> {
-    let done = done_steps(root, g);
+    let Progress { done, unscoped, .. } = progress(root, g);
     let states = chain_state(root, g, Some(&done));
     let mut s = Scan {
         complete: Vec::new(),
@@ -77,6 +79,7 @@ pub(crate) fn scan<'a>(root: &Path, g: &'a Graph) -> Scan<'a> {
         open: Vec::new(),
         remaining: 0,
         done: HashSet::new(),
+        unscoped,
         states: HashMap::new(),
     };
     let mut bad: HashSet<&str> = HashSet::new();

@@ -15,8 +15,11 @@ code; the federated hand path below still runs them by hand.
   HEAD, recorded by the first `worktree add`. **One branch and worktree per chain**:
   `hex/<plan-slug>--<pipeline-slug>` (hyphenated, because git refs are paths
   and `hex/<plan-slug>` cannot also be a ref directory), worktree
-  `.agents/worktrees/<pipeline-slug>/` by default (a deviation is documented
-  in project context, cached in `hex.md › Pointers`). The contract wave is
+  `.agents/worktrees/<plan-slug>--<pipeline-slug>/` by default (a deviation is
+  documented in project context, cached in `hex.md › Pointers`). Two plans may
+  use the same pipeline ids. A worktree an older version made at
+  `.agents/worktrees/<pipeline-slug>/` stays valid until its run is reaped. The
+  contract wave is
   the chain `wave`; a pipeline branches from its producers' tips (the wave's,
   or its dependencies'), so it starts from committed contracts, never from a
   moving base. A chain's steps share its worktree and commit on its branch,
@@ -26,7 +29,13 @@ code; the federated hand path below still runs them by hand.
   exactly the named paths, refuses a path outside the pipeline's declared set
   (which also keeps a pipeline off contract-wave files), refuses the main
   checkout and a branch under an armed finalize, and commits with
-  `--no-verify` and a `Hex-Step:` trailer that marks the step done.
+  `--no-verify` and the step trailers (State of record, below).
+  A step's `Files:` and `Stubs:` bullets both count as its files. A named path
+  that does not exist is skipped and reported. A step whose `Files:` says
+  `none` is recorded as an empty commit, without paths.
+- **Plan of record for a commit.** `worktree add` notes the plan file it was
+  given. `worktree commit` reads the declared files from that file, so a plan
+  edit in the checkout that ran `add` applies at once.
 - **Hub and generated files** (lockfiles, baselines, goldens; `/hex-init`
   lists them in project context) are never committed by a pipeline. They
   are regenerated **once, at integration, minimally** (no dependency
@@ -70,13 +79,18 @@ code; the federated hand path below still runs them by hand.
   build outputs. The feature branch survives; landing it is the human's step,
   and hex never pushes except `/hex-finalize`'s force-push of the one branch
   it was invoked on ([`finalize.md`](finalize.md#scope)).
-- **State of record.** A step is done when a commit carrying its
-  `Hex-Step:` trailer is on its chain's branch or the feature branch; a chain
-  is merged when its branch tip is an ancestor of the feature branch. The
-  plan table's Status column records what git cannot: `failed`, written by
-  the orchestrator for a chain that ended in residue, and `merged`, written
-  by `reap`. A `failed` pipeline strands its dependents and does not stop the
-  run.
+- **State of record.** A step is done when a commit on its chain's branch or
+  the feature branch carries both step trailers, `Hex-Step: <step id>` and
+  `Hex-Plan: <repo-relative plan path>`. Step ids repeat across plans, so
+  another plan's commit never counts. A commit of an older version has no
+  `Hex-Plan:`. It counts for a plan only when that plan's pipeline branch
+  brought it: a merge names or merged the branch, or only the branch holds
+  the commit. `hex next` lists any other such commit as `not counted`; tick
+  the step's box if it is this plan's work. A chain is merged when its
+  branch tip is an ancestor of the feature branch. The plan table's Status
+  column records what git cannot: `failed`, written by the orchestrator for
+  a chain that ended in residue, and `merged`, written by `reap`. A `failed`
+  pipeline strands its dependents and does not stop the run.
 
 **Presence checks, not a version field.** Optional plan fields — the
 `Reviewed:` Status line and the `Repo` column — are read by presence: absent
@@ -146,7 +160,7 @@ clause below is inert and single-repo behaviour is byte-identical.
 - **Satellite worktree mechanics** —
   `git -C <path> branch hex/<plan-slug> <base>` (the frozen base SHA from the
   plan's `Repos:` ledger — never a branch name), then
-  `git -C <path> worktree add .agents/worktrees/<pipeline-slug> hex/<plan-slug>--<pipeline-slug>`.
+  `git -C <path> worktree add .agents/worktrees/<plan-slug>--<pipeline-slug> hex/<plan-slug>--<pipeline-slug>`.
   The worktree lives under the **satellite's** own `.agents/worktrees/` — the
   owning repo records the checkout and already gitignores that path. Removal
   and branch delete after merge, as today. hex never fetches.
@@ -168,8 +182,8 @@ clause below is inert and single-repo behaviour is byte-identical.
   `git interpret-trailers`-compatible, recoverable via
   `git -C <repo> log --grep`. The pipeline is derivable from the branch
   name, not the trailer. This is the only satellite-side record of the plan —
-  there is never a plan copy. Lead commits do not need it but may carry it
-  harmlessly.
+  there is never a plan copy. The prefix names another repo's plan: a lead
+  commit carries the path alone (State of record, above).
 - **`(Repo, path)` disjointness key** — the concurrent-pipeline
   invariant above ("disjoint file sets") compares **`(Repo, path)` pairs**,
   not bare paths: `Expected Files` are repo-relative, so satellites routinely

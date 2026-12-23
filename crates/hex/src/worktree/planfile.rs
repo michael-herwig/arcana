@@ -1,12 +1,16 @@
 //! The two edits `worktree` makes to a plan file: the `- Feature-branch:` line and the
-//! `merged` Status cell of a reaped pipeline row (`hexlib/worktree.py`).
+//! `merged` Status cell of a reaped pipeline row (`hexlib/worktree.py`); and the plan file a
+//! pipeline worktree belongs to.
 
 use std::path::{Path, PathBuf};
 
-use super::names::recorded_feature;
+use super::cmd::git;
+use super::names::{plan_slug, recorded_feature};
 use crate::plan::parse::clean;
 use crate::plan::write::{read_exact, write_atomic};
 use crate::py::{is_py_space, py_strip, resolve, splitlines};
+use crate::state::homes::homes;
+use crate::state::memory::find_memory;
 use crate::state::plans::{pipeline_table, plan_status};
 
 /// `str.splitlines(keepends=True)`: each line runs to the start of the next.
@@ -62,6 +66,56 @@ pub(crate) fn record_feature(plan: &Path, name: &str) -> Result<(), String> {
     }
     lines.insert(line, format!("- Feature-branch: {name}{eol}"));
     write_atomic(plan, &lines.concat())
+}
+
+/// The file in the git directory of the pipeline worktree `wt` that holds its plan's path; git
+/// removes it with the worktree.
+fn plan_note(wt: &Path) -> Option<PathBuf> {
+    let out = git(wt, &["rev-parse", "--absolute-git-dir"]);
+    out.success()
+        .then(|| Path::new(py_strip(&out.stdout)).join("hex-plan"))
+}
+
+/// Notes `plan` as the plan of the pipeline worktree `wt`: a commit there reads this file, which
+/// may lie outside the plans home, and not the worktree's own older copy.
+///
+/// # Errors
+/// The note could not be written.
+pub(super) fn remember_plan(wt: &Path, plan: &Path) -> Result<(), String> {
+    let note = plan_note(wt).ok_or_else(|| format!("{} has no git directory", wt.display()))?;
+    std::fs::write(&note, plan.to_string_lossy().as_bytes())
+        .map_err(|e| format!("cannot write {}: {e}", note.display()))
+}
+
+/// The plan file with `slug` that the pipeline worktree `wt` belongs to: the noted one, else
+/// the one in the plans home of `root`.
+pub(super) fn plan_of(root: &Path, wt: &Path, slug: &str) -> Option<PathBuf> {
+    plan_note(wt)
+        .and_then(|note| std::fs::read_to_string(note).ok())
+        .map(PathBuf::from)
+        .filter(|p| plan_slug(p) == slug && p.is_file())
+        .or_else(|| {
+            let home = homes(find_memory(root).as_deref())
+                .path(root, "plans")
+                .unwrap_or_else(|| root.to_path_buf());
+            plan_files(&home).into_iter().find(|p| plan_slug(p) == slug)
+        })
+}
+
+/// The sorted `*.md` files of a plans home, dotfiles included (`Path.glob("*.md")`).
+fn plan_files(home: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<_> = std::fs::read_dir(home)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().ends_with(".md"))
+        })
+        .collect();
+    files.sort();
+    files
 }
 
 /// Sets the Status cell of the given pipeline rows to `merged`; the ids changed.
@@ -130,6 +184,19 @@ pub(crate) fn mark_merged(plan: &Path, pids: &[String]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plan_files_lists_dotfile_plans_sorted() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for name in ["b.md", ".a.md", "c.txt", ".hidden"] {
+            std::fs::write(dir.path().join(name), "").expect("seed");
+        }
+        let names: Vec<String> = plan_files(dir.path())
+            .iter()
+            .map(|p| p.file_name().expect("name").to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, [".a.md", "b.md"]);
+    }
 
     #[test]
     fn keep_lines_keeps_every_terminator() {

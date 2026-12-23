@@ -13,8 +13,8 @@ use crate::py::{fnmatchcase, py_strip, splitlines};
 
 const GLOB_CHARS: [char; 3] = ['*', '?', '['];
 
-/// True when `rel` (posix, relative) lies inside one of the declared entries: an exact
-/// match, a directory prefix when the entry ends in `/` or `/**`, fnmatch with a glob character.
+/// True when `rel` (posix, relative) lies inside one of the declared entries: the entry itself,
+/// a path below it, fnmatch with a glob character.
 pub(crate) fn match_files(rel: &str, declared: &[String]) -> bool {
     for d in declared {
         let mut d = py_strip(d).trim_matches('`');
@@ -25,10 +25,11 @@ pub(crate) fn match_files(rel: &str, declared: &[String]) -> bool {
             continue;
         }
         let base = d.strip_suffix("/**").or_else(|| d.strip_suffix('/'));
-        let hit = match base {
-            Some(base) => rel == base || rel.strip_prefix(base).is_some_and(|r| r.starts_with('/')),
-            None if d.contains(GLOB_CHARS) => fnmatchcase(rel, d),
-            None => rel == d,
+        let hit = if base.is_none() && d.contains(GLOB_CHARS) {
+            fnmatchcase(rel, d)
+        } else {
+            let base = base.unwrap_or(d);
+            rel == base || rel.strip_prefix(base).is_some_and(|r| r.starts_with('/'))
         };
         if hit {
             return true;
@@ -233,10 +234,19 @@ mod tests {
     #[test]
     fn declared_entries_match_exactly_by_prefix_and_by_glob() {
         let decl = s(&["a/", "`b/**`", "./c.rs", "d/*.rs", "", "e"]);
-        for hit in ["a/x/y", "a", "b/z", "c.rs", "d/q.rs", "d/sub/q.rs", "e"] {
+        for hit in [
+            "a/x/y",
+            "a",
+            "b/z",
+            "c.rs",
+            "d/q.rs",
+            "d/sub/q.rs",
+            "e",
+            "e/x",
+        ] {
             assert!(match_files(hit, &decl), "{hit}");
         }
-        for miss in ["ab", "c.rs.bak", "d/q.py", "e/x", "bb/z"] {
+        for miss in ["ab", "c.rs.bak", "d/q.py", "ex", "bb/z"] {
             assert!(!match_files(miss, &decl), "{miss}");
         }
     }

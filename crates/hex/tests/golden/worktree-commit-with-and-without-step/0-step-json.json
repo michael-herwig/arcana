@@ -1,7 +1,7 @@
 {
   "ok": true,
   "command": "worktree commit",
-  "sha": "2e14a4771d38d72addc153813ac710917e7a44b3",
+  "sha": "41675445bedd2817a3e2c729c2958e6324e0807e",
   "branch": "hex/p--p1",
   "pipeline": "P1",
   "files": [

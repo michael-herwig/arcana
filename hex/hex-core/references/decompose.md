@@ -63,10 +63,11 @@ between steps. Across pipelines: parallel, sharing only contracts.
 - **Progress surface.** Live state comes from `hex next`: steps left,
   the ready batch, complete, merged, failed and stranded chains. Surface only,
   never speculative re-execution.
-- **Run history is git's.** Each step is a commit with a `Hex-Step:` trailer
-  and each merge a `--no-ff` merge commit on the feature branch, so
-  bisection needs no log. A `## Schedule log` an earlier run wrote stays as
-  it is; no run appends to it.
+- **Run history is git's.** Each step is a commit with the step trailers
+  ([State of record](worktree.md#pipeline-worktree-mechanics)) and each merge
+  a `--no-ff` merge commit on the feature branch, so bisection needs no log.
+  A `## Schedule log` an earlier run wrote stays as it is; no run appends to
+  it.
 - **Failure cascade — a `failed` pipeline blocks its dependents without
   stopping the run.** The ready-set rule already makes a dependent of a
   `failed` pipeline ineligible, and independent siblings keep flowing.
