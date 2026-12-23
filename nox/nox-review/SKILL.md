@@ -95,7 +95,7 @@ entries. (Probed on grim 0.14.0; before install the same shape appears under
 ## Before the first run
 
 nox forwards no credential, so every harness must already be signed in through
-its own flow. Three prerequisites are easy to miss:
+its own flow. Four prerequisites are easy to miss:
 
 - **The binary has to be on `PATH`.** nox runs the harness that `PATH`
   resolves and records its path (`harness_path` in the `--json` report). Install
@@ -110,6 +110,26 @@ its own flow. Three prerequisites are easy to miss:
   harness. Copilot is passed `--no-auto-update`. OpenCode is supported on 1.x
   and 2.x; the profile is chosen by probe, and 2.x runs `--standalone`, because
   the shared background service ignores the environment deny map.
+
+- **Codex on Ubuntu 24.04 needs one AppArmor profile.** Codex runs each command
+  through `bwrap`, and `kernel.apparmor_restrict_unprivileged_userns=1` blocks
+  that. nox then refuses every review as `unsupported` and names the switch.
+  `doctor` does not start the sandbox, so test it with
+  `codex sandbox -c sandbox_mode=read-only -- ls`. The narrowest fix is one
+  profile for that one binary, and the system-wide switch stays on. As root,
+  write `/etc/apparmor.d/codex-bwrap`, then load it with
+  `apparmor_parser -r /etc/apparmor.d/codex-bwrap`:
+
+  ```
+  abi <abi/4.0>,
+  include <tunables/global>
+  profile codex-bwrap /home/<you>/.codex/packages/standalone/releases/*/codex-resources/bwrap flags=(unconfined) {
+    userns,
+  }
+  ```
+
+  That path is the standalone install's. Codex prefers a `bwrap` on `PATH`; with
+  one installed, name that file instead.
 
 - **POSIX only.** On Windows the run refuses `unsupported` before anything is
   spawned.
@@ -250,7 +270,7 @@ pass with nothing triaged.
 | `timed_out` | a wall-clock or silence bound elapsed |
 | `killed` | nox killed the process |
 | `isolation_failed` | the ephemeral worktree could not be built or torn down — including a git phase that ran past the run's wall clock |
-| `unsupported` | a required capability, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
+| `unsupported` | a required capability, the harness's own sandbox, the platform itself, or an adapter for the `--harness` you named was absent — an unregistered name is `unsupported` and not `invalid_config`, and the message names the registered set |
 | `invalid_config` | the configuration was refused — an `--exclude` that is unknown or equal to the resolved harness, an unusable `--path`, a `--base` or a review target ref that names no commit, a target with nothing left to show the reviewer, or a diff past `[review] max_prompt_bytes` |
 
 The exit code carries the same three states: `0` when the status is `ok`, `1`

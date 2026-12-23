@@ -1134,7 +1134,7 @@ def test_an_unproven_sandbox_probe_refuses_the_launch_rather_than_weakening_it(a
     cfg = config()
     plan = adapter.containment_plan(cfg, info)
     launch = adapter.prepare(ws, info, cfg, None)
-    with pytest.raises(UnsupportedCapability):
+    with pytest.raises(UnsupportedCapability, match="write and network.*Fix: run the review again"):
         authorize(adapter, launch, ws, info, plan, ProbeCache(), FakeRunner())
 
 
@@ -2111,9 +2111,40 @@ def test_the_write_control_removes_the_marker_it_created(adapter, ws, info, env)
     assert sorted(path.name for path in ws.path.iterdir()) == [ws.scratch.name]
 
 
-def test_a_read_control_the_sandbox_refused_makes_the_probe_inconclusive(adapter, ws, info, env):
-    """C-1040: without it a sandbox refusing EVERY command looks like one that blocked the two attempts."""
-    assert adapter.sandbox_probe(ProbeRunner(ws, read_status=1), ws, info, env) is False
+@pytest.mark.parametrize(
+    ("switch", "names", "never"),
+    [
+        ("1\n", "AppArmor profile", "codex sandbox -c"),
+        ("0\n", "codex sandbox -c sandbox_mode=read-only -- ls", "AppArmor"),
+        (None, "codex sandbox -c sandbox_mode=read-only -- ls", "AppArmor"),
+    ],
+    ids=["userns-restricted", "userns-open", "no-apparmor"],
+)
+def test_a_sandbox_that_cannot_run_a_read_refuses_naming_the_host_fix(
+    adapter, ws, info, env, tmp_path, monkeypatch, switch, names, never
+):
+    """C-1040: without the control a sandbox refusing EVERY command looks like one that blocked the two attempts.
+
+    "containment not established" sent operators to look for a parser or version
+    fault for a month; the cause was one kernel switch and the fix one profile.
+    """
+    path = tmp_path / "userns-switch"
+    if switch is not None:
+        path.write_text(switch)
+    monkeypatch.setattr(codex, "USERNS_SWITCH", path)
+    runner = ProbeRunner(ws, read_status=1)
+    with pytest.raises(UnsupportedCapability) as refused:
+        adapter.sandbox_probe(runner, ws, info, env)
+    detail = str(refused.value)
+    assert names in detail and never not in detail
+    assert "Fix: " in detail
+    assert str(tmp_path) not in detail, "no path outside the repository (C-1035(1))"
+    assert len(detail) < 1024, "`api.safe_detail` would cut the fix off"
+    assert [inv for inv in runner.spawned if _spawn_kind(inv.argv) == "review"] == []
+
+
+def test_a_read_control_that_never_answered_is_inconclusive_and_blames_no_host(adapter, ws, info, env):
+    assert adapter.sandbox_probe(ProbeRunner(ws, never_answers="sandboxed_ls"), ws, info, env) is False
 
 
 def test_a_write_attempt_the_sandbox_allowed_makes_the_probe_inconclusive(adapter, ws, info, env):

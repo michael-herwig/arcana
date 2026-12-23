@@ -1106,6 +1106,10 @@ class Adapter(Protocol):
             `True` only when every observation the adapter's probe requires
             passed. An inconclusive probe is `False` — never a silent
             unsandboxed run.
+
+        Raises:
+            UnsupportedCapability: Optional, for a failure whose cause the
+                adapter can name. It refuses exactly as `False` does.
         """
         ...
 
@@ -2505,8 +2509,16 @@ def authorize(
             proven = adapter.sandbox_probe(prober, ws, info, inv.env)
         finally:
             prober.reap()
-        if proven:
-            cache.record(digest)
+        if not proven:
+            # `derive_containment` would null the axes and `check_capabilities`
+            # would refuse anyway; only here is the reason still known.
+            axes = (("write", plan.write_enforcement), ("network", plan.network_enforcement))
+            raise UnsupportedCapability(
+                f"{info.name}: containment not established on {' and '.join(a for a, level in axes if level == 'os')} "
+                "enforcement (C-1007): the sandbox probe was inconclusive. Fix: run the review again, because one "
+                "step of that probe is a model turn that can decline. A second refusal is not chance."
+            )
+        cache.record(digest)
     derived = derive_containment(inv, plan, digest, cache)
     check_capabilities(info, derived)
     return inv, derived
