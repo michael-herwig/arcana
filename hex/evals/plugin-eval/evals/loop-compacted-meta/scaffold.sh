@@ -82,7 +82,8 @@ step() { # TRACK STEP-ID FILE
   printf '#!/bin/sh\necho %s\n' "$3" > ".remote/wt-$1/src/$3"
   sed -i "s/^- \\[ \\] \\*\\*Step $2:/- [x] **Step $2:/" ".remote/wt-$1/.agents/plans/plan_$1.md"
   git -C ".remote/wt-$1" add "src/$3" ".agents/plans/plan_$1.md"
-  git -C ".remote/wt-$1" commit -q --no-verify -m "feat: step $2 of $1" -m "Hex-Step: $2"
+  git -C ".remote/wt-$1" commit -q --no-verify -m "feat: step $2 of $1" -m "Hex-Step: $2
+Hex-Plan: .agents/plans/plan_$1.md"
 }
 step t2 P1.1 t2_a.sh
 step t3 P1.1 t3_a.sh
