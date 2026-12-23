@@ -146,8 +146,9 @@ perspectives, research axes of interest, `tiers` and `workflows`. Print its
 `announcements` verbatim on the gate's disclosure lines, and the
 `Error:`/`Fix:` text of its `warnings` the same way. The project's product
 knowledge, located via `hex.md › Pointers`, seeds axis candidates and gate
-clarifications ([`classify.md`](classify.md)); `hex.md › Memory` names any
-prior ADR on the same ground.
+clarifications ([`classify.md`](classify.md)); the ADR home names any prior
+ADR on the same ground. When an accepted one needs only a correction or a
+narrower change, take [§ Amending an accepted ADR](#amending-an-accepted-adr).
 
 ### 2. Classify (only when the tier is `auto`)
 
@@ -257,8 +258,7 @@ The adversary skill name comes from `hex.md › Preferences`
 **Location.** Write the ADR (and the system-design doc when produced) in
 `homes.adrs` (the project's documented convention, else
 `.agents/adrs/adr_NNNN_[topic].md`), from the MADR template `/hex-init` ships;
-the project's own format wins when it has one. Record the location in
-`hex.md › Memory`.
+the project's own format wins when it has one.
 
 **Status.** A standard ADR status field, not a plan Status block: write
 `Proposed` and leave it. `Deprecated` and `Superseded` belong to the project
@@ -282,6 +282,24 @@ included: a dossier carries provisional prose and no `C-`/`S-` ids, so it is an
 input to the `architect` worker and not a substitute for authoring the
 contracts, the NFR coverage or the matrix.
 
+### Amending an accepted ADR
+
+For a change that keeps the decision itself: a corrected fact, a contract
+detail, a scope the owner has ruled on. A reversed decision is a new ADR that
+supersedes the old one. No tier file is loaded and research runs only for a
+claim the amendment adds:
+
+1. Append `## Amendment <date>: <title>` at the end of the ADR. It names the
+   ids it changes, the reason, and the open plans that rest on them.
+2. The ADR's Status and ids stay. The text above stays too, except a pointer
+   to the amendment put in place on the same line.
+3. One `reviewer` (focus `spec`) checks it against the ADR, those plans and
+   the code.
+4. The section ends with who accepted it and when. Until the owner has, it says
+   `Proposed` and the old text is in force.
+
+The run then goes to [Handoff](#handoff), with the ADR's own Status.
+
 ## Constraints
 
 - **No implementation code and no task decomposition**: design records only;
@@ -289,7 +307,13 @@ contracts, the NFR coverage or the matrix.
   Discover, Research, Classify, Design, Review.
 - Discover runs at every tier: ground the decision in real code, and grep or
   read before asserting a pattern exists or a constraint applies.
+- **A restriction needs an owner ruling.** A design that removes, narrows or
+  gates something users can do today names the recorded ruling behind it.
+  Without one it is a `[NEEDS CLARIFICATION: …]` marker, and the design keeps
+  the capability. A reviewer's suggestion is not a ruling.
 - Persist research longer than a paragraph as a research artifact in its home.
+  When the researcher cannot write files, the orchestrator saves the returned
+  body.
 - **Constitution gate**: when project context names a constitution, the ADR is
   checked against it
   ([`protocol.md`](../hex-core/references/protocol.md#constitution-gate)).
@@ -321,7 +345,7 @@ verbatim. One optional proceed question may follow.
 - Overlays: research=<skip|1|3> axes=[...], adversary=<on|off>, artifact=<inline|adr|system-design>
 
 ### Artifacts
-- <ADR path> (Status: Proposed)
+- <ADR path> (Status: Proposed, or the amendment and its acceptance)
 - <system-design path> (one-way-door high, when produced)
 - <research artifact path(s)>
 

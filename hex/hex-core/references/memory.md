@@ -1,10 +1,10 @@
 # .agents/memory/hex.md — Swarm Memory
 
-The AI-maintained memory file for the hex bundle. Its only reader is an
-LLM — no parser ever consumes it — so it is one small markdown file,
-structured by plain headings and maintained by the skills themselves. It
-holds **cached pointers, swarm preferences, and working memory — never
-the only copy of project truth.**
+The AI-maintained memory file for the hex bundle. An LLM reads it whole;
+the spine reads only the Pointers rows, the config block and the
+`Active plan:` bullets. So it is one small markdown file, structured by plain
+headings and maintained by the skills themselves. It holds **cached pointers,
+swarm preferences and active state — never the only copy of project truth.**
 
 ## Location and resolution
 
@@ -12,9 +12,10 @@ The file lives at `.agents/memory/hex.md`. To find it, **search
 upward from the current working directory** (like `.git`). A **missing
 file is normal** — skills fall back to their shipped defaults and suggest
 `/hex-init` to create one. Each arcana bundle keeps its own file under
-`.agents/memory/<bundle>.md`; hex owns `hex.md` outright — no
-section sharing across bundles, and therefore no marker fences: plain
-headings are enough, skills edit sections in place by heading.
+`.agents/memory/<bundle>.md`; hex owns `hex.md` and its
+[archive](#what-leaves-memory) outright — no section sharing across bundles,
+and therefore no marker fences: plain headings are enough, skills edit
+sections in place by heading.
 
 The ancestor directory `.agents/` (e.g. `plans/`, `research/`) is
 the default artifact home, used only when project conventions do not name
@@ -66,26 +67,20 @@ Fix:   cd ../acme && claude --add-dir <this repo> …   # then re-run
         bullet from this repo's hex.md — see Removal lifecycle below)
 ```
 
-**This file is the single definition site for that text.** The four
-orchestrator `SKILL.md` resolve-memory steps each add **one line linking
-here** and never restate the `Error:`/`Fix:` block — four copies of a
-printed halt would be exactly the copy-drift single-source forbids.
+This is the only home of that text; the orchestrators link here.
 
 **Scope, and the one exemption.** The halt fires on the bullet's
 presence, unconditionally, for `/hex-plan`, `/hex-execute`, `/hex-review`
 and `/hex-architect` — a satellite mid-federated-change must not
-accumulate a second, competing active plan, and telling "related" from
-"unrelated" local work is the judgement call that produced this split
-brain in the first place. **`/hex-finalize` is inside the halt too** —
-the first non-orchestrator to be — on its own ground: it resolves no
-plan, but it rewrites and force-pushes a branch that may be a row in a
-lead's `Repos:` ledger, so the plan-state test is not what governs it.
+accumulate a second, competing active plan. **`/hex-finalize` is inside the
+halt too**: it resolves no plan, but it rewrites and force-pushes a branch
+that may be a row in a lead's `Repos:` ledger.
 A hex skill that is not an orchestrator — one that resolves no
 plan, writes no plan or federation state, **and performs no act on a git
 remote or forge** (the act set `finalize.md` enumerates) — sits
 **outside** the halt rather than exempt from it; today those are
 `hex-discuss`, whose memory writes are limited to the post-gate
-discussion hand-off record and index rows, and `hex-retro`,
+hand-off line and promotion candidates, and `hex-retro`,
 whose only memory writes are its candidate lines. Those
 writes land in whatever memory file the ordinary upward search resolves —
 in a satellite, that repo's own — and are **advisory**: no federated run
@@ -116,12 +111,11 @@ Fix:   finalize this branch by hand — the recomposition and the push are
        from the lead; that finalizes the lead's own branch, not this one.
 ```
 
-**Two residual limits, stated rather than implied.** The halt keys on the
-`Federation lead:` bullet, which a virgin satellite does not carry and which
-the second escape hatch permits deleting, so for finalize it is a heuristic,
-not a guarantee. And the structural invariant (**Fail-closed by construction**, below) reads the *plan*, which is
-already terminal and pointer-cleared by the time finalize runs, so it is
-unavailable here as a second check.
+**Two residual limits.** The halt keys on a bullet that a virgin satellite
+lacks and that the user may delete, so for finalize it is a heuristic, not a
+guarantee. The structural invariant (**Fail-closed by construction**, below)
+reads the *plan*, which is terminal by the time finalize runs, so it is no
+second check here.
 
 **Removal lifecycle.** The bullet is a **lock on running hex
 locally in a satellite**, so it expires with the plan that justified it:
@@ -166,12 +160,10 @@ Fix:   cd <lead> && claude --add-dir <satellite> …   # run from the lead
 ```
 
 Every `Repo` value must additionally resolve to a declared key, or halt
-with the same pair — no key, no path, no write. The back-pointer bullet is
-retained as the **earlier, better-worded** refusal (it fires at memory
-resolution, before a target is resolved, and it names the lead so the
-human gets a `cd` line instead of a puzzle) and as the removal lifecycle's
-garbage-collectable lock marker; it is a convenience and a diagnostic,
-not the guard. Where the two disagree, the `Federation:` pointer rule is the invariant.
+with the same pair — no key, no path, no write. The back-pointer bullet stays
+as the earlier refusal, which names the lead, and as the lock marker the
+removal lifecycle collects; it is a diagnostic, not the guard. Where the two
+disagree, the `Federation:` pointer rule is the invariant.
 
 **Vacuous when absent.** No `Federation:` bullet and no `Repo` column
 trips none of this: a single-repo project resolves memory exactly as
@@ -186,9 +178,9 @@ ownership column. Other hex files reference them as `hex.md › Pointers`,
 
 | Section | Holds | Owner |
 |---|---|---|
-| `## Pointers` | Cached locations discovered from project context, plus: where verification is documented, where the selective test command is documented, where spec/plan/ADR conventions live, doc and product-knowledge homes, key rule files, any worktree-location deviation from the default, the constitution / governing-principles location (optional), and the run-cost rows **`Build jobs:`** (one build's parallel jobs), **`Hub files:`** (lockfiles, baselines, goldens a pipeline never commits), **`Fresh gate:`** (the no-cache switch the release gate uses) and **`Full suite:`** (the CI workflow or job that proves the full suite on the pushed head; absent means both gates run the full documented verification locally) — pointers the project documents, never measured values — and the conditional **`Forge:`** row (`github | gitlab | none`, optional host; absent means the forge is detected from the remote host, [`forge.md` § Which forge](forge.md#which-forge)). All of these are cache like every other entry here, never authoritative, under this row's ownership rule; [Staleness](#staleness) re-detects first and fails closed only if re-detection finds nothing. **Federation** pointers to sibling repos, when a change spans them — one bullet per satellite in the **lead** repo, fixed grammar `- Federation: <key> → <path> (<remote>); verification documented in …`: the `<key>` is the plan table's `Repo` value (the lead is `.` and is **never** listed), `<path>` is lead-relative (absolute permitted), `<remote>` is identity only (hex never clones, fetches, pulls or pushes), and the verification clause is a **pointer, never a command literal** — unlike an own-repo verification pointer it does not cache the satellite's command. Vacuous when absent. The goals home (`Goals:`, recorded by `/hex-init`) — where `/hex-loop` writes its per-run goal files. The reviews home (`Reviews:`, default `.agents/reviews/`) — where `/hex-review` writes the review record of a branch target ([`record-blocks.md`](record-blocks.md#the-review-record)). | **Skills** — a self-managed cache. Never authoritative: on conflict, project context wins; a stale pointer means re-detect and re-point (upkeep step), never wrong behavior. |
+| `## Pointers` | Cached locations discovered from project context, plus: where verification is documented, where the selective test command is documented, where spec/plan/ADR conventions live, doc and product-knowledge homes, key rule files, any worktree-location deviation from the default, the constitution / governing-principles location (optional), and the run-cost rows **`Build jobs:`** (one build's parallel jobs), **`Hub files:`** (lockfiles, baselines, goldens a pipeline never commits), **`Fresh gate:`** (the no-cache switch the release gate uses) and **`Full suite:`** (the CI workflow or job that proves the full suite on the pushed head; absent means both gates run the full documented verification locally) — pointers the project documents, never measured values — and the conditional **`Forge:`** row (`github | gitlab | none`, optional host; absent means the forge is detected from the remote host, [`forge.md` § Which forge](forge.md#which-forge)). All of these are cache like every other entry here, never authoritative, under this row's ownership rule; [Staleness](#staleness) re-detects first and fails closed only if re-detection finds nothing. **Federation** pointers to sibling repos, when a change spans them — one bullet per satellite in the **lead** repo, fixed grammar `- Federation: <key> → <path> (<remote>); verification documented in …`: the `<key>` is the plan table's `Repo` value (the lead is `.` and is **never** listed), `<path>` is lead-relative (absolute permitted), `<remote>` is identity only (hex never clones, fetches, pulls or pushes), and the verification clause is a **pointer, never a command literal** — unlike an own-repo verification pointer it does not cache the satellite's command. Vacuous when absent. The goals home (`Goals:`, recorded by `/hex-init`) — where `/hex-loop` writes its per-run goal files. The reviews home (`Reviews:`, default `.agents/reviews/`) — where `/hex-review` writes the review record of a branch target ([`record-blocks.md`](record-blocks.md#the-review-record)). **`Retro siblings:`**, checkouts whose harness friction `/hex-retro` also folds here; only the user names them. | **Skills** — a self-managed cache. Never authoritative: on conflict, project context wins; a stale pointer means re-detect and re-point (upkeep step), never wrong behavior. |
 | `## Preferences` | The instantiated model matrix (literal names) and per-cell overrides, the cross-model adversary skill, limits (max-workers, loop rounds, adversary-timeout), always-on perspectives / research axes, and the `Goal loop:` prose hint, read only by `/hex-loop` (grammar: [its SKILL.md](../../hex-loop/SKILL.md#preferences-hint)). | **User** — written by `/hex-init` with consent; orchestrators read it, never edit it. |
-| `## Memory` | The active plan pointer, an artifact index (what lives where), and learned facts worth persisting. | **Skills** — working memory, updated during runs. |
+| `## Memory` | Active state only: one `- Active plan:` bullet per plan in flight, one line per hand-off nobody has picked up, and candidate lines waiting for `/hex-init`. | **Skills** — updated during runs, emptied by [§ What leaves Memory](#what-leaves-memory). |
 
 **Config carrier.** `## Preferences`'s first content, when present, is one
 fenced ` ```yaml ` block; prose bullets continue below it and still carry
@@ -198,6 +190,26 @@ consent**; orchestrators read it and never write it. The key vocabulary,
 defaults, and merge rules it carries are defined in
 [`config.md`](config.md), not here — a project with no block costs a run
 nothing to skip.
+
+### What leaves Memory
+
+Every run reads `hex.md` whole, so an entry that is over leaves `## Memory` in
+the [upkeep step](protocol.md#upkeep-step) of the run that ends it, or of the
+next run that notices:
+
+- **A finished plan leaves nothing.** The run that writes the terminal state
+  deletes every line about the plan. Its Status block, its `Folded:` receipt,
+  the ADR and git are the record; review history, gate counts and commit ids
+  belong there and are not copied here.
+- **A hand-off** goes when its plan, ADR or goal exists, **a candidate** when
+  `/hex-init` has put it to the user.
+- **A lesson moves.** One that any agent needs goes to project context
+  ([§ Destination of knowledge](#destination-of-knowledge)). Any other is one
+  bullet at the end of `.agents/memory/hex-archive.md`:
+  `- <date> · <plan or record path>: <lesson>`. No run reads that file by
+  default; search it when a question about the past comes up.
+- **An oversized file** is brought down once by `/hex-init`
+  ([audit item](../../hex-init/references/audit.md#hexmd-holds-active-state-only)).
 
 ## Example file
 
@@ -246,14 +258,7 @@ preferences, not copies. Team-shared — commit it.
 ## Memory
 
 - Active plan: `docs/plans/2026-07-add-export.md` (phase: Implement).
-- Folded plans (artifact index): `docs/plans/2026-06-add-import.md`
-  reached `done`; hex-review's fold-back Upkeep cleared its active-plan
-  pointer and folded its deltas → `docs/specs/spec_import.md`
-  (2026-06-30).
-- Artifacts: export-format research →
-  `.agents/research/export-formats.md`.
-- Learned: the acceptance suite needs a running fixture registry
-  (`make fixtures` first) — undocumented in the repo, worth persisting.
+- Discussion handed off: `.agents/discussions/cache.md` → architect.
 ```
 
 ## Editing rules
@@ -279,7 +284,7 @@ path.
 
 | Path (default) | Holds | Git |
 |---|---|---|
-| `.agents/memory/hex.md` | this file: Pointers, Preferences, Memory, the artifact index | versioned |
+| `.agents/memory/hex.md`, `.agents/memory/hex-archive.md` | this file (Pointers, Preferences, Memory) and the [lessons of finished work](#what-leaves-memory) | versioned |
 | plans home (`.agents/plans/`) | plans with their Status blocks — the archive, in place ([`archive.md`](archive.md#plan-archive)) | versioned |
 | spec, ADR and research homes (`.agents/specs/`, `.agents/adrs/`, `.agents/research/`) | specs (the fold target), decisions, research artifacts | versioned |
 | discussions home (`.agents/discussions/`) | `/hex-discuss` artifacts | versioned |
@@ -308,8 +313,8 @@ path.
   planted.
 - **Never ignore a versioned row** — not `.agents/` wholesale, not one
   home such as `.agents/plans/`, not a pattern that matches its files.
-  Later runs and teammates read them from version control: the artifact
-  index points at plans, the fold's write lands with
+  Later runs and teammates read them from version control: the fold's write
+  lands with
   `git add <spec-path> <plan-path>`, `/hex-loop` commits its goal file
   first, and an in-flight discussion is shared once committed.
 - **Uncommitted is not ignored.** `/hex-review` and `/hex-retro` never
@@ -330,8 +335,9 @@ path.
   line) — or the human's own words in the invocation, or, for
   `/hex-discuss`, the explicit yes at its restate-gate, which names the
   commit. Without the ask a mode commits nothing and its artifacts stay
-  uncommitted. A run's `hex.md` upkeep writes join the commit only when
-  `hex.md` was clean when the run began; otherwise they stay for the human,
+  uncommitted. A run's upkeep writes to `hex.md` and its archive join the
+  commit only when the file was clean when the run began; otherwise they stay
+  for the human,
   so an edit of theirs is never swept in.
 - **Later writes on a plan.** `/hex-execute` and `/hex-review` change the
   plan's Status block, and `/hex-review`'s fold adds the resolved spec file
@@ -364,13 +370,13 @@ because a second copy drifts:
 - **Where things live** (locations discovered from project context) →
   **`hex.md › Pointers`** — a cache the skills maintain themselves so a
   run doesn't re-discover the repo; never the truth, always re-pointable.
-- **Run state and learned facts** → **`hex.md › Memory`**.
+- **Run state** → **`hex.md › Memory`**, while it is active. A lesson only the
+  swarm needs → [the archive](#what-leaves-memory).
 - **In-flight discussion state** → **the discussion artifact**, never
   `hex.md`. `hex.md` holds pointers, not prose (§ Editing rules — "keep it
   small"), and a discussion is prose by nature; `hex.md › Memory` records
-  only the discussion hand-off record, the artifact-index row, and the
-  promotion candidate a drain leaves behind. That candidate is
-  proposed into **project context** by the next `/hex-init` **re-audit**,
+  only the hand-off line and the promotion candidate a drain leaves behind.
+  That candidate is proposed into **project context** by the next `/hex-init` **re-audit**,
   with consent ([§ Staleness](#staleness)) — the route for *project*
   knowledge. Destination is what separates it from
   [`protocol.md` § Upkeep step](protocol.md#upkeep-step)'s route for a

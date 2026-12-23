@@ -1,6 +1,6 @@
 # Retro: <YYYY-MM-DD> — <interactive | loop <goal file stem> | import <file name>>
 
-Inputs: <n> entries (<n> self, <n> trajectory, <n> seed), <n> skipped, <n> ignored, <n> rows touched — as of <UTC ISO-8601: the `at` hex retro fold printed for this run's last fold>
+Inputs: <n> entries (<n> self, <n> trajectory, <n> seed; <n> from siblings), <n> skipped, <n> ignored, <n> rows touched — as of <UTC ISO-8601: the `at` hex retro fold printed for this run's last fold>
 <Degraded: and Warning: lines, one per line, as printed in the handoff>
 Expired: <id> — owner <owner | unset>, expired <expires>
 <one such line per id in the last fold's `expired`; or the single line `Expired: none`>

@@ -127,12 +127,20 @@ fn read_entry(path: &Path) -> std::io::Result<Result<Value, String>> {
 /// # Errors
 /// Exit 3 when a listed file cannot be read.
 pub(super) fn read_inbox(paths: &Paths) -> Result<Inbox, Die> {
+    read_dir(paths, &paths.inbox)
+}
+
+/// [`read_inbox`] for `dir`: the inbox itself or its `consumed/`.
+///
+/// # Errors
+/// Exit 3 when a listed file cannot be read.
+pub(super) fn read_dir(paths: &Paths, dir: &Path) -> Result<Inbox, Die> {
     let mut inbox = Inbox::default();
-    if !paths.inbox.is_dir() {
+    if !dir.is_dir() {
         return Ok(inbox);
     }
-    let tracked = tracked_in(&tracked_paths(paths), &paths.inbox);
-    let mut names: Vec<String> = std::fs::read_dir(&paths.inbox)
+    let tracked = tracked_in(&tracked_paths(paths), dir);
+    let mut names: Vec<String> = std::fs::read_dir(dir)
         .map_err(|e| io_die(&e))?
         .filter_map(|item| item.ok()?.file_name().into_string().ok())
         .collect();
@@ -141,7 +149,7 @@ pub(super) fn read_inbox(paths: &Paths) -> Result<Inbox, Die> {
         if !endswith(&name, ".json") || name.starts_with('.') {
             continue;
         }
-        let path = paths.inbox.join(&name);
+        let path = dir.join(&name);
         let linked = path
             .symlink_metadata()
             .is_ok_and(|m| m.file_type().is_symlink());
