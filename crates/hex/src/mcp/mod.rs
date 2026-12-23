@@ -206,16 +206,14 @@ impl ServerHandler for Server {
         _context: RequestContext<RoleServer>,
     ) -> Result<GetTaskResult, ErrorData> {
         let id = request.task_id;
-        let task = match self.tasks.get(&id) {
-            Some(task) => Some(task),
-            None => {
-                let state = Arc::clone(&self.state);
-                tokio::task::spawn_blocking(move || call::ended_wait(&state, &id))
-                    .await
-                    .map_err(|error| ErrorData::internal_error(error.to_string(), None))?
-            }
-        };
-        task.map(GetTaskResult::new)
+        if let Some(task) = self.tasks.get(&id) {
+            return Ok(GetTaskResult::new(task));
+        }
+        let state = Arc::clone(&self.state);
+        tokio::task::spawn_blocking(move || call::ended_wait(&state, &id))
+            .await
+            .map_err(|error| ErrorData::internal_error(error.to_string(), None))?
+            .map(GetTaskResult::new)
             .ok_or_else(|| ErrorData::invalid_params("unknown task", None))
     }
 

@@ -391,16 +391,28 @@ pub(super) async fn wait(state: &ConsoleState, arguments: Value) -> Result<CallT
 pub(super) fn ended_wait(state: &ConsoleState, id: &str) -> Option<DetailedTask> {
     let issued = ulid::Ulid::from_string(id).ok()?.timestamp_ms();
     let started = jiff::Timestamp::from_millisecond(i64::try_from(issued).ok()?).ok()?;
-    let page = state.inbox.list(&InboxFilter {
+    let result = unacknowledged(state, started).unwrap_or_else(|error| failure(&error));
+    let Ok(Value::Object(result)) = serde_json::to_value(result) else {
+        return None;
+    };
+    let task = Task::new(
+        id,
+        TaskStatus::Completed,
+        started.to_string(),
+        jiff::Timestamp::now().to_string(),
+    );
+    Some(DetailedTask::new(task, TaskPayload::Completed { result }))
+}
+
+/// What waits handed over since `started` and the agent never acknowledged, as a wait's result.
+fn unacknowledged(state: &ConsoleState, started: jiff::Timestamp) -> Result<CallToolResult, Error> {
+    let handed = state.inbox.list(&InboxFilter {
         state: Some(InboxState::HandedOff),
         limit: usize::MAX,
         cursor: None,
-    });
-    let handed = page.map(|page| page.items).unwrap_or_else(|error| {
-        tracing::warn!(%error, "the inbox could not be read for an ended wait");
-        Vec::new()
-    });
+    })?;
     let items: Vec<String> = handed
+        .items
         .iter()
         .filter(|item| item.rung == Some(Rung::R4))
         .filter(|item| {
@@ -417,22 +429,11 @@ pub(super) fn ended_wait(state: &ConsoleState, id: &str) -> Option<DetailedTask>
             state.inbox.frame(item, &ctx)
         })
         .collect();
-    let output = ConsoleWaitOutput {
+    structured(&ConsoleWaitOutput {
         schema_version: SCHEMA_VERSION,
         timed_out: items.is_empty(),
         items,
-    };
-    let result = structured(&output).unwrap_or_else(|error| failure(&error));
-    let Ok(Value::Object(result)) = serde_json::to_value(result) else {
-        return None;
-    };
-    let task = Task::new(
-        id,
-        TaskStatus::Completed,
-        started.to_string(),
-        jiff::Timestamp::now().to_string(),
-    );
-    Some(DetailedTask::new(task, TaskPayload::Completed { result }))
+    })
 }
 
 #[cfg(test)]
