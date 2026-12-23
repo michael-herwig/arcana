@@ -233,7 +233,10 @@ fn lines(res: &Res) -> Vec<String> {
         } else {
             "no armed ref: nothing to release".to_owned()
         }],
-        other => vec![format!("{other} ok")],
+        other => vec![match res.get("skipped").and_then(Value::as_str) {
+            Some(why) => format!("{other} skipped: {why}"),
+            None => format!("{other} ok"),
+        }],
     }
 }
 

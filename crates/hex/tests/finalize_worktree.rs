@@ -224,7 +224,7 @@ use serde_json::Value;
 
 #[cfg(unix)]
 use support::follow_fix;
-use support::{Repo, commit, done, finalize, git, halt_id, publish, recompose, text};
+use support::{Repo, commit, done, finalize, git, halt_id, hex_command, publish, recompose, text};
 
 #[test]
 fn the_whole_local_flow_runs_in_the_linked_worktree_that_has_the_branch() {
@@ -351,4 +351,48 @@ fn a_feature_branch_with_a_double_dash_in_its_name_is_not_a_pipeline() {
         commit(&wt, "a.txt", "1\n", "feat: a");
         assert_eq!(done(&wt, &["preflight"])["branch"], branch);
     }
+}
+
+#[test]
+fn recompose_skips_the_rebase_of_a_branch_that_already_holds_the_target() {
+    let repo = Repo::new();
+    let wt = repo.linked("sessions/one", "feat/x");
+    commit(&wt, "a.txt", "ours\n", "feat: a");
+    repo.remote_commit("main", "a.txt", "theirs\n");
+    git(&wt, &["fetch", "-q", "origin"]);
+    // A conflict solved in a merge commit: a linear replay meets it again.
+    git(
+        &wt,
+        &["merge", "-q", "-s", "ours", "--no-edit", "origin/main"],
+    );
+    std::fs::write(wt.join("a.txt"), "both\n").expect("solve the conflict");
+    git(&wt, &["commit", "-q", "-a", "--amend", "--no-edit"]);
+    let tip = git(&wt, &["rev-parse", "HEAD"]);
+
+    let armed = done(&wt, &["arm", "--target", "main"]);
+    let onto = text(&armed["onto"]);
+    assert_eq!(armed["merge_base"], armed["onto"]);
+    let argv = ["recompose", "rebase", "--onto", onto, "--merge-base", onto];
+    let skipped = done(&wt, &argv);
+    assert_eq!(skipped["head_after"], tip.as_str());
+    assert_eq!(git(&wt, &["rev-parse", "HEAD"]), tip);
+    assert!(
+        text(&skipped["skipped"]).contains("has not moved"),
+        "{skipped:#}"
+    );
+    let out = hex_command(&wt)
+        .arg("finalize")
+        .args(argv)
+        .output()
+        .expect("hex runs");
+    let line = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(line.contains("recompose rebase skipped: "), "{line}");
+
+    done(&wt, &["recompose", "reset", "--onto", onto]);
+    done(
+        &wt,
+        &["git", "commit", "-q", "--no-verify", "-m", "feat: a"],
+    );
+    let tree = git(&wt, &["rev-parse", &format!("{tip}^{{tree}}")]);
+    done(&wt, &["verify-series", "--target", onto, "--tree", &tree]);
 }

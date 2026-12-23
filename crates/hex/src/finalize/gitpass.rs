@@ -450,7 +450,45 @@ fn revision_arg(name: &str, value: Option<&str>) -> Result<(), Usage> {
     }
 }
 
+/// True when the checked-out branch already contains `onto` and `merge_base` is `onto`.
+/// A rebase would then only flatten its merge commits and meet their solved conflicts again.
+fn holds_target(root: &Path, onto: &str, merge_base: &str) -> bool {
+    // On the detached HEAD of a stopped rebase the reset that follows would move no branch.
+    git::current_branch(root).is_some()
+        && rev(root, onto).is_some_and(|sha| rev(root, merge_base) == Some(sha))
+        && git::run(root, &["merge-base", "--is-ancestor", onto, "HEAD"]).success()
+}
+
+fn not_armed(cmd: &str, branch: &str, name: &str) -> Res {
+    let first = format!("no armed backup ref `{name}` exists: refusing to rewrite history before");
+    let prefix = crate::invocation::prefix();
+    let arm = format!("{prefix} finalize arm   # then re-run the recompose step");
+    halt(
+        cmd,
+        "not-armed",
+        error(&[&first, "the recovery anchor is armed."]),
+        fix(&[&arm]),
+        &[("branch", json!(branch))],
+    )
+}
+
+fn nothing_to_rebase(cmd: &str, branch: &str, tip: Option<&str>) -> Res {
+    let mut out = Res::new();
+    out.insert("ok".into(), json!(true));
+    out.insert("command".into(), json!(format!("finalize {cmd}")));
+    out.insert("branch".into(), json!(branch));
+    out.insert("argv".into(), json!([]));
+    out.insert("head_before".into(), json!(tip));
+    out.insert("head_after".into(), json!(tip));
+    out.insert(
+        "skipped".into(),
+        json!("the target has not moved, so there is nothing to rebase"),
+    );
+    out
+}
+
 /// `rebase --onto <onto> <merge-base> <branch>` or `reset --soft <onto>`, once the ref is armed.
+/// The rebase is skipped when the branch already contains `onto`.
 ///
 /// # Errors
 /// A malformed `--onto` or `--merge-base`, or a refusal by the pass-through.
@@ -477,17 +515,10 @@ pub(super) fn recompose(
     let reference = armed_ref(&branch);
     let name = short(&reference);
     if !armed_for(root, &branch) {
-        let first =
-            format!("no armed backup ref `{name}` exists: refusing to rewrite history before");
-        let prefix = crate::invocation::prefix();
-        let arm = format!("{prefix} finalize arm   # then re-run the recompose step");
-        return Ok(halt(
-            &cmd,
-            "not-armed",
-            error(&[&first, "the recovery anchor is armed."]),
-            fix(&[&arm]),
-            &[("branch", json!(branch))],
-        ));
+        return Ok(not_armed(&cmd, &branch, name));
+    }
+    if rebase && holds_target(root, onto, merge_base.unwrap_or_default()) {
+        return Ok(nothing_to_rebase(&cmd, &branch, head(root).as_deref()));
     }
     let argv: Vec<String> = if rebase {
         let base = merge_base.unwrap_or_default();

@@ -791,21 +791,6 @@ fn recompose_ok() -> Vec<Scenario> {
         &[("reset", &["recompose", "reset", "--onto", "origin/main"])],
     ));
     out.extend(mutate(
-        "finalize-recompose-rebase",
-        &series(),
-        &[(
-            "rebase",
-            &[
-                "recompose",
-                "rebase",
-                "--onto",
-                "origin/main",
-                "--merge-base",
-                "main",
-            ],
-        )],
-    ));
-    out.extend(mutate(
         "finalize-recompose-conflict",
         &conflict,
         &[

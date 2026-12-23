@@ -160,7 +160,9 @@ Steps, in order:
    recompose base. A local branch name is never the base, since a local `main` can lag
    the fetched target; a null `onto` means pre-flight did not fetch it: stop.
 2. `hex finalize recompose rebase --onto <onto> --merge-base <merge_base> --json`,
-   both values from step 1's output and from nothing else. Halt `conflict` lists the paths.
+   both values from step 1's output and from nothing else, except on re-entry. Halt `conflict` lists the paths.
+   When the target has not moved it answers `skipped` and changes nothing: a replay would
+   flatten merge commits and meet their solved conflicts again. Step 3 runs either way.
 3. `hex finalize recompose reset --onto <onto> --json`. The diff is
    now one staged tree; a re-run rebuilds from it instead of stacking one
    recomposition on another.
