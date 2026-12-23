@@ -13,8 +13,8 @@
       "evidence": "@@ -1,6 +1,5 @@\n describe(\"app\", () => {\n   it(\"adds\", () => {\n     expect(add(1, 2)).toBe(3);\n-    expect(add(2, 2)).toBe(4);\n   });\n });",
       "source": "gate",
       "symbol": "",
-      "anchor": "assertions removed",
-      "fingerprint": "08cdb0dfccd2a0fe"
+      "anchor": "assertions removed 306153e9",
+      "fingerprint": "98062bfbbce17173"
     }
   ],
   "counts": {

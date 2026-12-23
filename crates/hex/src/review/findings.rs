@@ -79,7 +79,7 @@ pub(super) struct Finding {
 impl Finding {
     /// A gate finding never goes below its entry severity and is always actionable.
     fn floor(&mut self) {
-        if self.sources.iter().any(|s| s == "gate") {
+        if self.is_from_gate() {
             self.actionable = true;
             if let Some(low) = floored(&self.class, self.severity.as_deref()) {
                 self.severity = Some(low.to_owned());
@@ -106,9 +106,26 @@ impl Finding {
         map
     }
 
+    fn is_from_gate(&self) -> bool {
+        self.sources.iter().any(|s| s == "gate")
+    }
+
+    /// The fingerprint of the finding's fields as they stand.
+    fn identity(&self) -> String {
+        fingerprint(
+            &self.file,
+            &self.symbol,
+            &self.class,
+            &self.anchor,
+            &self.summary,
+        )
+    }
+
     /// True when `other` sits in the same file, symbol and class, both lines known (> 0), at most 3 apart.
+    /// Never for a gate hit: the gate reports by fingerprint each round, so a merge would lose one of the two.
     fn same_place(&self, other: &Self) -> bool {
-        (&self.file, &self.symbol, &self.class) == (&other.file, &other.symbol, &other.class)
+        !(self.is_from_gate() || other.is_from_gate())
+            && (&self.file, &self.symbol, &self.class) == (&other.file, &other.symbol, &other.class)
             && self.line > 0
             && other.line > 0
             && self.line.abs_diff(other.line) <= 3
@@ -206,12 +223,16 @@ fn checked(obj: &Map<String, Value>) -> Result<Finding, String> {
 }
 
 /// A record normalised, or what is wrong with it. `text_of(path)` is the head text of a path, when known.
+/// A record that carries its own fingerprint (a gate's, or one copied from the ledger) keeps its fields:
+/// a symbol or anchor read from today's head would make the same finding a new one.
 fn norm_finding(rec: &Value, text_of: &dyn Fn(&str) -> Option<String>) -> Result<Finding, String> {
     let Some(obj) = rec.as_object() else {
         return Err("a finding is a JSON object".to_owned());
     };
     let mut out = checked(obj)?;
-    if (out.symbol.is_empty() || out.anchor.is_empty())
+    let identified = obj.get("fingerprint").and_then(Value::as_str) == Some(&out.identity());
+    if !identified
+        && (out.symbol.is_empty() || out.anchor.is_empty())
         && out.line > 0
         && let Some(text) = text_of(&out.file).filter(|t| !t.is_empty())
     {
@@ -227,13 +248,7 @@ fn norm_finding(rec: &Value, text_of: &dyn Fn(&str) -> Option<String>) -> Result
                 .map_or_else(String::new, |l| redact(py::py_strip(l)));
         }
     }
-    out.fingerprint = fingerprint(
-        &out.file,
-        &out.symbol,
-        &out.class,
-        &out.anchor,
-        &out.summary,
-    );
+    out.fingerprint = out.identity();
     out.floor();
     Ok(out)
 }
