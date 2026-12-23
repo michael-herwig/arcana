@@ -70,7 +70,8 @@ fn has_folded(root: &Path, rel: &str) -> bool {
     read_text(&root.join(rel)).is_ok_and(|text| FOLDED_RE.is_match(&text))
 }
 
-/// Fix lines when every unclean path is a tracked, modified plan or hex.md.
+/// Fix lines when `plan commit` takes every unclean path: a tracked, modified plan, hex.md or its
+/// lesson archive, and an untracked archive where git holds hex.md.
 fn dirty_hex(root: &Path, homes: &Homes, dirty: &Dirty) -> Option<Vec<String>> {
     let mem_rel = git::toplevel(root)
         .zip(find_memory(root))
@@ -88,12 +89,22 @@ fn dirty_hex(root: &Path, homes: &Homes, dirty: &Dirty) -> Option<Vec<String>> {
             )
         });
     let plans_home = format!("{}/", homes.plans.path.trim_end_matches('/'));
+    let archive = mem_rel.as_deref().map(|memory| {
+        let file = Path::new(memory).with_file_name("hex-archive.md");
+        file.to_string_lossy().into_owned()
+    });
+    let held =
+        |memory: &str| git::run(root, &["ls-files", "--error-unmatch", "--", memory]).success();
     let mut plans = Vec::new();
     for (code, path) in dirty {
+        let lessons = archive.as_ref() == Some(path);
+        if code == "??" && lessons && mem_rel.as_deref().is_some_and(held) {
+            continue;
+        }
         if !matches!(code.as_str(), " M" | "M " | "MM") {
             return None;
         }
-        if mem_rel.as_deref() == Some(path.as_str()) {
+        if lessons || mem_rel.as_ref() == Some(path) {
             continue;
         }
         if path.starts_with(&plans_home)

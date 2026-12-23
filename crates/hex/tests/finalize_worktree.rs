@@ -358,6 +358,39 @@ fn a_feature_branch_with_a_double_dash_in_its_name_is_not_a_pipeline() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_lesson_archive_beside_the_memory_file_is_cleared_by_plan_commit() {
+    const MEMORY: &str = ".agents/memory/hex.md";
+    const LESSONS: &str = ".agents/memory/hex-archive.md";
+    let write = |dir: &Path, path: &str, body: &str| {
+        std::fs::create_dir_all(dir.join(".agents/memory")).expect("create the directory");
+        std::fs::write(dir.join(path), body).expect("write");
+    };
+    let repo = Repo::new();
+    let wt = repo.linked("sessions/one", "feat/x");
+    commit(&wt, MEMORY, "# hex\n", "chore: memory");
+
+    // The first lesson leaves the file untracked, the next one modifies it.
+    for body in ["- one\n", "- one\n- two\n"] {
+        write(&wt, LESSONS, body);
+        let halted = finalize(&wt, &["preflight"]);
+        assert_eq!(halt_id(&halted), "dirty-hex", "{halted:#}");
+        let after = follow_fix(&wt, text(&halted["halt"]["fix"]));
+        assert_eq!(after["ok"], true, "{after:#}");
+        assert_eq!(git(&wt, &["show", &format!("HEAD:{LESSONS}")]), body.trim());
+    }
+
+    // `plan commit` leaves a new archive alone where git does not hold the memory file.
+    let wt = repo.linked("sessions/two", "feat/y");
+    commit(&wt, "a.txt", "1\n", "feat: a");
+    let exclude = repo.primary().join(".git/info/exclude");
+    std::fs::write(exclude, "hex.md\n").expect("write");
+    write(&wt, MEMORY, "# hex\n");
+    write(&wt, LESSONS, "- one\n");
+    assert_eq!(halt_id(&finalize(&wt, &["preflight"])), "dirty");
+}
+
 #[test]
 fn recompose_skips_the_rebase_of_a_branch_that_already_holds_the_target() {
     let repo = Repo::new();
