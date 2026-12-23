@@ -124,8 +124,9 @@ enum Cmd {
         /// The base ref.
         #[arg(long)]
         base: String,
-        /// A seat name.
-        #[arg(long)]
+        /// A seat and the paths it reads, as several comma-separated globs; without a glob it reads
+        /// the whole range. Repeat the flag for another seat.
+        #[arg(long, value_name = "NAME[=GLOB,GLOB]")]
         seat: Vec<String>,
     },
     /// Run the deterministic gates.

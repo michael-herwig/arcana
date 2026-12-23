@@ -210,7 +210,8 @@ on `--fix-round` it is 1 plus the rounds `hex review ledger --ledger <key>
 
 1. **Inputs.** `hex review partition --base <sha> --head <sha>` (or
    `--worktree`) writes the diff and file list a seat reads by path; the
-   panel adds `--seat NAME=GLOB` per pipeline slice. `hex review gates`
+   panel adds one `--seat NAME=GLOB[,GLOB]` per pipeline slice, with all its
+   globs in that one flag. `hex review gates`
    takes the same range, except on a fix round: the call's full range (round
    1's base to the head), so the verdict can mark a gate finding fixed. It uses
    no model, runs at every tier and reports secrets, weakened or deleted
@@ -288,7 +289,7 @@ findings, and those an earlier call left open, follow
 ## Seats
 
 - A target made of pipelines gets its Stage 1 seats once per pipeline, scoped
-  by `--seat NAME=GLOB`, plus one `spec` seat for the seams (contract-wave
+  by its `--seat`, plus one `spec` seat for the seams (contract-wave
   files and where pipelines meet). One pipeline, or no plan: one slice. Stage 2
   seats cover the whole range.
 - A seat's brief carries the
