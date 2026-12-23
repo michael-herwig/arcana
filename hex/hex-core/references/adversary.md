@@ -23,6 +23,9 @@ points at an adversary skill from another.
   entry at `max` runs it and announces `max: 1 adversary configured`. Each
   listed skill resolves its own observation mode and bound; the join waits
   for all of them.
+- **A direct harness call closes stdin** (`… </dev/null`), unless the prompt
+  itself arrives there. In a background shell the harness otherwise waits for
+  more input and burns the whole bound. `nox-review` closes it itself.
 - **Availability count.** The report carries `Adversary: <ran> of
   <configured> ran`, produced by `hex review verdict --adversary
   NAME=ran|NAME=skipped:<reason>` ([§ Calling the spine](protocol.md#calling-the-spine)), never counted in prose.
@@ -168,13 +171,16 @@ skip clause in the bundle: every tier, overlay and phase file links here and
 restates nothing but a skill-specific label. Two cases, one rule: the named
 skill is **unavailable**, or it **ran and did not complete a review** — it
 could not reach its harness, was refused credentials or quota, ran out of
-time, or returned something it could not itself classify. Each adversary
+time, or returned something it could not itself classify. **A reviewer that
+saw no target did not review:** a result that says the document or the diff
+was missing or empty is this skip, whatever status it carries. Each adversary
 skill states its own outcome vocabulary; read it there rather than guessing
 at one here. In **both** cases log `Cross-model review skipped: <reason>`,
 carrying the reason the skill itself gave, and continue — it is a gate, not
 a blocker. A `nox-review` result of `incompatible` or `invalid_config` is
-this skip too: its line names that reason and says the adversary is
-**configured but unusable**, so it is never read as "none configured".
+this skip too: its line names that reason with the result's `detail:` and
+says the adversary is **configured but unusable**, so it is never read as
+"none configured".
 **Never wait for quota or credentials to return, and never retry**: the skip
 line is the whole response. With a list-valued `adversary`, the skip line
 names the entry and the next entry is tried below `max`. The skip is
