@@ -7,19 +7,23 @@ use regex::Regex;
 use serde_json::{Value, json};
 
 use super::common::{
-    Res, Usage, cur_branch, detached, echo, error, fix, halt, halt_object, ls_remote, need_branch,
-    opt, rev, shown, truthy_str,
+    Res, Usage, armed_sha, cur_branch, detached, echo, error, fix, halt, halt_object, ls_remote,
+    need_branch, opt, rev, same_work, shown, truthy_str,
 };
 use crate::forge::command::{Params, command};
 use crate::forge::reads::pr_for;
 use crate::forge::{Detected, detect, probe};
 use crate::git;
 use crate::invocation;
-use crate::py::{py_strip, re, read_text, repr, resolve, shlex_quote as q};
+use crate::py::{py_strip, re, read_text, repr, resolve, shlex_quote as q, splitlines};
 use crate::refs::{armed_for, trunk};
 use crate::state::homes::{Homes, homes};
 use crate::state::memory::find_memory;
-use crate::state::worktrees::worktrees;
+use crate::state::plans::plans;
+use crate::state::worktrees::{Worktree, worktrees};
+use crate::worktree::names::{
+    PIPE_BRANCH_RE, feature_branch, feature_name_error, plan_slug, recorded_feature,
+};
 
 static FOLDED_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?m)^\W*Folded:"));
 static SATELLITE_KEY_RE: LazyLock<Regex> = LazyLock::new(|| re(r"satellite key\s+`([^`]+)`"));
@@ -66,7 +70,8 @@ fn has_folded(root: &Path, rel: &str) -> bool {
     read_text(&root.join(rel)).is_ok_and(|text| FOLDED_RE.is_match(&text))
 }
 
-/// Fix lines when every unclean path is a tracked, modified plan or hex.md.
+/// Fix lines when `plan commit` takes every unclean path: a tracked, modified plan, hex.md or its
+/// lesson archive, and an untracked archive where git holds hex.md.
 fn dirty_hex(root: &Path, homes: &Homes, dirty: &Dirty) -> Option<Vec<String>> {
     let mem_rel = git::toplevel(root)
         .zip(find_memory(root))
@@ -84,12 +89,22 @@ fn dirty_hex(root: &Path, homes: &Homes, dirty: &Dirty) -> Option<Vec<String>> {
             )
         });
     let plans_home = format!("{}/", homes.plans.path.trim_end_matches('/'));
+    let archive = mem_rel.as_deref().map(|memory| {
+        let file = Path::new(memory).with_file_name("hex-archive.md");
+        file.to_string_lossy().into_owned()
+    });
+    let held =
+        |memory: &str| git::run(root, &["ls-files", "--error-unmatch", "--", memory]).success();
     let mut plans = Vec::new();
     for (code, path) in dirty {
+        let lessons = archive.as_ref() == Some(path);
+        if code == "??" && lessons && mem_rel.as_deref().is_some_and(held) {
+            continue;
+        }
         if !matches!(code.as_str(), " M" | "M " | "MM") {
             return None;
         }
-        if mem_rel.as_deref() == Some(path.as_str()) {
+        if lessons || mem_rel.as_ref() == Some(path) {
             continue;
         }
         if path.starts_with(&plans_home)
@@ -449,7 +464,71 @@ fn check_agrees(
     .into())
 }
 
-/// Halts 1 to 3: off the target, in the primary checkout, with a clean tree.
+/// The halt of a pipeline's linked worktree, `None` anywhere else. Without a plan of its slug and
+/// without a feature branch, a branch only looks like a pipeline's and may be finalized.
+fn pipeline_halt(run: &Run, wts: &[Worktree]) -> Option<(String, String)> {
+    let (top, first) = (git::toplevel(run.root)?, wts.first()?);
+    if resolve(&top) == resolve(Path::new(&first.path)) {
+        return None;
+    }
+    let slug = &PIPE_BRANCH_RE.captures(run.branch)?[1];
+    // Every worktree is asked: only the plan copy of the one that opened the pipeline names the branch.
+    let copies: Vec<String> = wts
+        .iter()
+        .map(|w| Path::new(&w.path))
+        .flat_map(|at| plans(at, run.homes).into_iter().map(|p| at.join(p.path)))
+        .filter(|plan| plan_slug(plan) == slug)
+        .filter_map(|plan| read_text(&plan).ok())
+        .collect();
+    let feature = copies
+        .iter()
+        .filter_map(|text| recorded_feature(text).map(|(name, _)| name))
+        .chain([feature_branch(slug)])
+        .find(|name| {
+            feature_name_error(run.root, name).is_none()
+                && rev(run.root, &format!("refs/heads/{name}")).is_some()
+        });
+    if feature.is_none() && copies.is_empty() {
+        return None;
+    }
+    let go = feature.as_deref().map_or_else(
+        || {
+            "git worktree list   # cd to the one that has the plan's feature branch, then re-run"
+                .to_owned()
+        },
+        |name| match wts.iter().find(|w| w.branch.as_deref() == Some(name)) {
+            Some(w) if w.prunable => {
+                format!(
+                    "git worktree prune && git switch {}   # then re-run",
+                    q(name)
+                )
+            }
+            Some(w) => format!(
+                "cd {}   # it has the feature branch; re-run there",
+                q(&w.path)
+            ),
+            None => format!("git switch {}   # then re-run", q(name)),
+        },
+    );
+    let own = format!(
+        "# if this is your own branch, not a pipeline: git branch -m {}",
+        q(&run.branch.replacen("--", "-", 1))
+    );
+    let whose = feature.map_or_else(
+        || format!("the feature branch of plan `{slug}`"),
+        |name| format!("its feature branch `{name}`"),
+    );
+    let e = error(&[
+        &format!(
+            "this is the worktree of the pipeline branch `{}`. Finalize",
+            run.branch
+        ),
+        &format!("publishes {whose}, not one pipeline of it."),
+    ]);
+    Some((e, fix(&[&go, &own])))
+}
+
+/// Halts 1 to 3: off the target, outside a pipeline worktree, with a clean tree.
 fn local_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     let (root, branch, target) = (run.root, run.branch, run.target.as_str());
     if branch == target {
@@ -467,28 +546,8 @@ fn local_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     }
     push_check(res, "off-target", true);
     let wts = worktrees(root);
-    if let (Some(top), Some(first)) = (git::toplevel(root), wts.first())
-        && resolve(&top) != resolve(Path::new(&first.path))
-    {
-        return Err(fail(
-            res,
-            "primary-checkout",
-            "not-primary",
-            error(&[
-                &format!(
-                    "this is an agent worktree (`{}`), not the primary",
-                    shown(&top)
-                ),
-                "checkout. Finalizing here would rewrite a branch this session did",
-                "not open.",
-            ]),
-            fix(&[&format!(
-                "cd {} && git switch {}   # then re-run",
-                q(&first.path),
-                q(branch)
-            )]),
-        )
-        .into());
+    if let Some((e, f)) = pipeline_halt(run, &wts) {
+        return Err(fail(res, "primary-checkout", "not-primary", e, f).into());
     }
     push_check(res, "primary-checkout", true);
     let armed = armed_for(root, branch);
@@ -587,7 +646,8 @@ fn remote_halts(run: &Run, res: &mut Res) -> Result<(), Stop> {
     }
     push_check(res, "fetch", true);
     if let Some(pin) = &fetched.pin {
-        pin_halt(run, res, pin, local.as_deref())?;
+        let target = fetched.target_sha.as_deref();
+        pin_halt(run, res, pin, target, local.as_deref())?;
     }
     Ok(())
 }
@@ -618,11 +678,90 @@ fn satellite_halt(run: &Run, res: &mut Res) -> Result<(), Stop> {
     Ok(())
 }
 
-/// Halt 6 (ii): the fetched remote tip must be an ancestor of the branch.
-fn pin_halt(run: &Run, res: &mut Res, pin: &str, local: Option<&str>) -> Result<(), Stop> {
-    let (branch, remote) = (run.branch, run.remote);
-    if !git::run(run.root, &["merge-base", "--is-ancestor", pin, branch]).success() {
+fn is_ancestor(root: &Path, old: &str, new: &str) -> bool {
+    git::run(root, &["merge-base", "--is-ancestor", old, new]).success()
+}
+
+/// True when the remote commits landed on `target`: it has the patch of each, and right after the
+/// last of them it held all their work.
+fn landed(root: &Path, pin: &str, target: &str) -> bool {
+    let range = format!("{target}...{pin}");
+    // `git cherry` would leave the remote's merge commits out of this list.
+    let missing = git::run(root, &["rev-list", "--cherry-pick", "--right-only", &range]);
+    if !missing.success() || !py_strip(&missing.stdout).is_empty() {
+        return false;
+    }
+    let twins = git::run(
+        root,
+        &[
+            "rev-list",
+            "--topo-order",
+            "--cherry-mark",
+            "--left-only",
+            &range,
+        ],
+    );
+    match splitlines(&twins.stdout)
+        .into_iter()
+        .find_map(|line| line.strip_prefix('='))
+    {
+        // A patch id ignores whitespace and position, so without the trees a different change passes.
+        Some(last) => same_work(root, last, pin, last),
+        None => is_ancestor(root, pin, target),
+    }
+}
+
+/// The Fix of a rewrite that no longer equals the armed series, which still contains the pin.
+fn rewrite_differs(branch: &str, armed: &str, short: &str) -> String {
+    let keep = format!("backup/{branch}-{short}-rewrite");
+    fix(&[
+        &format!(
+            "git range-diff {}   # what the rewrite changed",
+            q(&format!("{armed}...{branch}"))
+        ),
+        "# keep the rewrite under its own name, then restore the original series",
+        &format!(
+            "git branch -f {} && git reset --hard {}",
+            q(&keep),
+            q(armed)
+        ),
+        &format!(
+            "{} finalize inert   # releases the lock, then re-run",
+            invocation::prefix()
+        ),
+    ])
+}
+
+/// Halt 6 (ii): a force-push must not discard what only the remote carries.
+fn pin_halt(
+    run: &Run,
+    res: &mut Res,
+    pin: &str,
+    target: Option<&str>,
+    local: Option<&str>,
+) -> Result<(), Stop> {
+    let (root, branch, remote) = (run.root, run.branch, run.remote);
+    let tip = format!("refs/heads/{branch}");
+    let armed = armed_sha(root, branch).filter(|armed| is_ancestor(root, pin, armed));
+    let kept = is_ancestor(root, pin, &tip)
+        || target.is_some_and(|t| {
+            armed.as_ref().is_some_and(|a| same_work(root, t, a, &tip)) || landed(root, pin, t)
+        });
+    if !kept {
         let at_risk = q(&format!("{branch}..{remote}/{branch}"));
+        let by_hand = || {
+            fix(&[
+                &format!("git log --oneline {at_risk}   # exactly what is at risk"),
+                "# someone else's work → reconcile by hand, then re-run",
+                "# work this checkout lost track of (fresh clone, hard reset, dropped",
+                "#   reflog) → establish integration locally, e.g.",
+                &format!(
+                    "#   git rebase {}, then re-run",
+                    q(&format!("{remote}/{branch}"))
+                ),
+                "# never force past this halt",
+            ])
+        };
         return Err(fail(
             res,
             "pin-ancestor",
@@ -636,17 +775,14 @@ fn pin_halt(run: &Run, res: &mut Res, pin: &str, local: Option<&str>) -> Result<
                 "integrated what the remote already carries, so a force-push would",
                 "discard it.",
             ]),
-            fix(&[
-                &format!("git log --oneline {at_risk}   # exactly what is at risk"),
-                "# someone else's work → reconcile by hand, then re-run",
-                "# work this checkout lost track of (fresh clone, hard reset, dropped",
-                "#   reflog) → establish integration locally, e.g.",
-                &format!(
-                    "#   git rebase {}, then re-run",
-                    q(&format!("{remote}/{branch}"))
-                ),
-                "# never force past this halt",
-            ]),
+            armed.map_or_else(by_hand, |_| {
+                let short = git::run(root, &["rev-parse", "--short", &tip]).stdout;
+                rewrite_differs(
+                    branch,
+                    &format!("backup/{branch}-pre-finalize"),
+                    py_strip(&short),
+                )
+            }),
         )
         .into());
     }
@@ -674,7 +810,7 @@ pub(super) fn preflight(root: &Path, target: Option<&str>, remote: &str) -> Resu
                 "`{}` is not inside a git repository.",
                 shown(root)
             )]),
-            fix(&["run /hex-finalize from the primary checkout of the project."]),
+            fix(&["run /hex-finalize from the worktree that has the branch checked out."]),
             &[],
         ));
     }
