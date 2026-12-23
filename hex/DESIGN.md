@@ -108,8 +108,8 @@ text today.
   Pointers rows and config block), found by upward search (a missing file means shipped defaults). Sections:
   `## Pointers` (skill-managed cache of discovered locations, never
   authoritative), `## Preferences` (user-owned; written only by `/hex-init`
-  with consent; one fenced `yaml` config block), `## Memory` (active plan,
-  artifact index, learned facts).
+  with consent; one fenced `yaml` config block), `## Memory` (active state
+  only; lessons move to `hex-archive.md`).
 - **Staleness.** Memory holds pointers, not copies. A skill acting on a
   pointer checks its target first, re-discovers on a miss, and re-points in
   the same run. Each orchestrator ends with an upkeep step that sweeps
