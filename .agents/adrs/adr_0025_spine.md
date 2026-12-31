@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Accepted (owner rulings of 2026-11-27 and approval of plan_arcana_overhaul.md the same day; not yet implemented)
+**Status:** Accepted (owner rulings of 2026-11-27 and approval of plan_arcana_overhaul.md the same day; shipped in release 0.7.0 as the Rust binary, decisions 1, 2 and 11 replaced in part by `adr_0029`)
 **Date:** 2026-11-27
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A

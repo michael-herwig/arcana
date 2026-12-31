@@ -2,12 +2,12 @@
 
 ## Status
 
-- State:   executing
+- State:   done
 - Feature-branch: hex/hex-web-console
 - Tier:    high
 - Tier-grammar: 5
-- Updated: 2026-12-06
-- Next:     /hex-finalize
+- Updated: 2026-12-31
+- Next:     none
 - Reviewed: d1f97e6bb70184c0d82f08d2d95b6c15735ae7e8
 - Program: .agents/plans/plan_hex_web_console.md · Track: T8
 

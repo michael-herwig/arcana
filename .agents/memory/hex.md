@@ -41,12 +41,6 @@ and active state, not copies. Finished work leaves; its lessons are in
 
 ## Memory
 
-- Active plan: `.agents/plans/plan_hex_web_console_t8_flip_release.md`
-  (State: executing; next `/hex-finalize`).
-- Active plan: `.agents/plans/plan_hex_web_console_t10_component_set_ii.md`
-  (State: review).
-- Active plan: `.agents/plans/plan_hex_web_console_t11_diagrams.md`
-  (State: review).
 - Program plans, not `/hex-execute` targets:
   `.agents/plans/plan_hex_web_console.md` (tracks T1 to T11) and
   `.agents/plans/plan_arcana_overhaul.md` (the lead runs it phase by phase).

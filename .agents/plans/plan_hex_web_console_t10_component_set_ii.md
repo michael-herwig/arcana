@@ -2,12 +2,12 @@
 
 ## Status
 
-- State:   review
+- State:   done
 - Feature-branch: hex/hex-web-console
 - Tier:    high
 - Tier-grammar: 5
-- Updated: 2026-12-07
-- Next:     /hex-finalize (program-level, with T9 and T11)
+- Updated: 2026-12-31
+- Next:     none
 - Reviewed: 6aa1e5f402ec17c78d06b8aff60b1a62a766f794
 - Program: .agents/plans/plan_hex_web_console.md · Track: T10
 

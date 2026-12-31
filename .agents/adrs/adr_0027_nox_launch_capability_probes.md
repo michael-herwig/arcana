@@ -2,7 +2,7 @@
 
 ## Metadata
 
-**Status:** Accepted (owner rulings of 2026-11-27 and approval of plan_arcana_overhaul.md the same day); implemented on branch `overhaul/p6-nox`, pending the owner's manual contract-tier run
+**Status:** Accepted (owner rulings of 2026-11-27 and approval of plan_arcana_overhaul.md the same day); shipped in nox 0.7.0 (`3312eacb`); no manual contract-tier run is recorded
 **Date:** 2026-11-27
 **Deciders:** Michael Herwig
 **Issue/Ticket:** N/A
