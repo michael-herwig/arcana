@@ -18,7 +18,7 @@ use crate::console::{now_rfc3339, paths};
 /// Characters of text one witness file keeps.
 const MAX_CHARS: usize = 4_000;
 /// How long a witness file stays.
-const KEEP: Duration = Duration::from_hours(7 * 24);
+pub(crate) const KEEP: Duration = Duration::from_hours(7 * 24);
 
 /// Openings of the wrappers a client puts around turns it submits without the
 /// human (task results, reminders, slash commands, other sessions' messages).

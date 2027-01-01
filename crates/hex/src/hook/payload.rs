@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::console::model::{HookEvent, HookInput};
 
-/// The client's question tool, whose answer is the human's typed turn.
+/// The client's question tool, whose answer is the human's turn.
 const QUESTION_TOOL: &str = "AskUserQuestion";
 
 /// A string field of `map`; a boolean becomes `true` or `false`, anything else is empty.
@@ -20,64 +20,21 @@ fn object<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a Map<String, 
     map.get(key).and_then(Value::as_object)
 }
 
-/// The question tool's answers the human typed, one per line; empty for any other shape.
+/// The question tool's answers, one per line; empty for any other shape.
 ///
-/// The agent writes the questions and the option labels, so a selected label,
-/// or a value made only of offered labels, is not the human's text and is never
-/// returned; nor is a key, a question or any field beside `answers`.
-fn typed_answers(tool_input: &Map<String, Value>, tool_response: &Map<String, Value>) -> String {
+/// An option the human picks is the human's answer as much as typed text is.
+/// A key, a question or any field beside `answers` is the agent's and is never
+/// returned.
+fn answers(tool_response: &Map<String, Value>) -> String {
     let Some(answers) = object(tool_response, "answers") else {
         return String::new();
     };
-    let labels: Vec<&str> = tool_input
-        .get("questions")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(|question| question.get("options").and_then(Value::as_array))
-        .flatten()
-        .filter_map(|option| option.get("label").and_then(Value::as_str))
-        .collect();
     answers
         .values()
         .filter_map(Value::as_str)
-        .filter(|value| !value.trim().is_empty() && !is_selection(value, &labels))
+        .filter(|value| !value.trim().is_empty())
         .collect::<Vec<_>>()
         .join("\n")
-}
-
-/// True when `value` is only offered labels joined by commas, in any order and
-/// with any spacing. A label may hold a comma itself, so the value is matched
-/// label by label, never split on commas: a split would read a selection of
-/// such labels as typed text.
-fn is_selection(value: &str, labels: &[&str]) -> bool {
-    let value = value.trim();
-    // joined[i]: value[i..] is labels joined by commas; filled from the end.
-    let mut joined = vec![false; value.len() + 1];
-    for start in (0..value.len())
-        .rev()
-        .filter(|&at| value.is_char_boundary(at))
-    {
-        let matches = labels.iter().any(|label| {
-            let Some(rest) = value
-                .get(start..)
-                .and_then(|tail| tail.strip_prefix(*label))
-            else {
-                return false;
-            };
-            if label.is_empty() || rest.is_empty() {
-                return !label.is_empty();
-            }
-            rest.trim_start().strip_prefix(',').is_some_and(|after| {
-                let next = value.len() - after.trim_start().len();
-                next < value.len() && joined.get(next) == Some(&true)
-            })
-        });
-        if let Some(slot) = joined.get_mut(start) {
-            *slot = matches;
-        }
-    }
-    joined.first() == Some(&true) && !value.is_empty()
 }
 
 /// The input for `event` built from the client's `payload`, or `None` without a session id.
@@ -109,7 +66,7 @@ pub(super) fn input(event: HookEvent, payload: &Map<String, Value>) -> Option<Ho
     input.subagent_type = text(tool_input, "subagent_type");
     input.agent_result = text(tool_response, "agentId");
     if input.tool_name == QUESTION_TOOL {
-        input.answer = typed_answers(tool_input, tool_response);
+        input.answer = answers(tool_response);
     }
     input.stop_hook_active = text(payload, "stop_hook_active");
     input.notification_type = text(payload, "notification_type");
@@ -165,33 +122,13 @@ mod tests {
     }
 
     #[test]
-    fn only_typed_answers_are_witnessed_never_a_label_or_a_question() {
-        let response = json!({"answers": {"Proceed?": "Approve abc123", "Why?": "typed by me"}});
+    fn a_picked_or_typed_answer_is_witnessed_never_a_question() {
+        let response =
+            json!({"answers": {"Proceed?": "Approve abc123", "Why?": "typed by me", "Blank": " "}});
         let got = answer_of("AskUserQuestion", &offered(), &response);
-        assert_eq!(got, "typed by me");
+        assert_eq!(got.lines().count(), 2, "{got}");
+        assert!(got.contains("Approve abc123") && got.contains("typed by me"));
         assert!(!got.contains("Proceed?"));
-        for clicks in [
-            "Stop",
-            "Approve abc123, Stop",
-            "Stop,Approve abc123",
-            " Stop ,  Yes, go ",
-            "Yes, go,Other",
-        ] {
-            let picked = json!({"answers": {"Proceed?": clicks}});
-            assert_eq!(
-                answer_of("AskUserQuestion", &offered(), &picked),
-                "",
-                "{clicks}"
-            );
-        }
-        for typed in ["Stop, then go on", "Yes", "Stop,", "Stop Stop"] {
-            let reply = json!({"answers": {"Proceed?": typed}});
-            assert_eq!(
-                answer_of("AskUserQuestion", &offered(), &reply),
-                typed,
-                "{typed}"
-            );
-        }
     }
 
     #[test]

@@ -24,7 +24,6 @@ use hex_testkit::gate::{ConsentSpec, Forger, GateEnv, TYPE_CONSENT, sha256_hex};
 use serde_json::{Value, json};
 
 const SESSION: &str = "s-1";
-const AFTER: &str = "2026-12-02T00:00:00Z";
 const SERVER: &str = "srv-1";
 const EPOCH: &str = "01JEPOCH";
 
@@ -59,6 +58,8 @@ fn case() -> Case {
     fix.session(&[("queue", json!(1))]);
     let mut question = sample_question(&ulid::record_id());
     question.class = Class::OneWay;
+    // Younger than the witness sweep, so a missing turn is still evidence.
+    question.created = fold::now();
     question.blocks = Blocks {
         paths: vec!["package.json".to_owned()],
         ..Blocks::default()
@@ -140,10 +141,25 @@ impl Case {
         must(fs::create_dir_all(&dir), "witness dir");
         let record = json!({
             "schema_version": 1, "session_id": session, "kind": "prompt",
-            "id": "p1", "at": AFTER, "text": text,
+            "id": "p1", "at": jiff::Timestamp::now().to_string(), "text": text,
         });
         let file = dir.join(format!("{}.json", ulid::next()));
         must(fs::write(&file, format!("{record}\n")), "witness file");
+    }
+
+    /// Turns are on record for the standing answer's window, and none holds its quote.
+    fn only_other_words(&self) {
+        self.clear_witness();
+        let dir = paths::witness_dir(&self.common());
+        must(fs::create_dir_all(&dir), "witness dir");
+        let record = json!({
+            "schema_version": 1, "session_id": SESSION, "kind": "prompt",
+            "id": "p0", "at": self.standing().answered_at, "text": "something else",
+        });
+        must(
+            fs::write(dir.join("other.json"), record.to_string()),
+            "witness file",
+        );
     }
 
     fn clear_witness(&self) {
@@ -172,6 +188,7 @@ impl Case {
         let mut answer = sample_answer(&self.id, "a");
         answer.quote = Some(quote.to_owned());
         answer.witnessed = Some(true);
+        answer.answered_at = jiff::Timestamp::now().to_string();
         self.fix.write_answer(&answer);
     }
 
@@ -334,6 +351,7 @@ fn signed_input(signature: Signature) -> AnswerInput {
 #[test]
 fn a_hand_written_witnessed_flag_does_not_release_a_one_way_record() {
     let case = case();
+    case.witness(SESSION, "something else");
     case.forged_typed(&case.quote());
     let view = case.view();
     assert_eq!(view.state, State::Parked);
@@ -343,8 +361,8 @@ fn a_hand_written_witnessed_flag_does_not_release_a_one_way_record() {
         "{:?}",
         view.notes
     );
-    case.assert_apply_refused("a flag with no witness file");
-    case.assert_check_blocked("a flag with no witness file");
+    case.assert_apply_refused("a quote no turn holds");
+    case.assert_check_blocked("a quote no turn holds");
 }
 
 #[test]
@@ -361,12 +379,12 @@ fn the_same_answer_written_by_queue_answer_after_a_witnessed_turn_releases() {
 }
 
 #[test]
-fn a_witnessed_phrase_that_names_no_decision_releases_nothing() {
+fn a_witnessed_phrase_need_not_name_the_decision() {
     let case = case();
     case.witness(SESSION, "go ahead");
     case.forged_typed("go ahead");
-    assert_eq!(case.view().state, State::Parked);
-    case.assert_apply_refused("a quote of any witnessed turn");
+    assert_eq!(case.view().state, State::Answered);
+    case.assert_released("a quote of a witnessed turn");
 }
 
 #[test]
@@ -376,14 +394,14 @@ fn a_hand_written_answer_whose_quote_only_a_machine_turn_holds_releases_nothing(
         SESSION,
         &format!("<task-notification>{}</task-notification>", case.quote()),
     );
+    case.witness(SESSION, "something else");
     case.forged_typed(&case.quote());
     assert_eq!(case.view().state, State::Parked);
     case.assert_apply_refused("a machine turn");
 }
 
 #[test]
-fn a_witness_swept_before_the_release_returns_the_record_to_parked_until_the_words_are_typed_again()
-{
+fn an_accepted_answer_stays_accepted_after_the_sweep_and_later_turns() {
     let case = case();
     case.witness(SESSION, &case.quote());
     let quote = case.quote();
@@ -391,16 +409,33 @@ fn a_witness_swept_before_the_release_returns_the_record_to_parked_until_the_wor
         "queue", "answer", &case.id, "--option", "a", "--quote", &quote,
     ];
     assert_eq!(case.hex(&answer).code, Some(0));
-    assert_eq!(case.view().state, State::Answered);
-
     case.clear_witness();
-    assert_eq!(case.view().state, State::Parked);
-    case.assert_apply_refused("after the sweep");
-
-    // The standing answer is the same words: a fresh witnessed turn restores it.
-    case.witness(SESSION, &case.quote());
     assert_eq!(case.view().state, State::Answered);
-    case.assert_released("after the words were typed again");
+    case.witness(SESSION, "something said later");
+    assert_eq!(case.view().state, State::Answered);
+    case.assert_released("after the sweep");
+}
+
+#[test]
+fn an_old_records_witnessed_answer_survives_a_partial_sweep() {
+    let case = case();
+    let mut answer = sample_answer(&case.id, "a");
+    answer.witnessed = Some(true);
+    answer.answered_at = jiff::Timestamp::now().to_string();
+    // Raised over a week ago: the turn holding the quote may be gone, a newer one left.
+    let mut question: Value = must(serde_json::from_slice(&case.question_bytes()), "json");
+    question["created"] = json!("2026-12-01T00:00:00Z");
+    must(
+        must(RunDir::open(&case.common(), true), "run dir").replace(
+            &["queue", &case.id],
+            "question.json",
+            question.to_string().as_bytes(),
+        ),
+        "an older record",
+    );
+    case.fix.write_answer(&answer);
+    case.witness(SESSION, "something else");
+    assert_eq!(case.view().state, State::Answered);
 }
 
 // Signed
@@ -537,7 +572,7 @@ fn a_decision_folded_back_to_parked_takes_a_different_fresh_answer() {
         "first answer",
     );
     assert_eq!(case.view().state, State::Answered);
-    case.clear_witness();
+    case.only_other_words();
     assert_eq!(case.view().state, State::Parked);
 
     case.witness(SESSION, &case.quote_for("b"));
@@ -559,7 +594,7 @@ fn a_decision_folded_back_to_parked_takes_a_different_fresh_answer() {
 }
 
 #[test]
-fn a_decision_folded_back_to_parked_does_not_take_the_same_words_as_a_noop() {
+fn the_same_words_typed_again_replace_an_answer_folded_back_to_parked() {
     let case = case();
     let quote = case.quote();
     case.witness(SESSION, &quote);
@@ -567,7 +602,7 @@ fn a_decision_folded_back_to_parked_does_not_take_the_same_words_as_a_noop() {
         answer_in(&case.common(), &case.id, &case.typed("a"), &case.files()),
         "first answer",
     );
-    case.clear_witness();
+    case.only_other_words();
     assert_eq!(case.view().state, State::Parked);
 
     // Nothing witnesses the words yet: the answer is refused and the old one stands.
@@ -575,12 +610,13 @@ fn a_decision_folded_back_to_parked_does_not_take_the_same_words_as_a_noop() {
     assert!(refused.is_err(), "{refused:?}");
 
     case.witness(SESSION, &quote);
-    // The witness brings the standing answer back, so the same words are a no-op again.
+    // A turn after the old answer does not prove it; the words count as a fresh answer.
+    assert_eq!(case.view().state, State::Parked);
     let done = must(
         answer_in(&case.common(), &case.id, &case.typed("a"), &case.files()),
         "the same words, witnessed again",
     );
-    assert!(done.noop);
+    assert!(!done.noop);
     assert_eq!(done.state, State::Answered);
     case.assert_released("the words were typed again");
 }

@@ -16,7 +16,7 @@ use super::types::{
     Answer, Class, Credential, Event, EventKind, Folded, MAX_RECORD_BYTES, Origin, Question,
     SCHEMA_VERSION, Signature, State, Surface,
 };
-use crate::console::activity::witness::is_machine_turn;
+use crate::console::activity::witness::{KEEP, is_machine_turn};
 use crate::console::paths;
 use crate::gate::envelope::TYPE_CONSENT;
 use crate::gate::proto::{self, ConsentBody, Presence};
@@ -85,7 +85,7 @@ pub type Verify<'a> = dyn Fn(&Signature, &[u8]) -> Result<(), String> + 'a;
 /// Why the function wrote nothing.
 #[derive(Debug)]
 pub enum AnswerError {
-    /// The quote is in no turn the console witnessed after the record was raised.
+    /// Turns were witnessed after the record was raised, and none holds the quote.
     NotWitnessed(String),
     /// The answer breaks a rule of the record, the credential or the format.
     Refused {
@@ -364,6 +364,7 @@ fn answer_core(
 ) -> Result<Answered, AnswerError> {
     let queue = store::read_queue_with(common_dir, files)?.unwrap_or_default();
     let now = fold::now();
+    let answered_at = jiff::Timestamp::now().to_string();
     let (stored, view) = queue.resolve(id, &now)?;
     // An answer the fold ignores (its witness or key is gone) releases nothing, so it
     // does not bar a fresh one; an answer that counts, or a settled record, does.
@@ -406,24 +407,20 @@ fn answer_core(
             witnessed = one_way.then_some(true);
         }
         Credential::Typed => {
-            let quote = typed_quote(&view, input)?;
+            let quote = typed_quote(input)?;
             let created = &view.question.created;
-            // Fails closed: no witness of the goal session is never "nothing to check",
-            // else an agent-run typed answer would release a one_way record.
-            if one_way {
-                let held = session_id
-                    .as_deref()
-                    .is_some_and(|session_id| witness(common_dir, session_id, created, quote));
-                if !held {
-                    return Err(AnswerError::NotWitnessed(
-                        "not_witnessed: the quote is in no turn the console recorded for the goal session after this decision was raised"
-                            .to_owned(),
-                    ));
-                }
-                witnessed = Some(true);
-            }
             if let Some(session_id) = &session_id {
                 corroborated = transcript(session_id, created, quote);
+            }
+            if one_way {
+                witnessed = Some(typed_witness(
+                    common_dir,
+                    session_id.as_deref(),
+                    created,
+                    &answered_at,
+                    quote,
+                    corroborated,
+                )?);
             }
         }
     }
@@ -438,7 +435,7 @@ fn answer_core(
         witnessed,
         signature: input.signature.clone(),
         origin: input.origin.clone(),
-        answered_at: now.clone(),
+        answered_at,
     };
     let bytes = answer.encode().map_err(StoreError::from)?;
     let written = match reopened {
@@ -463,6 +460,26 @@ fn answer_core(
         noop: false,
         proposal: false,
     })
+}
+
+/// Whether a witnessed turn holds the quote of a new `typed` `one_way` answer. Refused only when
+/// turns were recorded, none holds it and the transcript does not either.
+fn typed_witness(
+    common_dir: &Path,
+    session_id: Option<&str>,
+    created: &str,
+    answered_at: &str,
+    quote: &str,
+    corroborated: Option<bool>,
+) -> Result<bool, AnswerError> {
+    let seen = witness(common_dir, session_id, created, answered_at, quote);
+    if !seen.held && seen.recorded && corroborated != Some(true) {
+        return Err(AnswerError::NotWitnessed(
+            "not_witnessed: turns were recorded for the goal session after this decision was raised, and none holds the quote"
+                .to_owned(),
+        ));
+    }
+    Ok(seen.held)
 }
 
 /// The client session that proves an answer to `question`. An orphaned record
@@ -694,64 +711,51 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .fold(String::new(), |text, byte| format!("{text}{byte:02x}"))
 }
 
-/// The quote of a `typed` input, which holds the id's last 6 characters and
-/// the option key as a word or the option label.
-fn typed_quote<'a>(view: &Folded, input: &'a AnswerInput) -> Result<&'a str, AnswerError> {
-    let Some(quote) = input.quote.as_deref() else {
-        return refused(
+/// The quote of a `typed` input.
+fn typed_quote(input: &AnswerInput) -> Result<&str, AnswerError> {
+    match input.quote.as_deref() {
+        Some(quote) if !quote.trim().is_empty() => Ok(quote),
+        _ => refused(
             "a typed answer carries the human's words",
             "pass the message the human typed as the quote",
-        );
-    };
-    if names_decision(&view.question, &input.option, quote) {
-        Ok(quote)
-    } else {
-        refused(
-            "the quote does not name this decision and the option chosen",
-            "quote the human's message; it holds the id's last 6 characters and the option key or label",
-        )
+        ),
     }
 }
 
-/// Whether `quote` holds the last 6 characters of the id of `question` and
-/// option `option` as a word or by its label.
-fn names_decision(question: &Question, option: &str, quote: &str) -> bool {
-    let id = question.id.as_str();
-    let lower = quote.to_lowercase();
-    let names_id = id
-        .get(id.len().saturating_sub(6)..)
-        .is_some_and(|tail| lower.contains(&tail.to_lowercase()));
-    let names_option = question
-        .options
-        .iter()
-        .filter(|candidate| candidate.key == option)
-        .any(|candidate| {
-            lower
-                .split(|c: char| !c.is_alphanumeric())
-                .any(|word| word == candidate.key.to_lowercase())
-                || lower.contains(&candidate.label.to_lowercase())
-        });
-    names_id && names_option
-}
-
-/// Whether the answer of `stored` proves itself now, where it would release a
-/// `one_way` record: a `typed` answer names the decision and its quote is in a
-/// witnessed turn of the goal session `session_id`; a `signed` answer's stored
-/// envelope verifies against `files` and names `session_id` (no session id
-/// proves nothing). Nothing in `answer.json` counts as proof,
-/// least of all its `witnessed` flag.
-pub(super) fn proves(common_dir: &Path, files: Option<&TrustFiles>, stored: &Stored) -> bool {
-    let Some(answer) = &stored.answer else {
-        return false;
-    };
+/// The verdict on the answer of `stored`, where it would release a `one_way`
+/// record: `Some(true)` proved, `Some(false)` counted without a witnessed turn
+/// (`typed` only), `None` refused. A `typed` answer follows the rule it was
+/// accepted by, over the turns up to `answered_at`; a `signed` answer's stored
+/// envelope verifies against `files` and names `session_id`. The `witnessed`
+/// flag in `answer.json` is read in one case: the record is old enough for the
+/// sweep to have removed the turn the flag stands for.
+pub(super) fn proves(
+    common_dir: &Path,
+    files: Option<&TrustFiles>,
+    stored: &Stored,
+) -> Option<bool> {
+    let answer = stored.answer.as_ref()?;
     match answer.credential {
-        Credential::Typed => answer.quote.as_deref().is_some_and(|quote| {
-            names_decision(&stored.question, &answer.option, quote)
-                && goal_session_id(common_dir, &stored.question.goal).is_some_and(|session_id| {
-                    witness(common_dir, &session_id, &stored.question.created, quote)
-                })
-        }),
-        Credential::Signed => files.is_some_and(|files| {
+        Credential::Typed => {
+            let quote = answer.quote.as_deref().filter(|q| !q.trim().is_empty())?;
+            let session_id = goal_session_id(common_dir, &stored.question.goal);
+            let created = &stored.question.created;
+            let seen = witness(
+                common_dir,
+                session_id.as_deref(),
+                created,
+                &answer.answered_at,
+                quote,
+            );
+            // The sweep may have removed the turn that held the quote of a record this old.
+            let swept = created
+                .parse::<jiff::Timestamp>()
+                .is_ok_and(|at| jiff::Timestamp::now().duration_since(at).unsigned_abs() > KEEP);
+            let was_held = swept && answer.witnessed == Some(true);
+            (seen.held || was_held || !seen.recorded || answer.corroborated == Some(true))
+                .then_some(seen.held || was_held)
+        }
+        Credential::Signed => files.and_then(|files| {
             let input = AnswerInput {
                 option: answer.option.clone(),
                 note: answer.note.clone(),
@@ -761,9 +765,11 @@ pub(super) fn proves(common_dir: &Path, files: Option<&TrustFiles>, stored: &Sto
                 origin: answer.origin.clone(),
             };
             let verify = consent_verifier(common_dir, files, &input);
-            check_signed(common_dir, &stored.question.id, &input, &verify).is_ok()
+            check_signed(common_dir, &stored.question.id, &input, &verify)
+                .is_ok()
+                .then_some(true)
         }),
-        Credential::Paired | Credential::Link => false,
+        Credential::Paired | Credential::Link => None,
     }
 }
 
@@ -775,35 +781,58 @@ struct Turn {
     text: String,
 }
 
-/// Whether a witnessed turn of `session_id` at or after `created` holds
-/// `quote`. No witness directory, a witness directory that is a link, no file
-/// of that session, an unparseable `created`, an unreadable file and a turn a
-/// client wrapper marks as machine-made all count as no match. `created` is
+/// What the turn witness says about a quote.
+#[derive(Default)]
+struct Witness {
+    /// A turn between the record's creation and the answer holds the quote.
+    held: bool,
+    /// Any turn was recorded in that window.
+    recorded: bool,
+}
+
+/// Reads the witnessed turns of `session_id` from `created` to `until`, the
+/// answer's time (now when it does not parse). No session id, no witness directory, a witness directory
+/// that is a link, an unparseable `created`, an unreadable file and a turn a
+/// client wrapper marks as machine-made all count as no turn. `created` is
 /// cut to the second, so an equal stamp counts.
-fn witness(common_dir: &Path, session_id: &str, created: &str, quote: &str) -> bool {
-    let Ok(created) = created.parse::<jiff::Timestamp>() else {
-        return false;
+fn witness(
+    common_dir: &Path,
+    session_id: Option<&str>,
+    created: &str,
+    until: &str,
+    quote: &str,
+) -> Witness {
+    let mut seen = Witness::default();
+    let (Some(session_id), Ok(created)) = (session_id, created.parse::<jiff::Timestamp>()) else {
+        return seen;
     };
+    let until = until
+        .parse::<jiff::Timestamp>()
+        .unwrap_or_else(|_| jiff::Timestamp::now());
     let dir = paths::witness_dir(common_dir);
     // Through a link the reader would take files the console never wrote.
     if !fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir()) {
-        return false;
+        return seen;
     }
     let Ok(entries) = fs::read_dir(&dir) else {
-        return false;
+        return seen;
     };
-    // An entry that errors is dropped, and a dropped entry never matches: the check only closes.
-    entries.flatten().any(|entry| {
-        read_turn(&entry.path()).is_some_and(|turn| {
-            turn.session_id == session_id
-                && turn
-                    .at
-                    .parse::<jiff::Timestamp>()
-                    .is_ok_and(|at| at >= created)
-                && !is_machine_turn(&turn.text)
-                && turn.text.contains(quote)
-        })
-    })
+    for turn in entries
+        .flatten()
+        .filter_map(|entry| read_turn(&entry.path()))
+    {
+        let Ok(at) = turn.at.parse::<jiff::Timestamp>() else {
+            continue;
+        };
+        if turn.session_id == session_id
+            && (created..=until).contains(&at)
+            && !is_machine_turn(&turn.text)
+        {
+            seen.held |= turn.text.contains(quote);
+            seen.recorded = true;
+        }
+    }
+    seen
 }
 
 /// Opens `path` without following a link and keeps regular files only. The
@@ -941,12 +970,16 @@ mod tests {
             "id": "p1", "at": "2026-12-05T12:00:00Z", "text": "go with a",
         });
         fs::write(dir.join("t.json"), turn.to_string()).expect("write");
-        assert!(witness(
-            common.path(),
-            "s-1",
-            "2026-12-05T11:00:00Z",
-            "go with a"
-        ));
-        assert!(!witness(common.path(), "s-1", "yesterday", "go with a"));
+        let seen = |created| {
+            witness(
+                common.path(),
+                Some("s-1"),
+                created,
+                "2026-12-05T13:00:00Z",
+                "go with a",
+            )
+        };
+        assert!(seen("2026-12-05T11:00:00Z").held);
+        assert!(!seen("yesterday").held);
     }
 }
