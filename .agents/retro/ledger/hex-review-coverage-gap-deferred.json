@@ -1,0 +1,32 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T122048Z-d55c3edd.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T12:20:48Z",
+  "fixed": {
+    "at": "2026-12-31T15:32:21Z",
+    "by": "report .agents/retro/reports/2026-12-31.md P-8",
+    "stale_versions": [
+      "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+    ]
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-coverage-gap-deferred",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T12:20:48Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "A contract coverage gap can be deferred and then blocks the exit round",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+  ]
+}

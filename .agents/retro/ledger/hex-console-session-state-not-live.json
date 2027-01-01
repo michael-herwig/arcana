@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-console-hooks",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261208T182554Z-6c6b2d9b.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-08T18:25:54Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "75763b4b",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-console-session-state-not-live",
+  "kind": "defect",
+  "last_seen": "2026-12-08T18:25:54Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "The console never shows live session state",
+  "v": 1,
+  "versions": [
+    "unknown"
+  ]
+}

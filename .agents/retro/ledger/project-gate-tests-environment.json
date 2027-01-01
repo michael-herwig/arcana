@@ -1,0 +1,29 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T130815Z-620c8fa4.json",
+    "20261223T195701Z-032a0de3.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T13:08:15Z",
+  "fixed": {
+    "at": "2026-12-31T15:32:21Z",
+    "by": "report .agents/retro/reports/2026-12-31.md P-5",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-gate-tests-environment",
+  "kind": "pitfall",
+  "last_seen": "2026-12-23T19:57:01Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Gate tests fail on a stray /tmp/.git or a busy disk",
+  "v": 1,
+  "versions": []
+}

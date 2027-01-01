@@ -1,0 +1,31 @@
+{
+  "artifact": "hex-execute",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T150922Z-3022e12b.json",
+    "20261206T151002Z-a9ff3165.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T15:09:22Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/resources.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-execute-shared-target-dir",
+  "kind": "defect",
+  "last_seen": "2026-12-06T15:10:02Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "One cargo target directory shared by worktrees gives stale results",
+  "v": 1,
+  "versions": [
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

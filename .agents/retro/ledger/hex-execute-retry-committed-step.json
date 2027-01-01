@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-execute",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T130314Z-5bc31636.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T13:03:14Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "92baae40",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-execute-retry-committed-step",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-05T13:03:14Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "A step that committed and failed cannot be briefed again",
+  "v": 1,
+  "versions": [
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

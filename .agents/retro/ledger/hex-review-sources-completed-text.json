@@ -1,0 +1,31 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T202253Z-49689010.json",
+    "20261206T150722Z-1d25d801.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T20:22:53Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-review/SKILL.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-sources-completed-text",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-06T15:07:22Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "fixed",
+  "title": "The skill text and the CLI disagree on --sources-completed",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+  ]
+}

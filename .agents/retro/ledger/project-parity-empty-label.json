@@ -1,0 +1,24 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T021426Z-77c8def8.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T02:14:26Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-parity-empty-label",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-06T02:14:26Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "deferred",
+  "title": "A guard parity failure does not name the failing case",
+  "v": 1,
+  "versions": []
+}

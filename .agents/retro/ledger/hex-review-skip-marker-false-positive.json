@@ -1,0 +1,31 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T095536Z-2eb2db18.json",
+    "20261206T235520Z-b332c330.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T09:55:36Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "453aca85",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-skip-marker-false-positive",
+  "kind": "defect",
+  "last_seen": "2026-12-06T23:55:20Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Iterator skip calls are flagged as weakened tests",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+  ]
+}

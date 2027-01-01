@@ -1,0 +1,28 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T180523Z-78689a5a.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T18:05:23Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "b1a93437",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-pycache-assertion",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T18:05:23Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "fixed",
+  "title": "A stale __pycache__ fails the spine test",
+  "v": 1,
+  "versions": []
+}

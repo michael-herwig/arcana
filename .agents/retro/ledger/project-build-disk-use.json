@@ -1,0 +1,29 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T072836Z-2806903c.json",
+    "20261206T110546Z-c1297233.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T07:28:36Z",
+  "fixed": {
+    "at": "2026-12-31T15:32:21Z",
+    "by": "report .agents/retro/reports/2026-12-31.md P-3",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-build-disk-use",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T11:05:46Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Build output of parallel runs fills the disk",
+  "v": 1,
+  "versions": []
+}

@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-finalize",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261221T173050Z-20696620.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-21T17:30:50Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "f0f1c563",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-finalize-linked-worktree",
+  "kind": "defect",
+  "last_seen": "2026-12-21T17:30:50Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Finalize halts in a linked worktree that owns the branch",
+  "v": 1,
+  "versions": [
+    "sha256:b2382c44f76e630ca89f7fede4e24dedb0f17b29badbeb8c3b7074870926daba"
+  ]
+}

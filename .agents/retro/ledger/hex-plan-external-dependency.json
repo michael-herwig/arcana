@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T024122Z-21fd424c.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T02:41:22Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-plan-external-dependency",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T02:41:22Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "deferred",
+  "title": "Depends on cannot name a pipeline of another plan",
+  "v": 1,
+  "versions": [
+    "sha256:39f3bbd501ae4ed165f1d6a5564f9655f8cd2d6c965d2f40b41f74d75d825eeb"
+  ]
+}

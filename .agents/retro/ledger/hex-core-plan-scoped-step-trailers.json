@@ -1,0 +1,35 @@
+{
+  "artifact": "hex-core",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T105936Z-a2e05cc7.json",
+    "20261205T110138Z-8b244669.json",
+    "20261205T112031Z-30767643.json",
+    "20261205T120853Z-de2c7c81.json",
+    "20261205T151531Z-f912f455.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T10:59:36Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "97df7cbc",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-core-plan-scoped-step-trailers",
+  "kind": "defect",
+  "last_seen": "2026-12-05T15:15:31Z",
+  "occurrences": 5,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Step trailers of one plan count as done in another plan on the same branch",
+  "v": 1,
+  "versions": [
+    "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9",
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

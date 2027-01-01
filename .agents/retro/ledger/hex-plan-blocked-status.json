@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T001259Z-b501714a.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T00:12:59Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-plan/SKILL.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-plan-blocked-status",
+  "kind": "defect",
+  "last_seen": "2026-12-06T00:12:59Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "fixed",
+  "title": "A plan prescribes a Status that plan lint refuses",
+  "v": 1,
+  "versions": [
+    "sha256:39f3bbd501ae4ed165f1d6a5564f9655f8cd2d6c965d2f40b41f74d75d825eeb"
+  ]
+}

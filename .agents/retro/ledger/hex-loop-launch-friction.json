@@ -1,0 +1,33 @@
+{
+  "artifact": "hex-loop",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261209T203055Z-880aeae2.json",
+    "20261209T203055Z-b9a1f117.json",
+    "20261209T203055Z-f7a7af2b.json",
+    "20261209T203301Z-d04deaf1.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-09T20:30:55Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "808b3d0e",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-loop-launch-friction",
+  "kind": "defect",
+  "last_seen": "2026-12-09T20:33:01Z",
+  "occurrences": 4,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Starting a goal loop takes questions, settings and a restart",
+  "v": 1,
+  "versions": [
+    "sha256:8ec7bc3b7b2a3280e0525f07a8bcc72b99c5c25685a2595fde327e50eec3a63f"
+  ]
+}

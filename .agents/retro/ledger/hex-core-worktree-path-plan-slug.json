@@ -1,0 +1,32 @@
+{
+  "artifact": "hex-core",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T112031Z-51bb9e60.json",
+    "20261205T120852Z-26e33b38.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T11:20:31Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "97df7cbc",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-core-worktree-path-plan-slug",
+  "kind": "defect",
+  "last_seen": "2026-12-05T12:08:52Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Two plans with the same pipeline id share one worktree path",
+  "v": 1,
+  "versions": [
+    "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9",
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261127T160930Z-e6815e3c.json",
+    "20261127T170847Z-ae21c52a.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-11-27T16:09:30Z",
+  "fixed": {
+    "at": "2026-12-31T15:32:21Z",
+    "by": "report .agents/retro/reports/2026-12-31.md P-10",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-eval-skipped-case-output",
+  "kind": "pitfall",
+  "last_seen": "2026-11-27T17:08:47Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "fixed",
+  "title": "An eval case skipped by the spend cap leaves no line or record",
+  "v": 1,
+  "versions": []
+}

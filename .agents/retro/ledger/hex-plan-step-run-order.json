@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-plan",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T145350Z-ba396205.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T14:53:50Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-plan-step-run-order",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T14:53:50Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "deferred",
+  "title": "A step whose text says it runs earlier is refused by document order",
+  "v": 1,
+  "versions": [
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-loop",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T110506Z-795e7e69.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T11:05:06Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-loop-brief-commit-new-files",
+  "kind": "pitfall",
+  "last_seen": "2026-12-05T11:05:06Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "deferred",
+  "title": "The hand-written commit form in a loop brief fails for new files",
+  "v": 1,
+  "versions": [
+    "sha256:8ec7bc3b7b2a3280e0525f07a8bcc72b99c5c25685a2595fde327e50eec3a63f"
+  ]
+}

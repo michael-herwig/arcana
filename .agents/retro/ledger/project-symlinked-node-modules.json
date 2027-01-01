@@ -1,0 +1,24 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T143434Z-db841a06.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T14:34:34Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-symlinked-node-modules",
+  "kind": "pitfall",
+  "last_seen": "2026-12-05T14:34:34Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "deferred",
+  "title": "The container test fails on a symlinked node_modules",
+  "v": 1,
+  "versions": []
+}

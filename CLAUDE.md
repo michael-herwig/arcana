@@ -26,7 +26,9 @@ failure).
 
 Rust (`crates/`): `task rust:verify` (fmt, clippy, clippy ratchet, nextest,
 deny, shear, suppressions ceiling, status parity, `dist plan`). Needs
-cargo-nextest, cargo-deny, cargo-shear, dist, jq, and uv or pytest.
+cargo-nextest, cargo-deny, cargo-shear, dist, jq, and uv or pytest. The gate
+tests refuse a temp dir inside a git work tree and fail when the disk is
+busy: run them with `TMPDIR` set to a new directory under `/dev/shm`.
 
 Web assets (`crates/hex-ui`): `task web:verify` (check, asset and
 contract drift, every Playwright project in the pinned image: the weekly
@@ -43,6 +45,18 @@ same task).
 
 Full sweep: `task publish -- --dry-run` (all bundles), `task nox:verify` and
 `task rust:verify`.
+
+Build budget for parallel or unattended runs: one cargo command per track,
+`CARGO_PROFILE_DEV_DEBUG=0` in worktrees, and a wait while `avg10` in
+`/proc/pressure/io` is above 30. Check `df -h .` and `du -sh target` before a
+long run, because `target/` of the main checkout alone reaches 80 GB.
+
+Installed skills: `.claude/` holds tracked copies of `hex/`. After a change
+under `hex/`, run `grim update <changed skills>` (`grim install` reports them
+unchanged) and commit `.claude/` with `grimoire.lock` on its own.
+
+Searches: exit 1 from `grep` means no match. Write `grep … || true` where no
+match is a valid answer, so that it does not count as a failed call.
 
 ## Publishing
 
@@ -61,7 +75,7 @@ Full sweep: `task publish -- --dry-run` (all bundles), `task nox:verify` and
 - Plans live in `.agents/plans/`, ADRs in `.agents/adrs/`
   (MADR-based), research in `.agents/research/` (entry point
   `INDEX.md`; a refresh is a new dated file). Records cited by line are
-  edited line-neutrally. `cargo run -q -p hex -- kb lint`
+  edited line-neutrally. `ocx package exec ocx.sh/arcana/hex:0.7.3 -- hex kb lint`
   checks ADR status, plan State, research headers and the index.
 - Specs live in `.agents/specs/` — the fold-back target for
   `/hex-review`'s Fold-Back phase; ID marker is the shipped default (see

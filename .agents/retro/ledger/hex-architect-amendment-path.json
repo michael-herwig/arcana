@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-architect",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T210627Z-d067cc88.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T21:06:27Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-architect/SKILL.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-architect-amendment-path",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-05T21:06:27Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "fixed",
+  "title": "No procedure for amending an accepted ADR",
+  "v": 1,
+  "versions": [
+    "sha256:7d4c746670a50499965d29aba154816c1db83a9aa299bbcce3aea81023ccf2aa"
+  ]
+}

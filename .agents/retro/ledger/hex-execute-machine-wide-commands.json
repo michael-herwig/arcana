@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-execute",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T110546Z-373bfb4b.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T11:05:46Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/workers.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-execute-machine-wide-commands",
+  "kind": "defect",
+  "last_seen": "2026-12-06T11:05:46Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Workers run commands that hit the whole machine",
+  "v": 1,
+  "versions": [
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

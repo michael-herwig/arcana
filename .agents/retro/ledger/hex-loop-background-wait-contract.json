@@ -1,0 +1,34 @@
+{
+  "artifact": "hex-loop",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T102945Z-5c808fd8.json",
+    "20261205T110506Z-57264664.json",
+    "20261205T112959Z-680150be.json",
+    "20261205T130044Z-8b584887.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T10:29:45Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/tracks.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-loop-background-wait-contract",
+  "kind": "defect",
+  "last_seen": "2026-12-05T13:00:44Z",
+  "occurrences": 4,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "Sub-orchestrators have no safe way to wait for background workers",
+  "v": 1,
+  "versions": [
+    "sha256:39f3bbd501ae4ed165f1d6a5564f9655f8cd2d6c965d2f40b41f74d75d825eeb",
+    "sha256:8ec7bc3b7b2a3280e0525f07a8bcc72b99c5c25685a2595fde327e50eec3a63f"
+  ]
+}

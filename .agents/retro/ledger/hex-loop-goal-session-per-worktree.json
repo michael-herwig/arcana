@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-loop",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261231T145131Z-f36b4fe9.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-31T14:51:31Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-loop-goal-session-per-worktree",
+  "kind": "defect",
+  "last_seen": "2026-12-31T14:51:31Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "deferred",
+  "title": "A goal loop in one worktree blocks loops in all other worktrees",
+  "v": 1,
+  "versions": [
+    "sha256:8ec7bc3b7b2a3280e0525f07a8bcc72b99c5c25685a2595fde327e50eec3a63f"
+  ]
+}

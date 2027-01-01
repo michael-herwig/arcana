@@ -610,22 +610,27 @@ def run_all(cases, staged, commit, a, launch=run.run_process, judge=llm_judge, o
     state = {"spent": 0.0, "running": 0}
     results = []
 
+    def record(rec):
+        results.append(rec)
+        if out_path:
+            with open(out_path, "a") as f:
+                f.write(json.dumps(rec) + "\n")
+
     def one(case):
+        rec = None
         with lock:
             if state["spent"] + (state["running"] + 1) * a.max_budget_usd > a.max_total_usd:
                 rec = {"case": case["name"], "passed": False, "skipped": True, "cost": 0.0,
                        "error": "skipped: --max-total-usd reached", "graders": []}
-                results.append(rec)
-                return rec
-            state["running"] += 1
-        rec = run_case(case, staged, commit, a, launch, judge, transcripts, a.keep)
-        with lock:
-            state["running"] -= 1
-            state["spent"] += rec.get("cost") or a.max_budget_usd
-            results.append(rec)
-            if out_path:
-                with open(out_path, "a") as f:
-                    f.write(json.dumps(rec) + "\n")
+                record(rec)
+            else:
+                state["running"] += 1
+        if rec is None:
+            rec = run_case(case, staged, commit, a, launch, judge, transcripts, a.keep)
+            with lock:
+                state["running"] -= 1
+                state["spent"] += rec.get("cost") or a.max_budget_usd
+                record(rec)
         if on_done:
             on_done(rec)
         return rec

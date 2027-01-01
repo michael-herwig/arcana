@@ -1,0 +1,33 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T122047Z-7d78385d.json",
+    "20261206T235755Z-1b48e24f.json",
+    "20261207T141051Z-4fcce39f.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T12:20:47Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/loop.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-gap-row-overlap",
+  "kind": "defect",
+  "last_seen": "2026-12-07T14:10:51Z",
+  "occurrences": 3,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "plan lint refuses the gap rows the convergence contract asks for",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575",
+    "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9"
+  ]
+}

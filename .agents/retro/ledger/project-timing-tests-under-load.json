@@ -1,0 +1,28 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T192727Z-915f9b12.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T19:27:27Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": ".config/nextest.toml",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-timing-tests-under-load",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T19:27:27Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Timing tests fail under load and stop the whole test run",
+  "v": 1,
+  "versions": []
+}

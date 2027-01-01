@@ -412,10 +412,12 @@ def test_run_all_stops_at_the_total(tmp_path):
     cases = [c for c in CASES if c["name"].startswith("trigger-")][:3]
     staged = case_run.stage_evals(tmp_path / "evals")
     launch = lambda *a: (0, _stream(cost=2.0), "", False)
+    done = []
     res = case_run.run_all(cases, staged, run.resolve_commit("HEAD"), _a(jobs=1, max_total_usd=3.0),
-                           launch=launch, out_path=tmp_path / "o.jsonl")
+                           launch=launch, out_path=tmp_path / "o.jsonl", on_done=done.append)
     assert [r["skipped"] for r in res] == [False, True, True]
-    assert len((tmp_path / "o.jsonl").read_text().splitlines()) == 1
+    assert done == res  # a skipped case is printed and recorded like a finished one
+    assert len((tmp_path / "o.jsonl").read_text().splitlines()) == 3
 
 
 def test_main_runs_every_case_flag(tmp_path, monkeypatch):

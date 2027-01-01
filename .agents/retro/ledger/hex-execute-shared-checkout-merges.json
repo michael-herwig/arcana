@@ -1,0 +1,34 @@
+{
+  "artifact": "hex-execute",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T120516Z-35f2e51e.json",
+    "20261205T120533Z-58ce5fdd.json",
+    "20261205T120538Z-85311616.json",
+    "20261205T234043Z-594a1d41.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T12:05:16Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/tracks.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-execute-shared-checkout-merges",
+  "kind": "pitfall",
+  "last_seen": "2026-12-05T23:40:43Z",
+  "occurrences": 4,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Concurrent runs merge in one checkout and take each other's staged files",
+  "v": 1,
+  "versions": [
+    "sha256:39f3bbd501ae4ed165f1d6a5564f9655f8cd2d6c965d2f40b41f74d75d825eeb",
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

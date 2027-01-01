@@ -1,0 +1,33 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T143434Z-3762c1e4.json",
+    "20261206T235520Z-1ded72f5.json",
+    "20261207T152109Z-9aa7fc75.json",
+    "20261207T190756Z-7648022b.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T14:34:34Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "453aca85",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-finding-identity",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-07T19:07:56Z",
+  "occurrences": 4,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Findings lose their identity across review rounds and calls",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+  ]
+}

@@ -2,22 +2,30 @@
   "artifact": "hex-core",
   "cost_min": 0,
   "entries": [
-    "20260923T000000Z-7880d55d.json"
+    "20260923T000000Z-7880d55d.json",
+    "20261205T213126Z-016ba585.json",
+    "20261206T095300Z-e3e03020.json"
   ],
   "first_seen": "2026-09-23T00:00:00Z",
-  "fixed": null,
-  "folded_at": "2026-09-23T17:25:20Z",
-  "folds": 1,
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/hex-core/references/workers.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 2,
   "id": "hex-core-self-matching-process-scan",
   "kind": "pitfall",
-  "last_seen": "2026-09-23T00:00:00Z",
-  "occurrences": 1,
+  "last_seen": "2026-12-06T09:53:00Z",
+  "occurrences": 3,
+  "owner": "michael-herwig",
   "scope": "harness",
   "severity": "medium",
-  "status": "deferred",
+  "status": "fixed",
   "title": "F-003 a process scan counts its own invocation as a live build",
   "v": 1,
   "versions": [
-    "sha256:bb6540f43a442ceaf87ab27e8e122081fc4138996dbb1cd9bc30b8f3bf7cb7fd"
+    "sha256:bb6540f43a442ceaf87ab27e8e122081fc4138996dbb1cd9bc30b8f3bf7cb7fd",
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
   ]
 }

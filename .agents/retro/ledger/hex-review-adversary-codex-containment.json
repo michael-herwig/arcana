@@ -1,0 +1,26 @@
+{
+  "artifact": "hex-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261207T152109Z-356cb861.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-07T15:21:09Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-review-adversary-codex-containment",
+  "kind": "pitfall",
+  "last_seen": "2026-12-07T15:21:09Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "medium",
+  "status": "deferred",
+  "title": "nox review refuses under codex, so reviews run without the cross-model pass",
+  "v": 1,
+  "versions": [
+    "sha256:78f3265c8022a8eef00b849078cd8549e11aa10d1253a42ff2e1500671085575"
+  ]
+}

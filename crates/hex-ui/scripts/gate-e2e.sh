@@ -84,6 +84,13 @@ cargo build --locked --manifest-path "$root/Cargo.toml" -p hex
 cargo build --locked --manifest-path "$root/Cargo.toml" -p hex --example gate_pages
 target=$(cargo metadata --format-version 1 --no-deps --locked --manifest-path "$root/Cargo.toml" | jq -r .target_directory)
 
+# A target directory outside the repository needs a mount of its own.
+target_mount=()
+case "$target/" in
+  "$root"/*) ;;
+  *) target_mount=(-v "$target:$target:ro") ;;
+esac
+
 scratch=$(mktemp -d)
 name=hex-gate-e2e-$$
 
@@ -95,6 +102,7 @@ docker run --rm --init --ipc=host --network host --name "$name" \
   --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -e "CARGO_TARGET_DIR=$target" -e "GATE_E2E_PORT=$port" \
   -v "$root:$root:ro" -v "$scratch:$scratch" \
+  ${target_mount[@]+"${target_mount[@]}"} \
   -w "$crate" "$image" \
   npx playwright test -c e2e/gate/playwright.config.ts \
   --output "$scratch/pw-output" ${1+"$@"}

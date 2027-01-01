@@ -1,0 +1,30 @@
+{
+  "artifact": "hex-execute",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T143621Z-9a4ff327.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T14:36:21Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "crates/hex/src/brief/step.rs",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-execute-brief-test-command",
+  "kind": "inconvenient",
+  "last_seen": "2026-12-06T14:36:21Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "fixed",
+  "title": "The step brief names the whole-crate test command",
+  "v": 1,
+  "versions": [
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}

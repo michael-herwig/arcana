@@ -1,0 +1,29 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T150722Z-b5445653.json",
+    "20261208T094330Z-1bb68d99.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T15:07:22Z",
+  "fixed": {
+    "at": "2026-12-31T15:32:21Z",
+    "by": "report .agents/retro/reports/2026-12-31.md P-9",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-gate-e2e-target-mount",
+  "kind": "defect",
+  "last_seen": "2026-12-08T09:43:30Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "gate-e2e.sh does not mount a target directory outside the repository",
+  "v": 1,
+  "versions": []
+}

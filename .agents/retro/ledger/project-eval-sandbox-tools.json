@@ -1,0 +1,29 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261127T132652Z-ca80e7b0.json",
+    "20261127T141058Z-a84e3f01.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-11-27T13:26:52Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "hex/evals/plugin_eval.py",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-eval-sandbox-tools",
+  "kind": "inconvenient",
+  "last_seen": "2026-11-27T14:20:00Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "medium",
+  "status": "fixed",
+  "title": "Plugin eval cases need a sandbox this machine lacks",
+  "v": 1,
+  "versions": []
+}

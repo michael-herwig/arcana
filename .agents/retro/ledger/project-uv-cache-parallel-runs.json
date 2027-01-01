@@ -1,0 +1,25 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261206T011948Z-11100df2.json",
+    "20261206T013052Z-db44f076.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-06T01:19:48Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-uv-cache-parallel-runs",
+  "kind": "pitfall",
+  "last_seen": "2026-12-06T01:30:52Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "medium",
+  "status": "deferred",
+  "title": "Parallel gate runs delete each other's uv environments",
+  "v": 1,
+  "versions": []
+}

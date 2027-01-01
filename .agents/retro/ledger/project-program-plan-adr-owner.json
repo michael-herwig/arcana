@@ -1,0 +1,28 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T105940Z-6014b746.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T10:59:40Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": ".agents/plans/plan_hex_web_console.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-program-plan-adr-owner",
+  "kind": "pitfall",
+  "last_seen": "2026-12-05T10:59:40Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "fixed",
+  "title": "The program plan names the wrong ADR for pairing",
+  "v": 1,
+  "versions": []
+}

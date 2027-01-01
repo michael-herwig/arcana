@@ -1,0 +1,31 @@
+{
+  "artifact": "nox-review",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T182818Z-60e3b0b9.json",
+    "20261205T210321Z-83e9eca4.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T18:28:18Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "nox/nox-review/SKILL.md",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "nox-review-relative-path",
+  "kind": "pitfall",
+  "last_seen": "2026-12-05T21:03:21Z",
+  "occurrences": 2,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "low",
+  "status": "fixed",
+  "title": "A relative --path is not read from --repo",
+  "v": 1,
+  "versions": [
+    "ghcr.io/michael-herwig/arcana/nox-review:latest@sha256:72af92d96c5fde7138ab08b5d4327b23f85eaed582a9dba87116b54e7ed0fbab"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "artifact": "project",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261127T123748Z-0e0229f6.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-11-27T12:37:48Z",
+  "fixed": null,
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "project-parallel-format-scope",
+  "kind": "pitfall",
+  "last_seen": "2026-11-27T12:37:48Z",
+  "occurrences": 1,
+  "owner": "michael-herwig",
+  "scope": "project",
+  "severity": "low",
+  "status": "deferred",
+  "title": "Parallel workers format files they do not own",
+  "v": 1,
+  "versions": []
+}

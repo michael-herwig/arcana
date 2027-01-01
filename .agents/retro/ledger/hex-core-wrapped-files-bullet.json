@@ -1,0 +1,34 @@
+{
+  "artifact": "hex-core",
+  "cost_min": 0,
+  "due": "2027-01-30",
+  "entries": [
+    "20261205T103223Z-e0e0e3ab.json",
+    "20261205T120852Z-495ad61d.json",
+    "20261205T151531Z-a71290cc.json",
+    "20261206T025050Z-d4f3d355.json"
+  ],
+  "expires": "2027-03-31",
+  "first_seen": "2026-12-05T10:32:23Z",
+  "fixed": {
+    "at": "2026-12-31T15:18:09Z",
+    "by": "a517209a",
+    "stale_versions": []
+  },
+  "folded_at": "2026-12-31T15:18:09Z",
+  "folds": 1,
+  "id": "hex-core-wrapped-files-bullet",
+  "kind": "defect",
+  "last_seen": "2026-12-06T02:50:50Z",
+  "occurrences": 4,
+  "owner": "michael-herwig",
+  "scope": "harness",
+  "severity": "high",
+  "status": "fixed",
+  "title": "A wrapped or bare-name Files list is read wrongly",
+  "v": 1,
+  "versions": [
+    "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9",
+    "sha256:d85d4eedb3044def17296d0319466b7c6eea6393f0f7f8fa2e5fe38f2deaa92c"
+  ]
+}
