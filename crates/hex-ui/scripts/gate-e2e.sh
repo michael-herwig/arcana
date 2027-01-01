@@ -56,6 +56,11 @@ for tool in docker ss cargo jq; do
     exit 1
   fi
 done
+if [ -L "$crate/node_modules" ]; then
+  echo "Error: $crate/node_modules is a symlink" >&2
+  echo "Fix: remove the link and run 'npm ci' in $crate." >&2
+  exit 1
+fi
 if [ ! -d "$crate/node_modules" ]; then
   echo "Error: $crate/node_modules is missing" >&2
   echo "Fix: run 'npm ci' in $crate." >&2

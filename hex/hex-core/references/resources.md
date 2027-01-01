@@ -69,6 +69,8 @@ else; any other path outside the worktree is reported, never deleted. Rules:
    ignored build outputs with it. Put other transient files under the
    run's scratch root, so nothing outside a worktree needs deleting;
    whatever still lies outside is reported, never deleted by the run.
+5. **One temp directory per worktree**, passed as `TMPDIR`. A worker or
+   row end empties only its own, never another worktree's.
 
 ## Per-ecosystem knob sheet
 
