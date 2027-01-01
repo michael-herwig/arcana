@@ -98,7 +98,7 @@ fn check(root: &Path, record: &str, decision: &str) -> Result<Proof, Failure> {
     })?;
     let body = open_body(&files, &envelope, signature)?;
 
-    bind(&body, id, answer, &common)?;
+    bind(&body, id, answer, &common, &view.question.goal)?;
     if queue_cites_twice(&queue, stored, &envelope_sha) {
         return fail(
             Reason::Replay,
@@ -226,8 +226,15 @@ fn open_body(
 }
 
 /// The envelope answers this decision, with this option, in this session, on
-/// the server and epoch the answer's own `origin` names.
-fn bind(body: &ConsentBody, id: &str, answer: &Answer, common: &Path) -> Result<(), Failure> {
+/// the server and epoch the answer's own `origin` names. The session is the one
+/// of the record's `goal`, never another loop's.
+fn bind(
+    body: &ConsentBody,
+    id: &str,
+    answer: &Answer,
+    common: &Path,
+    goal: &str,
+) -> Result<(), Failure> {
     if body.decision_id != id || body.option != answer.option {
         return fail(
             Reason::WrongDecision,
@@ -239,10 +246,10 @@ fn bind(body: &ConsentBody, id: &str, answer: &Answer, common: &Path) -> Result<
             ),
         );
     }
-    // A goal session that is unreadable or names no id has nothing to bind to,
+    // A goal session that is gone, unreadable or names no id has nothing to bind to,
     // and the queue refuses the same answer: refuse it here too.
-    match session::read(common).ok().and_then(|s| s.session_id) {
-        Some(goal) if goal == body.session_id => {}
+    match session::of_goal(common, goal).and_then(|s| s.session_id) {
+        Some(bound) if bound == body.session_id => {}
         Some(_) => {
             return fail(
                 Reason::WrongSession,
@@ -252,7 +259,7 @@ fn bind(body: &ConsentBody, id: &str, answer: &Answer, common: &Path) -> Result<
         None => {
             return fail(
                 Reason::WrongSession,
-                "the goal session names no id to bind the envelope to",
+                format!("no goal session of {goal} names an id to bind the envelope to"),
             );
         }
     }
@@ -389,5 +396,66 @@ pub(super) fn run(ctx: &Ctx, args: &VerifyArgs) -> Outcome {
     match check(ctx.root(), &args.record_id, &args.decision) {
         Ok(proof) => success(&proof),
         Err(failure) => failure.outcome("consent verify"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::queue::types::{Origin, SCHEMA_VERSION, Surface};
+
+    /// Writes the session of `goal` under `git_dir`.
+    fn looping(git_dir: &Path, goal: &str, id: &str) {
+        std::fs::create_dir_all(git_dir.join("hex")).expect("mkdir");
+        let text = json!({"v": 1, "state": "running", "goal_file": goal, "session_id": id});
+        std::fs::write(git_dir.join("hex/goal-session.json"), text.to_string()).expect("write");
+    }
+
+    #[test]
+    fn a_signed_answer_binds_to_the_session_of_its_records_goal() {
+        let body: ConsentBody = serde_json::from_value(json!({
+            "v": 1, "kid": "k", "record_id": "c", "decision_id": "d", "subject_sha256": "",
+            "option": "a", "note_sha256": null, "session_id": "s-main", "server_id": "srv",
+            "epoch": "e", "repo_id": "", "worktree": ".", "branch": "main", "pairing": "p",
+            "origin": "o", "presence": "click", "shown_at": 0, "iat": 0, "exp": 60,
+            "nonce": "n", "audit": {"seq": 1, "prev": ""},
+        }))
+        .expect("body");
+        let answer = Answer {
+            schema_version: SCHEMA_VERSION,
+            decision: "d".to_owned(),
+            option: "a".to_owned(),
+            note: None,
+            credential: Credential::Signed,
+            quote: None,
+            corroborated: None,
+            witnessed: None,
+            signature: None,
+            origin: Origin {
+                surface: Surface::Console,
+                server_id: Some("srv".to_owned()),
+                epoch: Some("e".to_owned()),
+            },
+            answered_at: "2026-12-01T00:00:00Z".to_owned(),
+        };
+        let common = tempfile::tempdir().expect("tempdir");
+        let refused = |goal: &str| {
+            bind(&body, "d", &answer, common.path(), goal)
+                .err()
+                .map(|failure| failure.error)
+        };
+        // The main checkout runs another goal under the envelope's session.
+        looping(common.path(), "b.md", "s-main");
+        assert!(refused("a.md").is_some_and(|why| why.contains("a.md")));
+        assert_eq!(refused("b.md"), None);
+        // Its own goal's session in a linked worktree names another id.
+        let linked = common.path().join("worktrees/w");
+        looping(&linked, "a.md", "s-linked");
+        std::fs::write(
+            linked.join("gitdir"),
+            common.path().to_str().expect("utf-8"),
+        )
+        .expect("gitdir");
+        assert!(refused("a.md").is_some_and(|why| why.contains("another session")));
     }
 }

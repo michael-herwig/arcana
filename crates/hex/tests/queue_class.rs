@@ -39,7 +39,7 @@ fn command(fix: &LoopFix, text: &str) -> Value {
     // Past the Windows command-line limit (32767 chars) the verb cannot be started with the text
     // as an argument and takes no stdin; the library call is what the verb runs.
     if text.len() > 30_000 {
-        let found = classify(fix.root(), &fix.common_dir(), Scope::Command(text));
+        let found = classify(fix.root(), Scope::Command(text));
         return serde_json::to_value(found)
             .unwrap_or_else(|error| panic!("a classification serialises: {error}"));
     }
@@ -613,9 +613,8 @@ fn a_path_outside_the_repository_is_uncertain() {
 #[test]
 fn an_empty_scope_is_uncertain() {
     let fix = LoopFix::new();
-    let common = fix.common_dir();
     let none: [String; 0] = [];
-    let result = classify(fix.root(), &common, Scope::Paths(&none));
+    let result = classify(fix.root(), Scope::Paths(&none));
     assert_eq!(result.class, hex::queue::types::Class::OneWay);
     assert_eq!(
         result.reasons.first().map(|r| r.rule.as_str()),

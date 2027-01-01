@@ -75,7 +75,7 @@ impl Reason {
                 "run `{gate} status`; a human runs `{gate} trust accept` or `{gate} key reset`; a revoked key's record is asked again"
             ),
             Self::WrongSession => {
-                "the record answers another session, or the goal session file (hex/goal-session.json in the git common dir) names no session id; ask again".to_owned()
+                "the record answers another session, or no goal session file of its goal (hex/goal-session.json in a git directory) names a session id; ask again, or start the goal again".to_owned()
             }
             Self::WrongDecision | Self::WrongServer | Self::WrongEpoch => {
                 "the record answers something else; ask again".to_owned()

@@ -26,6 +26,7 @@ use crate::gate::proto::{
     Api, DecisionClass, IdentityResponse, InboxCount, SessionSummary, SummaryDecision,
 };
 use crate::queue::fold;
+use crate::queue::session;
 use crate::queue::store;
 use crate::queue::types::{Class, Folded, MAX_RECORD_BYTES, State as RecordState};
 use crate::rundir::RunDir;
@@ -160,14 +161,20 @@ fn identity(state: &ConsoleState, link: &Link, query: Option<&str>) -> Response 
 
 // --- summary and subject -------------------------------------------------------
 
-/// The decisions that still wait for an answer, oldest first.
+/// The decisions that still wait for an answer, oldest first; those of the other
+/// live goal loops are left out (`adr_0036` C-3606).
 fn open_decisions(state: &ConsoleState) -> Result<Vec<Folded>, Error> {
     let records = store::read_all(&state.config.common_dir)
         .map_err(|error| Error::unavailable(error.to_string()))?;
+    let client = state.session.snapshot().session_id;
+    let current = session::current(&state.config.worktree, client.as_deref())
+        .map_err(|error| Error::unavailable(error.to_string()))?;
+    let hidden = session::other_goals(&state.config.common_dir, current.as_ref());
     let mut open: Vec<Folded> = fold::fold_all(&records, &fold::now())
         .map_err(|error| Error::unavailable(error.to_string()))?
         .into_iter()
         .filter(|record| matches!(record.state, RecordState::Parked | RecordState::Assumed))
+        .filter(|record| !hidden.contains(&record.question.goal))
         .collect();
     open.sort_by(|a, b| {
         (&a.question.created, &a.question.id).cmp(&(&b.question.created, &b.question.id))
@@ -297,4 +304,82 @@ async fn consent_post(state: &Arc<ConsoleState>, link: Arc<Link>, request: Reque
         consent::receive(&state, &link, &body).map(|verdict| Json(verdict).into_response())
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::console::Config;
+    use crate::queue::types::{Blocks, Kind, Question, QuestionOption};
+
+    use super::*;
+
+    /// `adr_0036` C-3606: the bound client names the console's loop; the others' records are left out.
+    #[test]
+    fn the_open_decisions_leave_out_other_live_loops() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let root = tmp.path();
+        assert!(crate::git::run(root, &["init", "-q"]).success());
+        let common = root.join(".git");
+        std::fs::create_dir_all(common.join("hex")).expect("mkdir");
+        std::fs::write(
+            common.join("hex/goal-session.json"),
+            r#"{"v":1,"state":"running","session_id":"s-a","goal_file":"a.md"}"#,
+        )
+        .expect("a");
+        let linked = common.join("worktrees/w");
+        std::fs::create_dir_all(linked.join("hex")).expect("mkdir");
+        std::fs::write(
+            linked.join("gitdir"),
+            root.join(".git").display().to_string(),
+        )
+        .expect("gitdir");
+        std::fs::write(
+            linked.join("hex/goal-session.json"),
+            r#"{"v":1,"state":"running","session_id":"s-b","goal_file":"b.md"}"#,
+        )
+        .expect("b");
+        let run = RunDir::open(&common, true).expect("run dir");
+        let option = |key: &str| QuestionOption {
+            key: key.to_owned(),
+            label: key.to_owned(),
+            consequence: "wins".to_owned(),
+            value: None,
+        };
+        for goal in ["a.md", "b.md"] {
+            let id = crate::ulid::record_id();
+            let question = Question {
+                schema_version: crate::queue::types::SCHEMA_VERSION,
+                id: id.clone(),
+                kind: Kind::Decision,
+                artifact: None,
+                goal: goal.to_owned(),
+                raised_by: "meta".to_owned(),
+                branch: "main".to_owned(),
+                worktree: ".".to_owned(),
+                created: "2026-12-01T00:00:00Z".to_owned(),
+                expires_at: "2026-12-08T00:00:00Z".to_owned(),
+                question: "Which way?".to_owned(),
+                options: vec![option("a"), option("b")],
+                recommended: "a".to_owned(),
+                rationale: "Cheaper.".to_owned(),
+                blocks: Blocks::default(),
+                acts: Vec::new(),
+                supersedes: None,
+                caused_by: None,
+                class: Class::OneWay,
+                class_reasons: Vec::new(),
+                doors_sha: None,
+                source: None,
+                source_rev: None,
+            };
+            let bytes = question.encode().expect("question");
+            run.publish(&["queue", &id], "question.json", &bytes)
+                .expect("record");
+        }
+        let state = ConsoleState::new(Config::new(root, &common));
+        state.session.set_session("s-a", true);
+        let open = open_decisions(&state).expect("open");
+        let goals: Vec<&str> = open.iter().map(|r| r.question.goal.as_str()).collect();
+        assert_eq!(goals, ["a.md"]);
+    }
 }

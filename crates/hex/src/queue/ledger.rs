@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::fold::{self, FoldError};
+use super::session::{self, SessionError};
 use super::store::{self, StoreError};
 use super::types::{EventKind, Folded, LedgerRow, State, Via};
 use crate::git;
@@ -49,6 +50,12 @@ impl From<StoreError> for LedgerError {
 impl From<FoldError> for LedgerError {
     fn from(error: FoldError) -> Self {
         Self(error.into())
+    }
+}
+
+impl From<SessionError> for LedgerError {
+    fn from(error: SessionError) -> Self {
+        Self::new(error.0, "repair or remove the goal session file")
     }
 }
 
@@ -177,7 +184,7 @@ fn load_graph(root: &Path, slug: &str) -> Result<Option<Graph>, LedgerError> {
     let Some(file) = plan_file(root, slug) else {
         return Ok(None);
     };
-    graph::args(root, &file).map(Some).map_err(|invalid| {
+    graph::read_graph(root, &file).map(Some).map_err(|invalid| {
         let why = invalid
             .errors
             .first()
@@ -210,6 +217,13 @@ fn views(common_dir: &Path) -> Result<Vec<Folded>, LedgerError> {
     Ok(fold::fold_all(&queue.records, &fold::now())?)
 }
 
+/// [`views`] without the records of the goal files in `hidden`.
+fn views_without(common_dir: &Path, hidden: &BTreeSet<String>) -> Result<Vec<Folded>, LedgerError> {
+    let mut views = views(common_dir)?;
+    views.retain(|view| !hidden.contains(&view.question.goal));
+    Ok(views)
+}
+
 /// The steps and tracks the parked, answered and frozen records of `views` hold.
 fn hold_sets(root: &Path, views: &[Folded]) -> Result<Withheld, LedgerError> {
     let mut dag = Dag::new(root);
@@ -237,7 +251,8 @@ fn hold_sets(root: &Path, views: &[Folded]) -> Result<Withheld, LedgerError> {
 
 /// The `Hex-Assumes:` and `Hex-Decided:` trailer lines for a commit of `step`
 /// (`<plan-slug>/<step id>`): one for each `assumed` or `applied` record whose
-/// `blocks.steps` name `step` or a plan-DAG ancestor of it.
+/// `blocks.steps` name `step` or a plan-DAG ancestor of it. Records of the other
+/// live goal loops, as seen from `root`, are left out.
 ///
 /// # Errors
 /// [`LedgerError`] naming the record when a `parked`, `answered` or `frozen`
@@ -247,7 +262,20 @@ pub fn trailers_for(
     common_dir: &Path,
     step: &str,
 ) -> Result<Vec<String>, LedgerError> {
-    let views = views(common_dir)?;
+    trailers_at(root, root, common_dir, step)
+}
+
+/// [`trailers_for`] for a commit of the worktree `wt`, whose loop may not be
+/// `root`'s; the plans are read in `root`.
+pub(crate) fn trailers_at(
+    root: &Path,
+    wt: &Path,
+    common_dir: &Path,
+    step: &str,
+) -> Result<Vec<String>, LedgerError> {
+    let loop_of = session::of_commit(wt, root)?;
+    let hidden = session::other_goals(common_dir, loop_of.as_ref());
+    let views = views_without(common_dir, &hidden)?;
     if let Some(held) = hold_sets(root, &views)?
         .steps
         .iter()
@@ -284,14 +312,25 @@ pub fn trailers_for(
     Ok(lines.into_iter().collect())
 }
 
-/// The steps and tracks the decisions of the queue under `root` withhold.
+/// The steps and tracks the decisions of the queue under `root` withhold, those
+/// of the other live goal loops left out.
 ///
 /// # Errors
 /// [`LedgerError`] when the queue does not read, a record is left out of it or
 /// a plan a record names does not parse.
 pub fn withheld(root: &Path) -> Result<Withheld, LedgerError> {
     let common_dir = rundir::common_dir(root).map_err(StoreError::Run)?;
-    hold_sets(root, &views(&common_dir)?)
+    let hidden = session::hidden_goals(root, &common_dir)?;
+    withheld_without(root, &common_dir, &hidden)
+}
+
+/// [`withheld`] without the records of the goal files in `hidden`.
+pub(crate) fn withheld_without(
+    root: &Path,
+    common_dir: &Path,
+    hidden: &BTreeSet<String>,
+) -> Result<Withheld, LedgerError> {
+    hold_sets(root, &views_without(common_dir, hidden)?)
 }
 
 /// One commit of a range: the trailer values it carries and the paths it touches.

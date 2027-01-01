@@ -44,7 +44,7 @@ pub(crate) fn run(ctx: &Ctx, args: &Args) -> Outcome {
         (None, None) => Scope::Paths(&args.paths),
     };
     let found = match rundir::common_dir(ctx.root()) {
-        Ok(common_dir) => class::classify(ctx.root(), &common_dir, scope),
+        Ok(_) => class::classify(ctx.root(), scope),
         Err(error) => class::uncertain(error.to_string()),
     };
     outcome(&found)

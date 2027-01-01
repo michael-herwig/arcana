@@ -153,8 +153,9 @@ fn masks() -> Vec<Mask> {
 /// oracle also prints, up to the key or brace that follows them.
 fn queue_session_masks() -> Vec<Mask> {
     let added = r#"(?:,\n  "queue": 1,\n  "doors_sha": "[^"]*",\n  "doors": \[.*?\n  \],\n  "preauthorised": \[[^\]]*\](?:,\n  "(?:deadline|spend_cap)": "[^"]*")*(?:,\n  "permissions": \{.*?\n  \})?)?"#;
-    let after =
-        format!(r#"(?s)"started": "[^"]*"{added}(?:,\n  "(?:last_check|unprotected|wake)"|\n\}})"#);
+    let after = format!(
+        r#"(?s)"started": "[^"]*"(?:,\n  "worktree": "[^"]*")?{added}(?:,\n  "(?:last_check|unprotected|wake)"|\n\}})"#
+    );
     let keys = [
         "queue",
         "doors",
@@ -163,6 +164,7 @@ fn queue_session_masks() -> Vec<Mask> {
         "deadline",
         "spend_cap",
         "permissions",
+        "worktree",
     ];
     // `goal start` prints the snapshot between two lines the oracle prints too.
     let line = r"(?m)^(?:permissions: [^\n]*\n)?protected: ";
@@ -176,6 +178,15 @@ fn queue_session_masks() -> Vec<Mask> {
         .collect()
 }
 
+/// The `worktree` key (`adr_0036` C-3615) in a session the binary wrote as the setup of both
+/// fixtures, which the recorded dump lacks.
+fn worktree_masks() -> Vec<Mask> {
+    vec![
+        Mask::BinaryOnly("/session/worktree".to_owned()),
+        Mask::Regex(r#""started": "[^"]*"(?:,\n  "worktree": "[^"]*")?"#.to_owned()),
+    ]
+}
+
 /// The pointers into the session file of a queue loop that the oracle's file lacks.
 fn queue_session_divergences() -> Vec<ProbeDivergence> {
     [
@@ -184,6 +195,7 @@ fn queue_session_divergences() -> Vec<ProbeDivergence> {
         ("/doors_sha", "adr_0032 C-3204: goal start hashes the door snapshot; the oracle's session has none"),
         ("/preauthorised", "adr_0032 C-3204: goal start snapshots the allowed door rules; the oracle's session has none"),
         ("/permissions", "adr_0032 C-3204: goal start snapshots the goal file's permissions; the oracle's session has none"),
+        ("/worktree", "adr_0036 C-3615: goal start records the worktree; the oracle's session has none"),
     ]
     .map(|(pointer, reason)| ProbeDivergence::new("session", pointer, reason))
     .to_vec()
@@ -284,6 +296,8 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
     let mut masks = masks();
     if queued {
         masks.extend(queue_session_masks());
+    } else if recorded {
+        masks.extend(worktree_masks());
     }
     if reports {
         masks.extend(queue_status_masks());
@@ -292,9 +306,9 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
     if queued {
         scenario.with_probe_divergences(queue_session_divergences())
     } else if recorded {
-        // The recorded session of the binary has every queue key but this one.
+        // The recorded session of the binary has every queue key but these.
         let mut keys = queue_session_divergences();
-        keys.retain(|d| d.pointer == "/permissions");
+        keys.retain(|d| d.pointer == "/permissions" || d.pointer == "/worktree");
         scenario.with_probe_divergences(keys)
     } else {
         scenario
@@ -553,7 +567,7 @@ fn start_from_a_worktree() -> Scenario {
             .to_vec();
         inv
     };
-    writing(
+    let mut scenario = writing(
         "goal-start-from-a-linked-worktree",
         spec,
         vec![
@@ -561,7 +575,18 @@ fn start_from_a_worktree() -> Scenario {
             wt(T, "status", "status"),
             wt(J, "status", "status"),
         ],
-    )
+    );
+    // `adr_0036` C-3601: the file is in the linked git directory; the recorded one was in the
+    // common directory, so the probe reads the new place and the printed path is masked.
+    for probe in &mut scenario.probes {
+        if probe.name == "session" {
+            *probe = Probe::json("session", ".git/worktrees/wt/hex/goal-session.json");
+        }
+    }
+    scenario.masks.push(Mask::Regex(
+        r"\.git/(?:worktrees/wt/)?hex/goal-session\.json".to_owned(),
+    ));
+    scenario
 }
 
 // --- check -----------------------------------------------------------------------------
@@ -1203,11 +1228,15 @@ mod tests {
             .flat_map(|s| s.probe_divergences.clone())
             .collect();
         assert!(declared.len() >= 4);
-        assert!(
-            declared
-                .iter()
-                .all(|d| d.reason_is_valid() && d.reason.contains("adr_0032 C-32"))
-        );
+        // The `worktree` key is `adr_0036`'s; every other key is the queue's.
+        assert!(declared.iter().all(|d| {
+            let record = if d.pointer == "/worktree" {
+                "adr_0036 C-3615"
+            } else {
+                "adr_0032 C-32"
+            };
+            d.reason_is_valid() && d.reason.contains(record)
+        }));
     }
 
     #[test]

@@ -7,9 +7,10 @@ run as a track link here. The decision record is `adr_0032`. The track
 verbs are `hex track` (contract: `hex track --help`); decisions are in
 [`queue.md`](queue.md).
 
-Contents: [Levels](#levels) · [Width](#width) · [Track report](#track-report) ·
-[Waiting](#waiting) · [Program plans](#program-plans) ·
-[Shared files](#shared-files) · [Gates](#gates) · [Decisions](#decisions)
+Contents: [Levels](#levels) · [The loop of a worktree](#the-loop-of-a-worktree) ·
+[Width](#width) · [Track report](#track-report) · [Waiting](#waiting) ·
+[Program plans](#program-plans) · [Shared files](#shared-files) ·
+[Gates](#gates) · [Decisions](#decisions)
 
 ## Levels
 
@@ -56,6 +57,28 @@ ordinary two-level run (orchestrator and leaf workers,
 recorded in that mode's handoff and in the meta's final report
 ([`queue.md` § Without a queue](queue.md#without-a-queue)). The sections below
 describe the three-level run.
+
+## The loop of a worktree
+
+Each worktree runs at most one live (running or paused) goal loop, so one
+repository can run several. `hex goal start` refuses a second one there. It
+also refuses a goal or goal slug that is live in another worktree, and a second
+loop for one client session. `--rebind` moves a live loop of the same goal file
+into this worktree. A live loop that an older hex started blocks every other
+goal until it ends or is rebound.
+
+A `hex` call in a track or pipeline worktree finds its loop in this order:
+
+1. The live loop of its client session (`CLAUDE_CODE_SESSION_ID`).
+2. This worktree's own live loop. Else the live loop whose goal slug is the
+   longest that fits the branch, `hex/<goal-slug>--*`. Else the same two tests
+   in the worktree that holds the pipeline's plan.
+3. None.
+
+An unreadable session file is an error when it belongs to a worktree that step
+2 visits, or when the lookup would find no loop. `hex goal check`, `pause`,
+`resume` and `render` act on the session that names the goal file, from any
+worktree. `hex goal status` also names the other live loops.
 
 ## Width
 

@@ -12,7 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use super::session;
+use super::session::{self, Session};
 use super::types::Class;
 use crate::config::doors::one_way_doors;
 use crate::py::py_strip;
@@ -443,11 +443,19 @@ pub fn uncertain(why: impl Into<String>) -> Classification {
 }
 
 /// Classifies `scope` in the repository at `root`, using the door snapshot of
-/// the goal session of `common_dir` when it has one. Any failure reads as
-/// `uncertain`: this never fails.
+/// the current goal session when there is one (`adr_0036` C-3608), else the live project
+/// rules. Any failure reads as `uncertain`: this never fails.
 #[must_use]
-pub fn classify(root: &Path, common_dir: &Path, scope: Scope<'_>) -> Classification {
-    classify_with(root, common_dir, scope).unwrap_or_else(uncertain)
+pub fn classify(root: &Path, scope: Scope<'_>) -> Classification {
+    match session::current(root, session::client_id().as_deref()) {
+        Ok(found) => classify_in(root, found.unwrap_or_default(), scope),
+        Err(error) => uncertain(format!("session snapshot: {error}")),
+    }
+}
+
+/// [`classify`] under the rules of `session`.
+pub(crate) fn classify_in(root: &Path, session: Session, scope: Scope<'_>) -> Classification {
+    classify_with(root, session, scope).unwrap_or_else(uncertain)
 }
 
 fn reason(rule: &str, matched: String) -> Reason {
@@ -466,10 +474,10 @@ struct Rules {
 
 fn classify_with(
     root: &Path,
-    common_dir: &Path,
+    session: Session,
     scope: Scope<'_>,
 ) -> Result<Classification, String> {
-    let rules = load(root, common_dir)?;
+    let rules = load(root, session)?;
     let mut reasons = Vec::new();
     match scope {
         Scope::Paths(given) => {
@@ -541,9 +549,7 @@ impl Rules {
 /// Reads the rule set: the session snapshot when it has one, else the default
 /// rules and the live project globs. The snapshot is never mixed with live
 /// Preferences.
-fn load(root: &Path, common_dir: &Path) -> Result<Rules, String> {
-    let session =
-        session::read(common_dir).map_err(|error| format!("session snapshot: {error}"))?;
+fn load(root: &Path, session: Session) -> Result<Rules, String> {
     let protected = protected_globs(
         &session
             .protected()

@@ -382,7 +382,8 @@ Stop gate release the session; the session itself pauses the same way when it
 waits for CI. To end a run, pause it, then stop the client session with the
 client's own interrupt; the pause keeps the Stop gate from pushing the session
 on. A new session continues a goal with
-`goal start <goal file> --rebind`.
+`goal start <goal file> --rebind`. Run in another worktree, the same command
+moves the loop there. Each worktree can run one loop.
 
 ### What is verified where
 

@@ -677,6 +677,42 @@ fn a_late_no_freezes_and_partitions_the_ledger() {
 }
 
 #[test]
+fn an_escalated_child_takes_its_clock_from_the_parents_loop() {
+    let split = partitioned();
+    let case = &split.case;
+    let deadline = |hours| {
+        (jiff::Timestamp::now() + jiff::SignedDuration::from_hours(hours))
+            .strftime("%Y-%m-%dT%H:%M:%SZ")
+            .to_string()
+    };
+    let (parents, callers) = (deadline(48), deadline(2));
+    case.fix
+        .session(&[("queue", json!(1)), ("deadline", json!(parents))]);
+    // Applied from another live loop, in a linked worktree, with an earlier deadline.
+    let tmp = must(tempfile::tempdir(), "a temp dir");
+    let other = tmp.path().join("other");
+    let text = other.to_str().expect("utf-8");
+    case.fix
+        .git(&["worktree", "add", "-q", "-b", "topic", text, "main"]);
+    let hex = case.fix.common_dir().join("worktrees/other/hex");
+    must(fs::create_dir_all(&hex), "the slot directory");
+    let session = json!({
+        "v": 1, "queue": 1, "state": "running", "session_id": "s-b",
+        "goal_file": ".agents/goals/b.md", "protected": [], "deadline": callers,
+    });
+    must(
+        fs::write(hex.join("goal-session.json"), session.to_string()),
+        "the other session",
+    );
+    let run = case
+        .fix
+        .run_in(&other, &["queue", "apply", &case.id, "--json"]);
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    let child = &case.children()[0].question;
+    assert_eq!(child.expires_at, parents);
+}
+
+#[test]
 fn escalated_commits_raise_a_one_way_child_that_names_the_parent() {
     let split = partitioned();
     let case = &split.case;
@@ -1035,6 +1071,37 @@ fn the_child_of_an_escalation_keeps_the_goal_branch_and_worktree_of_its_parent()
     assert_eq!(child.goal, parent.goal);
     assert_eq!(child.branch, parent.branch);
     assert_eq!(child.worktree, parent.worktree);
+}
+
+#[test]
+fn the_child_of_a_loop_that_was_replaced_still_names_its_goal() {
+    let case = Case::two_way(Blocks {
+        tracks: vec!["t1".to_owned()],
+        ..blocks(&["p/P2.1"])
+    });
+    case.proceed(&case.head());
+    case.trailer_commit("hex/x", "notes/a.txt");
+    case.fix.push("hex/x");
+    case.answer("b");
+    live_worker(&case.fix, "t1", "hex/x");
+    // The parent's loop is done and another goal runs in its checkout.
+    case.fix.session(&[
+        ("queue", json!(1)),
+        ("goal_file", json!(".agents/goals/b.md")),
+        ("deadline", json!("2000-01-01T00:00:00Z")),
+    ]);
+    let run = case.verb("apply", &[]);
+    assert_eq!(run.code, Some(1), "{}{}", run.stdout, run.stderr);
+    assert!(
+        body(&run)["live_workers"].to_string().contains("t1"),
+        "{}",
+        run.stdout
+    );
+    let parent = case.stored(&case.id).question;
+    let child = case.children().remove(0).question;
+    assert_eq!(child.goal, parent.goal);
+    // Not the other loop's deadline.
+    assert!(child.expires_at > child.created, "{}", child.expires_at);
 }
 
 /// A record whose id `successor` names in `supersedes`.
