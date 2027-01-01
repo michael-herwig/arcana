@@ -29,7 +29,8 @@ path the paste gives.
    it reports as not granted stays not granted. Run in the session's current
    permission mode, change no client setting and never ask for a restart.
    When it finds no session id, pass `--session <your client's session id>`;
-   a resumed session whose id changed passes `--rebind`. Pass `--renew`
+   a resumed session whose id changed passes `--rebind`, and so does a run that
+   moves its loop to this worktree. Pass `--renew`
    only where the paste carries it, and only once: a repeat could take a print
    the human never pasted. A paste without a `goal start`
    command means the `hex` CLI is missing: the goal file as this paste has you

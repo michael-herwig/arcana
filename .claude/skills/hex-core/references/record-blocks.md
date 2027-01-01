@@ -18,7 +18,8 @@ changes](#interface-changes) · [The review record](#the-review-record)
 When a console runs, write each reference to a record, a step, a contract or an option as its console link.
 Get the link from the `hex_console_link` MCP tool, or build it from the link
 form in the server's instructions: `<base>/r/<repo-relative path>#<anchor>`
-(anchors look like `step-p1-2`, `pipe-p1`, `c-3022`, `option-2`). The rule
+(anchors look like `step-p1-2`, `pipe-p1`, `c-3022`, `option-2`). The id of a
+`choice` takes the prefix `x-`: `{#port}` is linked as `#x-port`. The rule
 holds for chat text and for the cross-references a record carries alike. With
 no console, write the plain path and anchor.
 

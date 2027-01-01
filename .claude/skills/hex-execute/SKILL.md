@@ -150,7 +150,8 @@ justifies it.
 
 Run `hex worktree add <plan> <chain> --json` for each chain with no
 dependency: the contract wave, or every wave-1 pipeline when the plan has no
-wave. It creates the chain's branch and worktree. The feature branch is the
+wave. Skip a chain `hex next <plan> --json` lists under `waiting`; `add`
+refuses it. It creates the chain's branch and worktree. The feature branch is the
 plan's recorded `- Feature-branch:` line, else the checked-out branch when it
 is not the trunk, else `hex/<plan-slug>` created from HEAD; the first `add`
 records it, so a goal loop or a contributor's branch keeps every plan on one
@@ -198,7 +199,10 @@ those steps on the degraded path; do not launch the driver a second time.
 For each chain that ended in residue, set its row's
 `Status` to `failed` in the plan table, so `next` strands its dependents,
 and keep its step ids and notes for the handoff. `state: merge` means every
-other chain is committed.
+other chain is committed. `state: waiting` means every open chain depends on
+another plan's unfinished pipeline
+([grammar](../hex-core/references/decompose.md#parallel-by-default-decomposition)):
+launch and spawn nothing, and set no row to `failed` for it.
 
 ### 4. Merge
 
@@ -215,6 +219,14 @@ append each merged pipeline's entries as
 says. Then run `hex worktree reap <plan> --json`: it removes each merged,
 clean worktree and its branch and marks those rows `merged`; it keeps and
 reports anything else.
+
+When `hex next <plan> --json` then lists `waiting`, the run ends as waiting on
+the plan each token names, even when other chains are stranded (`state` is
+then `stranded`): skip step 5 and the State transition of step 6. Merged work
+stays on the feature branch, not yet gated or reviewed; the run that finds
+nothing waiting does both. The plan stays `executing`, and `Next:` says to run
+`/hex-execute <plan path>` once this feature branch holds that work and the
+human has settled any residue.
 
 ### 5. Integration gate with the review
 
@@ -262,6 +274,10 @@ Then run `hex plan commit <plan>`: it commits what changed of them and of the
 plan file on the feature branch, so `/hex-finalize` finds a clean tree. An
 untracked plan stays as it is. Emit the block, then the lines of
 `hex handoff --mode execute`:
+
+A waiting run heads the block `## Execution Waiting: <plan name>` and adds
+`- Waiting: <pipelines> on <plan-slug>/<pipeline id> (<why>)`, beside any
+residue line.
 
 ```markdown
 ## Execution Complete: <plan name>
