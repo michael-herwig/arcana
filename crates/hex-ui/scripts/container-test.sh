@@ -7,7 +7,8 @@
 # first-hop link for the session cookie, which the binary demands on every page.
 #
 # usage: container-test.sh <image@digest> [playwright test args...]
-# exit:  Playwright's status; the build's status when the binary does not build.
+# exit:  Playwright's status; the build's status when the binary does not build;
+#        1 when node_modules is a symlink.
 set -euo pipefail
 
 if [ "$#" -lt 1 ]; then
@@ -19,6 +20,13 @@ shift
 
 crate=$(cd "$(dirname "$0")/.." && pwd)
 root=$(cd "$crate/../.." && pwd)
+
+# The container mounts only the repository, so a link out of it dangles there.
+if [ -L "$crate/node_modules" ]; then
+  echo "Error: $crate/node_modules is a symlink" >&2
+  echo "Fix: remove the link and run 'npm ci' in $crate." >&2
+  exit 1
+fi
 
 cargo build --locked --manifest-path "$root/Cargo.toml" -p hex --bin hex
 target=$(cargo metadata --format-version 1 --no-deps --locked --manifest-path "$root/Cargo.toml" | jq -r .target_directory)
