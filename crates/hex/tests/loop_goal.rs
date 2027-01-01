@@ -252,7 +252,7 @@ fn start_creates_a_queue_the_queue_verbs_read() {
 fn a_goal_without_headers_snapshots_no_deadline_cap_or_preauthorisation() {
     let fix = LoopFix::new();
     // File content never widens the pre-authorisation.
-    declare(&fix, &[("Preauthorised", "dep.lock")]);
+    declare(&fix, &[("Preauthorised", "project")]);
     start(&fix);
     let session = started_session(&fix);
     assert!(session.queue_on());
@@ -288,6 +288,38 @@ fn the_door_snapshot_ignores_a_later_preferences_edit() {
 #[test]
 fn start_snapshots_the_permissions_the_render_showed() {
     let fix = LoopFix::new();
+    preferences(&fix, "one-way-doors:\n  - api/**");
+    permit(&fix, &permissions(&["`project`: change the API"]));
+    let shown = render(&fix);
+    let line = text_of(&shown, "permissions");
+    assert!(
+        line.starts_with("permissions: force-push the goal branch"),
+        "{line}"
+    );
+    assert!(
+        line.contains(
+            "changed from the default: `project`: change the API (all files of `project`)"
+        )
+    );
+    assert!(line.contains("stops for you: merge, trunk push, release"));
+
+    let run = start(&fix);
+    assert_eq!(body(&run)["not_granted"], json!([]));
+    assert_eq!(
+        started_session(&fix).preauthorised,
+        Some(vec!["project".to_owned()])
+    );
+    assert_eq!(
+        body(&run)["session"]["permissions"]["allowed"]
+            .as_array()
+            .map(Vec::len),
+        Some(5)
+    );
+}
+
+#[test]
+fn a_goal_file_with_retired_keys_still_starts_and_they_do_nothing() {
+    let fix = LoopFix::new();
     add_ci(&fix);
     let allow = [
         "`dep.lock`: change lockfiles",
@@ -296,50 +328,66 @@ fn start_snapshots_the_permissions_the_render_showed() {
     ];
     permit(&fix, &permissions(&allow));
     let shown = render(&fix);
-    let line = text_of(&shown, "permissions");
     assert!(
-        line.starts_with("permissions: force-push the goal branch"),
-        "{line}"
+        !text_of(&shown, "permissions").contains("all files of"),
+        "{shown}"
     );
-    assert!(line.contains(
-        "changed from the default: `dep.lock`: change lockfiles (all files of `dep.lock`); "
-    ));
-    assert!(line.contains("stops for you: merge, trunk push, release"));
-
     let run = start(&fix);
-    let out = body(&run);
-    assert_eq!(out["not_granted"], json!([]));
-    assert_eq!(out["unprotected"], json!([".github/workflows/"]));
-    assert_eq!(out["session"]["protected"], json!([]));
+    assert_eq!(body(&run)["not_granted"], json!([]));
+    assert_eq!(body(&run)["session"]["protected"], json!([]));
+    assert_eq!(started_session(&fix).preauthorised, Some(Vec::new()));
+}
+
+#[test]
+fn a_protected_header_fences_ci() {
+    let fix = LoopFix::new();
+    add_ci(&fix);
+    declare(&fix, &[("Protected", ".github/workflows/")]);
+    let run = start(&fix);
     assert_eq!(
-        started_session(&fix).preauthorised,
-        Some(vec!["ci.config".to_owned(), "dep.lock".to_owned()])
+        body(&run)["session"]["protected"],
+        json!([".github/workflows/"])
     );
-    assert_eq!(
-        out["session"]["permissions"]["allowed"]
-            .as_array()
-            .map(Vec::len),
-        Some(7)
-    );
+    let found = fix.run_json(&["queue", "classify", "--paths", ".github/workflows/ci.yml"]);
+    assert_eq!(body(&found)["class"], json!("one_way"), "{}", found.stdout);
+}
+
+#[test]
+fn ordinary_files_need_no_decision_in_a_running_loop() {
+    let fix = LoopFix::new();
+    add_ci(&fix);
+    start(&fix);
+    let files = [
+        ".github/workflows/ci.yml",
+        "Cargo.lock",
+        "Taskfile.yml",
+        "CLAUDE.md",
+        "build.rs",
+    ];
+    for file in files {
+        let found = fix.run_json(&["queue", "classify", "--paths", file]);
+        assert_eq!(body(&found)["class"], json!("two_way"), "{file}");
+    }
+    let edits: Vec<(&str, &str)> = files.iter().map(|file| (*file, "x\n")).collect();
+    let branch = fix.branch("hex/edits", &edits);
+    let range = format!("main..{branch}");
+    let check = fix.run_json(&["queue", "check", "--range", &range]);
+    assert_eq!(check.code, Some(0), "{} {}", check.stdout, check.stderr);
+    assert_eq!(body(&check)["blocked"], json!(false));
 }
 
 #[test]
 fn an_edit_after_the_render_grants_nothing() {
     let fix = LoopFix::new();
-    add_ci(&fix);
+    preferences(&fix, "one-way-doors:\n  - api/**");
     permit(&fix, &permissions(&[]));
     render(&fix);
-    permit(
-        &fix,
-        &permissions(&["`dep.lock`: x", "`.github/workflows/`: y"]),
-    );
+    permit(&fix, &permissions(&["`project`: x", "`issues`: y"]));
     let run = start(&fix);
-    let out = body(&run);
     assert_eq!(
-        out["not_granted"],
-        json!(["`dep.lock`: x", "`.github/workflows/`: y"])
+        body(&run)["not_granted"],
+        json!(["`project`: x", "`issues`: y"])
     );
-    assert_eq!(out["session"]["protected"], json!([".github/workflows/"]));
     assert_eq!(started_session(&fix).preauthorised, Some(Vec::new()));
 
     let text = fix.run(&["goal", "start", GOAL, "--session", SID]);
@@ -353,9 +401,10 @@ fn an_edit_after_the_render_grants_nothing() {
 #[test]
 fn a_start_that_no_render_preceded_takes_the_shipped_set_only() {
     let fix = LoopFix::new();
-    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    preferences(&fix, "one-way-doors:\n  - api/**");
+    permit(&fix, &permissions(&["`project`: x"]));
     let run = start(&fix);
-    assert_eq!(body(&run)["not_granted"], json!(["`dep.lock`: x"]));
+    assert_eq!(body(&run)["not_granted"], json!(["`project`: x"]));
     assert_eq!(
         body(&run)["session"]["permissions"]["allowed"]
             .as_array()
@@ -368,10 +417,11 @@ fn a_start_that_no_render_preceded_takes_the_shipped_set_only() {
 #[test]
 fn a_running_loop_widens_only_through_a_new_paste() {
     let fix = LoopFix::new();
-    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    preferences(&fix, "one-way-doors:\n  - api/**");
+    permit(&fix, &permissions(&["`issues`: x"]));
     render(&fix);
     start(&fix);
-    permit(&fix, &permissions(&["`dep.lock`: x", "`dep.manifest`: y"]));
+    permit(&fix, &permissions(&["`issues`: x", "`project`: y"]));
     let shown = render(&fix);
     assert!(
         text_of(&shown, "paste").contains(&format!("goal start {GOAL} --renew")),
@@ -381,29 +431,27 @@ fn a_running_loop_widens_only_through_a_new_paste() {
     // Printed, not pasted: a resumed session keeps the old snapshot.
     let run = fix.run_json(&["goal", "start", GOAL, "--session", "s-2", "--rebind"]);
     assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
-    assert_eq!(body(&run)["not_granted"], json!(["`dep.manifest`: y"]));
-    assert_eq!(
-        started_session(&fix).preauthorised,
-        Some(vec!["dep.lock".to_owned()])
-    );
+    assert_eq!(body(&run)["not_granted"], json!(["`project`: y"]));
+    assert_eq!(started_session(&fix).preauthorised, Some(Vec::new()));
 
     let run = fix.run_json(&["goal", "start", GOAL, "--session", "s-2", "--renew"]);
     assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
     assert_eq!(
         started_session(&fix).preauthorised,
-        Some(vec!["dep.lock".to_owned(), "dep.manifest".to_owned()])
+        Some(vec!["project".to_owned()])
     );
 }
 
 #[test]
 fn a_print_of_another_goal_file_changes_nothing_here() {
     let fix = LoopFix::new();
-    permit(&fix, &permissions(&["`dep.lock`: x"]));
+    preferences(&fix, "one-way-doors:\n  - api/**");
+    permit(&fix, &permissions(&["`project`: x"]));
     render(&fix);
     let other = ".agents/goals/other.md";
     let text = fs::read_to_string(fix.root().join(GOAL))
         .unwrap_or_else(|error| panic!("the goal reads: {error}"));
-    write(&fix, other, &text.replace("`dep.lock`", "`licence`"));
+    write(&fix, other, &text.replace("`project`", "`issues`"));
     fix.git(&["add", other]);
     fix.git(&["commit", "-q", "-m", "chore: other goal"]);
     let run = fix.run_json(&["goal", "render", other]);
@@ -412,22 +460,7 @@ fn a_print_of_another_goal_file_changes_nothing_here() {
     assert_eq!(body(&run)["not_granted"], json!([]));
     assert_eq!(
         started_session(&fix).preauthorised,
-        Some(vec!["dep.lock".to_owned()])
-    );
-}
-
-#[test]
-fn a_ci_permission_works_in_a_repository_without_ci() {
-    let fix = LoopFix::new();
-    let allow = ["`.github/workflows/`: add CI", "`ci.config`: add CI"];
-    permit(&fix, &permissions(&allow));
-    render(&fix);
-    let run = start(&fix);
-    assert_eq!(body(&run)["not_granted"], json!([]));
-    assert_eq!(body(&run)["unprotected"], json!([]));
-    assert_eq!(
-        started_session(&fix).preauthorised,
-        Some(vec!["ci.config".to_owned()])
+        Some(vec!["project".to_owned()])
     );
 }
 
@@ -481,26 +514,6 @@ fn the_paste_approves_the_permissions_without_listing_them() {
 }
 
 #[test]
-fn render_says_when_the_goal_names_a_protected_ci_path() {
-    let fix = LoopFix::new();
-    add_ci(&fix);
-    let goal = fs::read_to_string(fix.root().join(GOAL))
-        .unwrap_or_else(|error| panic!("the goal reads: {error}"));
-    write(
-        &fix,
-        GOAL,
-        &format!("{goal}\n## Context\n\nEdit .github/workflows/ci.yml.\n"),
-    );
-    let shown = render(&fix);
-    assert!(
-        shown["notes"][0]
-            .as_str()
-            .is_some_and(|n| n.contains(".github/workflows/") && n.contains("/hex-loop")),
-        "{shown}"
-    );
-}
-
-#[test]
 fn start_without_a_session_id_names_the_session_that_runs_it() {
     let fix = LoopFix::new();
     let run = fix.run_json(&["goal", "start", GOAL]);
@@ -512,16 +525,9 @@ fn start_without_a_session_id_names_the_session_that_runs_it() {
 }
 
 #[test]
-fn start_warns_when_the_project_declares_no_one_way_doors() {
+fn start_does_not_ask_for_one_way_doors() {
     let fix = LoopFix::new();
     let run = fix.run(&["goal", "start", GOAL, "--session", SID]);
-    assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
-    let shown = format!("{}{}", run.stdout, run.stderr);
-    assert!(shown.contains("one-way-doors"), "{shown}");
-
-    let declared = LoopFix::new();
-    preferences(&declared, "one-way-doors:\n  - api/**");
-    let run = declared.run(&["goal", "start", GOAL, "--session", SID]);
     assert_eq!(run.code, Some(0), "{} {}", run.stdout, run.stderr);
     let shown = format!("{}{}", run.stdout, run.stderr);
     assert!(!shown.contains("one-way-doors"), "{shown}");

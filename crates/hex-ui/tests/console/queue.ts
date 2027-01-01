@@ -6,8 +6,8 @@ import { hexBinary } from "./harness.ts";
 import type { Console } from "./harness.ts";
 import { isJson } from "./wire.ts";
 
-/** Seeds a decision with `hex queue add` into the goal session the console serves; its id. */
-export function raise(hex: Console, question: string, path: string): string {
+/** Seeds a decision with `hex queue add` into the goal session the console serves; its id. An act such as `cargo publish` makes it `one_way`. */
+export function raise(hex: Console, question: string, path: string, acts: readonly string[] = []): string {
   const env = { PATH: process.env["PATH"], HOME: join(hex.root, "..", "home"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
   const run = (...args: string[]): string => execFileSync(hexBinary(),["--root", hex.root, ...args], { cwd: hex.root, env, encoding: "utf8" });
   const dir = join(hex.root, ".git", "hex");
@@ -34,6 +34,7 @@ export function raise(hex: Console, question: string, path: string): string {
       recommended: "b",
       rationale: "Fixture.",
       blocks: { paths: [path] },
+      acts,
     }),
   );
   const added: unknown = JSON.parse(run("queue", "add", "--file", file, "--json"));

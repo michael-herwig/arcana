@@ -116,6 +116,16 @@ impl LoopFix {
             .unwrap_or_else(|error| panic!("the common directory resolves: {error}"))
     }
 
+    /// Sets the Preferences key `one-way-doors`, the only way a path is `one_way`.
+    pub(crate) fn one_way_doors(&self, globs: &[&str]) {
+        let list = globs.join("'\n  - '");
+        let text = format!(
+            "# hex\n\n## Preferences\n\n```yaml\none-way-doors:\n  - '{list}'\n```\n\n## Pointers\n\n\n## Memory\n\n\n"
+        );
+        fs::write(self.root().join(".agents/memory/hex.md"), text)
+            .unwrap_or_else(|error| panic!("hex.md is written: {error}"));
+    }
+
     /// Runs `git <args>` in the repository with the fixture environment.
     pub(crate) fn git(&self, args: &[&str]) -> String {
         self.fixture

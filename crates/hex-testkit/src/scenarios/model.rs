@@ -157,6 +157,9 @@ pub enum Mask {
     /// A pointer ending in an array index removes that element and shifts the later ones down;
     /// an index out of range is ignored. Use [`Mask::BinaryOnlyItems`] to drop elements by id.
     BinaryOnly(String),
+    /// A key only the oracle prints, such as one the binary retired: removed from the
+    /// oracle's JSON stdout (never a probe). Absent keys are ignored.
+    OracleOnly(String),
     /// Array elements only the binary lists: those of the array at `pointer` whose string `id`
     /// starts with one of `id_prefixes`, removed from the binary's JSON stdout (never a probe).
     /// The oracle's own elements and every other element of the binary still compare.

@@ -38,6 +38,29 @@ const T: Mode = Mode::Text;
 
 // --- documents and fixtures ----------------------------------------------------------
 
+/// `adr_0037`: CI configuration is protected only when `Protected:` names it.
+const CI_FREE: &str =
+    "adr_0029 C-2919 as superseded by adr_0037: no CI path is protected by default";
+
+/// A `start` that protects `own` only, where the oracle adds the existing CI configuration.
+fn protecting(scenario: Scenario, own: &[&str]) -> Scenario {
+    // The text line differs in its CI entries alone; JSON and the session probe compare the set.
+    let line = r"(?m)^(?:permissions: [^\n]*\n)?protected: [^\n]*";
+    let mut scenario = scenario;
+    if let Some(start) = scenario.invocations.iter_mut().find(|inv| inv.mode == J) {
+        *start = start.clone().diverging(Divergence::pointer(
+            "/session/protected",
+            json!(own),
+            CI_FREE,
+        ));
+    }
+    scenario.masks.insert(0, Mask::Regex(line.to_owned()));
+    scenario
+        .probe_divergences
+        .push(ProbeDivergence::new("session", "/protected", CI_FREE));
+    scenario
+}
+
 /// A goal file: `Source:` line, extra header lines, then the checklist.
 fn doc(source: &str, headers: &[&str], boxes: &[(bool, &str)]) -> String {
     let head: String = headers.iter().map(|h| [h, "\n"].concat()).collect();
@@ -144,6 +167,8 @@ fn masks() -> Vec<Mask> {
     vec![
         Mask::Regex(MINUTE.to_owned()),
         Mask::Regex(r"is not valid JSON: [^\n]*".to_owned()),
+        // `goal start` frees no CI path any more, so it has nothing to report.
+        Mask::OracleOnly("/unprotected".to_owned()),
     ]
 }
 
@@ -152,7 +177,7 @@ fn masks() -> Vec<Mask> {
 /// dropped from JSON, and in text exactly those keys are swallowed with the `started` line the
 /// oracle also prints, up to the key or brace that follows them.
 fn queue_session_masks() -> Vec<Mask> {
-    let added = r#"(?:,\n  "queue": 1,\n  "doors_sha": "[^"]*",\n  "doors": \[.*?\n  \],\n  "preauthorised": \[[^\]]*\](?:,\n  "(?:deadline|spend_cap)": "[^"]*")*(?:,\n  "permissions": \{.*?\n  \})?)?"#;
+    let added = r#"(?:,\n  "queue": 1,\n  "doors_sha": "[^"]*",\n  "doors": (?:\[\]|\[.*?\n  \]),\n  "preauthorised": \[[^\]]*\](?:,\n  "(?:deadline|spend_cap)": "[^"]*")*(?:,\n  "permissions": \{.*?\n  \})?)?"#;
     let after = format!(
         r#"(?s)"started": "[^"]*"(?:,\n  "worktree": "[^"]*")?{added}(?:,\n  "(?:last_check|unprotected|wake)"|\n\}})"#
     );
@@ -184,6 +209,17 @@ fn worktree_masks() -> Vec<Mask> {
     vec![
         Mask::BinaryOnly("/session/worktree".to_owned()),
         Mask::Regex(r#""started": "[^"]*"(?:,\n  "worktree": "[^"]*")?"#.to_owned()),
+    ]
+}
+
+/// The door snapshot of a session the binary started: the oracle's holds the retired built-in
+/// rules, the binary's only the project's globs.
+fn doors_masks() -> Vec<Mask> {
+    let snapshot = r#"(?s)"doors_sha": "[^"]*",\s*"doors": (?:\[\]|\[.*?\n  \])"#;
+    vec![
+        Mask::Pointer("/session/doors".to_owned()),
+        Mask::Pointer("/session/doors_sha".to_owned()),
+        Mask::Regex(snapshot.to_owned()),
     ]
 }
 
@@ -297,6 +333,7 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
     if queued {
         masks.extend(queue_session_masks());
     } else if recorded {
+        masks.extend(doors_masks());
         masks.extend(worktree_masks());
     }
     if reports {
@@ -308,7 +345,9 @@ fn writing(name: &str, spec: FixtureSpec, invocations: Vec<Invocation>) -> Scena
     } else if recorded {
         // The recorded session of the binary has every queue key but these.
         let mut keys = queue_session_divergences();
-        keys.retain(|d| d.pointer == "/permissions" || d.pointer == "/worktree");
+        keys.retain(|d| {
+            ["/permissions", "/worktree", "/doors", "/doors_sha"].contains(&d.pointer.as_str())
+        });
         scenario.with_probe_divergences(keys)
     } else {
         scenario
@@ -458,27 +497,33 @@ fn start_protected() -> Vec<Scenario> {
     ]);
     let nested = doc_with(&["Protected: docs/ README.md"]);
     vec![
-        writing(
-            "goal-start-protected-set",
-            repo(
-                &[
-                    (GOAL, &protected),
-                    (CI_FILE, "x\n"),
-                    (".gitlab-ci.yml", "x\n"),
-                    ("Jenkinsfile", "x\n"),
-                    (".circleci/config.yml", "x\n"),
-                ],
-                vec![],
+        protecting(
+            writing(
+                "goal-start-protected-set",
+                repo(
+                    &[
+                        (GOAL, &protected),
+                        (CI_FILE, "x\n"),
+                        (".gitlab-ci.yml", "x\n"),
+                        ("Jenkinsfile", "x\n"),
+                        (".circleci/config.yml", "x\n"),
+                    ],
+                    vec![],
+                ),
+                vec![start(J, "s1"), start(T, "s1")],
             ),
-            vec![start(J, "s1"), start(T, "s1")],
+            &["docs/spec.md", "lib/", "src/"],
         ),
-        writing(
-            "goal-start-protected-holds-the-goal-file",
-            repo(&[("docs/goal.md", &nested), (CI_FILE, "x\n")], vec![]),
-            vec![
-                as_session(call("start", J, &["start", "docs/goal.md"]), "s1"),
-                as_session(call("start", T, &["start", "docs/goal.md"]), "s1"),
-            ],
+        protecting(
+            writing(
+                "goal-start-protected-holds-the-goal-file",
+                repo(&[("docs/goal.md", &nested), (CI_FILE, "x\n")], vec![]),
+                vec![
+                    as_session(call("start", J, &["start", "docs/goal.md"]), "s1"),
+                    as_session(call("start", T, &["start", "docs/goal.md"]), "s1"),
+                ],
+            ),
+            &["README.md"],
         ),
         writing(
             "goal-start-protected-refusals",
@@ -1228,12 +1273,13 @@ mod tests {
             .flat_map(|s| s.probe_divergences.clone())
             .collect();
         assert!(declared.len() >= 4);
-        // The `worktree` key is `adr_0036`'s; every other key is the queue's.
+        // The `worktree` key is `adr_0036`'s, the protected set `adr_0037`'s; every other key is
+        // the queue's.
         assert!(declared.iter().all(|d| {
-            let record = if d.pointer == "/worktree" {
-                "adr_0036 C-3615"
-            } else {
-                "adr_0032 C-32"
+            let record = match d.pointer.as_str() {
+                "/worktree" => "adr_0036 C-3615",
+                "/protected" => "adr_0037",
+                _ => "adr_0032 C-32",
             };
             d.reason_is_valid() && d.reason.contains(record)
         }));
@@ -1261,7 +1307,7 @@ mod tests {
             .filter_map(|d| match d {
                 Divergence::Pointer {
                     pointer, reason, ..
-                } => Some((pointer, reason)),
+                } => (pointer != "/session/protected").then_some((pointer, reason)),
                 Divergence::Exit { .. } => None,
             })
             .collect();

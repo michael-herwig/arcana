@@ -15,28 +15,6 @@ use crate::py::{py_split, py_strip, re, read_text, repr, resolve};
 use crate::report::Refusal;
 use crate::state::memory::section;
 
-/// CI configuration the loop may not edit unless § Permissions allows it.
-pub(super) const CI_PATHS: &[&str] = &[
-    ".github/workflows/",
-    ".gitlab-ci.yml",
-    ".gitlab/ci/",
-    ".circleci/",
-    ".travis.yml",
-    "azure-pipelines.yml",
-    ".azure-pipelines/",
-    "Jenkinsfile",
-    ".buildkite/",
-    "bitbucket-pipelines.yml",
-    ".drone.yml",
-    ".woodpecker.yml",
-    ".woodpecker/",
-    ".forgejo/workflows/",
-    ".gitea/workflows/",
-    "appveyor.yml",
-    ".appveyor.yml",
-    ".cirrus.yml",
-];
-
 /// A goal file inside the worktree: the worktree top, its repo-relative path, its text.
 pub(super) struct GoalFile {
     pub(super) top: PathBuf,
@@ -49,7 +27,7 @@ pub(super) fn ctl(text: &str) -> bool {
     text.chars().any(|c| c < ' ' || c == '\u{7f}')
 }
 
-/// True when a protected or unprotected entry is not a safe repo-relative path.
+/// True when a protected entry is not a safe repo-relative path.
 pub(super) fn bad_entry(entry: &str) -> bool {
     let mut chars = entry.chars();
     let drive =
@@ -278,20 +256,13 @@ impl Limits {
     }
 }
 
-/// The protected set of a loop, and its entries dropped for holding the goal file: existing CI
-/// configuration without the `unprotect` entries, plus the goal file's `Protected:` entries.
+/// The protected set of a loop, the goal file's `Protected:` entries, and the entries dropped
+/// for holding the goal file.
 pub(super) fn protected_set(
-    top: &Path,
     goal_rel: &str,
     text: &str,
-    unprotect: &[String],
 ) -> Result<(Vec<String>, Vec<String>), Refusal> {
-    let ci: Vec<&str> = CI_PATHS
-        .iter()
-        .copied()
-        .filter(|e| top.join(e.trim_end_matches('/')).exists())
-        .collect();
-    let mut own: Vec<String> = Vec::new();
+    let mut entries = BTreeSet::new();
     for raw in py_split(
         &header(text, "Protected")
             .unwrap_or_default()
@@ -310,20 +281,8 @@ pub(super) fn protected_set(
                 "use repo-relative paths without `..`, quotes or control characters",
             ));
         }
-        own.push(e.to_owned());
+        entries.insert(e.to_owned());
     }
-    if let Some(u) = unprotect.iter().find(|u| own.contains(u)) {
-        return Err(Refusal::new(
-            format!("§ Permissions allows {u}, and the Protected: header protects it"),
-            "delete it from one of the two",
-        ));
-    }
-    let entries: BTreeSet<String> = ci
-        .iter()
-        .map(|e| (*e).to_owned())
-        .filter(|e| !unprotect.contains(e))
-        .chain(own)
-        .collect();
     let holds =
         |e: &String| e == goal_rel || (e.ends_with('/') && goal_rel.starts_with(e.as_str()));
     let dropped: Vec<String> = entries.iter().filter(|e| holds(e)).cloned().collect();

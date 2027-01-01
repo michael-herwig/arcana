@@ -5,7 +5,7 @@ use std::path::Path;
 use serde_json::{Map, Value, json};
 
 use super::Carrier;
-use super::file::{self, CI_PATHS, GoalFile, ctl, dod, protected_set};
+use super::file::{self, GoalFile, ctl, protected_set};
 use super::permissions::Permissions;
 use super::session::{Loops, is_live, project_doors};
 use crate::cli::Ctx;
@@ -16,7 +16,6 @@ use crate::git;
 use crate::invocation;
 use crate::py::repr;
 use crate::report::Refusal;
-use crate::state::memory::section;
 
 /// What `goal render` was asked for.
 pub(super) struct Options<'a> {
@@ -77,20 +76,6 @@ fn check_pr(existing_pr: Option<&str>) -> Result<(), Refusal> {
     }
 }
 
-/// The existing CI paths the goal names and may not change, so the owner learns of them before the run.
-fn blocked_ci(g: &GoalFile, freed: &[String]) -> Vec<&'static str> {
-    let mut lines = dod(&g.text);
-    lines.extend(section(&g.text, "Context").0);
-    let named = lines.join("\n");
-    CI_PATHS
-        .iter()
-        .copied()
-        .filter(|e| named.contains(e.trim_end_matches('/')))
-        .filter(|e| g.top.join(e.trim_end_matches('/')).exists())
-        .filter(|e| !freed.iter().any(|f| f == e))
-        .collect()
-}
-
 /// The pointer paste, without the carrier wrapper.
 fn pointer_paste(o: &Options<'_>, rel: &str, branch: &str, rules: &str, renew: bool) -> String {
     let place = match o.existing_pr {
@@ -122,8 +107,7 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
     check_pr(o.existing_pr)?;
     let permissions = Permissions::of(&g.text);
     permissions.check(&g, &project_doors(&g)?)?;
-    let freed = permissions.ci(&g.top);
-    protected_set(&g.top, &g.rel, &g.text, &freed)?;
+    protected_set(&g.rel, &g.text)?;
     // Only the pasted prompt may replace the permissions of a loop that already runs.
     let renew = Loops::read(&g.top)?
         .named(&g.rel)
@@ -164,17 +148,7 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
     // Recorded only once the paste is certain: a refused render approves nothing.
     permissions.record(&g)?;
     let approves = permissions.line();
-    let notes: Vec<String> = blocked_ci(&g, &freed)
-        .into_iter()
-        .map(|path| {
-            format!(
-                "the goal names {path}, which stays protected; to allow it: /hex-loop {} \"may change {path}\"",
-                g.rel
-            )
-        })
-        .collect();
     let mut lines = vec![paste.clone(), format!("— {approves}")];
-    lines.extend(notes.iter().map(|note| format!("— {note}")));
     lines.push(format!(
         "— {chars}/{} chars (counted) · carrier: {carrier}",
         o.limit
@@ -189,7 +163,6 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
         ("chars", json!(chars)),
         ("limit", json!(o.limit)),
         ("permissions", json!(approves)),
-        ("notes", json!(notes)),
         ("paste", Value::from(paste)),
     ] {
         result.insert(key.to_owned(), value);

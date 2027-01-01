@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 
-use super::file::{self, CI_PATHS, GoalFile};
+use super::file::{self, GoalFile};
 use super::session::{Session, is_one};
 use crate::embedded;
 use crate::gate_daemon::pair::terminal::invisible;
@@ -30,6 +30,9 @@ const KEYS: [&str; 7] = [
     "local",
 ];
 
+/// Retired one-way rule ids and former CI path keys: goal files already written still load.
+const RETIRED: &str = "dep.manifest dep.lock build.config ci.config gate.files agent.config iface.schema licence .github/workflows .gitlab-ci.yml .gitlab/ci .circleci .travis.yml azure-pipelines.yml .azure-pipelines Jenkinsfile .buildkite bitbucket-pipelines.yml .drone.yml .woodpecker.yml .woodpecker .forgejo/workflows .gitea/workflows appveyor.yml .appveyor.yml .cirrus.yml";
+
 static COMMENT_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?s)<!--.*?(?:-->|\z)"));
 
 /// The bullets under `Allowed:` and under `Stops for the owner:`, one line each.
@@ -47,13 +50,10 @@ fn key(line: &str) -> Option<&str> {
     tail.starts_with(':').then_some(key)
 }
 
-/// The CI default entry `key` names. A path inside an entry names none: only the whole entry
-/// can be freed, and the owner must see that.
-fn ci_entry(key: &str) -> Option<&'static str> {
-    CI_PATHS
-        .iter()
-        .copied()
-        .find(|e| key.trim_end_matches('/') == e.trim_end_matches('/'))
+fn retired(key: &str) -> bool {
+    RETIRED
+        .split(' ')
+        .any(|old| old == key.trim_end_matches('/'))
 }
 
 /// The rule names of the door snapshot over the project's `globs`.
@@ -138,8 +138,7 @@ impl Permissions {
             ));
         }
         let known = |line: &String| {
-            key(line)
-                .is_some_and(|k| KEYS.contains(&k) || rules.contains(k) || ci_entry(k).is_some())
+            key(line).is_some_and(|k| KEYS.contains(&k) || rules.contains(k) || retired(k))
         };
         if let Some(line) = self.allowed.iter().find(|line| !known(line)) {
             return Err(Refusal::new(
@@ -148,22 +147,16 @@ impl Permissions {
                     g.rel
                 ),
                 format!(
-                    "start the line with `<key>`: where the key is one of {}, {}, or a whole CI entry such as `.github/workflows/`",
-                    KEYS.join(", "),
-                    rules.into_iter().collect::<Vec<_>>().join(", ")
+                    "start the line with `<key>`: where the key is one of {}",
+                    KEYS.iter()
+                        .map(|k| (*k).to_owned())
+                        .chain(rules)
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
             ));
         }
         Ok(())
-    }
-
-    /// The CI entries of `top` the run may change. One that does not exist is unprotected anyway.
-    pub(super) fn ci(&self, top: &Path) -> Vec<String> {
-        self.keys()
-            .filter_map(ci_entry)
-            .filter(|e| top.join(e.trim_end_matches('/')).exists())
-            .map(str::to_owned)
-            .collect()
     }
 
     /// The one-way rules that need no decision.
@@ -221,7 +214,7 @@ impl Permissions {
         let changed: Vec<String> = changed
             .into_iter()
             .map(|l| match key(l) {
-                Some(k) if !KEYS.contains(&k) => format!("{l} (all files of `{k}`)"),
+                Some(k) if !KEYS.contains(&k) && !retired(k) => format!("{l} (all files of `{k}`)"),
                 _ => l.clone(),
             })
             .collect();
@@ -330,13 +323,9 @@ mod tests {
         let shipped = Permissions::shipped();
         let keys: Vec<&str> = shipped.keys().collect();
         assert_eq!(keys, ["force-push", "pr", "ready", "dispatch"]);
-        assert_eq!(shipped.stops.len(), 2);
+        assert_eq!(shipped.stops.len(), 1);
         assert_eq!(shipped.stray, None);
         assert!(shipped.doors(&[]).is_empty(), "no one-way door is open");
-        assert!(
-            !shipped.keys().any(|k| ci_entry(k).is_some()),
-            "CI stays protected"
-        );
     }
 
     #[test]
@@ -366,20 +355,26 @@ mod tests {
     }
 
     #[test]
-    fn only_a_whole_ci_entry_is_a_ci_key() {
-        for ok in [".github/workflows", ".github/workflows/", "Jenkinsfile"] {
-            assert!(ci_entry(ok).is_some(), "{ok}");
+    fn a_retired_key_is_a_whole_rule_id_or_ci_entry() {
+        for ok in [
+            "ci.config",
+            ".github/workflows",
+            ".github/workflows/",
+            "Jenkinsfile",
+        ] {
+            assert!(retired(ok), "{ok}");
         }
-        for bad in ["", "src/", ".github", ".github/workflows/ci.yml"] {
-            assert!(ci_entry(bad).is_none(), "{bad}");
+        for bad in ["", "src/", ".github", "dep", ".github/workflows/ci.yml"] {
+            assert!(!retired(bad), "{bad}");
         }
     }
 
     #[test]
     fn the_line_shows_the_whole_reach_of_a_path_key() {
-        let line = of("Allowed:\n\n- `dep.lock`: only Cargo.lock\n- `pr`: only a draft").line();
+        let line =
+            of("Allowed:\n\n- `project`: only one\n- `dep.lock`: x\n- `pr`: only a draft").line();
         assert!(
-            line.starts_with("permissions: changed from the default: `dep.lock`: only Cargo.lock (all files of `dep.lock`); `pr`: only a draft · stops for you: "),
+            line.starts_with("permissions: changed from the default: `project`: only one (all files of `project`); `dep.lock`: x; `pr`: only a draft · stops for you: "),
             "{line}"
         );
         assert!(

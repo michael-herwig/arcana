@@ -1,6 +1,6 @@
 //! The Preferences key `one-way-doors`: repository globs for public
-//! interfaces, wire formats and schemas that the door classifier adds to its
-//! default rules.
+//! interfaces, wire formats and schemas that the door classifier treats as
+//! one-way. It has no path rules of its own.
 
 use std::fmt;
 use std::path::Path;

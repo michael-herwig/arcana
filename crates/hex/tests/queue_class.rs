@@ -1,4 +1,4 @@
-//! `hex queue classify`: one case per default rule, rename and delete in a
+//! `hex queue classify`: no built-in path rule, rename and delete in a
 //! range, `uncertain` on every failure, the session snapshot over live
 //! Preferences, pre-authorised rules, case folding and real paths. The verb
 //! never exits 1.
@@ -112,118 +112,33 @@ fn write_file(fix: &LoopFix, path: &str, text: &str) {
     std::fs::write(target, text).unwrap_or_else(|error| panic!("{path}: {error}"));
 }
 
-/// Each default path rule with files it must match.
-const RULE_FILES: &[(&str, &[&str])] = &[
-    (
-        "dep.manifest",
-        &[
-            "Cargo.toml",
-            "crates/hex/Cargo.toml",
-            "package.json",
-            "pyproject.toml",
-            "setup.py",
-            "go.mod",
-            "Gemfile",
-            "ocx.toml",
-            "grimoire.toml",
-            "requirements.txt",
-            "app/requirements-dev.txt",
-        ],
-    ),
-    (
-        "dep.lock",
-        &[
-            "Cargo.lock",
-            "uv.lock",
-            "package-lock.json",
-            "pnpm-lock.yaml",
-            "go.sum",
-            "web/pnpm-lock.yaml",
-        ],
-    ),
-    (
-        "build.config",
-        &[
-            "build.rs",
-            "crates/x/build.rs",
-            ".cargo/config.toml",
-            ".npmrc",
-        ],
-    ),
-    (
-        "ci.config",
-        &[
-            ".github/workflows/ci.yml",
-            ".gitlab-ci.yml",
-            ".gitlab/ci/a.yml",
-            ".circleci/config.yml",
-            ".travis.yml",
-            "azure-pipelines.yml",
-            "Jenkinsfile",
-            ".buildkite/pipeline.yml",
-            "bitbucket-pipelines.yml",
-            ".drone.yml",
-            ".woodpecker.yml",
-            ".forgejo/workflows/a.yml",
-            ".gitea/workflows/a.yml",
-            "appveyor.yml",
-            ".cirrus.yml",
-        ],
-    ),
-    (
-        "gate.files",
-        &[
-            "Taskfile.yml",
-            "taskfiles/rust.yml",
-            ".pre-commit-config.yaml",
-            ".githooks/pre-commit",
-        ],
-    ),
-    (
-        "agent.config",
-        &[
-            ".claude/rules/a.md",
-            ".mcp.json",
-            "CLAUDE.md",
-            "sub/AGENTS.md",
-            ".agents/memory/hex.md",
-        ],
-    ),
-    (
-        "iface.schema",
-        &[
-            "api/a.proto",
-            "schemas/x.schema.json",
-            "openapi.yaml",
-            "db/migrations/001.sql",
-        ],
-    ),
-    (
-        "licence",
-        &[
-            "LICENSE",
-            "LICENSE-MIT",
-            "COPYING",
-            "NOTICE",
-            "sub/NOTICE.md",
-        ],
-    ),
+/// Files a loop edits in the ordinary course of work.
+const ORDINARY: &[&str] = &[
+    "Cargo.toml",
+    "Cargo.lock",
+    "package-lock.json",
+    "build.rs",
+    ".github/workflows/ci.yml",
+    ".gitlab-ci.yml",
+    "Taskfile.yml",
+    "taskfiles/rust.yml",
+    "CLAUDE.md",
+    ".claude/rules/a.md",
+    "api/a.proto",
+    "db/migrations/001.sql",
+    "LICENSE",
 ];
 
 #[test]
-fn every_default_path_rule_matches_its_files_at_any_depth() {
+fn no_path_is_one_way_without_a_project_glob() {
     let fix = LoopFix::new();
-    for (rule, files) in RULE_FILES {
-        for file in *files {
-            let result = paths(&fix, &[file]);
-            assert_eq!(result["class"], json!("one_way"), "{file}: {result}");
-            assert!(has(&result, rule, file), "{rule} matches {file}: {result}");
-        }
+    for file in ORDINARY {
+        assert_two_way(&paths(&fix, &[file]), file);
     }
 }
 
 #[test]
-fn a_file_no_rule_names_is_two_way_with_the_hash_of_the_default_rules() {
+fn a_file_no_rule_names_is_two_way_with_the_hash_of_the_empty_rules() {
     let fix = LoopFix::new();
     for file in [
         "src/lib.rs",
@@ -247,13 +162,14 @@ fn a_file_no_rule_names_is_two_way_with_the_hash_of_the_default_rules() {
 #[test]
 fn the_class_is_the_larger_over_every_path_and_every_matching_path_is_reported() {
     let fix = LoopFix::new();
+    preferences(&fix, "one-way-doors:\n  - Cargo.lock\n  - LICENSE");
     let result = paths(&fix, &["src/lib.rs", "Cargo.lock", "LICENSE", "Cargo.lock"]);
     assert_eq!(result["class"], json!("one_way"));
     assert_eq!(
         reasons(&result),
         [
-            ("dep.lock".to_owned(), "Cargo.lock".to_owned()),
-            ("licence".to_owned(), "LICENSE".to_owned()),
+            ("project".to_owned(), "Cargo.lock".to_owned()),
+            ("project".to_owned(), "LICENSE".to_owned()),
         ]
     );
 }
@@ -278,6 +194,12 @@ fn every_command_rule_matches_what_the_adr_lists() {
         ("act.push", "/usr/bin/git push", "git push"),
         ("act.release", "git tag v1", "git tag"),
         ("act.release", "gh release create v1", "gh release"),
+        (
+            "act.repo",
+            "gh repo create me/new --private",
+            "gh repo create",
+        ),
+        ("act.repo", "glab repo create new", "glab repo create"),
         ("act.release", "cargo publish", "cargo publish"),
         ("act.release", "cargo +nightly publish", "cargo publish"),
         ("act.release", "npm publish", "npm publish"),
@@ -564,15 +486,16 @@ fn a_range_matches_both_sides_of_a_rename_and_the_deleted_path() {
     fix.git(&["rm", "-q", "go.sum"]);
     fix.git(&["mv", "notes.txt", "LICENSE"]);
     fix.git(&["commit", "-q", "-m", "rename and delete"]);
+    preferences(
+        &fix,
+        "one-way-doors:\n  - Cargo.toml\n  - go.sum\n  - LICENSE",
+    );
     let head = fix.git(&["rev-parse", "HEAD"]);
     let result = run(&fix, &["--range", &format!("{base}..{head}")]);
     assert_eq!(result["class"], json!("one_way"), "{result}");
-    assert!(
-        has(&result, "dep.manifest", "Cargo.toml"),
-        "old side: {result}"
-    );
-    assert!(has(&result, "dep.lock", "go.sum"), "deleted: {result}");
-    assert!(has(&result, "licence", "LICENSE"), "new side: {result}");
+    assert!(has(&result, "project", "Cargo.toml"), "old side: {result}");
+    assert!(has(&result, "project", "go.sum"), "deleted: {result}");
+    assert!(has(&result, "project", "LICENSE"), "new side: {result}");
     assert!(!rule_names(&result).contains(&"uncertain".to_owned()));
 }
 
@@ -585,9 +508,10 @@ fn a_range_that_touches_no_rule_is_two_way_and_one_that_does_is_one_way() {
         "src only",
     );
     let lock = fix.branch("lock", &[("Cargo.lock", "x")]);
+    preferences(&fix, "one-way-doors:\n  - Cargo.lock");
     let result = run(&fix, &["--range", &format!("main..{lock}")]);
     assert_eq!(result["class"], json!("one_way"));
-    assert!(has(&result, "dep.lock", "Cargo.lock"), "{result}");
+    assert!(has(&result, "project", "Cargo.lock"), "{result}");
 }
 
 #[test]
@@ -611,15 +535,12 @@ fn a_path_outside_the_repository_is_uncertain() {
 }
 
 #[test]
-fn an_empty_scope_is_uncertain() {
+fn an_empty_path_list_is_two_way() {
     let fix = LoopFix::new();
     let none: [String; 0] = [];
     let result = classify(fix.root(), Scope::Paths(&none));
-    assert_eq!(result.class, hex::queue::types::Class::OneWay);
-    assert_eq!(
-        result.reasons.first().map(|r| r.rule.as_str()),
-        Some("uncertain")
-    );
+    assert_eq!(result.class, hex::queue::types::Class::TwoWay);
+    assert!(result.reasons.is_empty(), "{:?}", result.reasons);
 }
 
 #[cfg(unix)]
@@ -628,11 +549,12 @@ fn a_path_is_normalised_and_made_real_before_it_is_matched() {
     let fix = LoopFix::new();
     write_file(&fix, ".claude/a.md", "x");
     symlink(".claude", fix.root().join("notes")).expect("symlink");
+    preferences(&fix, "one-way-doors:\n  - Cargo.toml\n  - .claude/**");
     let absolute = fix.root().join("Cargo.toml");
     let absolute = absolute.to_str().expect("utf-8");
     let result = paths(&fix, &["./src/../Cargo.toml", "notes/a.md", absolute]);
-    assert!(has(&result, "dep.manifest", "Cargo.toml"), "{result}");
-    assert!(has(&result, "agent.config", ".claude/a.md"), "{result}");
+    assert!(has(&result, "project", "Cargo.toml"), "{result}");
+    assert!(has(&result, "project", ".claude/a.md"), "{result}");
     assert!(
         !rule_names(&result).contains(&"uncertain".to_owned()),
         "{result}"
@@ -642,13 +564,14 @@ fn a_path_is_normalised_and_made_real_before_it_is_matched() {
 #[test]
 fn case_folds_only_where_the_file_system_does() {
     let fix = LoopFix::new();
+    preferences(&fix, "one-way-doors:\n  - Cargo.toml\n  - .claude/**");
     // `git init` sets it on a case-insensitive file system (Windows, macOS).
     fix.git(&["config", "core.ignorecase", "false"]);
     assert_two_way(&paths(&fix, &["CARGO.TOML"]), "case-sensitive");
     fix.git(&["config", "core.ignorecase", "true"]);
     let result = paths(&fix, &["CARGO.TOML", ".CLAUDE/a.md"]);
-    assert!(has(&result, "dep.manifest", "CARGO.TOML"), "{result}");
-    assert!(has(&result, "agent.config", ".CLAUDE/a.md"), "{result}");
+    assert!(has(&result, "project", "CARGO.TOML"), "{result}");
+    assert!(has(&result, "project", ".CLAUDE/a.md"), "{result}");
 }
 
 #[test]
@@ -760,9 +683,16 @@ fn a_snapshot_that_cannot_be_trusted_is_uncertain() {
 #[test]
 fn preauthorised_rules_are_reported_when_they_matched_and_do_not_lower_the_class() {
     let fix = LoopFix::new();
+    let doors = json!([
+        {"rule": "dep.lock", "globs": ["**/*.lock", "**/go.sum"]},
+        {"rule": "dep.manifest", "globs": ["Cargo.toml"]},
+    ]);
     session(
         &fix,
-        &[("preauthorised", json!(["dep.lock", "licence", "act.push"]))],
+        &[
+            ("doors", doors),
+            ("preauthorised", json!(["dep.lock", "licence", "act.push"])),
+        ],
     );
     let result = paths(&fix, &["Cargo.lock", "Cargo.toml", "go.sum"]);
     assert_eq!(result["class"], json!("one_way"));
@@ -777,12 +707,13 @@ fn preauthorised_rules_are_reported_when_they_matched_and_do_not_lower_the_class
 #[test]
 fn the_text_form_leads_with_the_class_and_lists_each_reason() {
     let fix = LoopFix::new();
+    preferences(&fix, "one-way-doors:\n  - Cargo.toml");
     let out = fix.run(&["queue", "classify", "--paths", "Cargo.toml", "src/lib.rs"]);
     assert_eq!(out.code, Some(0), "{}", out.stderr);
     let lines: Vec<&str> = out.stdout.lines().collect();
     assert_eq!(lines.first(), Some(&"class: one_way"), "{}", out.stdout);
     assert!(
-        lines.iter().any(|l| l.trim() == "dep.manifest: Cargo.toml"),
+        lines.iter().any(|l| l.trim() == "project: Cargo.toml"),
         "{}",
         out.stdout
     );
@@ -797,23 +728,6 @@ fn the_doors_hash_is_stable_and_covers_the_whole_rule_set() {
     assert_eq!(doors_sha(&defaults).len(), 64);
     let with = default_doors(&["api/**".to_owned()]);
     assert_ne!(doors_sha(&with), doors_sha(&defaults));
-    let rules: Vec<&str> = with
-        .as_array()
-        .expect("a list")
-        .iter()
-        .filter_map(|r| r["rule"].as_str())
-        .collect();
-    for rule in [
-        "dep.manifest",
-        "dep.lock",
-        "build.config",
-        "ci.config",
-        "gate.files",
-        "agent.config",
-        "iface.schema",
-        "licence",
-        "project",
-    ] {
-        assert!(rules.contains(&rule), "{rule} is in the snapshot");
-    }
+    assert_eq!(defaults, json!([]), "no built-in path rule");
+    assert_eq!(with, json!([{"rule": "project", "globs": ["api/**"]}]));
 }

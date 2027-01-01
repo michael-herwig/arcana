@@ -210,12 +210,13 @@ async function raise(ledger: Ledger, home: GateHome, session: Session, question:
       raised_by: "meta",
       question,
       options: [
-        { key: "a", label: "Drop it", consequence: "The table is gone for good." },
-        { key: "b", label: "Keep it", consequence: "The table stays." },
+        { key: "a", label: "Publish it", consequence: "The version is public for good." },
+        { key: "b", label: "Wait", consequence: "Nothing is published." },
       ],
       recommended: "b",
-      rationale: "The table is unused.",
-      blocks: { paths: ["Cargo.toml"] },
+      rationale: "The version is not reviewed yet.",
+      blocks: { paths: ["notes.txt"] },
+      acts: ["cargo publish"],
     }),
   );
   const added = await hex(ledger, home, session.repo, ["queue", "add", "--file", file, "--json"]);
@@ -355,7 +356,7 @@ test("first use needs at most one setup action, a restart needs none", async ({ 
   try {
     // First use: a session, a one-way decision, a browser nobody has paired.
     const first = await begin("first-use");
-    const firstId = await raise(ledger, gateHome, first, "Drop the legacy table?");
+    const firstId = await raise(ledger, gateHome, first, "Publish the first version?");
 
     // The daemon offers one pairing page; the opened file page pairs the browser by itself.
     await openPairingPage(browser.page, opener, browserName);
@@ -377,7 +378,7 @@ test("first use needs at most one setup action, a restart needs none", async ({ 
     await browser.context.close();
     browser = await openProfile(playwright[browserName], profile);
     const second = await begin("second-use");
-    const secondId = await raise(ledger, gateHome, second, "Drop the other table?");
+    const secondId = await raise(ledger, gateHome, second, "Publish the second version?");
 
     // The browser is paired still: no page opens, and the overview loads with no input.
     const inputsBeforeRestart = ledger.inputs.length;

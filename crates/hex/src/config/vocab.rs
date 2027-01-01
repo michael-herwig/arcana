@@ -12,7 +12,7 @@ use crate::py::re;
 /// The vocabulary this reader understands (`# hex config, vocabulary vN`).
 pub(crate) const READER_VERSION: u32 = 7;
 
-/// The v7 key: repository globs the door classifier adds to its default rules.
+/// The v7 key: repository globs the door classifier treats as one-way.
 pub(crate) const DOORS_KEY: &str = "one-way-doors";
 
 /// The top-level keys the unknown-key message lists. `DOORS_KEY` stays out so
