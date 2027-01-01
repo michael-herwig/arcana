@@ -656,7 +656,11 @@ fn first(sc: &Scenario) -> &Invocation {
         .unwrap_or_else(|| panic!("a scenario with one invocation"))
 }
 
-fn text_compare(sc: &Scenario, oracle: &str, binary: &str) -> Result<(), hex_testkit::Mismatch> {
+fn text_compare(
+    sc: &Scenario,
+    oracle: &str,
+    binary: &str,
+) -> Result<(), Box<hex_testkit::Mismatch>> {
     let fixture = must(Fixture::build(&not_git()), "build");
     compare(sc, first(sc), &fixture, &out(0, oracle), &out(0, binary))
 }

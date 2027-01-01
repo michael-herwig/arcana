@@ -31,11 +31,13 @@ use crate::scenarios::{
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
     "scenario {scenario}: `{}` differs at {pointer}: oracle {oracle}, binary {binary}",
-    argv.join(" ")
+    if argv.is_empty() { name.clone() } else { argv.join(" ") }
 )]
 pub struct Mismatch {
     /// Scenario name.
     pub scenario: String,
+    /// The invocation's name, shown when it has no argv.
+    pub name: String,
     /// The invocation's argv; `probe <name>` for a probe.
     pub argv: Vec<String>,
     /// JSON pointer of the first difference, `exit code` or `stdout` outside JSON.
@@ -57,7 +59,7 @@ pub enum CheckError {
     Oracle(#[from] OracleError),
     /// The two answers differ.
     #[error(transparent)]
-    Mismatch(#[from] Mismatch),
+    Mismatch(#[from] Box<Mismatch>),
     /// Two invocations share a name, so their goldens and setup snapshots would share a path.
     #[error("scenario {scenario} names invocation `{invocation}` twice")]
     DuplicateInvocation {
@@ -392,18 +394,20 @@ fn set_pointer(root: &mut Value, pointer: &str, value: &Value) -> bool {
 
 fn mismatch(
     scenario: &Scenario,
+    name: &str,
     argv: &[String],
     pointer: &str,
     oracle: String,
     binary: String,
-) -> Mismatch {
-    Mismatch {
+) -> Box<Mismatch> {
+    Box::new(Mismatch {
         scenario: scenario.name.clone(),
+        name: name.to_owned(),
         argv: argv.to_vec(),
         pointer: pointer.to_owned(),
         oracle,
         binary,
-    }
+    })
 }
 
 /// Compares exit code first, then JSON with key order kept (or stdout bytes in
@@ -417,7 +421,7 @@ pub fn compare(
     fixture: &Fixture,
     oracle: &Outcome,
     binary: &Outcome,
-) -> Result<(), Mismatch> {
+) -> Result<(), Box<Mismatch>> {
     compare_sides(scenario, invocation, fixture, fixture, oracle, binary)
 }
 
@@ -436,9 +440,10 @@ pub fn compare_sides(
     binary_fixture: &Fixture,
     oracle: &Outcome,
     binary: &Outcome,
-) -> Result<(), Mismatch> {
-    let fail =
-        |pointer: &str, o: String, b: String| mismatch(scenario, &invocation.argv, pointer, o, b);
+) -> Result<(), Box<Mismatch>> {
+    let fail = |pointer: &str, o: String, b: String| {
+        mismatch(scenario, &invocation.name, &invocation.argv, pointer, o, b)
+    };
     if let Some(divergence) = &invocation.divergence
         && !divergence.reason_is_valid()
     {
@@ -596,13 +601,14 @@ fn strip_pointers(
 }
 
 /// The first probe divergence that names no probe of the scenario.
-fn stale_probe_divergence(scenario: &Scenario) -> Option<Mismatch> {
+fn stale_probe_divergence(scenario: &Scenario) -> Option<Box<Mismatch>> {
     let stale = scenario
         .probe_divergences
         .iter()
         .find(|d| scenario.probes.iter().all(|p| p.name != d.probe))?;
     Some(mismatch(
         scenario,
+        &stale.probe,
         &["probe".to_owned(), stale.probe.clone()],
         &format!("{PROBE_DIVERGENCE} probe"),
         format!("`{}` names no probe of the scenario", stale.probe),
@@ -625,9 +631,10 @@ pub fn compare_probe(
     binary_fixture: &Fixture,
     oracle: &str,
     binary: &str,
-) -> Result<(), Mismatch> {
+) -> Result<(), Box<Mismatch>> {
     let argv = vec!["probe".to_owned(), probe.name.clone()];
-    let fail = |pointer: &str, o: String, b: String| mismatch(scenario, &argv, pointer, o, b);
+    let fail =
+        |pointer: &str, o: String, b: String| mismatch(scenario, &probe.name, &argv, pointer, o, b);
     let side = |fixture, side| {
         Normaliser::new(scenario, fixture, side).map_err(|e| fail("mask", e, String::new()))
     };
@@ -759,6 +766,20 @@ mod tests {
     }
 
     #[test]
+    fn a_mismatch_without_arguments_shows_the_invocation_name() {
+        let (_, spec) = plain();
+        let sc = Scenario::new("s", spec, Vec::new());
+        let text = |argv: &[&str]| {
+            let argv: Vec<String> = argv.iter().map(|a| (*a).to_owned()).collect();
+            let m = mismatch(&sc, "list-open", &argv, "stdout", "a".into(), "b".into());
+            assert_eq!(m.argv, argv);
+            m.to_string()
+        };
+        assert!(text(&[]).starts_with("scenario s: `list-open` differs at stdout"));
+        assert!(text(&["plan", "lint"]).starts_with("scenario s: `plan lint` differs"));
+    }
+
+    #[test]
     fn a_missing_key_and_a_short_array_name_the_absent_side() {
         assert_eq!(
             pointer("{\"a\":1,\"b\":2}", "{\"a\":1}"),
@@ -828,7 +849,7 @@ mod tests {
         inv: &Invocation,
         oracle: &Outcome,
         binary: &Outcome,
-    ) -> Result<(), Mismatch> {
+    ) -> Result<(), Box<Mismatch>> {
         let (fixture, _) = plain();
         compare(sc, inv, &fixture, oracle, binary)
     }
