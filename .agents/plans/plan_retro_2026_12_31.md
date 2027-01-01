@@ -7,7 +7,7 @@
 - Tier:    high
 - Tier-grammar: 5
 - Updated: 2027-01-01
-- Next:    /hex-execute .agents/plans/plan_retro_2026_12_31.md (P5, P6, P7 and P8.2 wait for the owner: queue records VGEHW7, 0MGQK5, 8YDKTK6, F65792F)
+- Next:    /hex-finalize
 - Reviewed: e79da47f47cf5c42b704b576db58f0d70d914cf3
 
 ---
@@ -199,10 +199,10 @@ Test: a_step_that_runs_before_an_earlier_step_warns
 | P2 | C-3701, C-3702, C-3703, C-3704, S-3701, S-3702, S-3703 | `crates/hex/src/plan/`, `crates/hex/src/brief/`, `crates/hex/src/worktree/graph.rs`, `crates/hex/src/worktree/add.rs`, `crates/hex/src/worktree/order.rs`, `crates/hex/src/console/views/plan.rs`, `crates/hex/src/console/records/state.rs`, `crates/hex/tests/plan_external.rs`, `hex/hex-core/references/decompose.md`, `hex/hex-init/assets/templates/plan.md`, `hex/hex-execute/SKILL.md` | 1 | — | | merged |
 | P3 | C-3705, S-3704 | `crates/hex/src/mcp/mod.rs`, `crates/hex/src/console/mod.rs`, `crates/hex/src/console/server.rs`, `crates/hex/src/console/http/conn.rs`, `crates/hex/tests/console_port.rs`, `packaging/hex/README.md` | 1 | — | | merged |
 | P4 | C-3706, C-3707, C-3708, C-3709, S-3705 | `crates/hex-testkit/src/compare.rs`, `crates/hex-ui/scripts/container-test.sh`, `crates/hex-ui/scripts/gate-e2e.sh`, `hex/hex-core/references/record-blocks.md`, `hex/hex-core/references/resources.md`, `hex/tests/test_retro_followups.py` | 1 | — | | merged |
-| P5 | C-3710 | `taskfiles/hex.taskfile.yml`, `taskfiles/rust.taskfile.yml` | 1 | — | | pending |
-| P6 | C-3711 | `crates/hex-ui/build.rs` | 1 | — | | pending |
-| P7 | C-3712 | `nox/CLAUDE.md` | 1 | — | | pending |
-| P8 | C-3601, C-3702, C-3705 | `hex/CHANGELOG.md`, `.claude/skills/`, `grimoire.lock` | 2 | P1, P2, P3, P4 | | pending |
+| P5 | C-3710 | `taskfiles/hex.taskfile.yml`, `taskfiles/rust.taskfile.yml` | 1 | — | | merged |
+| P6 | C-3711 | `crates/hex-ui/build.rs` | 1 | — | | merged |
+| P7 | C-3712 | `nox/CLAUDE.md` | 1 | — | | merged |
+| P8 | C-3601, C-3702, C-3705 | `hex/CHANGELOG.md`, `.claude/skills/`, `grimoire.lock` | 2 | P1, P2, P3, P4 | | merged |
 
 ```mermaid
 graph TD
@@ -275,21 +275,21 @@ under `/dev/shm`. Each worktree runs one cargo command at a time.
 - [ ] **Step P4.1:** the parity label, the symlink check and the two text rules
   - Files: `crates/hex-testkit/src/compare.rs`, `crates/hex-ui/scripts/container-test.sh`, `crates/hex-ui/scripts/gate-e2e.sh`, `hex/hex-core/references/record-blocks.md`, `hex/hex-core/references/resources.md`, `hex/tests/test_retro_followups.py`
   - Covers: C-3706, C-3707, C-3708, C-3709, S-3705
-- [ ] **Step P5.1:** one persistent pytest environment
+- [x] **Step P5.1:** one persistent pytest environment
   - Files: `taskfiles/hex.taskfile.yml`, `taskfiles/rust.taskfile.yml`
   - Covers: C-3710
   - Details: check by two `task hex:evals` runs at once, both green, twice.
-- [ ] **Step P6.1:** the build script of hex-ui
+- [x] **Step P6.1:** the build script of hex-ui
   - Files: `crates/hex-ui/build.rs`
   - Covers: C-3711
   - Details: a new file. Check: build, add `assets/probe.css`, build again, and see the crate recompile; remove the probe.
-- [ ] **Step P7.1:** the formatting rule for parallel workers
+- [x] **Step P7.1:** the formatting rule for parallel workers
   - Files: `nox/CLAUDE.md`
   - Covers: C-3712
 - [ ] **Step P8.1:** the changelog
   - Files: `hex/CHANGELOG.md`
   - Covers: C-3601, C-3702, C-3705
-- [ ] **Step P8.2:** the installed copies, by `grim update`
+- [x] **Step P8.2:** the installed copies, by `grim update`
   - Files: `.claude/skills/`, `grimoire.lock`
   - Covers: C-3601
 
