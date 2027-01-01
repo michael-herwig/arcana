@@ -41,6 +41,8 @@ and active state, not copies. Finished work leaves; its lessons are in
 
 ## Memory
 
+- Active plan: `.agents/plans/plan_retro_2026_12_31.md` (goal
+  `.agents/goals/retro-2026-12-31.md`).
 - Program plans, not `/hex-execute` targets:
   `.agents/plans/plan_hex_web_console.md` (tracks T1 to T11) and
   `.agents/plans/plan_arcana_overhaul.md` (the lead runs it phase by phase).
