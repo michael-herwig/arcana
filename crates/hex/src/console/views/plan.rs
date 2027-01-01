@@ -199,7 +199,7 @@ fn pipes(text: &str) -> Vec<Pipe> {
         .collect()
 }
 
-/// The ids a `Depends on` cell names.
+/// The ids a `Depends on` cell names in this plan; `<plan-slug>/<id>` is no node of its graph.
 pub(super) fn deps(cell: &str) -> Vec<String> {
     cell.split(',')
         .filter_map(|dep| {
@@ -208,6 +208,7 @@ pub(super) fn deps(cell: &str) -> Vec<String> {
                 .next()
                 .map(|id| id.trim_matches('`').to_owned())
         })
+        .filter(|dep| !dep.contains('/'))
         .filter(|dep| !dep.is_empty() && !matches!(dep.as_str(), "\u{2014}" | "\u{2013}" | "-"))
         .collect()
 }
@@ -959,5 +960,10 @@ mod focus_tests {
         assert_eq!(focus_of(&dag, Some("c")), "c");
         assert_eq!(focus_of(&dag, Some("zz")), "b");
         assert_eq!(focus_of(&dag, None), "b");
+    }
+
+    #[test]
+    fn a_dependency_on_another_plan_is_no_node() {
+        assert_eq!(deps("P1, plan_up-and-down/P2, `P3` (x)"), ["P1", "P3"]);
     }
 }

@@ -1,11 +1,12 @@
 //! `worktree add`: create or update the worktree of one pipeline (`hexlib/worktree.py`, "add").
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use serde_json::{Map, Value};
 
 use super::cmd::{err, git, head, is_anc, real, registered, rev};
-use super::graph::{Chain, Graph, chain_state, graph, messages};
+use super::graph::{Chain, ChainState, Graph, chain_state, graph, messages};
 use super::names::{FeatureSource, abspath};
 use super::planfile::{record_feature, remember_plan};
 use crate::py::repr;
@@ -109,6 +110,44 @@ fn set(res: &mut Map<String, Value>, key: &str, value: impl Into<Value>) {
     res.insert(key.to_owned(), value.into());
 }
 
+/// The commits the worktree of `chain` starts from, none an ancestor of another, and per commit
+/// the names it stands for.
+fn bases(
+    root: &Path,
+    chain: &Chain,
+    states: &HashMap<String, ChainState>,
+    feature: &str,
+    feature_tip: &str,
+) -> (Vec<(String, Vec<String>)>, Vec<String>) {
+    let mut owners: Vec<(String, Vec<String>)> = Vec::new();
+    let mut add_owner = |tip: String, name: String| match owners.iter_mut().find(|(k, _)| *k == tip)
+    {
+        Some((_, names)) => names.push(name),
+        None => owners.push((tip, vec![name])),
+    };
+    if chain.depends_on.is_empty() && chain.external.is_empty() {
+        add_owner(feature_tip.to_owned(), feature.to_owned());
+    }
+    // A met external dependency is part of the feature branch.
+    for token in &chain.external {
+        add_owner(feature_tip.to_owned(), token.clone());
+    }
+    for d in &chain.depends_on {
+        let dep_tip = states
+            .get(d)
+            .filter(|s| s.exists)
+            .and_then(|s| s.tip.clone());
+        add_owner(dep_tip.unwrap_or_else(|| feature_tip.to_owned()), d.clone());
+    }
+    let all: Vec<String> = owners.iter().map(|(k, _)| k.clone()).collect();
+    let tips: Vec<String> = all
+        .iter()
+        .filter(|t| !all.iter().any(|o| o != *t && is_anc(root, t, o)))
+        .cloned()
+        .collect();
+    (owners, tips)
+}
+
 fn add_into(
     root: &Path,
     plan: &Path,
@@ -143,6 +182,9 @@ fn add_into(
             return Err(format!("dependency {d} is not complete{failed}"));
         }
     }
+    if let Some(unmet) = states.get(&chain.id).and_then(|s| s.unmet.first()) {
+        return Err(unmet.refusal());
+    }
     if rev(root, &head(&feature)).is_none() {
         let r = git(root, &["branch", &feature, "HEAD"]);
         if !r.success() {
@@ -154,28 +196,7 @@ fn add_into(
     }
     let feature_tip = rev(root, &head(&feature))
         .ok_or_else(|| format!("feature branch {feature} does not resolve"))?;
-    let mut owners: Vec<(String, Vec<String>)> = Vec::new();
-    let mut add_owner = |tip: String, name: String| match owners.iter_mut().find(|(k, _)| *k == tip)
-    {
-        Some((_, names)) => names.push(name),
-        None => owners.push((tip, vec![name])),
-    };
-    if chain.depends_on.is_empty() {
-        add_owner(feature_tip.clone(), feature.clone());
-    }
-    for d in &chain.depends_on {
-        let dep_tip = states
-            .get(d)
-            .filter(|s| s.exists)
-            .and_then(|s| s.tip.clone());
-        add_owner(dep_tip.unwrap_or_else(|| feature_tip.clone()), d.clone());
-    }
-    let all: Vec<String> = owners.iter().map(|(k, _)| k.clone()).collect();
-    let tips: Vec<String> = all
-        .iter()
-        .filter(|t| !all.iter().any(|o| o != *t && is_anc(root, t, o)))
-        .cloned()
-        .collect();
+    let (owners, tips) = bases(root, chain, &states, &feature, &feature_tip);
     let base = tips.first().cloned().unwrap_or_default();
     set(res, "base", base.as_str());
     let path = chain.path.as_path();

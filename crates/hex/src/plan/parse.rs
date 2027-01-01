@@ -31,6 +31,9 @@ pub(crate) static ID_RE: LazyLock<Regex> = LazyLock::new(|| re(r"\b[A-Z]+-\d+\b"
 static SUBROW_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^.+\.\d+$"));
 static PAREN_RE: LazyLock<Regex> = LazyLock::new(|| re(r"\([^)]*\)"));
 static LIST_SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| re(r"[,;]|<br\s*/?>|\band\b|\+"));
+/// `<plan-slug>/<pipeline id>`: taken out before the split, so `and` inside a slug stays.
+static EXTERNAL_RE: LazyLock<Regex> =
+    LazyLock::new(|| re(r"[^\s,;+/|()\[\]<>`*]+/[^\s,;+/|()\[\]<>`*]+"));
 static FILE_SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| re(r",|<br\s*/?>"));
 static MARK_SPLIT_RE: LazyLock<Regex> = LazyLock::new(|| re(r"[,/]"));
 static DIGITS_RE: LazyLock<Regex> = LazyLock::new(|| re(r"\d+"));
@@ -70,15 +73,22 @@ pub(crate) fn clean(cell: &str) -> String {
     py_strip(&cell.replace(['`', '*'], "")).to_owned()
 }
 
-/// The entries of a Depends on cell; `P1 (contract)` names `P1`.
-fn split_list(cell: &str) -> Vec<String> {
+/// The entries of a Depends on cell, `P1 (contract)` naming `P1`: the pipelines of this plan, and
+/// apart from them the ones of other plans.
+fn split_list(cell: &str) -> (Vec<String>, Vec<String>) {
     let bare = PAREN_RE.replace_all(cell, " ");
-    LIST_SPLIT_RE
-        .split(&bare)
+    let external = EXTERNAL_RE
+        .find_iter(&bare)
+        .map(|tok| tok.as_str().trim_end_matches('.').to_owned())
+        .collect();
+    let rest = EXTERNAL_RE.replace_all(&bare, " ");
+    let local = LIST_SPLIT_RE
+        .split(&rest)
         .map(clean)
         .map(|tok| tok.trim_matches(['[', ']', '(', ')', ' ']).to_owned())
         .filter(|tok| !NONE_TOKENS.contains(&tok.to_lowercase().as_str()))
-        .collect()
+        .collect();
+    (local, external)
 }
 
 /// The paths of an Expected Files cell: the backticked tokens, else the cell
@@ -148,6 +158,8 @@ pub(super) struct Row {
     pub(super) scope: String,
     pub(super) files: Vec<String>,
     pub(super) depends_on: Vec<String>,
+    /// `<plan-slug>/<pipeline id>` entries; no graph check reads them.
+    pub(super) external: Vec<String>,
     pub(super) marks: Vec<String>,
     pub(super) status: String,
     declared: Option<String>,
@@ -216,6 +228,7 @@ impl Parsed {
                 continue;
             }
             let repo = clean(cell("Repo"));
+            let (depends_on, external) = split_list(cell("Depends on"));
             let row = Row {
                 repo: if repo.is_empty() {
                     ".".to_owned()
@@ -224,7 +237,8 @@ impl Parsed {
                 },
                 scope: py_strip(cell("Scope")).to_owned(),
                 files: file_tokens(cell("Expected Files")),
-                depends_on: split_list(cell("Depends on")),
+                depends_on,
+                external,
                 marks: MARK_SPLIT_RE
                     .split(cell("Marks"))
                     .map(|m| clean(m).to_lowercase())
@@ -592,9 +606,15 @@ mod tests {
 
     #[test]
     fn dependency_cells_split_and_drop_none_tokens() {
-        assert_eq!(split_list("P1 (contract), P2 and `P3`"), ["P1", "P2", "P3"]);
-        assert_eq!(split_list("—").len(), 0);
-        assert_eq!(split_list("None").len(), 0);
+        assert_eq!(
+            split_list("P1 (contract), P2 and `P3`").0,
+            ["P1", "P2", "P3"]
+        );
+        assert_eq!(split_list("—").0.len(), 0);
+        assert_eq!(split_list("None").0.len(), 0);
+        let (local, external) = split_list("P1<br/>`plan-a-and-b/P2` and plan_c/P1+P3");
+        assert_eq!(local, ["P1", "P3"]);
+        assert_eq!(external, ["plan-a-and-b/P2", "plan_c/P1"]);
     }
 
     #[test]

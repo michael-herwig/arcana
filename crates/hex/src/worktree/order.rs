@@ -1,7 +1,7 @@
 //! `worktree merge-order`: the order and readiness of the pipeline merges
 //! (`hexlib/worktree.py`, "merge-order").
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use serde_json::{Map, Value, json};
@@ -105,6 +105,8 @@ pub(crate) fn merge_order(root: &Path, plan: &Path) -> Map<String, Value> {
     let states = chain_state(&root, &g, None);
     let feature_exists = rev(&root, &head(&g.feature)).is_some();
     let (mut ok, mut ids, mut rows) = (true, Vec::new(), Vec::new());
+    // Chains on an unmet external dependency, their own or an earlier chain's: producers first.
+    let mut held: HashSet<String> = HashSet::new();
     for cid in order(&g) {
         let (Some(c), Some(s)) = (g.chain(&cid), states.get(&cid)) else {
             continue;
@@ -140,7 +142,15 @@ pub(crate) fn merge_order(root: &Path, plan: &Path) -> Map<String, Value> {
             .filter(|x| !match_files(x, &c.files))
             .cloned()
             .collect();
-        let ready = s.exists && s.complete && !s.merged && !s.failed && stray.is_empty();
+        if !s.merged && (!s.unmet.is_empty() || c.depends_on.iter().any(|d| held.contains(d))) {
+            held.insert(cid.clone());
+        }
+        let ready = s.exists
+            && s.complete
+            && !s.merged
+            && !s.failed
+            && stray.is_empty()
+            && !held.contains(&cid);
         if s.complete && !stray.is_empty() {
             ok = false;
         }

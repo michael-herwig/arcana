@@ -179,10 +179,11 @@ pub(super) fn plan_state(
         let Some(own) = sc.states.get(&chain.id) else {
             continue;
         };
-        let blocked = chain
-            .depends_on
-            .iter()
-            .any(|d| !sc.states.get(d).is_some_and(|s| s.complete));
+        let blocked = !own.unmet.is_empty()
+            || chain
+                .depends_on
+                .iter()
+                .any(|d| !sc.states.get(d).is_some_and(|s| s.complete));
         let mut held = false;
         for sid in &chain.steps {
             let base = if own.merged || sc.done.contains(sid) {

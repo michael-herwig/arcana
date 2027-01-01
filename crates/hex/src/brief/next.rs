@@ -38,6 +38,24 @@ fn stranded(sc: &Scan<'_>) -> Value {
     )
 }
 
+/// `[{id, on, why}]`: the chains that wait on another plan.
+fn waiting(sc: &Scan<'_>) -> Value {
+    sc.waiting
+        .iter()
+        .map(|w| {
+            let (on, why): (Vec<&str>, Vec<&str>) =
+                w.on.iter()
+                    .map(|(token, why)| (token.as_str(), why.as_str()))
+                    .unzip();
+            json!({"id": w.id, "on": on, "why": why})
+        })
+        .collect()
+}
+
+fn is_waiting(sc: &Scan<'_>, id: &str) -> bool {
+    sc.waiting.iter().any(|w| w.id == id)
+}
+
 fn build_width(root: &Path, items: usize, share: Option<u64>) -> Map<String, Value> {
     let items = i64::try_from(items).unwrap_or(i64::MAX);
     width(
@@ -156,6 +174,11 @@ pub(super) fn next_batch(root: &Path, plan: &str, share: Option<u64>) -> Map<Str
         "ready"
     } else if !sc.complete.is_empty() {
         "merge"
+    } else if !sc.waiting.is_empty()
+        && sc.stranded.is_empty()
+        && sc.open.iter().all(|(c, _)| is_waiting(&sc, &c.id))
+    {
+        "waiting"
     } else if !sc.stranded.is_empty() || sc.remaining != 0 {
         "stranded"
     } else if !g.chains.is_empty() && sc.merged.len() == g.chains.len() {
@@ -177,6 +200,9 @@ pub(super) fn next_batch(root: &Path, plan: &str, share: Option<u64>) -> Map<Str
     res.insert("failed".to_owned(), strings(&sc.failed));
     res.insert("stranded".to_owned(), stranded(&sc));
     res.insert("remaining".to_owned(), sc.remaining.into());
+    if !sc.waiting.is_empty() {
+        res.insert("waiting".to_owned(), waiting(&sc));
+    }
     if !held.is_empty() {
         res.insert("parked".to_owned(), parked(&held));
     }
@@ -226,7 +252,10 @@ pub(super) fn driver_args(root: &Path, plan: &str, share: Option<u64>) -> Map<St
         Ok(held) => held,
         Err(why) => return queue_failure("next --driver", &why),
     };
-    let open = open_chains(&sc, &held, &g.slug);
+    // The driver reads an id outside its list as complete: `waiting` already holds every chain
+    // behind a waiting one, and all of them stay out.
+    let mut open = open_chains(&sc, &held, &g.slug);
+    open.retain(|(c, _)| !is_waiting(&sc, &c.id));
     let chains = driver_chains(&sc, &open);
     let after: Vec<Vec<String>> = chains
         .iter()
@@ -281,6 +310,9 @@ pub(super) fn driver_args(root: &Path, plan: &str, share: Option<u64>) -> Map<St
     res.insert("chains".to_owned(), Value::Array(chains));
     res.insert("stranded".to_owned(), stranded(&sc));
     res.insert("briefs".to_owned(), Value::Object(briefs));
+    if !sc.waiting.is_empty() {
+        res.insert("waiting".to_owned(), waiting(&sc));
+    }
     if !held.is_empty() {
         res.insert("parked".to_owned(), parked(&held));
     }
@@ -353,6 +385,21 @@ pub(super) fn next_lines(res: &Map<String, Value>) -> Vec<String> {
             "stranded: {} (blocked by {})",
             text(s, "id"),
             list(s.get("blocked_by").unwrap_or(&Value::Null)).join(", ")
+        ));
+    }
+    for w in get("waiting").as_array().into_iter().flatten() {
+        let null = Value::Null;
+        let on = list(w.get("on").unwrap_or(&null));
+        let why = list(w.get("why").unwrap_or(&null));
+        let held: Vec<String> = on
+            .iter()
+            .zip(&why)
+            .map(|(token, why)| format!("{token}: {why}"))
+            .collect();
+        lines.push(format!(
+            "waiting: {} (on {})",
+            text(w, "id"),
+            held.join("; ")
         ));
     }
     for p in get("parked").as_array().into_iter().flatten() {
