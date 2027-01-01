@@ -25,7 +25,7 @@ hooks: the launch `SessionStart` (it waits up to 2.5 s for the console server an
 prints the console link plus the instruction to call `hex_console_wait`),
 `UserPromptSubmit` and the `PostToolUse` entry for the question tool.
 They reach the console on the command route, which is how the console
-witnesses typed text.
+witnesses what the human types and picks.
 
 Both `SessionStart` routes show the user one link, `hex console:
 http://127.0.0.1:<port>/auth?t=<token>&next=/`, in the terminal message. The

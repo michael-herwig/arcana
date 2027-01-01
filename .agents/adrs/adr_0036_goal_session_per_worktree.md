@@ -3,7 +3,7 @@
 ## Metadata
 
 **Status:** Accepted
-**Status note:** Decided by the unattended goal loop `.agents/goals/retro-2026-12-31.md` on finding P-2; flagged to the owner, who has not confirmed the design. A cross-model review ran on 2027-01-01; its 7 findings changed C-3603 to C-3605 and C-3608 to C-3611 and added C-3613 to C-3616.
+**Status note:** Decided by the unattended goal loop `.agents/goals/retro-2026-12-31.md` on finding P-2; the owner accepted it by merging pull request 35 on 2027-01-02. A cross-model review ran on 2027-01-01; its 7 findings changed C-3603 to C-3605 and C-3608 to C-3611 and added C-3613 to C-3616.
 **Date:** 2027-01-01
 **Deciders:** /hex-architect in the unattended loop run
 **Tier:** high

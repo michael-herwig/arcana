@@ -130,7 +130,7 @@ Open questions, and adds no record.
 
 **C-3202 Two classes:** `two_way`, `one_way`; `consent` is always `one_way`; never an input.
 
-**C-3203 Default rule set** (spine constant). Paths are normalised, realpath'd, and
+**C-3203 Default rule set** (path rules removed by [`adr_0037`](adr_0037_coarse_permissions.md)) (spine constant). Paths are normalised, realpath'd, and
 case-folded on a case-insensitive filesystem. A rule matches a path on either side of a
 rename or a delete.
 
@@ -150,7 +150,7 @@ rename or a delete.
 | `project` | each glob of the Preferences key `one-way-doors` (C-3204) |
 | `uncertain` | empty `blocks.paths` and `acts`; a path outside the repository; a diff the spine cannot compute; a malformed `one-way-doors` glob; a snapshot error |
 
-**C-3204 Project extension and pre-authorisation.** One key, `one-way-doors`, in the
+**C-3204 Project extension and pre-authorisation.** (amended by [`adr_0037`](adr_0037_coarse_permissions.md) C-3720) One key, `one-way-doors`, in the
 `hex.md` Preferences block: repository globs for public interfaces, wire formats and
 schemas. It only adds rules; config vocabulary goes to v7. `goal start` snapshots the rule
 set into the goal session file (`doors` with its SHA-256); a mid-run Preferences edit
@@ -163,7 +163,7 @@ changes nothing. `goal needs` lists two kinds of items:
 - With the key absent: "public-interface globs (Preferences `one-way-doors`): none
   declared". `goal start` then warns that public-API classing rests on that key.
 
-**C-3205 Class computation.** The class is the maximum over three inputs: the declared
+**C-3205 Class computation.** (amended by [`adr_0037`](adr_0037_coarse_permissions.md) C-3723) The class is the maximum over three inputs: the declared
 `blocks` and `acts`, the plan file sets of `blocks.steps`, and the real diffs. Declared
 scope is a lower bound, never the only input. Sites: `queue add`; `worktree commit` on
 every commit of a loop branch (C-3232); `queue check` on the full merge range (C-3245);
@@ -333,7 +333,7 @@ witnessed?, signature?, origin, answered_at}` or a `proposal` event, never both.
 `agent` is never a credential. The session-port cookie never yields `paired`. A `proposal` changes no state and commits nothing; the
 console frame shows `proposal=true`.
 
-**C-3222 Typed answers.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3605, C-3616) `hex queue answer <id> --option <key> --quote "<the human's
+**C-3222 Typed answers.** (amended by [`adr_0037`](adr_0037_coarse_permissions.md) C-3724) (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3605, C-3616) `hex queue answer <id> --option <key> --quote "<the human's
 message>" [--note n]`. The CLI hardcodes `credential: typed` and has no `--credential`
 flag; `paired`, `signed` and `link` come only from in-process callers. The quote is ≤ 500
 characters and holds the id's last 6 characters and the option key or label. The run rules
@@ -498,7 +498,7 @@ spend: <reading | not measured>`. JSON adds `queue`, `parked_steps`, `tracks`,
 **C-3244 Next and brief.** `hex next` omits withheld steps and lists them under `parked:
 [{step, decision}]`. `hex brief` adds the `Decided:` and `Stale:` lines of C-3235; when the queue does not read it prints `Decided: unknown (<why>)` and adds the JSON key `decided_unknown` (string, present only then), beside `decided` and `stale`.
 
-**C-3245 Merge check.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3606, C-3608) Before every pipeline and track merge the orchestrator makes with its own `git merge`, it runs
+**C-3245 Merge check.** (amended by [`adr_0037`](adr_0037_coarse_permissions.md) C-3720) (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3606, C-3608) Before every pipeline and track merge the orchestrator makes with its own `git merge`, it runs
 `queue check --range <a>..<b>` on the full range, read with `git diff --name-status --no-renames`. A
 range is blocked when:
 
