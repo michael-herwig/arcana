@@ -5,7 +5,7 @@ lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:7cf9d645ea8f0b76af45a9631b6ff23873c13b7d53e26531c138152a5ae34127"
 generated_by = "grim 0.17.2"
-generated_at = "2026-12-23T17:29:46Z"
+generated_at = "2027-01-01T01:44:11Z"
 
 [[skill]]
 name = "ai-config-authoring"
@@ -109,7 +109,7 @@ hash = "sha256:7d4c746670a50499965d29aba154816c1db83a9aa299bbcce3aea81023ccf2aa"
 [[skill]]
 name = "hex-core"
 path = "./hex/hex-core"
-hash = "sha256:b2e2803a8e8d302678e55a35f0047cc760cc0a4bb41892a77a8244953e8ec9e9"
+hash = "sha256:bb4c0120f930052b23abf66b687acac16548b42c633c75012da9ce8b485251d4"
 
 [[skill]]
 name = "hex-diagram"

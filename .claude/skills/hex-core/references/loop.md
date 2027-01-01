@@ -79,7 +79,8 @@ attached, then one class up, then defer as residue and keep the loop going.
   - **Actionable** — a fixer fixes it; re-run only the affected
     perspectives next round.
   - **Deferred** — surface it in the summary with context; never block the
-    loop on it.
+    loop on it. A finding that a C- or S- ID is not delivered is a gap of the
+    [convergence contract](#convergence-contract), so it is never deferred.
 - **Fix rounds** — fix, then re-check the **fix delta**
   ([delta scope](#delta-round-scope), which says when it widens), re-running only the perspectives
   with actionable findings. `/hex-execute` runs the fixers, and findings in one
