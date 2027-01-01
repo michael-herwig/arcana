@@ -409,8 +409,8 @@ pub struct Answer {
     /// Whether the transcript holds the quote.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub corroborated: Option<bool>,
-    /// What the writer proved at the answer: the turn witness holds the quote
-    /// (`typed`) or the envelope verified (`signed`), on a `one_way` record.
+    /// On a `one_way` record: the turn witness holds the quote (`typed`, `false`
+    /// when the answer counted without one) or the envelope verified (`signed`).
     /// An output field only: the reader overwrites it with a fresh verdict, so
     /// the value in the file proves nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]

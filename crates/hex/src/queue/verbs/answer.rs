@@ -23,8 +23,7 @@ pub struct Args {
     /// The option key the human chose, `a` to `f`.
     #[arg(long, value_name = "KEY")]
     pub option: String,
-    /// The human's own message, at most 500 characters, holding the id's last 6
-    /// characters and the option key or label.
+    /// The human's own message, at most 500 characters.
     #[arg(long, value_name = "TEXT")]
     pub quote: String,
     /// A note to keep with the answer, at most 2,000 characters.
@@ -71,7 +70,11 @@ fn report(done: &Answered) -> Outcome {
     result.insert("noop".to_owned(), Value::Bool(done.noop));
     let held = if done.noop { " (no change)" } else { "" };
     let line = format!("{} {}{held}", done.id, done.state.as_str());
-    Outcome::envelope(result, vec![line])
+    let mut lines = vec![line];
+    if done.credential == Credential::Typed && done.witnessed == Some(false) {
+        lines.push("note: accepted without a witnessed turn".to_owned());
+    }
+    Outcome::envelope(result, lines)
 }
 
 fn refusal(error: AnswerError) -> Outcome {

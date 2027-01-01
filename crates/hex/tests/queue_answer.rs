@@ -250,18 +250,23 @@ fn the_last_six_characters_of_the_id_name_the_record() {
 }
 
 #[test]
-fn a_quote_without_the_id_tail_or_the_option_is_refused() {
-    let case = case(Class::TwoWay);
-    for quote in [
-        "yes go with a".to_owned(),
-        format!("for {} do it", case.tail()),
-        format!("{} {}", case.tail(), "x".repeat(500)),
-    ] {
+fn a_blank_or_over_long_quote_is_refused() {
+    let case = case(Class::OneWay);
+    for quote in [" ".to_owned(), "x".repeat(501)] {
         let run = case.run(&case.answer_args("a", &quote));
         assert_eq!(run.code, Some(1), "{quote}: {}", run.json);
         assert_eq!(run.json["ok"], json!(false));
     }
     assert!(case.stored_answer().is_none());
+}
+
+#[test]
+fn a_quote_need_not_name_the_record_or_the_option() {
+    let case = case(Class::OneWay);
+    case.witness("s-1", AFTER, "yes, go left");
+    let run = case.run(&case.answer_args("a", "go left"));
+    assert_eq!(run.code, Some(0), "{}", run.json);
+    assert_eq!(run.json["witnessed"], json!(true));
 }
 
 #[test]
@@ -489,9 +494,22 @@ fn a_one_way_quote_missing_from_the_witness_is_refused() {
 fn a_witnessed_turn_before_the_record_does_not_count() {
     let case = case(Class::OneWay);
     case.witness("s-1", BEFORE, &case.quote("a"));
+    case.witness("s-1", AFTER, "something else");
     let run = case.typed("a");
     assert_eq!(run.code, Some(1), "{}", run.json);
     assert_eq!(run.json["reason"], json!("not_witnessed"));
+}
+
+#[test]
+fn the_transcript_stands_in_for_a_turn_that_holds_no_quote() {
+    let case = case(Class::OneWay);
+    case.witness("s-1", AFTER, "something else");
+    case.transcript(&[json!({"type": "user", "timestamp": AFTER,
+        "message": {"role": "user", "content": case.quote("a")}})]);
+    let run = case.typed("a");
+    assert_eq!(run.code, Some(0), "{}", run.json);
+    assert_eq!(run.json["corroborated"], json!(true));
+    assert_eq!(run.json["witnessed"], json!(false));
 }
 
 #[test]
@@ -506,34 +524,50 @@ fn a_witnessed_one_way_quote_is_accepted_and_recorded() {
 }
 
 #[test]
-fn without_a_witness_file_for_the_goal_session_a_one_way_answer_is_refused() {
+fn without_a_witnessed_turn_of_the_goal_session_a_one_way_answer_counts() {
     let case = case(Class::OneWay);
-    case.witness("another-session", AFTER, &case.quote("a"));
+    case.witness("another-session", AFTER, "something else");
     let run = case.typed("a");
-    assert_eq!(run.code, Some(1), "{}", run.json);
-    assert_eq!(run.json["reason"], json!("not_witnessed"));
-    assert!(case.stored_answer().is_none());
+    assert_eq!(run.code, Some(0), "{}", run.json);
+    assert_eq!(run.json["witnessed"], json!(false));
+    assert_eq!(run.json["state"], json!("answered"));
+    assert_eq!(case.stored_answer().expect("answer").witnessed, Some(false));
 }
 
 #[test]
-fn without_a_witness_directory_a_one_way_answer_is_refused() {
+fn without_a_witness_directory_a_one_way_answer_counts_and_stays_counted() {
     let case = case(Class::OneWay);
-    let run = case.typed("a");
-    assert_eq!(run.code, Some(1), "{}", run.json);
-    assert_eq!(run.json["reason"], json!("not_witnessed"));
-    assert!(case.stored_answer().is_none());
+    let quote = case.quote("a");
+    let out = must(
+        case.command(&[
+            "queue", "answer", &case.id, "--option", "a", "--quote", &quote,
+        ])
+        .output(),
+        "hex starts",
+    );
+    assert_eq!(out.status.code(), Some(0));
+    // Recording starts later: turns after the answer never unsettle or prove it.
+    case.witness("s-1", &jiff::Timestamp::now().to_string(), &quote);
+    let shown = case.run(&["queue", "show", &case.id]);
+    assert_eq!(shown.json["record"]["answer"]["witnessed"], json!(false));
+    assert_eq!(
+        shown.json["record"]["state"],
+        json!("answered"),
+        "{}",
+        shown.json
+    );
 }
 
 #[test]
-fn a_goal_session_without_a_session_id_refuses_a_one_way_answer() {
+fn a_goal_session_without_a_session_id_has_no_turns_to_refuse_by() {
     let case = case(Class::OneWay);
     case.fix
         .session(&[("queue", json!(1)), ("session_id", Value::Null)]);
-    case.witness("s-1", AFTER, &case.quote("a"));
     let run = case.typed("a");
-    assert_eq!(run.code, Some(1), "{}", run.json);
-    assert_eq!(run.json["reason"], json!("not_witnessed"));
-    assert!(case.stored_answer().is_none());
+    assert_eq!(run.code, Some(0), "{}", run.json);
+    assert_eq!(run.json["witnessed"], json!(false));
+    assert_eq!(run.json["state"], json!("answered"));
+    assert_eq!(case.stored_answer().expect("answer").witnessed, Some(false));
 }
 
 #[test]

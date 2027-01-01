@@ -474,25 +474,24 @@ fn a_one_way_answer_without_typed_words_is_ignored_with_a_note() {
 
 #[test]
 fn a_hand_written_one_way_answer_without_a_witness_is_ignored_with_a_note() {
-    let mut unwitnessed = sample_answer(ID_A, "b");
-    unwitnessed.witnessed = None;
-    let mut refuted = sample_answer(ID_A, "b");
-    refuted.witnessed = Some(false);
-    for (name, answer) in [("none", unwitnessed), ("false", refuted)] {
-        let record = stored(question(ID_A, Class::OneWay), Some(answer), vec![]);
-        let view = folded(&record, NOW_EARLY);
-        assert_eq!(view.state, State::Parked, "witnessed {name}");
-        assert_eq!(view.answer, None, "witnessed {name}");
-        assert!(
-            view.notes.iter().any(|note| note.contains("not_witnessed")),
-            "witnessed {name}: {:?}",
-            view.notes
-        );
+    // `None` is the reader's refusal; `Some(false)` counted without a witnessed turn.
+    let mut refused = sample_answer(ID_A, "b");
+    refused.witnessed = None;
+    let record = stored(question(ID_A, Class::OneWay), Some(refused), vec![]);
+    let view = folded(&record, NOW_EARLY);
+    assert_eq!(view.state, State::Parked);
+    assert_eq!(view.answer, None);
+    assert!(
+        view.notes.iter().any(|note| note.contains("not_witnessed")),
+        "{:?}",
+        view.notes
+    );
+    for flag in [false, true] {
+        let mut counted = sample_answer(ID_A, "b");
+        counted.witnessed = Some(flag);
+        let record = stored(question(ID_A, Class::OneWay), Some(counted), vec![]);
+        assert_eq!(folded(&record, NOW_EARLY).state, State::Answered, "{flag}");
     }
-    let mut witnessed = sample_answer(ID_A, "b");
-    witnessed.witnessed = Some(true);
-    let record = stored(question(ID_A, Class::OneWay), Some(witnessed), vec![]);
-    assert_eq!(folded(&record, NOW_EARLY).state, State::Answered);
 }
 
 fn reclassified(id: &str, to: &str) -> Event {

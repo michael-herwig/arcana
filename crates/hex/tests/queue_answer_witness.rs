@@ -44,10 +44,13 @@ fn case() -> Case {
     let mut question = sample_question(&ulid::record_id());
     question.class = Class::OneWay;
     fix.write_question(&question);
-    Case {
+    let case = Case {
         fix,
         id: question.id,
-    }
+    };
+    // The console is recording: a turn of the goal session that holds no quote.
+    case.plain("heard.json", "not yet");
+    case
 }
 
 impl Case {
@@ -194,12 +197,15 @@ fn a_symlinked_witness_directory_is_not_read() {
         "a turn outside",
     );
     let dir = paths::witness_dir(&case.common());
+    must(fs::remove_dir_all(&dir), "the recorded turn goes");
     must(
         fs::create_dir_all(dir.parent().expect("console dir")),
         "console dir",
     );
     must(std::os::unix::fs::symlink(elsewhere.path(), &dir), "a link");
-    case.refused("a symlinked witness directory");
+    // Nothing behind the link is read: the answer counts as unrecorded, not as witnessed.
+    let done = must(case.answer(), "a symlinked witness directory");
+    assert_eq!(done.witnessed, Some(false));
 }
 
 #[test]

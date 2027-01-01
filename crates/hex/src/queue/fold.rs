@@ -29,8 +29,8 @@ impl From<FoldError> for Refusal {
 /// The note a fold leaves for an answer it ignores.
 const REJECTED: &str = "rejected_answer: a one_way record counts only typed words with a quote, or a signed answer whose envelope verifies";
 
-/// The note a fold leaves for a typed `one_way` answer the console never witnessed.
-const NOT_WITNESSED: &str = "rejected_answer: not_witnessed: a typed one_way answer counts only when the console witnessed its quote";
+/// The note a fold leaves for a typed `one_way` answer the turn witness refuses.
+const NOT_WITNESSED: &str = "rejected_answer: not_witnessed: a typed one_way answer is refused when turns were recorded and none holds its quote";
 
 /// The note a fold leaves for a signed `one_way` answer whose envelope did not verify.
 const NOT_VERIFIED: &str = "rejected_answer: a signed one_way answer counts only when its stored envelope verifies against the pin";
@@ -92,7 +92,8 @@ fn rejection(answer: &Answer, class: Class) -> Option<&'static str> {
     // overwrites it from the witness files or the envelope on every read, so the file's own value
     // never reaches here. A caller that builds a `Stored` itself owns that verdict.
     match answer.credential {
-        Credential::Typed if words => (answer.witnessed != Some(true)).then_some(NOT_WITNESSED),
+        // `Some(false)` counts: accepted without a witnessed turn.
+        Credential::Typed if words => answer.witnessed.is_none().then_some(NOT_WITNESSED),
         Credential::Signed => (answer.witnessed != Some(true)).then_some(NOT_VERIFIED),
         _ => Some(REJECTED),
     }

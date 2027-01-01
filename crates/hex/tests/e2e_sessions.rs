@@ -1623,6 +1623,13 @@ async fn without_a_daemon_a_one_way_decision_has_no_consent_path_and_says_so() {
     session.start_goal("sess-nodaemon");
     let tail = some(id.get(id.len().saturating_sub(6)..), "the record's tail");
     let quote = format!("go with b for {tail}");
+    // The console is recording, and the human has said something else.
+    session
+        .ingest(&json!({
+            "v": 1, "event": "UserPromptSubmit", "session_id": "sess-nodaemon",
+            "prompt_id": "p0", "prompt": "not yet",
+        }))
+        .await;
     let unwitnessed = session.queue_answer(&rig, &id, "b", &quote);
     assert_ne!(
         unwitnessed.0,

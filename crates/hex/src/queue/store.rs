@@ -295,11 +295,11 @@ pub fn read_queue(common_dir: &Path) -> Result<Option<Queue>, StoreError> {
 /// trusts is derived at the moment a record would be released: for each
 /// `typed` or `signed` answer on a `one_way` record that no `applied`,
 /// `withdrawn` or `frozen` event has settled, `answer.witnessed` is
-/// overwritten with the result of the turn-witness check or of `gate::verify`
-/// in `stored` mode, whatever the file said. A settled record keeps its
-/// answer as written: nothing is released by it. A witness swept after seven
-/// days or a pin that went away therefore turns an unreleased answer back to
-/// `parked` until the same words are typed again.
+/// overwritten with the verdict of the turn-witness rule or of `gate::verify`
+/// in `stored` mode, whatever the file said: `None` is refused, and
+/// `Some(false)` is a `typed` answer that counts without a witnessed turn. A
+/// settled record keeps its answer as written: nothing is released by it. A
+/// pin that went away turns an unreleased `signed` answer back to `parked`.
 ///
 /// # Errors
 /// [`StoreError::Run`] when the run directory or the queue directory cannot
@@ -315,9 +315,9 @@ pub fn read_queue_with(
         if !decided_by_answer(stored) {
             continue;
         }
-        let held = answer::proves(common_dir, files, stored);
+        let verdict = answer::proves(common_dir, files, stored);
         if let Some(answer) = stored.answer.as_mut() {
-            answer.witnessed = Some(held);
+            answer.witnessed = verdict;
         }
     }
     Ok(Some(queue))

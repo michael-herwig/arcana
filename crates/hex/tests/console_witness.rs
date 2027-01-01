@@ -8,7 +8,9 @@
 //! a real session leaves behind.
 
 use std::fs;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 use std::time::{Duration, SystemTime};
 
 use hex::console::paths;
@@ -23,7 +25,7 @@ mod common;
 mod console_common;
 
 use common::loopfix::{LoopFix, sample_question};
-use console_common::{Server, TempRepo, block_on, http_client};
+use console_common::{Server, TempRepo, block_on, hex_command, http_client};
 
 const SESSION: &str = "s-1";
 const DAY: Duration = Duration::from_hours(24);
@@ -439,28 +441,63 @@ fn an_absent_quote_is_refused_not_witnessed() {
 }
 
 #[test]
-fn without_a_witness_a_one_way_answer_is_refused() {
+fn without_a_recorded_turn_a_one_way_answer_counts_and_says_so() {
     let live = live();
     start(&live);
     let goal = goal("2026-12-01T00:00:00Z");
     goal.receive(&live.repo);
     let quote = goal.quote();
-    let run = goal.fix.run_json(&[
+    let run = goal.fix.run(&[
         "queue", "answer", &goal.id, "--option", "a", "--quote", &quote,
     ]);
-    assert_eq!(run.code, Some(1), "{}{}", run.stdout, run.stderr);
-    let json = run.json.unwrap_or_default();
-    assert_eq!(json["reason"], json!("not_witnessed"), "{json}");
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stdout
+            .contains("note: accepted without a witnessed turn"),
+        "{}",
+        run.stdout
+    );
+}
+
+/// Grim's launcher changes directory before it runs the hook, so the payload's `cwd` names the
+/// project. The option the human picked is their answer.
+#[test]
+fn a_hook_run_from_a_foreign_directory_witnesses_a_picked_option() {
+    let live = live();
+    let elsewhere = must(tempfile::tempdir(), "a temp dir");
+    let payload = json!({
+        "session_id": SESSION, "cwd": live.repo.root(),
+        "tool_name": "AskUserQuestion", "tool_use_id": "toolu_1",
+        "tool_input": {"questions": [{"question": "Proceed?", "options": [{"label": "Go left"}]}]},
+        "tool_response": {"answers": {"Proceed?": "Go left"}},
+    });
+    let mut hook = must(
+        hex_command()
+            .args(["hook", "PostToolUse"])
+            .current_dir(elsewhere.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn(),
+        "hex hook starts",
+    );
+    let mut input = hook.stdin.take().unwrap_or_else(|| panic!("hook stdin"));
+    must(
+        input.write_all(payload.to_string().as_bytes()),
+        "the payload",
+    );
+    drop(input);
+    assert!(must(hook.wait(), "hex hook ends").success());
+    assert_eq!(texts(&live.repo), ["Go left"]);
 }
 
 #[test]
-fn a_quote_witnessed_before_the_record_was_raised_is_refused() {
+fn a_quote_witnessed_before_the_record_was_raised_is_not_a_witness() {
     let live = live();
     let goal = goal("2090-01-01T00:00:00Z");
     post(&live, &prompt("p1", &goal.quote()));
     goal.receive(&live.repo);
-    assert!(matches!(
-        goal.answer_typed(),
-        Err(AnswerError::NotWitnessed(_))
-    ));
+    match goal.answer_typed() {
+        Ok(done) => assert_eq!(done.witnessed, Some(false)),
+        Err(error) => panic!("no turn after the record, so the answer counts: {error}"),
+    }
 }
