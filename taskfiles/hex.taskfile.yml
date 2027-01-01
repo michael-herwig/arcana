@@ -44,18 +44,42 @@ tasks:
     cmds:
       - grim publish --manifest hex/publish.toml --dry-run --force
 
+  pytest:env:
+    internal: true
+    desc: 'Create the shared pytest environment target/hex-pytest once (no-op without uv)'
+    cmds:
+      - |
+        set -eu
+        command -v uv >/dev/null 2>&1 || exit 0
+        env='{{.ROOT_DIR}}/target/hex-pytest'
+        if [ -e "$env" ]; then
+          VIRTUAL_ENV="$env" uv run --no-project python -c 'import pytest' 2>/dev/null && exit 0
+          # shortcut: two runs that both find a broken environment can race here, add a lock if that happens
+          rm -rf "$env"
+        fi
+        mkdir -p '{{.ROOT_DIR}}/target'
+        # Built aside and renamed, so a parallel run never sees half of it.
+        tmp=$(mktemp -d "$env.XXXXXX")
+        trap 'rm -rf "$tmp"' EXIT
+        uv venv -q --no-project --allow-existing --relocatable "$tmp"
+        uv pip install -q --python "$tmp" pytest
+        # A rename onto a filled directory fails: the other run was first.
+        uv run --no-project python -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$tmp" "$env" 2>/dev/null ||
+          VIRTUAL_ENV="$env" uv run --no-project python -c 'import pytest'
+
   spine:
     desc: 'Run the hex spine: build the binary, pytest (hex/tests) against it through HEX_SPINE_BIN, kb lint over the records'
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     cmds:
+      - task: pytest:env
       - |
         set -eu
         cargo build -p hex --locked
         target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
         export HEX_SPINE_BIN="$target/debug/hex"
         if command -v uv >/dev/null 2>&1; then
-          uv run --no-project --with pytest python -m pytest hex/tests -q -p no:cacheprovider
+          VIRTUAL_ENV='{{.ROOT_DIR}}/target/hex-pytest' uv run --no-project python -m pytest hex/tests -q -p no:cacheprovider
         else
           python3 -m pytest hex/tests -q -p no:cacheprovider
         fi
@@ -125,13 +149,14 @@ tasks:
     env:
       PYTHONDONTWRITEBYTECODE: '1'
     cmds:
+      - task: pytest:env
       - |
         set -eu
         cargo build -p hex --locked
         target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
         export HEX_SPINE_BIN="${HEX_SPINE_BIN:-$target/debug/hex}"
         if command -v uv >/dev/null 2>&1; then
-          uv run --no-project --with pytest python -m pytest hex/evals -q -p no:cacheprovider
+          VIRTUAL_ENV='{{.ROOT_DIR}}/target/hex-pytest' uv run --no-project python -m pytest hex/evals -q -p no:cacheprovider
         else
           python3 -m pytest hex/evals -q -p no:cacheprovider
         fi

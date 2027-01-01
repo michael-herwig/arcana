@@ -118,13 +118,14 @@ tasks:
     internal: true
     desc: 'pytest hex/tests against the hex binary'
     cmds:
+      - task: :hex:pytest:env
       - |
         set -eu
         cargo build -p hex --locked
         target=$(cargo metadata --locked --format-version 1 --no-deps | jq -r .target_directory)
         export HEX_SPINE_BIN="$target/debug/hex"
         if command -v uv >/dev/null 2>&1; then
-          uv run --no-project --with pytest python -m pytest hex/tests -q -p no:cacheprovider
+          VIRTUAL_ENV='{{.ROOT_DIR}}/target/hex-pytest' uv run --no-project python -m pytest hex/tests -q -p no:cacheprovider
         else
           python3 -m pytest hex/tests -q -p no:cacheprovider
         fi
