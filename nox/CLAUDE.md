@@ -27,6 +27,10 @@ is relative to `nox/`, never to the root):
 | `task nox:test:contract` | Real-binary tier; run by hand when nox itself changed, never by the release gate (`NOX_RELEASE=1` for the strict all-harnesses run) |
 | `task nox:format` | Apply the ruff formatter |
 
+`task nox:format` rewrites the whole subtree. Workers that run in parallel
+format only the files they own (`uv run --extra dev ruff format <files>`, from
+`nox/`); the lead runs `task nox:format` once at the end.
+
 ## Invariants
 
 - **Zero runtime dependencies.** `[project] dependencies` stays empty — nox
