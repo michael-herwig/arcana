@@ -8,9 +8,11 @@ use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value, json};
 
-use super::parse::{CRIT_RE, ID_RE, Parsed, Row, clean, file_tokens, indent_of, resolve};
+use super::external::External;
+use super::parse::{CRIT_RE, ID_RE, Parsed, Row, clean, file_tokens, indent_of, read, resolve};
 use crate::py::{py_strip, re, rel};
 use crate::report::Level;
+use crate::worktree::names::{plan_slug, resolve_feature};
 
 static STEP_RE: LazyLock<Regex> =
     LazyLock::new(|| re(r"^(\s*)- \[([ xX])\] \*\*Step ([^*:\s]+):?\*\*:?\s*(.*)$"));
@@ -22,6 +24,13 @@ static HEAD_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^(#{1,6})\s+(.*)$"));
 static WAVE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"(?i)^Contract wave\b"));
 static FENCE_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^\s*(```|~~~)"));
 static ARROW_RE: LazyLock<Regex> = LazyLock::new(|| re(r"→|->"));
+/// `before P1.2`, or a list that ends in `and`: `before P1.1, P1.2 and P1.4`.
+static BEFORE_RE: LazyLock<Regex> = LazyLock::new(|| {
+    re(
+        r"(?i)\bbefore\s+(?:steps?\s+)?(`?[\w\-]+(?:\.[\w\-]+)*`?(?:(?:\s*,\s*`?[\w\-]+(?:\.[\w\-]+)*`?)*,?\s+and\s+`?[\w\-]+(?:\.[\w\-]+)*`?)?)",
+    )
+});
+static STEP_ID_RE: LazyLock<Regex> = LazyLock::new(|| re(r"[\w\-]+(?:\.[\w\-]+)*"));
 static CRIT_TOKEN_RE: LazyLock<Regex> = LazyLock::new(|| re(r"^[\w.\-]+"));
 
 /// One step of a plan, or the synthetic step of a pipeline without step lines.
@@ -83,6 +92,9 @@ pub(crate) struct GraphPipeline {
     pub(crate) scope: String,
     pub(crate) files: Vec<String>,
     pub(crate) depends_on: Vec<String>,
+    /// `<plan-slug>/<pipeline id>` dependencies on other plans.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) external: Vec<String>,
     pub(crate) marks: Vec<String>,
     pub(crate) status: String,
     pub(crate) wave: usize,
@@ -105,7 +117,7 @@ pub(crate) struct Graph {
     pub(crate) edges: Vec<[String; 2]>,
     pub(crate) waves: Vec<Vec<String>>,
     pub(crate) critical_path: Vec<String>,
-    /// Pending pipelines whose dependencies are all merged, critical path first.
+    /// Pending pipelines whose dependencies are all merged or met, critical path first.
     pub(crate) ready: Vec<String>,
 }
 
@@ -197,12 +209,33 @@ fn sub_bullets(lines: &[String], at: usize, indent: usize) -> (Vec<String>, Vec<
     (files, covers)
 }
 
+/// The text of the step on line index `at`: its line and the deeper-indented ones, code fences left
+/// out, joined by one space.
+fn step_body(lines: &[String], at: usize, indent: usize) -> String {
+    let mut fence = false;
+    let mut body = Vec::new();
+    for (i, ln) in lines.iter().enumerate().skip(at) {
+        if FENCE_RE.is_match(ln) {
+            fence = !fence;
+        } else if !fence && !py_strip(ln).is_empty() {
+            if i > at && indent_of(ln) <= indent {
+                break;
+            }
+            body.push(py_strip(ln));
+        }
+    }
+    body.join(" ")
+}
+
 /// What is wrong with the checklist of `plan`: a pipeline's step under the contract wave, which the
-/// scheduler would run in both, and a listed file that is no path, which no commit can match.
+/// scheduler would run in both, a step that says it runs before one above it, and a listed file that
+/// is no path, which no commit can match.
 pub(super) fn check_steps(root: &Path, plan: &Parsed) -> Vec<(Level, &'static str, usize, String)> {
     let ids: Vec<&str> = plan.rows.iter().map(|r| r.id.as_str()).collect();
     let mut found = Vec::new();
     let (mut fence, mut wave) = (false, None);
+    // The step ids seen so far with their pipelines: what stands above the current line.
+    let mut above: Vec<(&str, String)> = Vec::new();
     for (i, ln) in plan.lines.iter().enumerate() {
         if FENCE_RE.is_match(ln) {
             fence = !fence;
@@ -231,11 +264,31 @@ pub(super) fn check_steps(root: &Path, plan: &Parsed) -> Vec<(Level, &'static st
             );
             found.push((Level::Error, "plan-wave", i + 1, message));
         }
+        let indent = item.get(1).map_or(0, |g| g.as_str().chars().count());
+        if let Some(m) = STEP_RE.captures(ln)
+            && let sid = m.get(3).map_or("", |g| g.as_str())
+            && let Some(pipeline) = step_pipeline(sid, &ids)
+        {
+            let body = step_body(&plan.lines, i, indent);
+            for list in BEFORE_RE.captures_iter(&body).filter_map(|c| c.get(1)) {
+                for target in STEP_ID_RE.find_iter(list.as_str()).map(|t| t.as_str()) {
+                    if above
+                        .iter()
+                        .any(|(id, own)| *id == target && *own == pipeline)
+                    {
+                        let message = format!(
+                            "step {sid} says it runs before {target}, which stands above it: move the step"
+                        );
+                        found.push((Level::Warning, "plan-order", i + 1, message));
+                    }
+                }
+            }
+            above.push((sid, pipeline));
+        }
         // A federated plan lists files of other repositories, so the root says nothing about them.
         if plan.federated {
             continue;
         }
-        let indent = item.get(1).map_or(0, |g| g.as_str().chars().count());
         for name in file_tokens(&sub_bullets(&plan.lines, i, indent).0.join(", ")) {
             if !name.contains('/') && !root.join(&name).exists() {
                 let message = format!(
@@ -329,12 +382,31 @@ fn ready_set(plan: &Parsed, crit: &[String]) -> Vec<String> {
 }
 
 /// The graph of the plan at `path` (`plan.args`): a relative path is tried
-/// against `root` first, then the working directory.
+/// against `root` first, then the working directory. `ready` leaves out a
+/// pipeline with an unmet external dependency.
 ///
 /// # Errors
 /// [`Invalid`] when the file is missing, has no pipeline table, names an
 /// unknown dependency, repeats a pipeline id or holds a dependency cycle.
 pub(crate) fn args(root: &Path, path: &Path) -> Result<Graph, Invalid> {
+    let mut graph = read_graph(root, path)?;
+    if graph.pipelines.iter().any(|p| !p.external.is_empty()) {
+        let file = resolve(root, path);
+        let feature = resolve_feature(root, &plan_slug(&file), &read(&file)).name;
+        let mut external = External::new(root, &file, &feature);
+        graph.ready.retain(|id| {
+            let pipeline = graph.pipelines.iter().find(|p| p.id == *id);
+            pipeline.is_none_or(|p| external.unmet(&p.external).is_empty())
+        });
+    }
+    Ok(graph)
+}
+
+/// [`args`] without a look at other plans: `ready` counts local dependencies only.
+///
+/// # Errors
+/// As [`args`].
+pub(crate) fn read_graph(root: &Path, path: &Path) -> Result<Graph, Invalid> {
     let file = resolve(root, path);
     let shown = rel(root, &file);
     if !file.is_file() {
@@ -392,6 +464,7 @@ pub(crate) fn args(root: &Path, path: &Path) -> Result<Graph, Invalid> {
             scope: r.scope.clone(),
             files: r.files.clone(),
             depends_on: deps,
+            external: r.external.clone(),
             marks: r.marks.clone(),
             status: r.status.clone(),
             wave,

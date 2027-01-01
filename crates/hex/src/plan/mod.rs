@@ -12,6 +12,7 @@ use crate::state::homes::homes;
 use crate::state::md_files;
 use crate::state::memory::find_memory;
 
+pub(crate) mod external;
 pub(crate) mod graph;
 pub(crate) mod parse;
 pub(crate) mod write;
@@ -112,6 +113,10 @@ pub(crate) fn lint(root: &Path, paths: Option<&[String]>) -> Report {
         pipelines += plan.rows.len();
         for f in &plan.findings {
             report.add(f.level, f.check, &plan.rel, f.line, &f.message);
+        }
+        // Not in `Parsed`: a graph must still read when the other plan is gone.
+        for (line, message) in external::lint(root, &file, &plan) {
+            report.add(Level::Error, "plan-deps", &plan.rel, Some(line), &message);
         }
     }
     report.counts.insert("plans".to_owned(), Value::from(plans));
@@ -398,6 +403,52 @@ mod tests {
         let checks: Vec<&str> = errors.iter().map(|(c, _)| c.as_str()).collect();
         assert_eq!(checks, ["plan-state", "plan-columns", "plan-columns"]);
         assert_eq!(warnings, ["plan-columns", "plan-columns", "plan-columns"]);
+    }
+
+    #[test]
+    fn a_step_that_runs_before_a_step_above_it_is_a_warning() {
+        let warned = |body: &str| -> Vec<String> {
+            let text = format!(
+                "- State: planning\n\n| Pipeline | Scope | Expected Files | Depends on | Status |\n|---|---|---|---|---|\n| P1 | C-001 | `a/` | — | pending |\n| P2 | C-002 | `b/` | — | pending |\n\n- [ ] **Step P2.1:** w\n- [ ] **Step P1.1:** x\n- [ ] **Step P1.2:** y\n- [ ] **Step P1.3:** {body}\n- [ ] **Step P1.4:** z\n\nRuns before P1.1.\n\n**Critical path:** P1\n"
+            );
+            let dir = tempfile::tempdir().expect("tempdir");
+            std::fs::write(dir.path().join("p.md"), text).expect("write");
+            let result = lint(dir.path(), Some(&["p.md".to_owned()])).result();
+            assert_eq!(result["ok"], true, "{result:?}");
+            result["warnings"]
+                .as_array()
+                .expect("array")
+                .iter()
+                .filter(|f| f["check"] == "plan-order")
+                .map(|f| {
+                    assert_eq!(f["line"], 11);
+                    f["message"].as_str().unwrap_or("").to_owned()
+                })
+                .collect()
+        };
+        assert_eq!(
+            warned("runs before P1.2."),
+            ["step P1.3 says it runs before P1.2, which stands above it: move the step"]
+        );
+        assert_eq!(warned("runs before step P1.2").len(), 1);
+        assert_eq!(warned("runs before steps P1.1 and P1.2").len(), 2);
+        // Wrapped over two lines, and a list.
+        assert_eq!(warned("runs before\n  `P1.2`").len(), 1);
+        assert_eq!(
+            warned("x\n  - Runs after P2.1 and before\n    P1.1 and P1.2,").len(),
+            2
+        );
+        assert_eq!(warned("runs before P1.1, P1.2, and P1.4").len(), 2);
+        for silent in [
+            "runs before P2.1",
+            "runs before P9.9 and P1.3",
+            "runs before P1.4",
+            "runs before T8",
+            "after P1.2, not before P1.4, P1.1 wrote it",
+            "x\n  ```\n  before P1.2\n  ```",
+        ] {
+            assert_eq!(warned(silent), Vec::<String>::new(), "{silent}");
+        }
     }
 
     #[test]

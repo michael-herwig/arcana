@@ -16,7 +16,8 @@ use super::names::{
 };
 use super::order::match_files;
 use super::steps::{self, StepCommit};
-use crate::plan::graph::{Step, args};
+use crate::plan::external::{External, Unmet};
+use crate::plan::graph::{Step, read_graph};
 use crate::plan::parse::{ID_RE, file_tokens, read, resolve};
 use crate::py::{is_py_space, py_strip, re, rel, repr, splitlines};
 use crate::refs::trunk;
@@ -55,6 +56,8 @@ pub(crate) struct Chain {
     pub(crate) path: PathBuf,
     pub(crate) steps: Vec<String>,
     pub(crate) depends_on: Vec<String>,
+    /// `<plan-slug>/<pipeline id>` dependencies on other plans.
+    pub(crate) external: Vec<String>,
     /// The declared file set: Expected Files, then every own step's Files.
     pub(crate) files: Vec<String>,
     pub(crate) marks: Vec<String>,
@@ -113,6 +116,8 @@ pub(crate) struct ChainState {
     pub(crate) exists: bool,
     pub(crate) tip: Option<String>,
     pub(crate) worktree: bool,
+    /// The external dependencies the feature branch does not meet; empty once merged.
+    pub(crate) unmet: Vec<Unmet>,
 }
 
 fn finding(check: &str, path: &str, line: Option<usize>, message: &str) -> Value {
@@ -352,6 +357,7 @@ fn wave_chain(
         path,
         steps: vec![WAVE.to_owned()],
         depends_on: Vec::new(),
+        external: Vec::new(),
         files,
         marks: Vec::new(),
         status: "pending".to_owned(),
@@ -398,7 +404,7 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
     let root = abspath(root);
     let file = abspath(&resolve(&root, plan));
     let shown = rel(&root, &file);
-    let a = args(&root, &file).map_err(|invalid| Invalid {
+    let a = read_graph(&root, &file).map_err(|invalid| Invalid {
         errors: invalid.errors,
     })?;
     let slug = plan_slug(&file);
@@ -444,6 +450,7 @@ pub(crate) fn graph(root: &Path, plan: &Path) -> Result<Graph, Invalid> {
                 .into_iter()
                 .chain(p.depends_on.iter().cloned())
                 .collect(),
+            external: p.external.clone(),
             files: uniq(files),
             marks: p.marks.clone(),
             status: p.status.clone(),
@@ -610,6 +617,7 @@ pub(crate) fn chain_state(
         steps.contains(step)
     };
     let mut out = HashMap::new();
+    let mut external = External::new(root, &g.path, &g.feature);
     for c in &g.chains {
         let tip = rev(root, &head(&c.branch));
         let merged_row = c.status == "merged";
@@ -632,6 +640,11 @@ pub(crate) fn chain_state(
                 exists: tip.is_some(),
                 tip,
                 worktree: regs.contains_key(&real(&c.path)),
+                unmet: if merged {
+                    Vec::new()
+                } else {
+                    external.unmet(&c.external)
+                },
             },
         );
     }

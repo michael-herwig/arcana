@@ -158,7 +158,9 @@ only contracts. Splitting into steps is cheap (small contexts); splitting
 into pipelines pays only where a contract can be fixed up front. Expected
 files are disjoint across pipelines that can run together (with a Repo
 column: disjoint `(Repo, path)` pairs); pipelines ordered by Depends on
-may share files. Pipelines never edit contract-wave files and never
+may share files. Depends on also takes another plan's pipeline (grammar:
+hex-core references/decompose.md § Parallel-by-default decomposition).
+Pipelines never edit contract-wave files and never
 commit hub/generated files (lockfiles, baselines, goldens) - those
 regenerate once at integration. Wave is computed, not asserted: a pipeline
 is in wave N iff every dependency sits in an earlier wave and N is minimal;

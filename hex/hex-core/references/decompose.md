@@ -56,6 +56,17 @@ between steps. Across pipelines: parallel, sharing only contracts.
   ([Worker coordination](protocol.md#worker-coordination) owns the width and
   the build-job budget). Merge stays serialized in a valid topological order
   (`hex worktree merge-order`).
+- **Another plan's pipeline.** `Depends on` also takes
+  `<plan-slug>/<pipeline id>`: a plan in the plans home and one of its
+  pipelines. `hex plan lint` reports `plan-deps` when either is missing or the
+  token names this plan. Only git evidence in this plan's feature branch meets
+  it: the other pipeline's branch merged into it with all its steps committed,
+  or, that branch gone, all its step commits reachable. The other plan's
+  `Status` and State prove nothing, except that a `failed` row strands the
+  dependents. A plan that does not read leaves it unmet. `hex next` lists the
+  held pipelines under `waiting`; its `state` is `waiting` when nothing else is
+  open. Waves, the critical path and file overlap ignore these tokens, and a
+  cycle across two plans is not detected: both then wait.
 - **The critical path** — the longest dependency chain — is identified and
   marked; it bounds wall-clock time no matter how wide the waves are.
 - **Under-parallelization is justified, never silent**: fewer parallel

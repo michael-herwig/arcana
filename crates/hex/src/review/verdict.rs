@@ -337,7 +337,7 @@ fn report(
 }
 
 /// Writes the plan's State from the verdict (`review_write`): the head of the round, and on an approve the
-/// chains the review could not land.
+/// chains the review could not land, stranded or waiting.
 fn write_plan(
     root: &Path,
     top: &Path,
@@ -361,23 +361,20 @@ fn write_plan(
         || py::py_strip(&git_out(top, &["rev-parse", "HEAD"]).1).to_owned(),
         str::to_owned,
     );
-    let stranded: Vec<Stranded> = if verdict == "Approve" {
-        graph(root, Path::new(plan)).map_or_else(
-            |_| Vec::new(),
-            |g| {
-                scan(root, &g)
-                    .stranded
-                    .into_iter()
-                    .map(|s| Stranded {
-                        id: s.id,
-                        blocked_by: s.blocked_by,
-                    })
-                    .collect()
-            },
-        )
-    } else {
-        Vec::new()
-    };
+    let (mut stranded, mut waiting) = (Vec::new(), Vec::new());
+    if verdict == "Approve"
+        && let Ok(g) = graph(root, Path::new(plan))
+    {
+        let sc = scan(root, &g);
+        stranded.extend(sc.stranded.into_iter().map(|s| Stranded {
+            id: s.id,
+            blocked_by: s.blocked_by,
+        }));
+        waiting.extend(sc.waiting.into_iter().map(|w| {
+            let on: Vec<String> = w.on.into_iter().map(|(token, _)| token).collect();
+            format!("{} waiting on {}", w.id, on.join("+"))
+        }));
+    }
     let w = review_write(
         root,
         Path::new(plan),
@@ -385,6 +382,7 @@ fn write_plan(
         &head,
         opts.round >= 2,
         &stranded,
+        &waiting,
     );
     json!({"plan": w.plan, "from": w.from, "to": w.to, "wrote": w.wrote, "note": w.note})
 }

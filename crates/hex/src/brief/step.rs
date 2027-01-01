@@ -15,6 +15,7 @@ use crate::embedded;
 use crate::envelope::Outcome;
 use crate::git;
 use crate::invocation;
+use crate::plan::external::External;
 use crate::py::{py_strip, re, repr, shlex_quote, splitlines, universal_newlines};
 use crate::state::memory::{find_memory, pointers};
 use crate::width::{Costs, Kind, width};
@@ -225,6 +226,10 @@ fn ready(
         );
         return None;
     }
+    if let Some(unmet) = cs.get(&chain.id).and_then(|c| c.unmet.first()) {
+        fail(res, &unmet.refusal());
+        return None;
+    }
     let mut prepared = Value::Null;
     if idx == 0 || !cs.get(&chain.id).is_some_and(|c| c.worktree) {
         let added = prepare(ctx, plan, &chain.id);
@@ -254,6 +259,22 @@ fn ready(
             );
             return None;
         }
+    }
+    // The branch may be older than the feature branch that meets the token.
+    let mut on_branch = External::new(root, &g.path, &chain.branch);
+    if let Some(unmet) = on_branch.unmet(&chain.external).first() {
+        fail(
+            res,
+            &format!(
+                "worktree branch {} lacks external dependency {}: {}; fix: git -C {} merge --no-verify {}",
+                chain.branch,
+                unmet.token,
+                unmet.why,
+                shlex_quote(&wt),
+                shlex_quote(&g.feature)
+            ),
+        );
+        return None;
     }
     Some(prepared)
 }

@@ -484,6 +484,7 @@ pub(crate) fn review_write(
     head: &str,
     fix_round: bool,
     stranded: &[Stranded],
+    waiting: &[String],
 ) -> ReviewWrite {
     let file = resolve(root, path);
     let mut res = ReviewWrite {
@@ -518,15 +519,17 @@ pub(crate) fn review_write(
     let federated = pipeline_table(&text).is_some_and(|t| t.columns.iter().any(|c| c == "Repo"));
     let approve = verdict == "Approve";
     let reviewed = !head.is_empty() && (approve || !fix_round);
-    let (to, next) = if approve && !stranded.is_empty() {
+    let (to, next) = if approve && !(stranded.is_empty() && waiting.is_empty()) {
         let blocked: Vec<String> = stranded
             .iter()
             .map(|s| format!("{} blocked by {}", s.id, s.blocked_by.join("+")))
             .collect();
-        res.note = Some(format!(
-            "the stranded set is not empty ({}): State stays review",
-            blocked.join(", ")
-        ));
+        let sets: Vec<String> = [("stranded", blocked), ("waiting", waiting.to_vec())]
+            .iter()
+            .filter(|(_, items)| !items.is_empty())
+            .map(|(set, items)| format!("the {set} set is not empty ({})", items.join(", ")))
+            .collect();
+        res.note = Some(format!("{}: State stays review", sets.join("; ")));
         ("review", None)
     } else if approve {
         if federated {
@@ -683,7 +686,7 @@ mod tests {
     fn review_write_approves_to_done_and_records_next_and_reviewed() {
         let dir = tempfile::tempdir().expect("tempdir");
         let file = plan(dir.path(), PLAN.as_bytes());
-        let res = review_write(dir.path(), &file, "Approve", "abc123", false, &[]);
+        let res = review_write(dir.path(), &file, "Approve", "abc123", false, &[], &[]);
         assert_eq!(res.to.as_deref(), Some("done"));
         assert_eq!(res.wrote, ["State: done", "Next: none", "Reviewed: abc123"]);
         assert_eq!(res.note, None);
@@ -700,7 +703,7 @@ mod tests {
     fn review_write_rejects_back_to_executing_and_skips_reviewed_in_a_fix_round() {
         let dir = tempfile::tempdir().expect("tempdir");
         let file = plan(dir.path(), PLAN.as_bytes());
-        let res = review_write(dir.path(), &file, "Request changes", "abc", true, &[]);
+        let res = review_write(dir.path(), &file, "Request changes", "abc", true, &[], &[]);
         assert_eq!(res.to.as_deref(), Some("executing"));
         assert_eq!(state_of(&file), "executing");
         assert_eq!(res.wrote.len(), 2);
@@ -715,7 +718,7 @@ mod tests {
             id: "P2".to_owned(),
             blocked_by: vec!["P1".to_owned(), "P3".to_owned()],
         }];
-        let res = review_write(dir.path(), &file, "Approve", "", false, &stranded);
+        let res = review_write(dir.path(), &file, "Approve", "", false, &stranded, &[]);
         assert_eq!(res.to.as_deref(), Some("review"));
         assert_eq!(
             res.note.as_deref(),
@@ -727,13 +730,21 @@ mod tests {
     #[test]
     fn review_write_refuses_a_missing_plan_and_a_finished_one() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let gone = review_write(dir.path(), Path::new("gone.md"), "Approve", "", false, &[]);
+        let gone = review_write(
+            dir.path(),
+            Path::new("gone.md"),
+            "Approve",
+            "",
+            false,
+            &[],
+            &[],
+        );
         assert_eq!(
             gone.note.as_deref(),
             Some("plan file not found: nothing written")
         );
         let file = plan(dir.path(), b"- State: done\n");
-        let done = review_write(dir.path(), &file, "Approve", "", false, &[]);
+        let done = review_write(dir.path(), &file, "Approve", "", false, &[], &[]);
         assert_eq!(
             done.note.as_deref(),
             Some("State is done, not executing or review: nothing written")
