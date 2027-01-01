@@ -11,7 +11,7 @@ mod post;
 mod session;
 
 use std::io::{self, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -21,6 +21,7 @@ use serde_json::{Map, Value};
 
 use crate::console::model::HookEvent;
 use crate::console::paths;
+use crate::git;
 
 /// Largest hook payload read from stdin.
 const STDIN_MAX: u64 = 1 << 20;
@@ -66,15 +67,30 @@ fn attempt(args: &Args, root: &Path) -> Option<Map<String, Value>> {
     if !paths::is_safe_component(&input.session_id) {
         return None;
     }
-    let common_dir = paths::common_dir(root).ok()?;
-    if breaker::is_open(&common_dir, &input.session_id, breaker::now()) {
+    // Grim's launcher changes directory before it runs us, so `root` may not be the project:
+    // the payload's `cwd` is the second place to look.
+    let cwd = (!input.cwd.is_empty()).then(|| {
+        let cwd = Path::new(&input.cwd);
+        git::toplevel(cwd).unwrap_or_else(|| cwd.to_path_buf())
+    });
+    let projects: Vec<(PathBuf, PathBuf)> = [Some(root.to_path_buf()), cwd]
+        .into_iter()
+        .flatten()
+        .filter_map(|dir| Some((paths::common_dir(&dir).ok()?, dir)))
+        .filter(|(common, _)| !breaker::is_open(common, &input.session_id, breaker::now()))
+        .collect();
+    if projects.is_empty() {
         return None;
     }
     let chain = session::own_ancestry();
     // At launch the client starts the MCP server and this hook together, so the registration may not exist yet.
     let deadline = Instant::now() + LAUNCH_WAIT;
-    let target = loop {
-        if let Some(found) = session::find(&common_dir, root, &input.session_id, &chain) {
+    let (common_dir, target) = loop {
+        let found = projects.iter().find_map(|(common, dir)| {
+            let found = session::find(common, dir, &input.session_id, &chain)?;
+            Some((common, found))
+        });
+        if let Some(found) = found {
             break found;
         }
         if event != HookEvent::SessionStart || Instant::now() >= deadline {
@@ -84,12 +100,7 @@ fn attempt(args: &Args, root: &Path) -> Option<Map<String, Value>> {
     };
     let body = serde_json::to_vec(&input).ok()?;
     let reply = post::post(target.port, &target.hook_secret, &body, post::TOTAL);
-    breaker::record(
-        &common_dir,
-        &input.session_id,
-        reply.is_ok(),
-        breaker::now(),
-    );
+    breaker::record(common_dir, &input.session_id, reply.is_ok(), breaker::now());
     let answer = reply.ok().flatten()?;
     Some(if enveloped {
         grim_answer(answer)
