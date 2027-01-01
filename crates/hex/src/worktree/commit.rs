@@ -138,9 +138,9 @@ fn hand_written_trailer(msg: &str) -> Option<&'static str> {
 }
 
 /// The `Hex-Assumes:` and `Hex-Decided:` lines the queue stamps on a commit of `step`.
-fn ledger_trailers(root: &Path, slug: &str, step: &str) -> Result<Vec<String>, String> {
+fn ledger_trailers(root: &Path, wt: &Path, slug: &str, step: &str) -> Result<Vec<String>, String> {
     let common = crate::rundir::common_dir(root).map_err(|e| e.to_string())?;
-    crate::queue::ledger::trailers_for(root, &common, &format!("{slug}/{step}"))
+    crate::queue::ledger::trailers_at(root, wt, &common, &format!("{slug}/{step}"))
         .map_err(|e| e.to_string())
 }
 
@@ -250,7 +250,7 @@ fn commit_into(
         ));
     }
     let stamps = match step {
-        Some(s) => ledger_trailers(root, &slug, s)?,
+        Some(s) => ledger_trailers(root, wt_path, &slug, s)?,
         None => Vec::new(),
     };
     let trailer = step.map(|s| {
@@ -295,7 +295,7 @@ fn commit_into(
     let doors = if listed.is_empty() {
         doors::Doors::default()
     } else {
-        doors::on_commit(root, &listed, &stamps, &sha, &base)
+        doors::on_commit(root, wt_path, &listed, &stamps, &sha, &base)
     };
     if !doors.reasons.is_empty() {
         res.insert(

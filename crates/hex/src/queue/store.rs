@@ -311,18 +311,11 @@ pub fn read_queue_with(
     let Some(mut queue) = read_files(common_dir)? else {
         return Ok(None);
     };
-    let mut session_id: Option<Option<String>> = None;
     for stored in &mut queue.records {
         if !decided_by_answer(stored) {
             continue;
         }
-        // The goal session is read once, and only when a record needs it; an unreadable one proves nothing.
-        let goal = session_id.get_or_insert_with(|| {
-            session::read(common_dir)
-                .ok()
-                .and_then(|session| session.session_id)
-        });
-        let held = answer::proves(common_dir, files, goal.as_deref(), stored);
+        let held = answer::proves(common_dir, files, stored);
         if let Some(answer) = stored.answer.as_mut() {
             answer.witnessed = Some(held);
         }
@@ -381,12 +374,12 @@ pub fn read_all(common_dir: &Path) -> Result<Vec<Stored>, StoreError> {
 /// that flag a missing queue is an empty one.
 pub(crate) fn load(root: &Path) -> Result<(PathBuf, Queue), Refusal> {
     let common_dir = rundir::common_dir(root).map_err(StoreError::Run)?;
-    let session = session::read(&common_dir).map_err(|error| {
+    let session = session::current(root, session::client_id().as_deref()).map_err(|error| {
         Refusal::new(error.to_string(), "repair or remove the goal session file")
     })?;
     match read_queue(&common_dir)? {
         Some(queue) => Ok((common_dir, queue)),
-        None if session.queue_on() => Err(Refusal::new(
+        None if session.is_some_and(|s| s.queue_on()) => Err(Refusal::new(
             "this goal session keeps a decision queue, but hex/queue/ does not exist",
             "restart the goal with `hex goal start`, which creates the queue directory",
         )),

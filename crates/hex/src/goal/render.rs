@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use super::Carrier;
 use super::file::{self, CI_PATHS, GoalFile, ctl, dod, protected_set};
 use super::permissions::Permissions;
-use super::session::{live, project_doors, read_session};
+use super::session::{Loops, is_live, project_doors};
 use crate::cli::Ctx;
 use crate::doctor::{guard_probe, installed_skill_file, settings_files};
 use crate::embedded;
@@ -125,7 +125,9 @@ fn render(root: &Path, o: &Options<'_>) -> Result<Outcome, Refusal> {
     let freed = permissions.ci(&g.top);
     protected_set(&g.top, &g.rel, &g.text, &freed)?;
     // Only the pasted prompt may replace the permissions of a loop that already runs.
-    let renew = live(read_session(&g.top)?.1.as_ref(), &g.rel);
+    let renew = Loops::read(&g.top)?
+        .named(&g.rel)
+        .is_some_and(|(_, s)| is_live(s));
     if !embedded::exists(embedded::GOAL_PROMPT) {
         return Err(Refusal::new(
             format!("run rules {} missing", embedded::GOAL_PROMPT),

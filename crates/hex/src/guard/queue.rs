@@ -79,6 +79,13 @@ fn from_subagent(ctx: &Context<'_>) -> bool {
         || set(ctx.envelope.get("raw").and_then(|raw| raw.get("agent_id")))
 }
 
+/// The client session id of the envelope, as rule F reads it.
+fn client<'a>(ctx: &Context<'a>) -> Option<&'a str> {
+    let id = ctx.envelope.get("session_id").filter(|id| !id.is_null());
+    id.or_else(|| ctx.envelope.get("raw")?.get("session_id"))?
+        .as_str()
+}
+
 /// True when a segment of `command` runs `queue answer`, options in between allowed.
 fn runs_answer(command: &str) -> bool {
     let squash = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -390,11 +397,21 @@ fn records(common: &Path) -> Result<Vec<Stored>, Failure> {
 }
 
 /// The deny for an edit of `target` while a running loop has a parked or frozen decision blocking it.
-fn held(ctx: &Context<'_>, common: &Path, target: &Path) -> Result<Option<Decision>, Failure> {
-    let keys = goal_session::read(common).map_err(|error| Failure::new(error.to_string()))?;
-    if !(keys.queue_on() && keys.state.as_deref() == Some("running")) {
+fn held(
+    session: &Session,
+    ctx: &Context<'_>,
+    common: &Path,
+    target: &Path,
+) -> Result<Option<Decision>, Failure> {
+    let found = goal_session::current(&ctx.root, client(ctx));
+    // A git call that timed out inside reads as "no loop" there, so it is asked first.
+    session.check()?;
+    let found = found.map_err(|error| Failure::new(error.to_string()))?;
+    let Some(keys) =
+        found.filter(|keys| keys.queue_on() && keys.state.as_deref() == Some("running"))
+    else {
         return Ok(None);
-    }
+    };
     let Ok(relative) = target.strip_prefix(&ctx.root) else {
         return Ok(None);
     };
@@ -412,8 +429,10 @@ fn held(ctx: &Context<'_>, common: &Path, target: &Path) -> Result<Option<Decisi
         )));
     }
     let fold_case = cfg!(any(windows, target_os = "macos"));
+    let others = goal_session::other_goals(common, Some(&keys));
     Ok(views
         .iter()
+        .filter(|view| !others.contains(&view.question.goal))
         .filter(|view| matches!(view.state, State::Parked | State::Frozen))
         .find(|view| {
             view.question
@@ -443,7 +462,7 @@ pub(super) fn edit(
     if within(&queue_dir(&common), target) {
         return Ok(Some(Decision::deny(FILES)));
     }
-    held(ctx, &common, target)
+    held(session, ctx, &common, target)
 }
 
 #[cfg(test)]

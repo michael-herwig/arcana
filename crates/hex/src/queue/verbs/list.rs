@@ -1,5 +1,7 @@
 //! `hex queue list`.
 
+use std::collections::BTreeSet;
+
 use clap::Args as ClapArgs;
 use serde_json::{Map, Value, json};
 
@@ -7,6 +9,7 @@ use super::show::{flat, quoted};
 use crate::cli::Ctx;
 use crate::envelope::Outcome;
 use crate::queue::fold;
+use crate::queue::session;
 use crate::queue::store;
 use crate::queue::types::{Folded, State};
 use crate::report::Refusal;
@@ -85,9 +88,20 @@ fn line(view: &Folded) -> String {
 }
 
 fn list(ctx: &Ctx, args: &Args) -> Result<Outcome, Refusal> {
-    let (_, queue) = store::load(ctx.root())?;
+    let (common_dir, queue) = store::load(ctx.root())?;
     let views = fold::fold_all(&queue.records, &fold::now())?;
-    let picked: Vec<&Folded> = views.iter().filter(|view| wanted(view, args)).collect();
+    // A named goal is listed from any worktree (`adr_0036` C-3607).
+    let hidden = if args.goal.is_none() && !views.is_empty() {
+        session::hidden_goals(ctx.root(), &common_dir).map_err(|error| {
+            Refusal::new(error.to_string(), "repair or remove the goal session file")
+        })?
+    } else {
+        BTreeSet::new()
+    };
+    let (others, picked): (Vec<&Folded>, Vec<&Folded>) = views
+        .iter()
+        .filter(|view| wanted(view, args))
+        .partition(|view| hidden.contains(&view.question.goal));
     let mut counts = Map::new();
     for state in STATES {
         let count = picked.iter().filter(|view| view.state == state).count();
@@ -98,6 +112,17 @@ fn list(ctx: &Ctx, args: &Args) -> Result<Outcome, Refusal> {
         lines.push("no decisions".to_owned());
     }
     lines.extend(queue.notes.iter().map(|note| format!("note: {note}")));
+    if !others.is_empty() {
+        let (noun, verb) = if others.len() == 1 {
+            ("decision", "is")
+        } else {
+            ("decisions", "are")
+        };
+        lines.push(format!(
+            "note: {} {noun} of other live goal loops {verb} not shown; name one with --goal",
+            others.len()
+        ));
+    }
 
     let mut result = Map::new();
     result.insert("ok".to_owned(), Value::Bool(true));
@@ -107,6 +132,9 @@ fn list(ctx: &Ctx, args: &Args) -> Result<Outcome, Refusal> {
         Value::Array(picked.iter().map(|view| row(view)).collect()),
     );
     result.insert("counts".to_owned(), Value::Object(counts));
+    if !others.is_empty() {
+        result.insert("other_goals".to_owned(), Value::from(others.len()));
+    }
     if !queue.notes.is_empty() {
         result.insert("notes".to_owned(), json!(queue.notes));
     }

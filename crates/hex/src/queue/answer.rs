@@ -202,25 +202,24 @@ pub fn answer_in(
     input: &AnswerInput,
     files: &TrustFiles,
 ) -> Result<Answered, AnswerError> {
-    // An unreadable session file names no goal session, and so refuses a signed answer.
-    let goal = session::read(common_dir)
-        .ok()
-        .and_then(|session| session.session_id);
-    let verify = consent_verifier(common_dir, files, input, goal.as_deref());
+    let verify = consent_verifier(common_dir, files, input);
     answer_core(common_dir, id, input, &verify, Some(files))
 }
 
 /// The verifier of a `signed` input: [`verify_consent`] bound to the record's
-/// `question.json` as it stands under `common_dir` and to the goal session
-/// `session_id`.
+/// `question.json` as it stands under `common_dir` and to the session of that
+/// record's own goal.
 fn consent_verifier<'a>(
     common_dir: &'a Path,
     files: &'a TrustFiles,
     input: &'a AnswerInput,
-    session_id: Option<&'a str>,
 ) -> impl Fn(&Signature, &[u8]) -> Result<(), String> + 'a {
     move |signature, envelope| {
         let question = question_bytes(common_dir, &signature.record_id)?;
+        let goal = Question::decode(&question)
+            .map_err(|error| error.to_string())?
+            .goal;
+        let session_id = goal_session_id(common_dir, &goal);
         verify_consent(
             files,
             &Bound {
@@ -229,12 +228,18 @@ fn consent_verifier<'a>(
                 note: input.note.as_deref(),
                 question: &question,
                 origin: &input.origin,
-                session_id,
+                session_id: session_id.as_deref(),
             },
             signature,
             envelope,
         )
     }
+}
+
+/// The client session that may answer for `goal`: its own goal session's, never
+/// another loop's (`adr_0036` C-3605).
+fn goal_session_id(common_dir: &Path, goal: &str) -> Option<String> {
+    session::of_goal(common_dir, goal)?.session_id
 }
 
 /// What a consent envelope must say, taken from the record and the answer.
@@ -376,11 +381,8 @@ fn answer_core(
         );
     }
     check_fields(&view, input)?;
-    let session = session::read(common_dir).map_err(|error| AnswerError::Refused {
-        why: error.to_string(),
-        fix: "repair or remove the goal session file".to_owned(),
-    })?;
     let one_way = view.question.class == Class::OneWay;
+    let session_id = answering_session(common_dir, &view.question, input.credential)?;
     let mut witnessed = None;
     let mut corroborated = None;
     match input.credential {
@@ -409,8 +411,7 @@ fn answer_core(
             // Fails closed: no witness of the goal session is never "nothing to check",
             // else an agent-run typed answer would release a one_way record.
             if one_way {
-                let held = session
-                    .session_id
+                let held = session_id
                     .as_deref()
                     .is_some_and(|session_id| witness(common_dir, session_id, created, quote));
                 if !held {
@@ -421,7 +422,7 @@ fn answer_core(
                 }
                 witnessed = Some(true);
             }
-            if let Some(session_id) = &session.session_id {
+            if let Some(session_id) = &session_id {
                 corroborated = transcript(session_id, created, quote);
             }
         }
@@ -462,6 +463,45 @@ fn answer_core(
         noop: false,
         proposal: false,
     })
+}
+
+/// The client session that proves an answer to `question`. An orphaned record
+/// (`adr_0036` C-3616), whose goal has no single session, refuses every answer
+/// that needs one: a signed one and a typed `one_way` one.
+fn answering_session(
+    common_dir: &Path,
+    question: &Question,
+    credential: Credential,
+) -> Result<Option<String>, AnswerError> {
+    let session = session::of_goal(common_dir, &question.goal);
+    let proved = credential == Credential::Signed
+        || (question.class == Class::OneWay && credential == Credential::Typed);
+    if proved && session.is_none() {
+        let goal = &question.goal;
+        let orphan = session::slots(common_dir).into_iter().find(|slot| {
+            slot.orphaned
+                && slot.session.as_ref().is_ok_and(|s| {
+                    s.goal_file.as_deref() == Some(goal)
+                        && (s.live() || s.state.as_deref() == Some("done"))
+                })
+        });
+        // A moved worktree still holds the goal's own session, so its repair keeps the proof.
+        let way = orphan.map_or_else(
+            || format!("start {goal} again and answer there"),
+            |slot| {
+                format!(
+                    "run `git worktree repair <its new path>` and answer again if the worktree \
+                     `{}` was moved; if it was deleted, start {goal} again and answer there",
+                    slot.worktree.display()
+                )
+            },
+        );
+        return refused(
+            format!("no single goal session of {goal} is left to prove this answer"),
+            format!("{way}, or run `hex queue withdraw {}`", question.id),
+        );
+    }
+    Ok(session.and_then(|session| session.session_id))
 }
 
 /// The standing answer is the same one the input carries, or a refusal.
@@ -700,20 +740,15 @@ fn names_decision(question: &Question, option: &str, quote: &str) -> bool {
 /// envelope verifies against `files` and names `session_id` (no session id
 /// proves nothing). Nothing in `answer.json` counts as proof,
 /// least of all its `witnessed` flag.
-pub(super) fn proves(
-    common_dir: &Path,
-    files: Option<&TrustFiles>,
-    session_id: Option<&str>,
-    stored: &Stored,
-) -> bool {
+pub(super) fn proves(common_dir: &Path, files: Option<&TrustFiles>, stored: &Stored) -> bool {
     let Some(answer) = &stored.answer else {
         return false;
     };
     match answer.credential {
         Credential::Typed => answer.quote.as_deref().is_some_and(|quote| {
             names_decision(&stored.question, &answer.option, quote)
-                && session_id.is_some_and(|session_id| {
-                    witness(common_dir, session_id, &stored.question.created, quote)
+                && goal_session_id(common_dir, &stored.question.goal).is_some_and(|session_id| {
+                    witness(common_dir, &session_id, &stored.question.created, quote)
                 })
         }),
         Credential::Signed => files.is_some_and(|files| {
@@ -725,7 +760,7 @@ pub(super) fn proves(
                 signature: answer.signature.clone(),
                 origin: answer.origin.clone(),
             };
-            let verify = consent_verifier(common_dir, files, &input, session_id);
+            let verify = consent_verifier(common_dir, files, &input);
             check_signed(common_dir, &stored.question.id, &input, &verify).is_ok()
         }),
         Credential::Paired | Credential::Link => false,

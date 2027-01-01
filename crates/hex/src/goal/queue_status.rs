@@ -10,7 +10,8 @@ use super::file::header;
 use super::session::{Session, is_one};
 use crate::py::re;
 use crate::queue::fold;
-use crate::queue::ledger::{HeldStep, withheld};
+use crate::queue::ledger::{HeldStep, withheld_without};
+use crate::queue::session;
 use crate::queue::store::{StoreError, read_queue};
 use crate::queue::types::{Class, Credential, Folded, State};
 use crate::report::Refusal;
@@ -246,8 +247,16 @@ impl Standing {
             .map_err(Refusal::from)?
             .unwrap_or_default()
             .records;
-        let folded = fold::fold_all(&records, &fold::now())?;
-        let mut parked = withheld(top)?.steps;
+        // The reported loop leaves the other live ones out; without a live session of
+        // its own it leaves out nothing (`adr_0036` C-3606).
+        let mine = session::slots(&common)
+            .into_iter()
+            .filter_map(|slot| slot.session.ok())
+            .find(|s| s.live() && s.goal_file.as_deref() == Some(goal_file));
+        let hidden = session::other_goals(&common, mine.as_ref());
+        let mut folded = fold::fold_all(&records, &fold::now())?;
+        folded.retain(|record| !hidden.contains(&record.question.goal));
+        let mut parked = withheld_without(top, &common, &hidden)?.steps;
         parked.sort_by(|a, b| (&a.step, &a.decision).cmp(&(&b.step, &b.decision)));
         let slug = Path::new(goal_file)
             .file_stem()

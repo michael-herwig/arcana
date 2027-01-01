@@ -85,7 +85,7 @@ fn raise(repo: &TempRepo, scratch: &Path) -> String {
         .unwrap_or_else(|error| panic!("the run dir: {error}"));
     fs::write(
         &session,
-        json!({"v": 1, "goal_file": ".agents/goals/g.md"}).to_string(),
+        json!({"v": 1, "state": "running", "goal_file": ".agents/goals/g.md"}).to_string(),
     )
     .unwrap_or_else(|error| panic!("the goal session: {error}"));
     let file = scratch.join("q.json");

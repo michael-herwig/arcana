@@ -267,9 +267,15 @@ impl Apply<'_> {
         if let Some(view) = open {
             return Ok(view.question.id.clone());
         }
-        let session = session::read(&self.common_dir).map_err(|error| {
-            Refusal::new(error.to_string(), "repair or remove the goal session file")
-        })?;
+        // The child is the parent's loop's, whichever loop runs `apply`. With no single
+        // session of that goal it keeps the goal and has no deadline but the one-week cap:
+        // the record is frozen by now, so a refusal would leave it without its child.
+        let session =
+            session::of_goal(&self.common_dir, &self.view.question.goal).unwrap_or_else(|| {
+                let mut none = session::Session::default();
+                none.goal_file = Some(self.view.question.goal.clone());
+                none
+            });
         let stamp = Stamp::new(self.ctx.root(), &session)?;
         let head = check::commit_sha(self.ctx.root(), "HEAD").ok_or_else(|| {
             Refusal::new(

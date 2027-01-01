@@ -153,7 +153,9 @@ fn a_session_with_queue_one_reads_back_with_every_queue_key() {
         ("deadline", json!("2026-12-31")),
         ("spend_cap", json!("5 USD")),
     ]);
-    let read = session::read(&fix.common_dir()).expect("the session reads");
+    let read = session::current(fix.root(), None)
+        .expect("the session reads")
+        .expect("a live session");
     assert!(read.queue_on());
     assert_eq!(read.doors, Some(json!({"rules": []})));
     assert_eq!(read.doors_sha, Some("f".repeat(64)));
@@ -168,7 +170,9 @@ fn a_session_with_queue_one_reads_back_with_every_queue_key() {
 fn a_session_without_queue_reads_back_with_no_queue_keys() {
     let fix = LoopFix::new();
     fix.session(&[]);
-    let read = session::read(&fix.common_dir()).expect("the session reads");
+    let read = session::current(fix.root(), None)
+        .expect("the session reads")
+        .expect("a live session");
     assert!(!read.queue_on());
     assert_eq!(read.queue, None);
     assert_eq!(read.doors_sha, None);

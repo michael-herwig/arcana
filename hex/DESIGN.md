@@ -388,22 +388,22 @@ text today.
   hint, writes one goal file and prints one paste that `goal render`
   builds and counts (at most 4,000 characters): a pointer at the goal file
   and the run rules. It asks nothing, edits no settings, and spawns,
-  starts and pushes nothing; the human's paste, in the same session, is
+  starts and pushes nothing; the human's same-session paste is
   the approval. Without the CLI it prints the paste from prose and names
   the loss.
 - Permissions live in the goal file's § Permissions, printed as one line
   beside the paste. Only the shipped default, the human's words and,
   for local acts and `issues: on`, the `Goal loop:` hint set them; source
-  text never does. The default allows the finalize acts on the goal
-  branch, and neither merge, release nor a one-way door. `goal start`
+  text never does. The default allows finalize acts on the goal
+  branch, never merge, release or a one-way door. `goal start`
   snapshots what was printed; a later edit grants nothing. Rules and local
   permissions travel verbatim into every brief; remote acts stay with the
   pasted session. A budget or deadline exists only when the human writes it.
-- The pasted session commits the goal file, then runs `goal start`, which
-  binds the loop to it.
+- The pasted session commits the goal file, then runs `goal start`, binding
+  the loop to it. Each worktree runs its own loop (`adr_0036`).
   DONE is `goal check` alone: every criterion ticked, criteria text
   unchanged, protected paths (CI configuration unless § Permissions frees
-  it, `Protected:` entries) as at the start, tree clean, PR head CI green
+  it, `Protected:` entries) as at start, tree clean, PR head CI green
   where a forge answers. A waiting loop schedules a wake and runs
   `goal pause`. A needed decision is queued; the loop proceeds on its
   recommendation except at a spine-classed one-way door, which only the

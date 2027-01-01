@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::file::{self, GoalFile, Limits, dod_hash, header, lit, open_items};
 use super::queue_status::Spend;
-use super::session::{read_session, write_session};
+use super::session::{Loops, lock, reread, write_session};
 use crate::cli::Ctx;
 use crate::envelope::Outcome;
 use crate::forge::{self, Kind, reads};
@@ -303,8 +303,18 @@ fn append_done_line(top: &Path, rel: &str, ci_state: &str) -> Result<(), Refusal
 fn check(root: &Path, goal: &str) -> Result<Outcome, Refusal> {
     let g: GoalFile = file::load(root, goal)?;
     let (top, rel) = (&g.top, &g.rel);
-    let (path, session) = read_session(top)?;
-    let mut mine = session.filter(|s| s.get("goal_file").and_then(Value::as_str) == Some(rel));
+    let loops = Loops::read(top)?;
+    if let Some(owner) = loops.elsewhere(rel) {
+        // Judged here, the DONE of this checkout would end the loop of another one.
+        return Err(Refusal::new(
+            format!("the goal loop of {rel} runs in another worktree"),
+            format!("run it in {owner}"),
+        ));
+    }
+    let read = loops
+        .named(rel)
+        .map(|(path, s)| (path.to_path_buf(), s.clone()));
+    let mine = read.as_ref().map(|(_, s)| s);
     let mut fails = Vec::new();
     if mine.is_none() {
         fails.push(failed(
@@ -325,7 +335,7 @@ fn check(root: &Path, goal: &str) -> Result<Outcome, Refusal> {
             .unwrap_or_default()
             .to_owned()
     };
-    if let Some(s) = &mine {
+    if let Some(s) = mine {
         if dod_hash(&g.text) != text_of(s, "dod_sha") {
             fails.push(failed("dod", "the Definition of done changed since start"));
         }
@@ -341,9 +351,12 @@ fn check(root: &Path, goal: &str) -> Result<Outcome, Refusal> {
     }
     let done = fails.is_empty();
     let limits = Limits::of(&g.text);
-    let spend = Spend::of(top, mine.as_ref(), Some(&g.text))?;
+    let spend = Spend::of(top, mine, Some(&g.text))?;
     let verdict = if done { "DONE" } else { "NOT DONE" };
-    if let Some(s) = mine.as_mut() {
+    if let Some((path, first)) = &read {
+        // The forge read above takes a while, so the write starts from a fresh read.
+        let _lock = lock(top)?;
+        let mut s = reread(top, rel, path, first)?;
         let ids: Vec<&Value> = fails.iter().map(|f| &f["id"]).collect();
         s.insert(
             "last_check".to_owned(),
@@ -353,7 +366,7 @@ fn check(root: &Path, goal: &str) -> Result<Outcome, Refusal> {
             s.insert("state".to_owned(), json!("done"));
             append_done_line(top, rel, ci.state)?;
         }
-        write_session(&path, s)?;
+        write_session(path, &s)?;
     }
     let mut lines = vec![verdict.to_owned()];
     lines.extend(fails.iter().map(|f| {

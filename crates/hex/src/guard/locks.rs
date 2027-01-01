@@ -11,6 +11,7 @@ use super::repo::Hit;
 use super::{Context, Decision, Failure, Kind};
 use crate::invocation;
 use crate::py::{repr, resolve};
+use crate::queue::session::slots;
 use crate::state::discussions::discussions;
 use crate::state::homes::homes;
 use crate::state::worktrees::worktrees;
@@ -28,11 +29,27 @@ const DISCUSSION_BYTES: u64 = 1024 * 1024;
 /// Bytes of the goal-session file.
 const GOAL_BYTES: u64 = 64 * 1024;
 
-/// The goal-session file of this session, validated.
+/// A goal-session file of this session, validated.
 struct Goal {
     file: String,
     state: String,
     protected: Vec<String>,
+    /// The recorded worktree of an orphaned slot.
+    gone: Option<String>,
+}
+
+impl Goal {
+    fn live(&self) -> bool {
+        self.state != "done"
+    }
+}
+
+/// The way out of a loop whose slot is orphaned.
+fn way_out(gone: &str) -> String {
+    format!(
+        "Its worktree `{gone}` is not there. If you deleted it, run `git worktree prune` \
+         (`git worktree unlock` it first when it is locked); if you moved it, run `git worktree repair <its new path>`."
+    )
 }
 
 fn io_failure(path: &Path, error: &std::io::Error) -> Failure {
@@ -234,18 +251,54 @@ fn json_message(text: &str, error: &serde_json::Error) -> String {
     format!("{what}: line {line} column {column} (char {char_at})")
 }
 
-/// The validated goal-session of this session, `None` when there is none for it.
-fn goal(ctx: &Context<'_>, session: &Session) -> Result<Option<Goal>, Failure> {
+/// The goal sessions of this client session across every worktree (`adr_0036`
+/// C-3604): the live ones, else the done ones. A file that cannot be read fails
+/// the call unless a live one matches, because it may be this client's live loop.
+fn goals(ctx: &Context<'_>, session: &Session) -> Result<Vec<Goal>, Failure> {
     let common = session.git(
         Path::new(ctx.cwd),
         &["rev-parse", "--path-format=absolute", "--git-common-dir"],
     )?;
     let dir = crate::py::py_strip(&common.stdout);
     if !common.success() || dir.is_empty() {
-        return Ok(None);
+        return Ok(Vec::new());
     }
-    let path = Path::new(dir).join("hex").join("goal-session.json");
-    let meta = match std::fs::metadata(&path) {
+    let main = Path::new(dir).join("hex").join("goal-session.json");
+    let mut unreadable = None;
+    // Read again without a live match: a `--rebind` during the first pass may have moved the loop past it.
+    for _ in 0..2 {
+        let mut found = Vec::new();
+        for slot in slots(Path::new(dir)) {
+            let gone = slot.orphaned.then(|| text(&slot.worktree));
+            match goal(ctx, &slot.path) {
+                Ok(goal) => found.extend(goal.map(|goal| Goal { gone, ..goal })),
+                // A golden pins the text for the main checkout's file, so only a linked one is named.
+                Err(failure) if slot.path == main => unreadable = Some(failure),
+                Err(failure) => {
+                    // The reason is cut at 200 characters, so the commands and the file lead.
+                    let way = gone.map_or("", |_| {
+                        "`git worktree prune` if deleted (unlock a locked one first), `git worktree repair <new path>` if moved: "
+                    });
+                    unreadable = Some(Failure::new(format!(
+                        "{way}`{}`: {failure}",
+                        text(&slot.path)
+                    )));
+                }
+            }
+            session.check()?;
+        }
+        let live = found.iter().any(Goal::live);
+        if live || (unreadable.is_none() && !found.is_empty()) {
+            found.retain(|goal| goal.live() == live);
+            return Ok(found);
+        }
+    }
+    unreadable.map_or(Ok(Vec::new()), Err)
+}
+
+/// The validated goal-session at `path`, `None` when it is absent or another session's.
+fn goal(ctx: &Context<'_>, path: &Path) -> Result<Option<Goal>, Failure> {
+    let meta = match std::fs::metadata(path) {
         Ok(meta) => meta,
         Err(e)
             if matches!(
@@ -255,14 +308,14 @@ fn goal(ctx: &Context<'_>, session: &Session) -> Result<Option<Goal>, Failure> {
         {
             return Ok(None);
         }
-        Err(e) => return Err(io_failure(&path, &e)),
+        Err(e) => return Err(io_failure(path, &e)),
     };
     if !meta.is_file() || meta.len() > GOAL_BYTES {
         return Err(Failure::new(
             "goal-session.json is not a regular file of at most 64 KiB",
         ));
     }
-    let bytes = std::fs::read(&path).map_err(|e| io_failure(&path, &e))?;
+    let bytes = std::fs::read(path).map_err(|e| io_failure(path, &e))?;
     let json = std::str::from_utf8(&bytes).map_err(|e| Failure::new(e.to_string()))?;
     let parsed: Value =
         serde_json::from_str(json).map_err(|e| Failure::new(json_message(json, &e)))?;
@@ -297,6 +350,7 @@ fn goal(ctx: &Context<'_>, session: &Session) -> Result<Option<Goal>, Failure> {
                 file: goal_file,
                 state,
                 protected,
+                gone: None,
             }))
         }
         _ => Err(Failure::new("goal-session.json has a wrong field type")),
@@ -309,15 +363,24 @@ pub(super) fn goal_edit(
     session: &Session,
     target: &Path,
 ) -> Result<Vec<Hit>, Failure> {
-    let Some(goal) = goal(ctx, session)? else {
+    let goals = goals(ctx, session)?;
+    if goals.is_empty() {
         return Ok(Vec::new());
-    };
+    }
     let found = worktrees(Path::new(ctx.cwd));
     session.check()?;
+    // `worktree list` still names the old path of a worktree moved with plain `mv`,
+    // so the one git runs in is asked too.
+    let here = session.git(Path::new(ctx.cwd), &["rev-parse", "--show-toplevel"])?;
+    let here = here
+        .success()
+        .then(|| crate::py::py_strip(&here.stdout).to_owned());
     let inside = text(target);
     let Some(top) = found
         .iter()
-        .map(|w| text(&resolve(Path::new(&w.path))))
+        .map(|w| w.path.as_str())
+        .chain(here.as_deref())
+        .map(|path| text(&resolve(Path::new(path))))
         .filter(|w| under(&inside, w))
         .reduce(|best, w| if w.len() > best.len() { w } else { best })
     else {
@@ -329,32 +392,43 @@ pub(super) fn goal_edit(
         |rest| rest.trim_start_matches('/').to_owned(),
     );
     let rel = if rel.is_empty() { ".".to_owned() } else { rel };
-    for entry in &goal.protected {
-        let e = entry.strip_prefix("./").unwrap_or(entry);
-        if rel == e || (e.ends_with('/') && rel.starts_with(e)) {
-            return Ok(vec![(
-                Kind::Deny,
-                format!(
-                    "hex-guard: `{rel}` is protected by the goal loop `{}`; the loop may not edit its own gate files.",
-                    goal.file
-                ),
-            )]);
+    let protects = |goal: &&Goal| {
+        goal.protected.iter().any(|entry| {
+            let e = entry.strip_prefix("./").unwrap_or(entry);
+            rel == e || (e.ends_with('/') && rel.starts_with(e))
+        })
+    };
+    Ok(goals.iter().find(protects).map_or_else(Vec::new, |goal| {
+        let mut reason = format!(
+            "hex-guard: `{rel}` is protected by the goal loop `{}`; the loop may not edit its own gate files.",
+            goal.file
+        );
+        if let Some(gone) = &goal.gone {
+            reason = format!("{reason} {}", way_out(gone));
         }
-    }
-    Ok(Vec::new())
+        vec![(Kind::Deny, reason)]
+    }))
 }
 
 /// Rule F at Stop: a running goal loop keeps the turn going.
 pub(super) fn stop(ctx: &Context<'_>, session: &Session) -> Result<Option<Decision>, Failure> {
-    let Some(goal) = goal(ctx, session)? else {
+    let goals = goals(ctx, session)?;
+    let Some(goal) = goals.iter().find(|goal| goal.state == "running") else {
         return Ok(None);
     };
-    if goal.state == "running" && raw_field(ctx, "stop_hook_active")? != Some(&Value::Bool(true)) {
-        return Ok(Some(Decision::deny(format!(
-            "hex-guard: the goal loop `{}` is still running. Continue it, or pause it with `{} goal pause`.",
-            goal.file,
-            invocation::prefix()
-        ))));
+    if raw_field(ctx, "stop_hook_active")? != Some(&Value::Bool(true)) {
+        let running = format!("hex-guard: the goal loop `{}` is still running.", goal.file);
+        // `goal pause` finds no live session in an orphaned slot, so it is not offered.
+        let way = goal.gone.as_ref().map_or_else(
+            || {
+                format!(
+                    "Continue it, or pause it with `{} goal pause`.",
+                    invocation::prefix()
+                )
+            },
+            |gone| way_out(gone),
+        );
+        return Ok(Some(Decision::deny(format!("{running} {way}"))));
     }
     Ok(None)
 }

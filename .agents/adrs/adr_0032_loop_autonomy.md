@@ -190,7 +190,7 @@ gate files. A one-way record decides a design question; it never grants such an 
 `goal pause --wake "decisions: <ids>; none: human must resume"` and prints the queue. No
 session state is added.
 
-**C-3209 Guard rule H** (`hex guard`, 0029; `guard.py` holds rules A to G, and rule I is
+**C-3209 Guard rule H** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3604, C-3606) (`hex guard`, 0029; `guard.py` holds rules A to G, and rule I is
 0031 C-3121), in a hex project. Deny `Edit`, `Write`,
 `MultiEdit`, `NotebookEdit` and Bash commands that name `<git common dir>/hex/queue/`.
 Deny a Bash `queue answer` call whose envelope carries a non-empty `agent_id`. During a
@@ -333,7 +333,7 @@ witnessed?, signature?, origin, answered_at}` or a `proposal` event, never both.
 `agent` is never a credential. The session-port cookie never yields `paired`. A `proposal` changes no state and commits nothing; the
 console frame shows `proposal=true`.
 
-**C-3222 Typed answers.** `hex queue answer <id> --option <key> --quote "<the human's
+**C-3222 Typed answers.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3605, C-3616) `hex queue answer <id> --option <key> --quote "<the human's
 message>" [--note n]`. The CLI hardcodes `credential: typed` and has no `--credential`
 flag; `paired`, `signed` and `link` come only from in-process callers. The quote is ≤ 500
 characters and holds the id's last 6 characters and the option key or label. The run rules
@@ -351,7 +351,7 @@ check: the quote must be a substring of a witnessed turn of the goal session aft
 `created`, else exit 1 `not_witnessed`. The answer records `witnessed: true`. Without the
 file, the residual above holds: the spine cannot prove who typed.
 
-**C-3223 Signed answers (seam).** The signed body is 0031 C-3105's consent body; its
+**C-3223 Signed answers (seam).** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3605) The signed body is 0031 C-3105's consent body; its
 `subject_sha256` is the SHA-256 of the exact `question.json` bytes, which hold `class`, so
 the hash binds it. The envelope is DSSE, Ed25519 over PAE, `payloadType`
 `application/vnd.hex.consent.v1+json`, `kid` per 0033 C-3322 (0031 C-3106, 0033 C-3325),
@@ -448,7 +448,7 @@ merge. Released briefs carry `Decided: <id> → <option>` (C-3219). When the rec
 **C-3236 When answers apply.** Only the meta applies: a typed answer at once, others at
 the next wake from `queue list --due`. Never from conversation memory.
 
-**C-3237 Hold sets**, defined once by state.
+**C-3237 Hold sets** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3606), defined once by state.
 
 | State | Withheld by `hex next` | Blocked by `queue check` |
 |---|---|---|
@@ -465,7 +465,7 @@ the next wake from `queue list --due`. Never from conversation memory.
 verbs are new, T6 depends on T2, and a twin would die at T9. An id is accepted whole or as
 its unique last 6 characters.
 
-**C-3241 Verbs and JSON shapes.** `command` is the verb as written.
+**C-3241 Verbs and JSON shapes.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3607, C-3610) `command` is the verb as written.
 
 | Verb | Result keys | Exit 1 when |
 |---|---|---|
@@ -488,7 +488,7 @@ its unique last 6 characters.
 
 **C-3242 Track verbs** are the `track` rows of C-3241; C-3275 owns `--generation`.
 
-**C-3243 `goal status` first line**, before the passed-deadline line, only when the
+**C-3243 `goal status` first line** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3606), before the passed-deadline line, only when the
 session carries `queue: 1`: `decisions: N open (O one-way, T typed one-way), D due, V
 overdue · steps parked: M · tracks: <counts per C-3277> · workers reported live: K ·
 spend: <reading | not measured>`. JSON adds `queue`, `parked_steps`, `tracks`,
@@ -498,7 +498,7 @@ spend: <reading | not measured>`. JSON adds `queue`, `parked_steps`, `tracks`,
 **C-3244 Next and brief.** `hex next` omits withheld steps and lists them under `parked:
 [{step, decision}]`. `hex brief` adds the `Decided:` and `Stale:` lines of C-3235; when the queue does not read it prints `Decided: unknown (<why>)` and adds the JSON key `decided_unknown` (string, present only then), beside `decided` and `stale`.
 
-**C-3245 Merge check.** Before every pipeline and track merge the orchestrator makes with its own `git merge`, it runs
+**C-3245 Merge check.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3606, C-3608) Before every pipeline and track merge the orchestrator makes with its own `git merge`, it runs
 `queue check --range <a>..<b>` on the full range, read with `git diff --name-status --no-renames`. A
 range is blocked when:
 
@@ -512,7 +512,7 @@ A change is covered by a commit carrying `Hex-Assumes:` or `Hex-Decided:` of an 
 "Merge one-way change <paths> from <range>?", recommended `a` merge. One record per range
 head and path set. Work on the branch continues; only the merge waits.
 
-**C-3246 Queue flag.** `goal start` writes `queue: 1` into the goal session file. With it
+**C-3246 Queue flag.** (amended by [`adr_0036`](adr_0036_goal_session_per_worktree.md) C-3601, C-3608) `goal start` writes `queue: 1` into the goal session file. With it
 set and `hex/queue/` missing, every queue-reading verb exits 1 and says so.
 
 ### 6. Depth, width and authority

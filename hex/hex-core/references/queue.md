@@ -21,6 +21,24 @@ file carries `queue: 1`; `hex goal start` writes it. With the flag set and
 1 and says so. Outside a loop a mode keeps its single gate and its open
 questions and adds no record.
 
+**One queue, several loops.** Every worktree shares the queue, and each record
+names its goal. A run reads it for its own loop
+([`tracks.md` § The loop of a worktree](tracks.md#the-loop-of-a-worktree)).
+`hex next`, `hex brief`, `hex worktree commit`, `hex queue check`,
+`hex goal status`, guard rule H and the console's open decisions leave out the
+records of other live loops. Records of finished or removed loops stay in.
+Without a loop of its own a run leaves out nothing. A verb that names an id
+sees every record. An unreadable record still stops every gate.
+
+`hex queue list` without `--goal` leaves the other live loops out too, and
+counts them (`other_goals: <n>` and a note). With `--goal` it lists that goal's
+records from any worktree.
+
+Only a live loop sets policy: the goal, deadline, doors, protected set and
+pre-authorisations. Without one, `hex queue add` refuses, `hex queue check`
+only reads the holds, `hex worktree commit` classifies nothing and
+`hex queue classify` uses the live project rules.
+
 ## Classes
 
 A record is `two_way` or `one_way`. A `consent` record is always `one_way`,
@@ -169,6 +187,14 @@ with `noop`; another option exits 1.
 nothing. A `signed` answer fails closed when the pin, the trust file or the
 envelope is missing or does not verify. Until the `hex gate` daemon is paired a
 one-way record is answered only by `typed`.
+
+**Whose session.** An answer binds to the goal session of the record's own
+goal, never to another loop's: the live one, else the finished one. A record
+whose goal has no such session, or two at one stage, is orphaned. Every signed
+answer and a typed `one_way` answer are then refused, and the refusal names the
+fix: start the goal again and answer there (for a loop whose worktree was moved,
+`git worktree repair <new path>` instead), or `hex queue withdraw <id>`. The
+human withdraws it, or the meta on the human's word; a track never does.
 
 **Turn witness.** For a one-way record the quote must be a substring of a
 witnessed turn of the goal session after the record's creation, else the verb

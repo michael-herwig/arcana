@@ -358,7 +358,6 @@ fn range_covered(views: &[Folded], range: &Range) -> bool {
 
 fn uncovered(
     root: &Path,
-    common_dir: &Path,
     views: &[Folded],
     range: &Range,
     paths: &[String],
@@ -368,7 +367,7 @@ fn uncovered(
         return None;
     }
     // One call settles the common range; only a one-way one is told apart per path.
-    let all = class::classify(root, common_dir, Scope::Paths(paths));
+    let all = class::classify(root, Scope::Paths(paths));
     if all.class == Class::TwoWay {
         return None;
     }
@@ -409,7 +408,7 @@ fn uncovered(
                 preauthorised: all.preauthorised.clone(),
             }
         } else {
-            class::classify(root, common_dir, Scope::Paths(std::slice::from_ref(path)))
+            class::classify(root, Scope::Paths(std::slice::from_ref(path)))
         };
         if one.class == Class::TwoWay
             || preauthorised(&one)
@@ -554,22 +553,26 @@ fn reload(common_dir: &Path) -> Result<Vec<Folded>, Refusal> {
 pub(crate) fn check_range(root: &Path, text: &str) -> Result<RangeCheck, Refusal> {
     let (common_dir, queue) = store::load(root)?;
     require_sound(&queue)?;
-    let session = session::read(&common_dir).map_err(|error| {
+    let session = session::current(root, session::client_id().as_deref()).map_err(|error| {
         Refusal::new(error.to_string(), "repair or remove the goal session file")
     })?;
+    let hidden = session::other_goals(&common_dir, session.as_ref());
+    let session = session.unwrap_or_default();
     let range = resolve(root, text)?;
     let paths = changed_paths(root, &range)?;
     let commits = commits(root, &range)?;
     let mut views = fold::fold_all(&queue.records, &fold::now())?;
+    views.retain(|view| !hidden.contains(&view.question.goal));
     let mut raised = None;
     let mut uncovered_change = false;
     if session.queue_on()
-        && let Some(found) = uncovered(root, &common_dir, &views, &range, &paths, &commits)
+        && let Some(found) = uncovered(root, &views, &range, &paths, &commits)
     {
         uncovered_change = true;
         if !already_raised(&views, &range, &found) {
             raised = Some(raise(root, &common_dir, &session, text, &range, &found)?);
             views = reload(&common_dir)?;
+            views.retain(|view| !hidden.contains(&view.question.goal));
         }
     }
     let blocking = holds(root, &range, &views, &commits)?;

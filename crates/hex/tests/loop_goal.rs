@@ -70,7 +70,9 @@ fn start(fix: &LoopFix) -> Run {
 }
 
 fn started_session(fix: &LoopFix) -> Session {
-    session::read(&fix.common_dir()).unwrap_or_else(|error| panic!("the session reads: {error}"))
+    session::current(fix.root(), None)
+        .unwrap_or_else(|error| panic!("the session reads: {error}"))
+        .unwrap_or_else(|| panic!("no live session"))
 }
 
 /// The default § Permissions of the goal template, with `allowed` lines added.

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::{Value, json};
 
-use crate::queue::class::{Reason, Scope, classify};
+use crate::queue::class::{Reason, Scope, classify_in};
 use crate::queue::fold::now;
 use crate::queue::session;
 use crate::queue::store::append_event;
@@ -21,7 +21,8 @@ pub(super) struct Doors {
 
 /// The `one_way` rules the files the commit changed (`changed`, from its own
 /// diff, never the caller's paths) match when the repository runs a decision
-/// queue; empty otherwise.
+/// queue; empty otherwise. The loop is the committed worktree `wt`'s, else
+/// `root`'s.
 ///
 /// A commit that carries a `Hex-Assumes:` line in `stamps` parks the record it
 /// names and reclassifies it to `one_way`. Nothing here changes a repository
@@ -29,6 +30,7 @@ pub(super) struct Doors {
 /// [`Doors::error`], naming `sha`, because the commit exists either way.
 pub(super) fn on_commit(
     root: &Path,
+    wt: &Path,
     changed: &[String],
     stamps: &[String],
     sha: &str,
@@ -38,10 +40,13 @@ pub(super) fn on_commit(
         return Doors::default();
     };
     // A session file the goal family cannot read is its to report; the commit is not.
-    if !session::read(&common).is_ok_and(|s| s.queue_on()) {
+    let Ok(Some(session)) = session::of_commit(wt, root) else {
+        return Doors::default();
+    };
+    if !session.queue_on() {
         return Doors::default();
     }
-    let found = classify(root, &common, Scope::Paths(changed));
+    let found = classify_in(root, session, Scope::Paths(changed));
     if found.class != Class::OneWay {
         return Doors::default();
     }

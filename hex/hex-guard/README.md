@@ -32,9 +32,16 @@ and files, writes nothing and runs no project command.
   A target given by name or id passes, and so does a list filtered by `name=`,
   `label=` or `id=`. Other filters, `grep` included, do not narrow a list to
   the run. The reason gives a command that passes.
-- **Goal loop.** With a `goal-session.json` for the same session, deny edits to
-  its protected paths, and deny a Stop while the goal is `running` (unless the
-  client reports `stop_hook_active`).
+- **Goal loop.** With a `goal-session.json` for the same session, in any
+  worktree of the repository, deny edits to its protected paths, and deny a Stop
+  while the goal is `running` (unless the client reports `stop_hook_active`).
+  Live sessions win over `done` ones, and every matching one applies. Neither the
+  branch nor the plan counts here. With no live match, an unreadable session
+  file denies a tool call.
+- **Held paths (Edit, Write, MultiEdit, NotebookEdit).** While the current loop
+  runs, deny edits to the paths its parked or frozen decisions block. The loop
+  is found as for any `hex` call (hex-core `references/tracks.md`, "The loop of
+  a worktree"). Decisions of other live loops do not count.
 
 ## Behaviour
 
@@ -61,8 +68,11 @@ cannot reach when a stopped container would hurt.
 
 ## goal-session.json (v1)
 
-Lives at `<git common dir>/hex/goal-session.json`. `hex goal start` writes
-it; the guard only reads it.
+Each worktree that runs a loop has its own file, at
+`<git dir>/hex/goal-session.json`. `<git dir>` is what `git rev-parse --git-dir`
+names there; for the main checkout it is the git common dir.
+`git worktree remove` and `prune` delete the file with the worktree.
+`hex goal start` writes it; the guard only reads it.
 
 ```json
 {"v": 1, "session_id": "...", "goal_file": ".agents/goals/g.md",

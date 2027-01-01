@@ -127,7 +127,7 @@ fn step_files(root: &Path, steps: &[String]) -> Vec<String> {
         };
         let graph = graphs.entry(slug).or_insert_with(|| {
             // A plan that does not parse adds no files; `queue check` still sees the real diff.
-            ledger::plan_file(root, slug).and_then(|plan| graph::args(root, &plan).ok())
+            ledger::plan_file(root, slug).and_then(|plan| graph::read_graph(root, &plan).ok())
         });
         let Some(graph) = graph else { continue };
         let Some(own) = graph
@@ -150,18 +150,18 @@ fn step_files(root: &Path, steps: &[String]) -> Vec<String> {
     files
 }
 
-fn judge(root: &Path, common_dir: &Path, input: &Input) -> Judged {
+fn judge(root: &Path, input: &Input) -> Judged {
     let mut found = Vec::new();
     let mut paths = input.blocks.paths.clone();
     paths.extend(step_files(root, &input.blocks.steps));
     if !paths.is_empty() || input.acts.is_empty() {
-        found.push(class::classify(root, common_dir, Scope::Paths(&paths)));
+        found.push(class::classify(root, Scope::Paths(&paths)));
     }
     found.extend(
         input
             .acts
             .iter()
-            .map(|act| class::classify(root, common_dir, Scope::Command(act))),
+            .map(|act| class::classify(root, Scope::Command(act))),
     );
     let mut judged = Judged {
         class: Class::TwoWay,
@@ -280,11 +280,11 @@ fn add(ctx: &Ctx, args: &Args) -> Result<Outcome, Refusal> {
         None => None,
     };
     let (common_dir, queue) = store::load(root)?;
-    let session = session::read(&common_dir).map_err(|error| {
-        Refusal::new(error.to_string(), "repair or remove the goal session file")
-    })?;
+    let session = session::current(root, session::client_id().as_deref())
+        .map_err(|error| Refusal::new(error.to_string(), "repair or remove the goal session file"))?
+        .unwrap_or_default();
     let stamp = Stamp::new(root, &session)?;
-    let judged = judge(root, &common_dir, &input);
+    let judged = judge(root, &input);
     let mut question = build(input, judged, stamp);
     if let Some(source) = source {
         question.source = Some(source.spec);

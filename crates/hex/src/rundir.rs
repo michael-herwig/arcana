@@ -7,14 +7,19 @@
 //! the result carries [`DEGRADED`].
 
 use std::fmt;
+use std::fs::TryLockError;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use crate::git;
 use crate::py::py_strip;
 
 /// What a result reports where mode bits are not enforced.
 pub const DEGRADED: &str = "modes not enforced";
+
+/// How long [`RunDir::lock`] waits for another holder.
+const LOCK_WAIT: Duration = Duration::from_secs(5);
 
 /// The longest id, goal slug, track id or session id.
 const ID_MAX: usize = 64;
@@ -219,6 +224,14 @@ mod imp {
             .map_err(fail)
     }
 
+    pub(super) fn open_lock(dir: &Dir, name: &str) -> Result<File, Fail> {
+        let flags =
+            OFlags::RDWR | OFlags::CREATE | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK;
+        rustix::fs::openat(&dir.0, name, flags, Mode::RUSR | Mode::WUSR)
+            .map(File::from)
+            .map_err(fail)
+    }
+
     pub(super) fn link(dir: &Dir, from: &str, to: &str) -> Result<(), Fail> {
         rustix::fs::linkat(&dir.0, from, &dir.0, to, AtFlags::empty()).map_err(fail)
     }
@@ -331,6 +344,21 @@ mod imp {
             return Err(Fail::Refused);
         }
         File::open(path).map_err(fail)
+    }
+
+    pub(super) fn open_lock(dir: &Dir, name: &str) -> Result<File, Fail> {
+        let path = dir.0.join(name);
+        if std::fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_symlink()) {
+            return Err(Fail::Refused);
+        }
+        // Read access too: `LockFileEx` (`File::try_lock`) refuses an append-only or write-less handle.
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+            .map_err(fail)
     }
 
     pub(super) fn link(dir: &Dir, from: &str, to: &str) -> Result<(), Fail> {
@@ -541,11 +569,43 @@ impl RunDir {
     /// [`RunDirError::Missing`], [`RunDirError::Unsafe`], [`RunDirError::TooLarge`]
     /// or an operating-system failure.
     pub fn read(&self, dir: &[&str], name: &str, limit: usize) -> Result<Vec<u8>, RunDirError> {
-        self.read_after(dir, name, limit, || {
-            // `std::thread::sleep` is disallowed; a timed channel wait is not.
-            let (_keep, never) = std::sync::mpsc::channel::<()>();
-            let _timed_out = never.recv_timeout(std::time::Duration::from_millis(20));
-        })
+        self.read_after(dir, name, limit, || pause(Duration::from_millis(20)))
+    }
+
+    /// Takes the exclusive lock on `hex/<name>`, held until the returned file is
+    /// dropped. The file is created once and never deleted. A lock another process
+    /// holds is retried for five seconds.
+    ///
+    /// # Errors
+    /// [`RunDirError::Io`] when the lock stays held, [`RunDirError::Unsafe`] for a
+    /// symlink, a foreign owner or a non-file, or an operating-system failure.
+    pub fn lock(&self, name: &str) -> Result<std::fs::File, RunDirError> {
+        check_component(name)?;
+        let here = self.path.join(name);
+        let file = imp::open_lock(&self.root, name).map_err(|f| fail_to_error(&here, f))?;
+        let meta = imp::file_meta(&file).map_err(|f| fail_to_error(&here, f))?;
+        if meta.kind != Kind::File || (imp::ENFORCED && !meta.owned) {
+            return Err(RunDirError::Unsafe {
+                path: here,
+                why: "not a regular file of this user",
+            });
+        }
+        let deadline = Instant::now() + LOCK_WAIT;
+        loop {
+            let source = match file.try_lock() {
+                Ok(()) => return Ok(file),
+                Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
+                    pause(Duration::from_millis(20));
+                    continue;
+                }
+                Err(TryLockError::WouldBlock) => io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    "another hex command holds this lock",
+                ),
+                Err(TryLockError::Error(source)) => source,
+            };
+            return Err(RunDirError::Io { path: here, source });
+        }
     }
 
     /// [`Self::read`] with the pause before the single re-check injectable.
@@ -645,6 +705,12 @@ impl RunDir {
             degraded: (!imp::ENFORCED || !meta.private).then_some(DEGRADED),
         })
     }
+}
+
+/// `std::thread::sleep` is disallowed; a timed channel wait is not.
+fn pause(wait: Duration) {
+    let (_keep, never) = std::sync::mpsc::channel::<()>();
+    let _timed_out = never.recv_timeout(wait);
 }
 
 const MORE_LINKS: &str = "more than one hard link";
