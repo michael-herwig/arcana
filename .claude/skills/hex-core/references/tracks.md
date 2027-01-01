@@ -279,7 +279,7 @@ gate in `/hex-finalize` covers the goal branch once.
 ## Decisions
 
 A decision a run cannot settle from its sources is queued with `hex queue
-add`; the loop proceeds on its recommendation except at a one-way door, which
-only the human answers, and the work that depends on a parked one waits. A
+add`; the loop proceeds on its recommendation except at a one-way door (a
+merge, a release, a path the owner fenced), which only the human answers, and the work that depends on a parked one waits. A
 track lists the ids it rests on in `Decisions:` and parks when every ready step
 is withheld. The contract lives in [`queue.md`](queue.md).

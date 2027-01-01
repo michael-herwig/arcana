@@ -123,8 +123,8 @@ Each sentence lands by the first row it matches:
 
 | Sentence kind | Lands in |
 |---|---|
-| allowing an act (push, merge, release, issues, CI or dependency changes, other repos or PR targets, skipping a check, deleting files) | § Permissions › `Allowed:`, one line under the key the template lists for it, else `owner` with the sentence quoted verbatim; a stop line it contradicts loses that act |
-| narrowing or forbidding an act | § Permissions: a forbidden act loses its line, a limit ("force-push only after review") goes behind that line's words, but a limit on a path or rule key removes the line ([`assets/extras.md`](assets/extras.md)); no line to change: a `Stops for the owner:` line |
+| allowing an act (push, merge, release, issues, a new repository, other repos or PR targets, skipping a check, deleting files) | § Permissions › `Allowed:`, one line under the key the template lists for it, else `owner` with the sentence quoted verbatim; a stop line it contradicts loses that act |
+| narrowing or forbidding an act | § Permissions: a forbidden act loses its line, a limit ("force-push only after review") goes behind that line's words; no line to change: a `Stops for the owner:` line |
 | numeric caps ("max N turns", "N LOC") | § Loop shape `Refinement rounds:` or § Issue resolution's LOC bar, beating the hint |
 | a budget or a deadline | the header lines `Budget:` (as written) and `Deadline:` (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MMZ`); never suggested or asked for. A sum the run must stop at ("stop at 20 USD") is `Spend cap: <n> USD` ([`queue.md` § Spend](../hex-core/references/queue.md#spend)) |
 | paths the run must leave unchanged | the header line `Protected:` (comma-separated; a directory ends in `/`) |

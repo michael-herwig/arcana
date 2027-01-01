@@ -5,7 +5,7 @@ lock_version = 1
 declaration_hash_version = 1
 declaration_hash = "sha256:7cf9d645ea8f0b76af45a9631b6ff23873c13b7d53e26531c138152a5ae34127"
 generated_by = "grim 0.17.2"
-generated_at = "2027-01-01T22:50:39Z"
+generated_at = "2027-01-02T00:14:52Z"
 
 [[skill]]
 name = "ai-config-authoring"
@@ -109,7 +109,7 @@ hash = "sha256:7d4c746670a50499965d29aba154816c1db83a9aa299bbcce3aea81023ccf2aa"
 [[skill]]
 name = "hex-core"
 path = "./hex/hex-core"
-hash = "sha256:e6ce3253b6a045fef347b17924f1e457523c6280e0d92d9162a16849d9f0e192"
+hash = "sha256:9b2d58b358fba234491f0ff14cdbc5b236625403b33eac51c03ab31c54681e38"
 
 [[skill]]
 name = "hex-diagram"
@@ -134,12 +134,12 @@ hash = "sha256:b2382c44f76e630ca89f7fede4e24dedb0f17b29badbeb8c3b7074870926daba"
 [[skill]]
 name = "hex-init"
 path = "./hex/hex-init"
-hash = "sha256:08bb37789d9a9e7a7308f29907cc51ff19b31dacc44994e0c18481b646465708"
+hash = "sha256:da6ca742ccbfcb4caf07229cef81f8bc87b7d07b7f7623d13928fecfb5909645"
 
 [[skill]]
 name = "hex-loop"
 path = "./hex/hex-loop"
-hash = "sha256:7f66f1800bc154ff386adbf5f3486e8821ebe9b5e985a58c3caa2b189a8b5beb"
+hash = "sha256:1da4bd29759483452d18c00e96fda3b308bbbb6e072a185a7010d4dafae411e6"
 
 [[skill]]
 name = "hex-plan"
