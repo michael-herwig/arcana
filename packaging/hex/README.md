@@ -18,6 +18,19 @@ The subcommands fall into five groups.
 - The `hex-mcp` MCP server and its local web console run from `hex mcp`.
 - The gate daemon, `hex gate`, pairs a human's browser and relays signed consent answers.
 
+## Console over SSH
+
+The console listens on `127.0.0.1` on a port the system picks. Fix the port to keep one SSH forward across sessions: set `HEX_CONSOLE_PORT` where the agent runs, or pass `hex mcp --port <port>`.
+
+```sh
+# on the remote machine, before the agent starts
+export HEX_CONSOLE_PORT=39611
+# on your machine
+ssh -L 39611:127.0.0.1:39611 <host>
+```
+
+When the port cannot be bound, for example because a second session holds it, the console takes a free one and prints a `warning:` line on stderr. The console links carry the real port.
+
 ## Platforms
 
 Six platforms, built from the release archives of the GitHub Release:

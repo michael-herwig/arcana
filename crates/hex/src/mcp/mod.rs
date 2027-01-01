@@ -1,6 +1,7 @@
 //! `hex mcp`: the MCP server on stdio that also serves the session console.
 //! Only the MCP transport writes stdout; logs go to stderr.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -34,9 +35,16 @@ mod tools;
 /// The probe result built into the binary.
 const EMBEDDED_PROBE: &str = include_str!("../../data/idle-probe.json");
 
+/// The environment variable that sets the console port when `--port` does not.
+const PORT_VAR: &str = "HEX_CONSOLE_PORT";
+
 /// Arguments of `hex mcp`.
 #[derive(Debug, ClapArgs)]
 pub struct Args {
+    /// Bind the console to this port on 127.0.0.1; a free one when it cannot.
+    /// Without it, `HEX_CONSOLE_PORT` sets the port, else the system picks.
+    #[arg(long, value_name = "PORT", value_parser = clap::value_parser!(u16).range(1..))]
+    pub port: Option<u16>,
     /// Refuse every mutation: input, acknowledgements, replies and hand-off.
     #[arg(long)]
     pub read_only: bool,
@@ -318,6 +326,23 @@ fn rung_for(client: Option<&str>) -> IdleRung {
     select_rung(local.as_ref(), embedded_probe().as_ref(), client)
 }
 
+/// The port `HEX_CONSOLE_PORT` names; `None` when unset or empty.
+///
+/// # Errors
+/// The usage message when the value is not a port.
+fn env_port(value: Option<&OsStr>) -> Result<Option<u16>, String> {
+    let Some(value) = value.filter(|value| !value.is_empty()) else {
+        return Ok(None);
+    };
+    match value.to_str().and_then(|text| text.parse().ok()) {
+        Some(port @ 1..) => Ok(Some(port)),
+        _ => Err(format!(
+            "{PORT_VAR}={:?} is not a port from 1 to 65535",
+            value.to_string_lossy()
+        )),
+    }
+}
+
 /// The configuration of `hex mcp` for the project at `root`.
 fn config_for(args: &Args, root: &Path) -> Result<Config, Error> {
     if let Some(unknown) = args
@@ -336,6 +361,7 @@ fn config_for(args: &Args, root: &Path) -> Result<Config, Error> {
         )));
     }
     let mut config = Config::new(root, paths::common_dir(root)?);
+    config.port = args.port.unwrap_or(0);
     config.read_only = args.read_only;
     config.no_console = args.no_console;
     config.gallery = args.gallery;
@@ -354,7 +380,20 @@ pub fn run(args: &Args, root: &Path) -> ExitCode {
         .with_ansi(false)
         .with_max_level(tracing::Level::INFO)
         .try_init();
-    let started = config_for(args, root).and_then(|config| {
+    // The flag wins, so the variable is not even read beside it.
+    let from_env = match args.port {
+        Some(_) => Ok(None),
+        None => env_port(std::env::var_os(PORT_VAR).as_deref()),
+    };
+    let from_env = match from_env {
+        Ok(port) => port,
+        Err(message) => {
+            crate::envelope::warn(&format!("hex mcp: {message}"));
+            return ExitCode::from(2);
+        }
+    };
+    let started = config_for(args, root).and_then(|mut config| {
+        config.port = from_env.unwrap_or(config.port);
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()

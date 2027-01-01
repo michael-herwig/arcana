@@ -26,13 +26,29 @@ pub struct Listener {
 }
 
 /// Binds `127.0.0.1` on the configured port (0 lets the OS choose) and
-/// records the bound port in `state`. No option binds another address (C-3080).
+/// records the bound port in `state`. A wanted port that cannot be bound gives
+/// way to a free one, with a warning. No option binds another address
+/// (C-3080).
 ///
 /// # Errors
-/// The I/O error when the port cannot be bound.
+/// The I/O error when no port can be bound.
 pub async fn bind(state: &ConsoleState) -> io::Result<Listener> {
-    let inner = TcpListener::bind((Ipv4Addr::LOCALHOST, state.config.port)).await?;
-    state.set_port(inner.local_addr()?.port());
+    let wanted = state.config.port;
+    let (inner, refused) = match TcpListener::bind((Ipv4Addr::LOCALHOST, wanted)).await {
+        Ok(inner) => (inner, None),
+        Err(error) if wanted != 0 => (
+            TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await?,
+            Some(error),
+        ),
+        Err(error) => return Err(error),
+    };
+    let port = inner.local_addr()?.port();
+    if let Some(error) = refused {
+        crate::envelope::warn(&format!(
+            "warning: hex console: cannot bind 127.0.0.1:{wanted} ({error}); using 127.0.0.1:{port}"
+        ));
+    }
+    state.set_port(port);
     Ok(Listener {
         inner,
         header_read: HEADER_READ,
