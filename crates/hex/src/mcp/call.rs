@@ -962,7 +962,9 @@ mod tests {
                 .as_str()
                 .is_some_and(|frame| frame.contains("id=k1"))
         );
-        let later = ulid::Ulid::generate().to_string();
+        // An id holds whole milliseconds, so one made in the millisecond of the hand-over is not later.
+        let later =
+            ulid::Ulid::from_parts(ulid::Ulid::generate().timestamp_ms() + 1, 0).to_string();
         assert_eq!(
             ended(&later)["items"],
             json!([]),
