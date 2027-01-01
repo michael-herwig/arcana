@@ -67,14 +67,13 @@ One line per permission: `- `<key>`: <plain words>`. The words may narrow an
 act ("only after the review is clean"), never a path or a rule. Keys:
 - `force-push`, `pr`, `ready`, `dispatch`: the acts of /hex-finalize; `issues`:
   open issues on this repository;
-- a one-way rule of hex-core `queue.md` § Classes, such as `dep.lock`: those
-  files may change without a decision;
-- a CI path, such as `.github/workflows/`, beside the rule `ci.config`: the
-  path lifts the protection, the rule lifts the decision. A path key names the
-  whole directory, and a rule opens all its files, whatever words follow;
+- `project`: the paths of the Preferences key `one-way-doors` may change without
+  a decision (hex-core `queue.md` § Classes);
 - `owner`: any other act, in the owner's words, quoted;
 - `local`: an act inside this working tree, from the `Goal loop:` hint, quoted.
 An act the owner forbids loses its line, or becomes a stop.
+
+Any file in this repository may change; the pull request shows it. To fence a path off, the owner names it in the `Protected:` header line.
 -->
 
 Allowed:
@@ -86,8 +85,7 @@ Allowed:
 
 Stops for the owner:
 
-- merge, trunk push, release, publish, tag
-- one-way doors: dependencies, build, CI and gate files, agent config, schemas, licence
+- merge, trunk push, release, publish, tag, a new repository
 
 ## Issue resolution
 
