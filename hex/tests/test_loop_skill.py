@@ -64,7 +64,7 @@ def test_the_goal_template_ships_the_default_permissions():
     sec = re.sub(r"<!--.*?-->", "", template.split("\n## Permissions\n", 1)[1].split("\n## ", 1)[0], flags=re.S)
     assert re.findall(r"^- `([a-z-]+)`:", sec, re.M) == ["force-push", "pr", "ready", "dispatch"]
     stops = flat(sec.split("Stops for the owner:", 1)[1])
-    for act in ("merge", "trunk push", "release", "publish", "tag", "one-way doors"):
+    for act in ("merge", "trunk push", "release", "publish", "tag"):
         assert act in stops, act
     assert "## Autonomy" not in template
     # A budget is the owner's to write: no header line suggests one.

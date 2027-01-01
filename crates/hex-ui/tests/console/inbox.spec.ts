@@ -126,7 +126,7 @@ test("a decision answer from the page is a proposal for a two-way decision and r
 }) => {
   await prepare(hex, page);
   const twoWay = raise(hex, "Rename the helper?", "notes.txt");
-  const oneWay = raise(hex, "Drop the legacy table?", "Cargo.toml");
+  const oneWay = raise(hex, "Publish the crate?", "release.txt", ["cargo publish"]);
 
   const [proposal] = await peerSend(page, [{ ...answer(twoWay), id: ITEM_A }]);
   expect(proposal).toMatchObject({ ok: true, outcome: "applied", data: { decision: twoWay, proposal: true } });

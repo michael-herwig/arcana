@@ -257,6 +257,11 @@ impl<'a> Normaliser<'a> {
     fn answer(&self, value: &Value) -> Value {
         let mut value = self.value(value);
         if self.side != Side::Binary {
+            for mask in &self.scenario.masks {
+                if let Mask::OracleOnly(pointer) = mask {
+                    remove_pointer(&mut value, pointer);
+                }
+            }
             return value;
         }
         for mask in &self.scenario.masks {
@@ -268,7 +273,7 @@ impl<'a> Normaliser<'a> {
                     pointer,
                     id_prefixes,
                 } => remove_items(&mut value, pointer, id_prefixes),
-                Mask::Pointer(_) | Mask::Regex(_) => {}
+                Mask::OracleOnly(_) | Mask::Pointer(_) | Mask::Regex(_) => {}
             }
         }
         value

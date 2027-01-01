@@ -11,7 +11,7 @@ use super::permissions::Permissions;
 use super::queue_status::{Spend, Standing, queue_on};
 use crate::cli::Ctx;
 use crate::config::doors::one_way_doors;
-use crate::envelope::{self, Outcome};
+use crate::envelope::Outcome;
 use crate::git;
 use crate::invocation;
 use crate::py::{py_strip, read_text, repr, resolve};
@@ -287,13 +287,7 @@ pub(super) fn start(ctx: &Ctx, o: &StartOptions<'_>) -> Outcome {
 }
 
 /// Carries a live session of the same goal file into the new one, refusing another's.
-fn take_over(
-    s: &mut Session,
-    old: &Session,
-    prot: &[String],
-    removed: &[String],
-    rebind: bool,
-) -> Result<(), Refusal> {
+fn take_over(s: &mut Session, old: &Session, prot: &[String], rebind: bool) -> Result<(), Refusal> {
     if str_of(old, "session_id") != str_of(s, "session_id") && !rebind {
         return Err(Refusal::new(
             "the live loop belongs to another session",
@@ -305,15 +299,11 @@ fn take_over(
             s.insert(k.to_owned(), v.clone());
         }
     }
-    // A re-run never loosens the set beyond what § Permissions frees.
+    // A re-run never loosens the set.
     let kept: BTreeSet<String> = prot
         .iter()
         .cloned()
-        .chain(
-            strings(old.get("protected"))
-                .into_iter()
-                .filter(|p| !removed.contains(p)),
-        )
+        .chain(strings(old.get("protected")))
         .collect();
     s.insert("protected".to_owned(), json!(kept));
     if let Some(last) = old.get("last_check").filter(|v| !v.is_null()) {
@@ -498,8 +488,7 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
     let Carried { old, twins, moving } = Carried::of(&loops, rel)?;
     let approved = Permissions::approved(&g, old.as_ref(), o.renew)?;
     let (granted, ignored) = Permissions::of(&g.text).within(&approved);
-    let freed = granted.ci(top);
-    let (prot, dropped) = protected_set(top, rel, &g.text, &freed)?;
+    let (prot, dropped) = protected_set(rel, &g.text)?;
     let head = git::run(top, &["rev-parse", "HEAD"]);
     let globs = project_doors(&g)?;
     let mut s = Session::new();
@@ -521,10 +510,7 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
     }
     granted.store(&mut s);
     if let Some(old) = old {
-        take_over(&mut s, &old, &prot, &freed, o.rebind)?;
-    }
-    if !freed.is_empty() {
-        s.insert("unprotected".to_owned(), json!(freed));
+        take_over(&mut s, &old, &prot, o.rebind)?;
     }
     make_queue_dir(top)?;
     if let Some((source, bytes)) = &moving {
@@ -534,11 +520,6 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
     // Two live files of one goal come from an older binary or by hand; one stays.
     for twin in twins.iter().skip(usize::from(moving.is_some())) {
         std::fs::remove_file(twin).map_err(|e| file::write_failed(&e))?;
-    }
-    if globs.is_empty() {
-        envelope::warn(
-            "warning: the Preferences key one-way-doors is not set, so no project path counts as a public interface; add it to .agents/memory/hex.md",
-        );
     }
     let mut lines = vec![
         format!(
@@ -569,7 +550,6 @@ fn start_loop(root: &Path, o: &StartOptions<'_>) -> Result<Outcome, Refusal> {
         ("session_file", json!(path.to_string_lossy())),
         ("session", Value::Object(s)),
         ("dropped", json!(dropped)),
-        ("unprotected", json!(freed)),
         ("not_granted", json!(ignored)),
     ] {
         result.insert(k.to_owned(), v);

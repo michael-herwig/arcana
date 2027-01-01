@@ -1,6 +1,6 @@
 //! One-way-door classification of paths, commit ranges and commands.
 //!
-//! A scope is `one_way` when any default rule, project glob, protected path or
+//! A scope is `one_way` when any project glob, protected path or
 //! listed act matches it, or when it cannot be judged (`uncertain`); otherwise
 //! `two_way`. The rule set comes from the goal session's snapshot when it
 //! holds one, so a mid-run edit of the Preferences changes nothing.
@@ -22,97 +22,14 @@ const UNCERTAIN: &str = "uncertain";
 const PROJECT: &str = "project";
 const PROTECTED: &str = "goal.protected";
 
-/// The default path rules, each a rule id and its globs. A bare entry is
-/// anchored at the repository root, `**/` makes it match at any depth, and
-/// a trailing `/**` matches everything under a directory.
-const PATH_RULES: &[(&str, &[&str])] = &[
-    (
-        "dep.manifest",
-        &[
-            "**/Cargo.toml",
-            "**/package.json",
-            "**/pyproject.toml",
-            "**/setup.py",
-            "**/go.mod",
-            "**/Gemfile",
-            "**/ocx.toml",
-            "**/grimoire.toml",
-            "**/requirements*.txt",
-        ],
-    ),
-    (
-        "dep.lock",
-        &[
-            "**/*.lock",
-            "**/package-lock.json",
-            "**/pnpm-lock.yaml",
-            "**/go.sum",
-        ],
-    ),
-    (
-        "build.config",
-        &["**/build.rs", "**/.cargo/config.toml", "**/.npmrc"],
-    ),
-    (
-        "ci.config",
-        &[
-            ".github/workflows/**",
-            ".gitlab-ci.yml",
-            ".gitlab/ci/**",
-            ".circleci/**",
-            ".travis.yml",
-            "azure-pipelines.yml",
-            ".azure-pipelines/**",
-            "Jenkinsfile",
-            ".buildkite/**",
-            "bitbucket-pipelines.yml",
-            ".drone.yml",
-            ".woodpecker.yml",
-            ".woodpecker/**",
-            ".forgejo/workflows/**",
-            ".gitea/workflows/**",
-            "appveyor.yml",
-            ".appveyor.yml",
-            ".cirrus.yml",
-        ],
-    ),
-    (
-        "gate.files",
-        &[
-            "Taskfile.yml",
-            "taskfiles/**",
-            ".pre-commit-config.yaml",
-            ".githooks/**",
-        ],
-    ),
-    (
-        "agent.config",
-        &[
-            ".claude/**",
-            ".mcp.json",
-            "**/CLAUDE.md",
-            "**/AGENTS.md",
-            ".agents/memory/hex.md",
-        ],
-    ),
-    (
-        "iface.schema",
-        &[
-            "**/*.proto",
-            "**/*.schema.json",
-            "**/openapi.*",
-            "**/migrations/**",
-        ],
-    ),
-    ("licence", &["**/LICENSE*", "**/COPYING*", "**/NOTICE*"]),
-];
-
 /// The listed acts: rule id and the program with its leading positional words.
 const ACTS: &[(&str, &[&str])] = &[
     ("act.push", &["git", "push"]),
     ("act.push", &["gh", "pr", "merge"]),
     ("act.push", &["glab", "mr", "merge"]),
     ("act.push", &["gh", "workflow", "run"]),
+    ("act.repo", &["gh", "repo", "create"]),
+    ("act.repo", &["glab", "repo", "create"]),
     ("act.release", &["git", "tag"]),
     ("act.release", &["gh", "release"]),
     ("act.release", &["cargo", "publish"]),
@@ -386,7 +303,7 @@ pub enum Scope<'a> {
 /// A rule that matched and the path or command text it matched.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Reason {
-    /// The rule id, such as `dep.manifest`.
+    /// The rule id, such as `act.push`.
     pub rule: String,
     /// What it matched.
     #[serde(rename = "match")]
@@ -406,18 +323,14 @@ pub struct Classification {
     pub preauthorised: Vec<String>,
 }
 
-/// The default path rules plus the `project` globs, as the list a goal
-/// session snapshots: `[{"rule": id, "globs": [...]}]`.
+/// The `project` globs as the rule list a goal session snapshots:
+/// `[{"rule": id, "globs": [...]}]`. No path is `one_way` without a glob.
 #[must_use]
 pub fn default_doors(project: &[String]) -> Value {
-    let mut rules: Vec<Value> = PATH_RULES
-        .iter()
-        .map(|(rule, globs)| json!({"rule": rule, "globs": globs}))
-        .collect();
-    if !project.is_empty() {
-        rules.push(json!({"rule": PROJECT, "globs": project}));
+    if project.is_empty() {
+        return json!([]);
     }
-    Value::Array(rules)
+    json!([{"rule": PROJECT, "globs": project}])
 }
 
 /// The SHA-256 of a rule set in its compact JSON form, as lower-case hex.
@@ -485,9 +398,6 @@ fn classify_with(
                 .canonicalize()
                 .map_err(|error| format!("{}: {error}", root.display()))?;
             let fold = ignores_case(root);
-            if given.is_empty() {
-                return Err("no paths given".to_owned());
-            }
             for path in given {
                 match normalise(&real_root, path) {
                     Ok(rel) => rules.match_path(&rel, fold, &mut reasons),
@@ -546,8 +456,8 @@ impl Rules {
     }
 }
 
-/// Reads the rule set: the session snapshot when it has one, else the default
-/// rules and the live project globs. The snapshot is never mixed with live
+/// Reads the rule set: the session snapshot when it has one, else the live
+/// project globs. The snapshot is never mixed with live
 /// Preferences.
 fn load(root: &Path, session: Session) -> Result<Rules, String> {
     let protected = protected_globs(

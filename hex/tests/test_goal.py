@@ -178,14 +178,6 @@ def test_start_refuses_an_uncommitted_goal_file(g, hex_run):
     assert code == 1 and not session_path(g).exists()
 
 
-def test_start_protects_existing_ci_configuration(g, hex_run):
-    g.commit({".github/workflows/ci.yml": "on: push\n", ".gitlab-ci.yml": "x: 1\n"}, "ci: add")
-    code, d = run(hex_run, g, "start", GOAL)
-    assert code == 0
-    prot = session(g)["protected"]
-    assert ".github/workflows/" in prot and ".gitlab-ci.yml" in prot and ".circleci/" not in prot
-
-
 def test_start_live_loop_rules(g, hex_run):
     assert run(hex_run, g, "start", GOAL, sid="S1")[0] == 0
     base = session(g)["base"]
@@ -220,11 +212,11 @@ def ci_repo(g):
     g.commit({".github/workflows/ci.yml": "on: push\n", ".gitlab-ci.yml": "x: 1\n"}, "ci: add")
 
 
-def test_unprotect_keeps_defaults_without_the_flag(g, hex_run):
+def test_ci_is_not_protected_by_default(g, hex_run):
     ci_repo(g)
     code, d = run(hex_run, g, "start", GOAL)
-    assert code == 0 and d["unprotected"] == [] and "unprotected" not in session(g)
-    assert ".github/workflows/" in session(g)["protected"]
+    assert code == 0 and "unprotected" not in d
+    assert not [p for p in session(g)["protected"] if "ci" in p]
 
 
 def printed(hex_run, g, *lines):
@@ -234,14 +226,12 @@ def printed(hex_run, g, *lines):
     assert code == 0, d
 
 
-def test_an_allowed_ci_path_frees_its_entry_only(g, hex_run):
+def test_a_retired_ci_key_still_loads_and_changes_nothing(g, hex_run):
     ci_repo(g)
-    printed(hex_run, g, "`.github/workflows`: change the CI workflows")
+    printed(hex_run, g, "`.github/workflows`: change the CI workflows", "`ci.config`: x")
     code, d = run(hex_run, g, "start", GOAL)
-    assert code == 0 and d["unprotected"] == [".github/workflows/"] and d["not_granted"] == []
-    s = session(g)
-    assert ".github/workflows/" not in s["protected"] and ".gitlab-ci.yml" in s["protected"]
-    assert s["unprotected"] == [".github/workflows/"]
+    assert code == 0 and d["not_granted"] == []
+    assert session(g)["preauthorised"] == []
 
 
 @pytest.mark.parametrize("path", ["tests/", "test.sh", "src/other.py", ".github/workflows/ci.yml"])
@@ -252,36 +242,17 @@ def test_render_refuses_to_free_protected_entries_and_unknown_paths(g, hex_run, 
     assert code == 1 and not d["ok"] and d["fix"]
 
 
-def test_render_refuses_to_free_a_default_the_goal_file_also_protects(g, hex_run):
-    ci_repo(g)
-    allow(g, "`.gitlab-ci.yml`: change it")
-    text = (g.path / GOAL).read_text(encoding="utf-8")
-    g.commit({GOAL: text.replace("Protected: `test.sh`", "Protected: .gitlab-ci.yml, `test.sh`")}, "chore: own")
-    assert run(hex_run, g, "render", GOAL)[0] == 1
-
-
-def test_a_freed_ci_path_survives_a_rebind(g, hex_run):
-    ci_repo(g)
-    printed(hex_run, g, "`.gitlab-ci.yml`: change it")
-    assert run(hex_run, g, "start", GOAL)[0] == 0
-    code, d = run(hex_run, g, "start", GOAL, "--rebind", sid="S2")
-    s = session(g)
-    assert code == 0 and s["unprotected"] == [".gitlab-ci.yml"] and ".gitlab-ci.yml" not in s["protected"]
-    assert ".github/workflows/" in s["protected"]
-
-
 def test_start_grants_only_what_was_printed_for_this_goal_file(g, hex_run):
-    ci_repo(g)
-    line = "`.github/workflows/`: change the CI workflows"
+    line = "`issues`: open issues"
     allow(g, line)  # edited, never printed
     code, d = run(hex_run, g, "start", GOAL)
-    assert code == 0 and d["not_granted"] == [line] and ".github/workflows/" in session(g)["protected"]
+    assert code == 0 and d["not_granted"] == [line]
     # A print of another goal file approves nothing here.
     other = ".agents/goals/other.md"
     g.commit({other: (g.path / GOAL).read_text(encoding="utf-8")}, "chore: other")
     assert run(hex_run, g, "render", other)[0] == 0
     code, d = run(hex_run, g, "start", GOAL, "--rebind", sid="S2")
-    assert code == 0 and d["not_granted"] == [line] and ".github/workflows/" in session(g)["protected"]
+    assert code == 0 and d["not_granted"] == [line]
 
 
 # --- check ----------------------------------------------------------------------
@@ -455,13 +426,12 @@ def test_the_guard_reads_the_written_session_file(g, hex_run):
     assert guard(g, stop_envelope(g.path, "S1")) is None
 
 
-def test_the_guard_holds_ci_files_unless_the_printed_permissions_free_them(g, hex_run):
+def test_the_guard_holds_ci_files_only_when_protected_names_them(g, hex_run):
     ci_repo(g)
     ci = g.path / ".github" / "workflows" / "ci.yml"
     run(hex_run, g, "start", GOAL, sid="S1")
-    assert guard(g, edit_envelope(g.path, "S1", ci))["decision"] == "deny"
-    printed(hex_run, g, "`.github/workflows/`: change the CI workflows")
-    run(hex_run, g, "start", GOAL, sid="S1")
-    assert guard(g, edit_envelope(g.path, "S1", ci))["decision"] == "deny", "printed, not pasted"
-    run(hex_run, g, "start", GOAL, "--renew", sid="S1")
     assert guard(g, edit_envelope(g.path, "S1", ci)) is None
+    text = (g.path / GOAL).read_text(encoding="utf-8")
+    g.commit({GOAL: text.replace("Protected: `test.sh`", "Protected: .github/workflows/, `test.sh`")}, "chore: fence")
+    run(hex_run, g, "start", GOAL, sid="S1")
+    assert guard(g, edit_envelope(g.path, "S1", ci))["decision"] == "deny"

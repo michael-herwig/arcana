@@ -79,6 +79,30 @@ fn blocks_paths(paths: &[&str]) -> Blocks {
     }
 }
 
+/// The project's one-way doors in this file.
+const DOORS: &[&str] = &[
+    "**/package.json",
+    "**/Cargo.toml",
+    "**/Cargo.lock",
+    "**/go.sum",
+];
+
+/// [`DOORS`] as owned globs.
+fn doors() -> Vec<String> {
+    texts(DOORS)
+}
+
+/// An older session's snapshot, with two rules to tell apart.
+fn two_rules() -> (&'static str, Value) {
+    (
+        "doors",
+        json!([
+            {"rule": "dep.lock", "globs": ["**/*.lock"]},
+            {"rule": "dep.manifest", "globs": ["**/package.json"]},
+        ]),
+    )
+}
+
 /// A repository whose goal session keeps a decision queue.
 struct Env {
     fix: LoopFix,
@@ -92,6 +116,14 @@ impl Env {
         let mut keys = vec![("queue", json!(1))];
         keys.extend(extra.iter().cloned());
         fix.session(&keys);
+        fix.one_way_doors(DOORS);
+        fix.git(&[
+            "commit",
+            "-q",
+            "-m",
+            "chore: doors",
+            ".agents/memory/hex.md",
+        ]);
         Self {
             fix,
             scratch: must(tempfile::tempdir(), "the scratch directory is created"),
@@ -488,7 +520,7 @@ fn an_undeclared_one_way_change_blocks_and_raises_one_spine_record() {
     let record = &spine[0].question;
     assert_eq!(body(&run)["raised"], json!(record.id), "{}", run.stdout);
     assert_eq!(record.class, Class::OneWay);
-    assert!(record.class_reasons.contains(&"dep.manifest".to_owned()));
+    assert!(record.class_reasons.contains(&"project".to_owned()));
     assert_eq!(record.blocks.paths, ["package.json"]);
     assert_eq!(
         record.blocks.range,
@@ -558,30 +590,19 @@ fn one_record_holds_every_uncovered_path_of_a_range() {
 }
 
 #[test]
-fn every_default_rule_raises_a_record_for_its_path() {
-    let cases = [
-        ("Cargo.lock", "dep.lock"),
-        ("package.json", "dep.manifest"),
-        (".github/workflows/ci.yml", "ci.config"),
-        ("build.rs", "build.config"),
-        ("Taskfile.yml", "gate.files"),
-        (".claude/rules/x.md", "agent.config"),
-        ("api/v1.proto", "iface.schema"),
-        ("LICENSE", "licence"),
-    ];
-    for (path, rule) in cases {
-        let env = Env::new();
+fn ordinary_files_pass_without_a_decision() {
+    let env = Env::new();
+    for path in [
+        ".github/workflows/ci.yml",
+        "build.rs",
+        "Taskfile.yml",
+        "CLAUDE.md",
+        "uv.lock",
+    ] {
         env.commit_on("hex/x", path, "text\n", &[]);
-        assert_blocked(&env.check("main..hex/x"), path);
-        let spine = env.spine();
-        assert_eq!(spine.len(), 1, "{path}");
-        assert_eq!(spine[0].question.blocks.paths, [path], "{path}");
-        assert!(
-            spine[0].question.class_reasons.contains(&rule.to_owned()),
-            "{path}: {:?}",
-            spine[0].question.class_reasons
-        );
     }
+    assert_passes(&env.check("main..hex/x"), "no path rule is built in");
+    assert_eq!(env.spine().len(), 0);
 }
 
 #[test]
@@ -691,7 +712,7 @@ fn an_applied_record_of_the_same_range_covers_the_range() {
 
 #[test]
 fn a_preauthorised_rule_covers_its_changes() {
-    let env = Env::with(&[("preauthorised", json!(["dep.lock"]))]);
+    let env = Env::with(&[two_rules(), ("preauthorised", json!(["dep.lock"]))]);
     env.commit_on("hex/x", "Cargo.lock", "# lock\n", &[]);
     assert_passes(&env.check("main..hex/x"), "a pre-authorised lockfile");
     assert_eq!(env.spine().len(), 0);
@@ -699,7 +720,7 @@ fn a_preauthorised_rule_covers_its_changes() {
 
 #[test]
 fn a_preauthorised_rule_covers_nothing_else() {
-    let env = Env::with(&[("preauthorised", json!(["dep.lock"]))]);
+    let env = Env::with(&[two_rules(), ("preauthorised", json!(["dep.lock"]))]);
     env.commit_on("hex/x", "Cargo.lock", "# lock\n", &[]);
     env.commit_on("hex/x", "package.json", "{}\n", &[]);
     assert_blocked(&env.check("main..hex/x"), "a manifest beside a lockfile");
@@ -708,7 +729,7 @@ fn a_preauthorised_rule_covers_nothing_else() {
     let paths = &spine[0].question.blocks.paths;
     assert!(paths.contains(&"package.json".to_owned()), "{paths:?}");
     assert!(!paths.contains(&"Cargo.lock".to_owned()), "{paths:?}");
-    let other = Env::with(&[("preauthorised", json!(["dep.manifest"]))]);
+    let other = Env::with(&[two_rules(), ("preauthorised", json!(["dep.manifest"]))]);
     other.commit_on("hex/x", "Cargo.lock", "# lock\n", &[]);
     assert_blocked(&other.check("main..hex/x"), "another rule");
 }
@@ -782,7 +803,7 @@ fn a_two_way_decision_proceeds_on_its_recommendation() {
     assert_eq!(question.blocks.paths, ["src/view.rs"]);
     assert_eq!(
         question.doors_sha,
-        Some(doors_sha(&default_doors(&[]))),
+        Some(doors_sha(&default_doors(&doors()))),
         "the rule set used"
     );
     let created: jiff::Timestamp = must(question.created.parse(), "created parses");
@@ -796,9 +817,8 @@ fn a_two_way_decision_proceeds_on_its_recommendation() {
 
 #[test]
 fn a_one_way_scope_is_classified_and_parked() {
-    let cases: [(&[&str], &[&str], &str); 3] = [
-        (&["Cargo.toml"], &[], "dep.manifest"),
-        (&[], &[], "uncertain"),
+    let cases: [(&[&str], &[&str], &str); 2] = [
+        (&["Cargo.toml"], &[], "project"),
         (&[], &["git push origin main"], "act.push"),
     ];
     for (paths, acts, reason) in cases {
@@ -818,6 +838,16 @@ fn a_one_way_scope_is_classified_and_parked() {
         assert_eq!(stored.events[0].data["base_sha"], json!(env.head()));
         assert_eq!(env.state_of(&id), State::Parked, "{reason}");
     }
+}
+
+#[test]
+fn a_decision_with_no_paths_and_no_acts_is_a_plain_question() {
+    let env = Env::new();
+    let run = env.add(&input("meta", &[]));
+    assert_eq!(run.code, Some(0), "{}", run.stdout);
+    assert_eq!(body(&run)["class"], json!("two_way"), "{}", run.stdout);
+    assert_eq!(body(&run)["class_reasons"], json!([]));
+    assert_eq!(body(&run)["state"], json!("assumed"));
 }
 
 #[test]

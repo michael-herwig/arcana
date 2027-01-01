@@ -1092,6 +1092,8 @@ fn an_answer_binds_to_its_records_goal() {
     repo.looping("w", "a", "running", "s-a", "gate.txt");
     repo.looping("main", "b", "running", "s-b", "gate.txt");
     repo.parked(RECORD, "a", &[]);
+    // The record's own session heard the human say something else.
+    repo.said("s-a", SECOND);
     let quote = repo.said("s-b", RECORD);
     let out = answer(&repo.main, RECORD, &quote);
     assert!(
@@ -1430,8 +1432,9 @@ fn a_done_session_sets_no_policy() {
         ("state", json!("done")),
         ("doors_sha", json!(doors_sha(&doors))),
         ("doors", doors),
-        ("preauthorised", json!(["dep.lock"])),
+        ("preauthorised", json!(["project"])),
     ]);
+    fix.one_way_doors(&["Cargo.lock"]);
     let file = tmp.path().join("q.json");
     let option = |key: &str| json!({"key": key, "label": key, "consequence": "wins"});
     std::fs::write(
@@ -1473,7 +1476,7 @@ fn a_done_session_sets_no_policy() {
         .iter()
         .map(|reason| &reason["rule"])
         .collect();
-    assert_eq!(rules, [&json!("dep.lock")], "{}", live.stdout);
+    assert_eq!(rules, [&json!("project")], "{}", live.stdout);
 
     let worktree = pipeline(&fix, tmp.path(), fix.root());
     let commit = commit_step(&fix, &worktree);

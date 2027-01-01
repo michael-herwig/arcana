@@ -95,6 +95,7 @@ impl Env {
             fs::write(fix.root().join(PLAN), plan_text()),
             "the plan is written",
         );
+        fix.one_way_doors(&["**/Cargo.lock"]);
         fix.git(&["add", "-A"]);
         fix.git(&["commit", "-q", "--allow-empty", "-m", "chore: plan"]);
         fix.push("main");
@@ -494,7 +495,7 @@ fn a_lockfile_commit_on_a_loop_branch_reclassifies_and_parks_the_record() {
     let run = env.commit(&wt, Some("P2.1"), "work", "Cargo.lock", "# lock\n");
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert_eq!(body(&run)["ok"], json!(true), "{}", run.stdout);
-    assert_eq!(one_way_rules(&run), ["dep.lock"], "{}", run.stdout);
+    assert_eq!(one_way_rules(&run), ["project"], "{}", run.stdout);
     let sha = env.tip(&wt);
     assert_eq!(body(&run)["sha"], json!(sha));
     assert_eq!(env.trailer(&wt, "Hex-Assumes"), vec![id.clone()]);
@@ -506,7 +507,7 @@ fn a_lockfile_commit_on_a_loop_branch_reclassifies_and_parks_the_record() {
         .expect("a reclassified event");
     assert_eq!(data["from"], json!("two_way"), "{data}");
     assert_eq!(data["to"], json!("one_way"), "{data}");
-    assert!(data["reasons"].to_string().contains("dep.lock"), "{data}");
+    assert!(data["reasons"].to_string().contains("project"), "{data}");
 
     let blocked = env.check("main..hex/p--p2");
     assert_eq!(blocked.code, Some(1), "{}", blocked.stdout);
@@ -548,7 +549,7 @@ fn a_directory_path_does_not_hide_a_lockfile_from_the_commit_classification() {
         "b",
     ]);
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
-    assert_eq!(one_way_rules(&run), ["dep.lock"], "{}", run.stdout);
+    assert_eq!(one_way_rules(&run), ["project"], "{}", run.stdout);
     assert_eq!(env.state_of(&id), State::Parked);
     assert!(env.kinds(&id).contains(&EventKind::Reclassified));
 }
@@ -568,7 +569,7 @@ fn a_path_git_would_quote_does_not_hide_a_lockfile_from_the_commit_classificatio
         "# lock\n",
     );
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
-    assert_eq!(one_way_rules(&run), ["dep.lock"], "{}", run.stdout);
+    assert_eq!(one_way_rules(&run), ["project"], "{}", run.stdout);
     assert_eq!(strings(&body(&run)["files"]), ["b/tab\tdir/Cargo.lock"]);
     assert_eq!(env.state_of(&id), State::Parked);
 }
@@ -606,7 +607,7 @@ fn a_failed_event_write_keeps_the_commit_ok_and_names_it() {
     let sha = env.tip(&wt);
     let note = body(&run)["one_way_error"].as_str().unwrap_or_default();
     assert!(note.contains(&sha), "{note}");
-    assert_eq!(one_way_rules(&run), ["dep.lock"], "{}", run.stdout);
+    assert_eq!(one_way_rules(&run), ["project"], "{}", run.stdout);
 }
 
 #[test]
@@ -631,7 +632,7 @@ fn a_lockfile_commit_without_the_trailer_lists_the_rule_and_reclassifies_nothing
     let wt = env.worktree("P2");
     let run = env.commit(&wt, Some("P2.1"), "work", "Cargo.lock", "# lock\n");
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
-    assert_eq!(one_way_rules(&run), ["dep.lock"], "{}", run.stdout);
+    assert_eq!(one_way_rules(&run), ["project"], "{}", run.stdout);
     assert_eq!(env.trailer(&wt, "Hex-Assumes"), NONE);
     assert_eq!(env.state_of(&id), State::Assumed);
     assert!(!env.kinds(&id).contains(&EventKind::Reclassified));

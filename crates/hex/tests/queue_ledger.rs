@@ -1009,6 +1009,7 @@ fn a_blocked_step_whose_plan_holds_a_manifest_makes_the_record_one_way() {
         fs::write(&plan, text.replace("`b/`", "`Cargo.toml`")),
         "the plan is written",
     );
+    fix.one_way_doors(&["Cargo.toml"]);
     fix.session(&[("queue", json!(1))]);
     // The queue directory exists once one record has been written.
     fix.write_question(&sample_question(&ulid::record_id()));
@@ -1032,7 +1033,7 @@ fn a_blocked_step_whose_plan_holds_a_manifest_makes_the_record_one_way() {
     assert_eq!(run.code, Some(0), "{}", run.stdout);
     assert_eq!(body(&run)["class"], json!("one_way"), "{}", run.stdout);
     assert!(
-        strings(&body(&run)["class_reasons"]).contains(&"dep.manifest".to_owned()),
+        strings(&body(&run)["class_reasons"]).contains(&"project".to_owned()),
         "{}",
         run.stdout
     );
