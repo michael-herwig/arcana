@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Each worktree can run its own goal loop. `goal start --rebind` moves a loop to the worktree it runs in, and `goal status` names the other live loops.
+- `Depends on` takes `<plan-slug>/<pipeline id>`, a pipeline of another plan. `hex next` lists the pipeline under `waiting` until that work is in the feature branch. Until then its committed work is not ready to merge and a review approval keeps the plan in `review`; `hex brief` also refuses a pipeline branch that lacks the work.
+- `hex mcp --port`, or `HEX_CONSOLE_PORT`, gives the console a fixed port for an SSH forward. A taken port falls back to a free one with a warning.
+- `hex plan lint` warns when a step says it runs before a step above it.
+
+### Changed
+
+- The queue gates skip decisions of another live loop, and `hex queue list` counts them instead. A signed answer, and a typed answer to a one-way decision, is refused while no session holds its goal; start that goal again to answer, or repair the worktree it was moved from.
+- A finished goal session no longer sets the rules for new decisions.
+
+### Fixed
+
+- The console link of a choice is documented with its `x-` prefix, and workers get one temp directory per worktree.
+
 ## [0.7.3] - 2026-12-23
 
 ### Breaking
