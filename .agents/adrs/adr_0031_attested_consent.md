@@ -445,7 +445,7 @@ that meets it refuses `unsupported_version`.
 
 ### 7. Turn witness and guard
 
-**C-3122 Turn witness.** (Condition, file and fail-closed check replaced by the witness route amendment, items 1 to 3.) Where the console hooks run (0030 C-3041), the
+**C-3122 Turn witness.** (amended by [`adr_0037`](adr_0037_coarse_permissions.md) C-3724) (Condition, file and fail-closed check replaced by the witness route amendment, items 1 to 3.) Where the console hooks run (0030 C-3041), the
 session server records each human turn. The file is
 `<git common dir>/hex/console/witness/<session_id>.jsonl`. It takes the
 `UserPromptSubmit` `prompt` and the `PostToolUse` `tool_response` of the

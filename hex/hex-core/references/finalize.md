@@ -199,7 +199,13 @@ proceeds without asking. Bounds:
 disclosure and the pull-request ledger block list every `typed` answer on a
 `one_way` queue record under "One-way answers to review": id, option, and a
 quote of at most 120 characters ([`queue.md`](queue.md#answers)). The merge
-stays the human's boundary for them.
+stays the human's boundary for them. An answer with `witnessed: false` says so
+on its line.
+
+**Files to look at.** The pull-request ledger block names each CI, dependency,
+build, gate and agent-config file the series changes, or says none. hex asks for
+no permission to edit them (`adr_0037`), so this line is where the human sees
+them.
 
 **Review record.** When the branch has a review record
 ([`record-blocks.md`](record-blocks.md#the-review-record)), the pull-request

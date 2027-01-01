@@ -207,8 +207,8 @@ def test_run_rules_call_the_verbs_and_carry_the_console_sentence():
 def test_skill_and_queue_carry_the_spend_cap_and_pre_authorisation():
     skill = re.sub(r"\s+", " ", SKILL.read_text(encoding="utf-8"))
     assert "`Spend cap: <n> USD`" in skill and "queue.md#spend" in skill
-    has(QUEUE.read_text(encoding="utf-8"), r"no\s+skill asks for one", r"names? one of the rules above",
-        r"The default list names none", r"only those the human saw\s+beside the paste")
+    has(QUEUE.read_text(encoding="utf-8"), r"no\s+skill asks for one", r"may name `project`",
+        r"Files never stop a run", r"empty by default")
     template = GOAL_TEMPLATE.read_text(encoding="utf-8")
     assert "§ Classes" in template and "no queue" not in template.lower()
 

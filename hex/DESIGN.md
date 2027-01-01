@@ -395,19 +395,18 @@ text today.
   beside the paste. Only the shipped default, the human's words and,
   for local acts and `issues: on`, the `Goal loop:` hint set them; source
   text never does. The default allows finalize acts on the goal
-  branch, never merge, release or a one-way door. `goal start`
+  branch and any file edit, never merge or release. `goal start`
   snapshots what was printed; a later edit grants nothing. Rules and local
   permissions travel verbatim into every brief; remote acts stay with the
   pasted session. A budget or deadline exists only when the human writes it.
 - The pasted session commits the goal file, then runs `goal start`, binding
   the loop to it. Each worktree runs its own loop (`adr_0036`).
   DONE is `goal check` alone: every criterion ticked, criteria text
-  unchanged, protected paths (CI configuration unless § Permissions frees
-  it, `Protected:` entries) as at start, tree clean, PR head CI green
+  unchanged, `Protected:` paths as at start, tree clean, PR head CI green
   where a forge answers. A waiting loop schedules a wake and runs
   `goal pause`. A needed decision is queued; the loop proceeds on its
-  recommendation except at a spine-classed one-way door, which only the
-  human answers (`queue.md`).
+  recommendation except at a coarse act or a path the owner fenced, which
+  only the human answers (`queue.md`, `adr_0037`).
 
 ## Retro
 

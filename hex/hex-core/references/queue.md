@@ -50,39 +50,30 @@ branch, at `hex queue check` on the full merge range, and ad hoc by
 `hex queue classify` with `--paths`, `--range <a>..<b>` or `--command`.
 `one_way` is sticky: no later event lowers it.
 
-The default rules are a spine constant. Paths are normalised, resolved and
-case-folded on a case-insensitive file system; a rule matches a path on either
-side of a rename or a delete.
+**Files never stop a run.** Any file may change without a decision, CI,
+dependency, build and agent-config files included, because the pull request
+shows the change (`adr_0037`). `one_way` is left for acts that cannot be
+reviewed first and for paths the owner fenced. Paths are normalised, resolved
+and case-folded on a case-insensitive file system; a rule matches a path on
+either side of a rename or a delete.
 
 | Rule | Matches |
 |---|---|
 | `act.push` | `git push`, a forge merge, a workflow dispatch |
+| `act.repo` | `gh repo create`, `glab repo create` |
 | `act.release` | `git tag`, `gh release`, `cargo publish`, `npm publish`, `grim publish`, `grim release`, `ocx` push or index commands, `twine upload` |
-| `dep.manifest` | `Cargo.toml`, `package.json`, `pyproject.toml`, `setup.py`, `go.mod`, `Gemfile`, `ocx.toml`, `grimoire.toml`, `requirements*.txt` |
-| `dep.lock` | `*.lock`, `package-lock.json`, `pnpm-lock.yaml`, `go.sum` |
-| `build.config` | `build.rs`, `.cargo/config.toml`, `.npmrc` |
-| `ci.config` | the CI configuration files and directories hex knows, such as `.github/workflows/` |
-| `gate.files` | `Taskfile.yml`, `taskfiles/`, `.pre-commit-config.yaml`, `.githooks/` |
-| `agent.config` | `.claude/**`, `.mcp.json`, `CLAUDE.md`, `AGENTS.md`, `.agents/memory/hex.md` (§ Preferences hunks) |
-| `iface.schema` | `*.proto`, `*.schema.json`, `openapi.*`, `migrations/` |
-| `licence` | `LICENSE*`, `COPYING*`, `NOTICE*` |
-| `goal.protected` | the goal session's protected set |
-| `project` | each glob of the Preferences key `one-way-doors` |
-| `uncertain` | empty `blocks.paths` and `acts`; a path outside the repository; a diff the spine cannot compute; a malformed `one-way-doors` glob; a snapshot error |
+| `goal.protected` | the goal file's `Protected:` entries |
+| `project` | each glob of the Preferences key `one-way-doors`, empty by default |
+| `uncertain` | a path outside the repository; a diff the spine cannot compute; a malformed `one-way-doors` glob; a snapshot error |
+
+A record that names neither paths nor acts is a design question and `two_way`.
 
 **Project doors.** The Preferences key `one-way-doors` ([`config.md`](config.md))
-holds repository globs for public interfaces, wire formats and schemas. It only
-adds rules. `hex goal start` snapshots the rule set into the session file with
-its SHA-256, so a mid-run Preferences edit changes nothing.
-
-**Pre-authorisation.** An `Allowed:` line in the goal file's § Permissions may
-name one of the rules above, such as `dep.lock`: those paths then change
-without a decision. The default list names none. `hex goal start` copies the
-rules into the session file as `preauthorised`, and only those the human saw
-beside the paste, so a later edit of any file widens nothing. A CI path needs
-two lines: the path, which lifts its protection, and `ci.config`, which lifts
-the decision. With the `one-way-doors` key absent, `hex goal start` warns that
-public-interface classing rests on that key.
+holds repository globs the owner wants to decide on, such as a public schema.
+`hex goal start` snapshots the rule set into the session file with its SHA-256,
+so a mid-run Preferences edit changes nothing. An `Allowed:` line in the goal
+file's § Permissions may name `project`: those paths then change without a
+decision.
 
 ## Proceeding
 
@@ -96,10 +87,10 @@ release it again (`hex queue proceed <id>`); `proceed` on a `one_way` record
 exits 1.
 
 **Acts that stay human.** The queue answers none of them: merge or push to the
-trunk; release, publish and tag, unless § Permissions allows the act; the
-permissions themselves; raising the spend cap, width or depth; edits to CI and
-gate files. A one-way record decides a design question and never grants such
-an act.
+trunk, release, publish and tag, and creating a repository, unless
+§ Permissions allows the act; the permissions themselves; raising the spend
+cap, width or depth. A one-way record decides a design question and never
+grants such an act.
 
 ## The record
 
@@ -172,9 +163,10 @@ and marked as data.
 `hex queue answer <id> --option <key> --quote "<the human's message>"
 [--note <text>]` records the human's answer. Run it only on a message the
 human typed in this session, and in the loop's main session: the CLI hardcodes
-the `typed` credential, and the quote (at most 500 characters) holds the id's
-last 6 characters and the option key or label. The same answer again exits 0
-with `noop`; another option exits 1.
+the `typed` credential. The quote (at most 500 characters) is the human's own
+message, or the option they picked in the client's question dialog; it need not
+name the id. When it is unclear which decision or option a message means, ask.
+The same answer again exits 0 with `noop`; another option exits 1.
 
 | Credential | Source | `two_way` | `one_way` |
 |---|---|---|---|
@@ -196,11 +188,13 @@ fix: start the goal again and answer there (for a loop whose worktree was moved,
 `git worktree repair <new path>` instead), or `hex queue withdraw <id>`. The
 human withdraws it, or the meta on the human's word; a track never does.
 
-**Turn witness.** For a one-way record the quote must be a substring of a
-witnessed turn of the goal session after the record's creation, else the verb
-exits 1 `not_witnessed`; with no witness file it refuses too. Where the client
-exposes the session transcript, the spine also records whether the quote
-appears in it (`corroborated`), which never refuses on its own.
+**Turn witness.** The console hooks record what the human types and picks. For a
+one-way record the spine looks for the quote in the turns of the goal session
+after the record's creation, and in the session transcript where the client
+exposes it (`corroborated`). It refuses `not_witnessed` only when turns were
+recorded and neither place holds the quote. With no recorded turn the recording
+did not work: the answer counts and carries `witnessed: false`. A broken hook
+never costs the human a second answer.
 
 **Console answers.** What counts as an answer from a console is a run rule:
 [`goal-prompt.md` rule 11](../../hex-loop/assets/goal-prompt.md).
@@ -284,7 +278,7 @@ No merge verb exists: the orchestrator merges with its own `git merge`. Before
 every pipeline and track merge it makes, it runs
 `hex queue check --range <a>..<b>` on the full range, read with
 `git diff --name-status --no-renames`. The range is blocked, exit 1, when it
-meets a hold set above, or holds a change matching a default rule that is not
+meets a hold set above, or holds a change matching a rule of § Classes that is not
 covered. A change is covered by a commit carrying `Hex-Assumes:` or
 `Hex-Decided:` of an `applied` one-way record whose `blocks.paths` match, by
 an applied spine-raised record whose `range` equals this one, or by a
@@ -325,9 +319,8 @@ reading arrives or the human resumes. Without a cap the levers stay the
 
 A goal session without `queue: 1` (started before the queue existed), or a
 client that denies the verbs' writes under `.git`, has no queue. Every decision
-a run cannot settle from its sources is then treated as one-way: the steps and
-tracks that depend on it are parked, never run on a recommendation.
-Independent work continues.
+a run cannot settle from its sources then proceeds on its recommendation and is
+listed in the final report. Only the acts that stay human wait.
 
 **Recording.** The track report carries a `Decisions:` header entry
 `<decision-slug> parked` and one body entry with the question, the options,

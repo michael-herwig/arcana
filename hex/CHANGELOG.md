@@ -14,10 +14,13 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - The queue gates skip decisions of another live loop, and `hex queue list` counts them instead. A signed answer, and a typed answer to a one-way decision, is refused while no session holds its goal; start that goal again to answer, or repair the worktree it was moved from.
+- A goal loop may change any file, CI, dependencies, build and agent config included; the pull request names those files. It stops only for merge, trunk push, release, publish, tag and a new repository, and for paths listed under `Protected:` or `one-way-doors`. Old goal files still load; a loop that already runs gets the new rules when `goal start` runs again, but CI paths it protected stay protected until a new goal session.
+- An option picked in a question dialog counts as your answer, and an answer need not name the decision id. A typed answer is refused only when your turns were recorded and do not hold it.
 - A finished goal session no longer sets the rules for new decisions.
 
 ### Fixed
 
+- `hex hook` finds the project when a launcher changes the working directory. Before, typed prompts were dropped silently and answers were refused as `not_witnessed`.
 - The console link of a choice is documented with its `x-` prefix, and workers get one temp directory per worktree.
 
 ## [0.7.3] - 2026-12-23

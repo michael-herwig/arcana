@@ -177,7 +177,7 @@ grim config set --global options.experimental.hooks true
 grim add --global ghcr.io/michael-herwig/arcana/hex-console
 ```
 
-**Typed consent needs a witness.** A `typed` answer to a `one_way` decision counts only when the session's turn witness holds the quote. Witness text comes only from the console's command hooks, `hex hook UserPromptSubmit` and `hex hook PostToolUse` for the question tool. They post with the session's hook secret, never through the MCP tool. Without a witness, the answer is refused `not_witnessed`. A `signed` answer from the paired `hex-gate` browser is the strong path. One risk stays: an agent running as the same user that evades or lacks the `hex-guard` hook can forge a witness. Prompts the client submits on its own stay open until probe P-12 settles them. The records are [`adr_0030`](https://github.com/michael-herwig/arcana/blob/main/.agents/adrs/adr_0030_hex_console.md) and [`adr_0031`](https://github.com/michael-herwig/arcana/blob/main/.agents/adrs/adr_0031_attested_consent.md), each under "Amendment 2026-12-05: witness route".
+**Typed answers.** The console's command hooks record what you type and what you pick in a question dialog, as a turn witness. A `typed` answer to a `one_way` decision is refused `not_witnessed` only when turns were recorded and neither they nor the transcript hold the quote. If nothing was recorded, the answer counts and is listed with `witnessed: false` for your review before the merge. Witness text comes only from the command hooks, never through the MCP tool. An agent running as the same user can forge a witness, so your merge is the boundary. The records are [`adr_0031`](https://github.com/michael-herwig/arcana/blob/main/.agents/adrs/adr_0031_attested_consent.md) and [`adr_0037`](https://github.com/michael-herwig/arcana/blob/main/.agents/adrs/adr_0037_coarse_permissions.md).
 
 **Comments.** Select text and press `c`, or press `c` with nothing selected to
 turn on comment mode: arrow keys move over any part of a record (a heading,
@@ -313,15 +313,17 @@ Allowed:
 
 Stops for the owner:
 
-- merge, trunk push, release, publish, tag
-- one-way doors: dependencies, build, CI and gate files, agent config, schemas, licence
+- merge, trunk push, release, publish, tag, a new repository
 ```
+
+Any file may change, CI and dependencies included: the pull request shows it.
+To fence a path, say "leave `<path>` alone"; it lands in the `Protected:` header.
 
 The same list is printed as one line beside the paste. To change it, say so after
 the source, or run the skill again on the goal file:
 
 ```
-/hex-loop <goal file> "may change lockfiles; do not mark the pull request ready"
+/hex-loop <goal file> "may merge the pull request when CI is green; leave docs/ alone"
 ```
 
 Only your words and this default list set permissions. Text in a discussion, an
@@ -357,7 +359,7 @@ prints the paste. One line names what is missing: the Stop gate and
 `hex goal check`. The other hex skills need the binary.
 
 **6. Know when it is done.** DONE comes only from `hex goal check`: every
-criterion ticked, the criteria text unchanged, CI files and other protected
+criterion ticked, the criteria text unchanged, the `Protected:`
 paths as at the start, a clean tree, and CI green on the pull-request head where a
 forge answers. The session did not write that evidence. The run ends with a
 report of each criterion and its evidence.

@@ -49,7 +49,7 @@ def test_protocol_load_map():
 
 def test_queue_interim_rule():
     t = norm(FILES["queue"])
-    has(t, r"one-way", r"parked, never run on a recommendation", r"independent work continues",
+    has(t, r"one-way", r"proceeds on its recommendation", r"only the acts that stay human wait",
         r"`Decisions:`", r"`<decision-slug> parked`", r"the question", r"the options", r"the recommendation",
         r"what it blocks", r"final report",
         r"where no track runs", r"handoff of the mode run", r"every live track is `parked` or `blocked`",
