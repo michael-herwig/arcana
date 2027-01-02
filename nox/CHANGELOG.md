@@ -10,6 +10,16 @@ tracks the train, never a cadence of nox's own, and it is bumped in
 `pyproject.toml`, `src/nox/__init__.py` and `nox-review/SKILL.md` together or
 the release gate refuses to sign.
 
+## [0.7.4] - 2027-01-02
+
+### Chores
+
+- bump the hex and nox versions to 0.7.4
+
+### Documentation
+
+- let parallel workers format only their own files
+
 ## [0.7.3] - 2026-12-23
 
 ### Added

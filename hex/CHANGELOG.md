@@ -2,7 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.7.4] - 2027-01-02
+
+### Breaking
+
+- `goal start --json` has no `unprotected` key and `goal render --json` has no `notes` key any more.
 
 ### Added
 
@@ -22,6 +26,8 @@ All notable changes to this project will be documented in this file.
 
 - `hex hook` finds the project when a launcher changes the working directory. Before, typed prompts were dropped silently and answers were refused as `not_witnessed`.
 - The console link of a choice is documented with its `x-` prefix, and workers get one temp directory per worktree.
+- Console: the accept button reads "Accept (a)" and no longer overflows the option list, and the recommended mark follows the option title.
+- The JSON errors of the gate commands carry `error.kind`, `error.context` and `exit_code` beside the older fields, and leave out unknown members instead of sending `null`.
 
 ## [0.7.3] - 2026-12-23
 
