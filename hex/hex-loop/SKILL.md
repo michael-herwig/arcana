@@ -272,7 +272,7 @@ One fenced `text` block holding the render's `paste`, then:
 — Preferences: <sub-items applied | none — shipped defaults> · emphasis: <k> extras sentence(s)
 ```
 
-then the render's `notes` and at most one line joining the notes above that
+then at most one line joining the notes above that
 apply, in this file's order, with ` · `, then the three `lines` of
 `hex handoff --mode hex-loop --json`. A refused render prints its `Error:`
 and `Fix:` lines and the goal file line instead.
